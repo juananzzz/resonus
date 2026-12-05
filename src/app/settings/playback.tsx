@@ -26,7 +26,6 @@ import {
   Field,
   SliderRow,
   SwitchList,
-  TextRow,
 } from '@/components/SettingsUI';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useT } from '@/i18n';
@@ -53,8 +52,6 @@ import {
  */
 function discordLine(status: DiscordStatus, t: ReturnType<typeof useT>): string {
   switch (status) {
-    case 'noId':
-      return t('No application id yet.');
     case 'noDiscord':
       return t('No Discord app found on this phone.');
     case 'connecting':
@@ -62,7 +59,7 @@ function discordLine(status: DiscordStatus, t: ReturnType<typeof useT>): string 
     case 'connected':
       return t('Connected.');
     case 'noAnswer':
-      return t("Discord didn't answer. Check the application id.");
+      return t("Discord didn't answer.");
     default:
       return t('Waiting for something to play.');
   }
@@ -112,8 +109,6 @@ export default function PlaybackSettings() {
   const setKeepScreenAwake = useSettings((s) => s.setKeepScreenAwake);
   const discordPresence = useSettings((s) => s.discordPresence);
   const setDiscordPresence = useSettings((s) => s.setDiscordPresence);
-  const discordAppId = useSettings((s) => s.discordAppId);
-  const setDiscordAppId = useSettings((s) => s.setDiscordAppId);
   // What the connection is doing, while this screen is open. Read on mount as
   // well as watched: the status is usually already settled by the time anyone
   // comes looking at it.
@@ -378,26 +373,12 @@ export default function PlaybackSettings() {
                   },
                 ]}
               />
-              {/* Only once it is on: an application id and a connection state
-                  are nothing to read past for somebody who left it off. The id
-                  is what Discord shows the song under, and until there is one
-                  nothing can appear at all - which is the whole of #369. */}
+              {/* Only once it is on: a connection state is nothing to read past
+                  for somebody who left it off. For somebody who turned it on and
+                  sees nothing on their profile, it is the reason - the silence
+                  #369 was reported as. */}
               {discordPresence ? (
-                <>
-                  <TextRow
-                    label={t('Discord application id')}
-                    description={t(
-                      'Create an application at discord.com/developers and paste its id. Its name and icon are what your profile shows the song under.',
-                    )}
-                    value={discordAppId}
-                    placeholder={t('Application id')}
-                    maxLength={24}
-                    onChange={setDiscordAppId}
-                    keyboardType="numeric"
-                    autoCapitalize="none"
-                  />
-                  <Field label={t('Connection')} value={discordLine(discordState, t)} />
-                </>
+                <Field label={t('Connection')} value={discordLine(discordState, t)} />
               ) : null}
             </>
           ) : null}
