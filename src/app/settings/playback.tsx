@@ -13,6 +13,7 @@
  * Settings › Player.
  */
 import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Platform, Text } from 'react-native';
 
 import {
@@ -22,12 +23,19 @@ import {
   SettingsPage,
   SettingsScroll,
   settingsStyles,
+  Field,
   SliderRow,
   SwitchList,
+  TextRow,
 } from '@/components/SettingsUI';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useT } from '@/i18n';
-import { discordPresenceSupported } from '@/lib/discordPresence';
+import {
+  discordPresenceSupported,
+  discordStatus,
+  watchDiscordStatus,
+  type DiscordStatus,
+} from '@/lib/discordPresence';
 import { useAuthStore } from '@/store/auth';
 import { useTheme } from '@/theme';
 import {
@@ -37,6 +45,28 @@ import {
   TRANSCODE_FORMATS,
   useSettings,
 } from '@/store/settings';
+
+/**
+ * The connection state in words. Every branch calls `t` with a literal, not a
+ * key looked up in a table: the i18n check reads the source for what the app
+ * asks for, and a key built at runtime is a string nothing can find.
+ */
+function discordLine(status: DiscordStatus, t: ReturnType<typeof useT>): string {
+  switch (status) {
+    case 'noId':
+      return t('No application id yet.');
+    case 'noDiscord':
+      return t('No Discord app found on this phone.');
+    case 'connecting':
+      return t('Connecting…');
+    case 'connected':
+      return t('Connected.');
+    case 'noAnswer':
+      return t("Discord didn't answer. Check the application id.");
+    default:
+      return t('Waiting for something to play.');
+  }
+}
 
 export default function PlaybackSettings() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
@@ -82,6 +112,13 @@ export default function PlaybackSettings() {
   const setKeepScreenAwake = useSettings((s) => s.setKeepScreenAwake);
   const discordPresence = useSettings((s) => s.discordPresence);
   const setDiscordPresence = useSettings((s) => s.setDiscordPresence);
+  const discordAppId = useSettings((s) => s.discordAppId);
+  const setDiscordAppId = useSettings((s) => s.setDiscordAppId);
+  // What the connection is doing, while this screen is open. Read on mount as
+  // well as watched: the status is usually already settled by the time anyone
+  // comes looking at it.
+  const [discordState, setDiscordState] = useState<DiscordStatus>(discordStatus);
+  useEffect(() => watchDiscordStatus(setDiscordState), []);
 
   // Only "Original" is a word; the rest are a number and a unit that read the
   // same in every language.
@@ -330,16 +367,39 @@ export default function PlaybackSettings() {
             onPress={() => router.push('/settings/scrobbling')}
           />
           {discordPresenceSupported() ? (
-            <SwitchList
-              options={[
-                {
-                  label: t('Show on Discord'),
-                  description: t('What you play appears on your Discord profile. Needs the Discord app on this phone.'),
-                  value: discordPresence,
-                  onChange: setDiscordPresence,
-                },
-              ]}
-            />
+            <>
+              <SwitchList
+                options={[
+                  {
+                    label: t('Show on Discord'),
+                    description: t('What you play appears on your Discord profile. Needs the Discord app on this phone.'),
+                    value: discordPresence,
+                    onChange: setDiscordPresence,
+                  },
+                ]}
+              />
+              {/* Only once it is on: an application id and a connection state
+                  are nothing to read past for somebody who left it off. The id
+                  is what Discord shows the song under, and until there is one
+                  nothing can appear at all - which is the whole of #369. */}
+              {discordPresence ? (
+                <>
+                  <TextRow
+                    label={t('Discord application id')}
+                    description={t(
+                      'Create an application at discord.com/developers and paste its id. Its name and icon are what your profile shows the song under.',
+                    )}
+                    value={discordAppId}
+                    placeholder={t('Application id')}
+                    maxLength={24}
+                    onChange={setDiscordAppId}
+                    keyboardType="numeric"
+                    autoCapitalize="none"
+                  />
+                  <Field label={t('Connection')} value={discordLine(discordState, t)} />
+                </>
+              ) : null}
+            </>
           ) : null}
         </SettingsGroup>
 

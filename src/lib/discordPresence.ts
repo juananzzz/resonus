@@ -17,9 +17,60 @@ import type { Song } from '@/api/subsonic';
 import { isLanUrl } from '@/lib/serverUrls';
 import { useAuthStore } from '@/store/auth';
 import { currentSong, usePlayerStore } from '@/store/player';
+import { useSettings } from '@/store/settings';
 
-/** The Resonus application in Discord's developer portal: its name and icon. */
-const DISCORD_APP_ID = '';
+/**
+ * The Resonus application in Discord's developer portal: the name and icon the
+ * song is shown under. Public by nature — it ships inside the app, and the
+ * application's secret and bot token are a different thing that never comes
+ * near this file.
+ *
+ * It was left empty when the feature landed and never filled in, so everything
+ * here stood down and "Show on Discord" was a switch answered by silence, with
+ * nothing to reproduce and nothing to report (#369). It is only the default
+ * now: anyone can register an application of their own and paste its id into
+ * Settings, so the feature no longer depends on this one line being right.
+ */
+const DEFAULT_DISCORD_APP_ID: string = '1578759549442199724';
+
+/** The application to show the song under: the one chosen, else this build's. */
+function appId(): string {
+  return useSettings.getState().discordAppId.trim() || DEFAULT_DISCORD_APP_ID;
+}
+
+/**
+ * How far the last attempt got, for the line in Settings. `idle` is nothing in
+ * flight; the rest are the reasons a switch that is on can still be showing
+ * nothing, which is the part that was impossible to see from outside.
+ */
+export type DiscordStatus =
+  | 'idle'
+  | 'noId'
+  | 'noDiscord'
+  | 'connecting'
+  | 'connected'
+  | 'noAnswer';
+
+let status: DiscordStatus = 'idle';
+const watchers = new Set<(s: DiscordStatus) => void>();
+
+function setStatus(next: DiscordStatus) {
+  if (status === next) return;
+  status = next;
+  for (const watcher of watchers) watcher(next);
+}
+
+export function discordStatus(): DiscordStatus {
+  return status;
+}
+
+/** Follows the status until the returned function is called. */
+export function watchDiscordStatus(fn: (s: DiscordStatus) => void): () => void {
+  watchers.add(fn);
+  return () => {
+    watchers.delete(fn);
+  };
+}
 
 /** A position this far off what was sent is a seek, worth sending again. */
 const SEEK_SLACK_MS = 3000;
@@ -30,8 +81,15 @@ const native =
         isInstalled: () => boolean;
         setActivity: (appId: string, activity: Record<string, unknown>) => void;
         clear: () => void;
+        addListener: (event: string, fn: (payload: { status: string }) => void) => { remove: () => void };
       }>('DiscordPresence')
     : null;
+
+// What the native side got to, as it gets there. Attached once: the module is
+// a singleton and the listener outlives any one run of `startDiscordPresence`.
+native?.addListener('onStatus', ({ status: value }) => {
+  setStatus(value as DiscordStatus);
+});
 
 /** Whether this build has the switch: Android, with the native module. */
 export function discordPresenceSupported(): boolean {
@@ -101,7 +159,14 @@ async function coverFor(song: Song): Promise<string | undefined> {
  * song, on play and pause, and on a seek; the position ticking on is not news.
  */
 export function startDiscordPresence(): () => void {
-  if (!discordPresenceSupported() || !DISCORD_APP_ID) return () => {};
+  if (!discordPresenceSupported()) return () => {};
+  // Said once, up front, rather than on the first song: the switch is on and
+  // the reason nothing will come of it is already known. And cleared the same
+  // way, because pasting an id restarts this and nothing else would take the
+  // old reason down — the line would still read "no application id" over a
+  // field with one in it until the next song happened to play.
+  if (!appId()) setStatus('noId');
+  else if (status === 'noId') setStatus('idle');
   let sentKey: string | null = null;
   let sentStart = 0;
   let seq = 0;
@@ -128,7 +193,7 @@ export function startDiscordPresence(): () => void {
     const timed = durationSec > 0 && !(song.url && !song.vod);
     void coverFor(song).then((image) => {
       if (mine !== seq) return;
-      native?.setActivity(DISCORD_APP_ID, {
+      native?.setActivity(appId(), {
         title: song.title,
         artist: song.artist,
         album: song.album,

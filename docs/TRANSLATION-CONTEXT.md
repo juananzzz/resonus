@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 867 of them.
+Every string the app can show, under the screen it shows up on. 877 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1044,6 +1044,7 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `Always` | A value of when a downloaded song is played from the file instead of streamed |
+| `Application id` |  |
 | `Asks the file for frame-exact seeks and durations before playing. On a stream with no index that means scanning it first, which is the wait before a track starts. Off, tracks start at once: the clock still follows the audio, seeks may land a fraction of a second off.` |  |
 | `Asks the server for the next songs ahead of time, for slow servers and proxies. Nothing is kept on the phone.` |  |
 | `At “Original” quality nothing is transcoded.` |  |
@@ -1051,7 +1052,13 @@ you are actually typing into, which is easier than reading it here.
 | `Autoplay` | When the queue runs out, keep playing with similar songs instead of stopping |
 | `By album` | Volume normalization (ReplayGain) mode: even out loudness album by album |
 | `By track` | Volume normalization (ReplayGain) mode: even out loudness track by track |
+| `Connected.` |  |
+| `Connecting…` |  |
+| `Connection` |  |
+| `Create an application at discord.com/developers and paste its id. Its name and icon are what your profile shows the song under.` |  |
 | `Crossfade` | One song fading into the next |
+| `Discord application id` |  |
+| `Discord didn't answer. Check the application id.` |  |
 | `Done` | The button that accepts a fine-tuned number |
 | `Equalizer` |  |
 | `Keep playing when a radio ends` |  |
@@ -1060,6 +1067,8 @@ you are actually typing into, which is easier than reading it here.
 | `MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.` |  |
 | `Never` | A value of `Play downloaded songs from the phone`: always stream, never use the file on the phone. The share sheet's own "never expires" is a separate key, `Never::expiry`, so a language that needs two different words can have them |
 | `No` | A setting value meaning none or zero, not the answer to a question: no crossfade, no seek buttons |
+| `No application id yet.` |  |
+| `No Discord app found on this phone.` |  |
 | `Normalize volume` |  |
 | `Not used` | Replaces the codec's value when that network's quality is `Original`. Nothing is transcoded then, so the codec setting has nothing to do and the row is greyed out |
 | `Off` | A setting value meaning disabled (crossfade, normalization…) |
@@ -1086,6 +1095,7 @@ you are actually typing into, which is easier than reading it here.
 | `Streaming quality (Wi-Fi)` |  |
 | `Transcode lossless files only` |  |
 | `Uses your files' ReplayGain tags.` | The line under “Normalize volume”, explaining it |
+| `Waiting for something to play.` |  |
 | `Warn about battery optimization` |  |
 | `What you play appears on your Discord profile. Needs the Discord app on this phone.` | The line under “Show on Discord”, explaining it |
 | `When its songs run out, another round from the same artists.` | The line under “Keep playing when a radio ends”, explaining it |

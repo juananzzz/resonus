@@ -343,7 +343,14 @@ export default function RootLayout() {
   }, [keepScreenAwake]);
 
   const discordPresence = useSettings((s) => s.discordPresence);
-  useEffect(() => (discordPresence ? startDiscordPresence() : undefined), [discordPresence]);
+  // The application id is a dependency, not something read once at startup:
+  // pasting one into Settings has to take effect there and then, which means
+  // standing the old session down and opening the next one under it.
+  const discordAppId = useSettings((s) => s.discordAppId);
+  useEffect(
+    () => (discordPresence ? startDiscordPresence() : undefined),
+    [discordPresence, discordAppId],
+  );
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>

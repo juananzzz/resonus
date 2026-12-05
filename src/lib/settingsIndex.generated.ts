@@ -849,6 +849,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Discord application id",
+    "screen": "playback",
+    "root": "playback",
+    "path": [
+      "Quality & playback"
+    ]
+  },
+  {
     "label": "Keep screen on",
     "screen": "playback",
     "root": "playback",

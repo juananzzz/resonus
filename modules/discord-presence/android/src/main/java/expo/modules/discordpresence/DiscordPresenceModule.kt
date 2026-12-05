@@ -33,14 +33,27 @@ class DiscordPresenceModule : Module() {
   private var connection: IDiscordRpcConnection? = null
   /** The latest frame not yet sent: an older one is never worth sending. */
   private var pending: String? = null
+  /** The last status sent out, so the same one is not sent twice. */
+  private var status: String = "idle"
   private val release = Runnable { disconnect() }
-  private val giveUp = Runnable { if (!ready) disconnect() }
+  private val giveUp = Runnable {
+    if (!ready) {
+      status("noAnswer")
+      disconnect()
+    }
+  }
 
   private val context: Context?
     get() = appContext.reactContext?.applicationContext
 
   override fun definition() = ModuleDefinition {
     Name("DiscordPresence")
+
+    // How far this got, for the line in Settings. Everything here either works
+    // or does nothing at all, and the one it did was impossible to tell from
+    // the outside: a switch turned on and answered by silence is what #369 was
+    // reported as, with nothing to say beyond "not working".
+    Events("onStatus")
 
     Function("isInstalled") { context?.let { serviceIntent(it) } != null }
 
@@ -58,8 +71,18 @@ class DiscordPresenceModule : Module() {
     }
   }
 
+  /** Says it once: the same status twice running is not news. */
+  private fun status(value: String) {
+    if (status == value) return
+    status = value
+    runCatching { sendEvent("onStatus", mapOf("status" to value)) }
+  }
+
   private fun set(id: Long?, frame: String) {
-    if (id == null) return
+    if (id == null) {
+      status("noId")
+      return
+    }
     main.removeCallbacks(release)
     if (appId != null && appId != id) disconnect()
     appId = id
@@ -95,14 +118,23 @@ class DiscordPresenceModule : Module() {
   private fun connect() {
     if (bound) return
     val ctx = context ?: return
-    val intent = serviceIntent(ctx) ?: return
+    // No Discord on the phone to bind to, which is the one cause the person
+    // can do something about without being told anything else.
+    val intent = serviceIntent(ctx) ?: run {
+      status("noDiscord")
+      return
+    }
     bound =
       try {
         ctx.bindService(intent, service, Context.BIND_AUTO_CREATE)
       } catch (_: SecurityException) {
         false
       }
-    if (!bound) return
+    if (!bound) {
+      status("noDiscord")
+      return
+    }
+    status("connecting")
     main.removeCallbacks(giveUp)
     main.postDelayed(giveUp, CONNECT_TIMEOUT_MS)
   }
@@ -117,6 +149,9 @@ class DiscordPresenceModule : Module() {
       runCatching { context?.unbindService(service) }
       bound = false
     }
+    // Only over a connection that was up or on its way: a disconnect that ends
+    // a failure must not overwrite the reason it failed.
+    if (status == "connected" || status == "connecting") status("idle")
   }
 
   private val service =
@@ -126,7 +161,13 @@ class DiscordPresenceModule : Module() {
           val id = appId
           val rpc = IDiscordRpcService.Stub.asInterface(binder)
           connection = if (id == null) null else runCatching { rpc.connect(id, RPC_VERSION, callback) }.getOrNull()
-          if (connection == null) disconnect()
+          if (connection == null) {
+            // Discord is there and took the bind, but would not open a session
+            // for this application id. From the outside that is the same as
+            // never answering, and it reads the same in Settings.
+            status("noAnswer")
+            disconnect()
+          }
         }
       }
 
@@ -147,6 +188,7 @@ class DiscordPresenceModule : Module() {
           main.post {
             ready = true
             main.removeCallbacks(giveUp)
+            status("connected")
             flush()
           }
         }

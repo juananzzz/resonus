@@ -1094,6 +1094,13 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   keepScreenAwake: boolean;
   /** The song playing on the Discord profile, through the Discord app (Android). */
   discordPresence: boolean;
+  /**
+   * The Discord application the song is shown under. Empty falls back to the
+   * one this build ships with (see `discordPresence.ts`); anyone can register
+   * their own at discord.com/developers and paste its id here, which is also
+   * the only way the feature works at all in a build that ships none.
+   */
+  discordAppId: string;
   /** Subtle vibration on key actions (favorite, long-press, drag…). */
   hapticsEnabled: boolean;
   /** Lyrics screen background: flat, cover color, or blurred cover art. */
@@ -1468,6 +1475,7 @@ const DEFAULTS = {
   replayGainPreampDb: 0,
   keepScreenAwake: false,
   discordPresence: false,
+  discordAppId: '',
   hapticsEnabled: false,
   // Same as the player's: the blurred artwork, which is what the screen it
   // opens from is already showing.
