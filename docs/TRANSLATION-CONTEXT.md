@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 882 of them.
+Every string the app can show, under the screen it shows up on. 887 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -49,7 +49,6 @@ you are actually typing into, which is easier than reading it here.
 | `Allow downloads` | Whether whoever gets the link can download the music, not only listen to it |
 | `Android may stop playback in the background, interrupt downloads or delay the sleep timer. Allowing unrestricted battery use fixes it.` |  |
 | `Animated cover` |  |
-| `Artist` | In search results, the little word under a result saying what kind of thing it is |
 | `Artists` | A heading over a list of them, never a count |
 | `Back online` | The toast shown when the server answers again and the app comes out of offline mode |
 | `Battery optimization is on` | Title of the card warning that Android may cut playback off |
@@ -95,6 +94,7 @@ you are actually typing into, which is easier than reading it here.
 | `Moods` | Mood tags the server has on the song: mellow, energetic… |
 | `New features` | Heading in the update prompt over the new things a release brings. The lines under it stay in English |
 | `Open settings` | Its confirm button: goes to Android's own settings, not the app's |
+| `Paused` |  |
 | `Pick a date…` | Opens the calendar to choose the day the link stops working |
 | `Pin to top` | Keep this at the top of its list, above everything else. `Unpin` undoes it |
 | `Play queue from beginning` |  |
@@ -391,7 +391,6 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
-| `Artist` | In search results, the little word under a result saying what kind of thing it is |
 | `Couldn't load all of your library.` | Toast: playlists or favorites failed to load, the rest is shown |
 | `Couldn't load artists.` | Error on the screen, with a Retry button |
 | `Couldn't load playlists.` | Error on the screen, with a Retry button |
@@ -652,7 +651,6 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `All` |  |
-| `Artist` | In search results, the little word under a result saying what kind of thing it is |
 | `Artists` | A heading over a list of them, never a count |
 | `Couldn't reach the server. Check your connection.` | Error on Home when the server does not answer at all |
 | `Podcast` | The kind word: a search result's type and a show's metadata line. A noun, not the verb 'to broadcast' |
@@ -1061,6 +1059,7 @@ you are actually typing into, which is easier than reading it here.
 | `At “Original” quality nothing is transcoded.` |  |
 | `Automatic` | A value of `Normalize volume`: let the app decide between per track and per album |
 | `Autoplay` | When the queue runs out, keep playing with similar songs instead of stopping |
+| `Beside your name` |  |
 | `By album` | Volume normalization (ReplayGain) mode: even out loudness album by album |
 | `By track` | Volume normalization (ReplayGain) mode: even out loudness track by track |
 | `Connected.` |  |
@@ -1084,6 +1083,7 @@ you are actually typing into, which is easier than reading it here.
 | `On opening with nothing playing, take the newer queue another player left on the server.` |  |
 | `Only if it is the original file` | One of the values of “Play downloaded songs from the phone” |
 | `Original` | Quality option: the file exactly as it is on the server, nothing transcoded. It also appears in quotes inside two descriptions on those screens, so use the same wording in all three |
+| `Paused` |  |
 | `Pick up the queue from other players` | A switch: whether to take the queue another player left on the server when the app is opened with nothing playing |
 | `Play downloaded songs from the phone` |  |
 | `Play similar songs when the queue ends. Mixes always do.` | The line under “Autoplay”, explaining it |
@@ -1095,16 +1095,20 @@ you are actually typing into, which is easier than reading it here.
 | `Quality & playback` |  |
 | `Scrobbling` | Reporting a song as played, to the user's own server and from there to Last.fm or ListenBrainz. The title of its own screen and the row that opens it. The word comes from Last.fm and most languages keep it; use whatever those services call it in yours if they do |
 | `Show on Discord` |  |
+| `Show while paused` |  |
+| `Song` | In search results, the little word under a result saying what kind of thing it is |
 | `Sound` | Section header: normalization and the pre-amp |
 | `Streaming` | Section header: everything about music coming from the server as it plays |
 | `Streaming codec (mobile data)` |  |
 | `Streaming codec (Wi-Fi)` |  |
 | `Streaming quality (mobile data)` |  |
 | `Streaming quality (Wi-Fi)` |  |
+| `The song stays on your profile, marked as paused, instead of disappearing until you play again.` | The line under “Show while paused”, explaining it |
 | `Transcode lossless files only` |  |
 | `Uses your files' ReplayGain tags.` | The line under “Normalize volume”, explaining it |
 | `Waiting for something to play.` |  |
 | `Warn about battery optimization` |  |
+| `What the member list shows next to your name. Your profile shows everything either way.` | The line under “Beside your name”, explaining it |
 | `What you play appears on your Discord profile. Needs the Discord app on this phone.` | The line under “Show on Discord”, explaining it |
 | `When its songs run out, another round from the same artists.` | The line under “Keep playing when a radio ends”, explaining it |
 | `Your server must support it.` |  |
@@ -1279,6 +1283,7 @@ you are actually typing into, which is easier than reading it here.
 | `Album` | In search results, the little word under a result saying what kind of thing it is |
 | `Albums` | A heading over a list of them, never a count |
 | `Alphabetical` | Sort option: the order of a list |
+| `Artist` | In search results, the little word under a result saying what kind of thing it is |
 | `Ascending` | Sort option: the order of a list |
 | `Auto-download off` | The toast that says it was turned off |
 | `Auto-download on` | The toast that says it was turned on |

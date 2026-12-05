@@ -849,6 +849,22 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Show while paused",
+    "screen": "playback",
+    "root": "playback",
+    "path": [
+      "Quality & playback"
+    ]
+  },
+  {
+    "label": "Beside your name",
+    "screen": "playback",
+    "root": "playback",
+    "path": [
+      "Quality & playback"
+    ]
+  },
+  {
     "label": "Keep screen on",
     "screen": "playback",
     "root": "playback",

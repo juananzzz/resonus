@@ -347,7 +347,14 @@ export default function RootLayout() {
   }, [keepScreenAwake]);
 
   const discordPresence = useSettings((s) => s.discordPresence);
-  useEffect(() => (discordPresence ? startDiscordPresence() : undefined), [discordPresence]);
+  // Changing either of these restarts it, so what the profile shows follows the
+  // switch at once rather than waiting for the next song to happen.
+  const discordShowPaused = useSettings((s) => s.discordShowPaused);
+  const discordStatusDisplay = useSettings((s) => s.discordStatusDisplay);
+  useEffect(
+    () => (discordPresence ? startDiscordPresence() : undefined),
+    [discordPresence, discordShowPaused, discordStatusDisplay],
+  );
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>

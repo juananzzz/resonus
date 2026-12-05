@@ -210,8 +210,17 @@ class DiscordPresenceModule : Module() {
         JSONObject().apply {
           put("name", field(it["name"]) ?: "Resonus")
           put("type", LISTENING)
-          // The profile says "Listening to <title>" instead of the app's name.
-          put("status_display_type", DISPLAY_DETAILS)
+          // What the member list says beside the name: "Listening to <title>",
+          // "<artist>", or the app's own name. The title is `details` and the
+          // artist `state` below, so these pick between lines already sent.
+          put(
+            "status_display_type",
+            when (it["display"] as? String) {
+              "artist" -> DISPLAY_STATE
+              "app" -> DISPLAY_NAME
+              else -> DISPLAY_DETAILS
+            },
+          )
           field(it["title"])?.let { v -> put("details", v) }
           field(it["artist"])?.let { v -> put("state", v) }
           val start = (it["start"] as? Number)?.toLong()
@@ -247,6 +256,9 @@ class DiscordPresenceModule : Module() {
     val DISCORD_PACKAGES = listOf("com.discord", "app.revenge", "cocobo1.pupu.app")
     const val RPC_VERSION = "1"
     const val LISTENING = 2
+    /** Discord's `status_display_type`: which line names the activity. */
+    const val DISPLAY_NAME = 0
+    const val DISPLAY_STATE = 1
     const val DISPLAY_DETAILS = 2
     const val CONNECT_TIMEOUT_MS = 15_000L
     const val RELEASE_AFTER_MS = 60_000L

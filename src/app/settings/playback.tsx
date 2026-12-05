@@ -109,6 +109,10 @@ export default function PlaybackSettings() {
   const setKeepScreenAwake = useSettings((s) => s.setKeepScreenAwake);
   const discordPresence = useSettings((s) => s.discordPresence);
   const setDiscordPresence = useSettings((s) => s.setDiscordPresence);
+  const discordShowPaused = useSettings((s) => s.discordShowPaused);
+  const setDiscordShowPaused = useSettings((s) => s.setDiscordShowPaused);
+  const discordStatusDisplay = useSettings((s) => s.discordStatusDisplay);
+  const setDiscordStatusDisplay = useSettings((s) => s.setDiscordStatusDisplay);
   // What the connection is doing, while this screen is open. Read on mount as
   // well as watched: the status is usually already settled by the time anyone
   // comes looking at it.
@@ -373,12 +377,35 @@ export default function PlaybackSettings() {
                   },
                 ]}
               />
-              {/* Only once it is on: a connection state is nothing to read past
-                  for somebody who left it off. For somebody who turned it on and
-                  sees nothing on their profile, it is the reason - the silence
-                  #369 was reported as. */}
+              {/* Only once it is on: none of this is anything to read past for
+                  somebody who left it off. The connection line is last: for
+                  somebody who turned it on and sees nothing on their profile, it
+                  is the reason - the silence #369 was reported as. */}
               {discordPresence ? (
-                <Field label={t('Connection')} value={discordLine(discordState, t)} />
+                <>
+                  <SwitchList
+                    options={[
+                      {
+                        label: t('Show while paused'),
+                        description: t('The song stays on your profile, marked as paused, instead of disappearing until you play again.'),
+                        value: discordShowPaused,
+                        onChange: setDiscordShowPaused,
+                      },
+                    ]}
+                  />
+                  <SelectList
+                    label={t('Beside your name')}
+                    description={t('What the member list shows next to your name. Your profile shows everything either way.')}
+                    options={[
+                      { value: 'song', label: t('Song') },
+                      { value: 'artist', label: t('Artist') },
+                      { value: 'app', label: 'Resonus' },
+                    ]}
+                    value={discordStatusDisplay}
+                    onChange={setDiscordStatusDisplay}
+                  />
+                  <Field label={t('Connection')} value={discordLine(discordState, t)} />
+                </>
               ) : null}
             </>
           ) : null}

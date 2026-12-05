@@ -14,9 +14,11 @@ import { Platform } from 'react-native';
 import { getPublicAlbumArt } from '@/api/backend';
 import { isManualOffline } from '@/api/netGate';
 import type { Song } from '@/api/subsonic';
+import { tg } from '@/i18n';
 import { isLanUrl } from '@/lib/serverUrls';
 import { useAuthStore } from '@/store/auth';
 import { currentSong, usePlayerStore } from '@/store/player';
+import { useSettings } from '@/store/settings';
 
 /**
  * The Resonus application in Discord's developer portal: the name and icon the
@@ -153,7 +155,9 @@ export function startDiscordPresence(): () => void {
   const update = () => {
     const st = usePlayerStore.getState();
     const song = currentSong(st);
-    if (!song || !st.isPlaying) {
+    const { discordShowPaused, discordStatusDisplay } = useSettings.getState();
+    const paused = !st.isPlaying;
+    if (!song || (paused && !discordShowPaused)) {
       if (sentKey !== null) {
         sentKey = null;
         seq++;
@@ -163,20 +167,30 @@ export function startDiscordPresence(): () => void {
     }
     const speed = st.speed || 1;
     const start = Date.now() - (st.positionSec * 1000) / speed;
-    if (sentKey === song.id && Math.abs(start - sentStart) < SEEK_SLACK_MS) return;
-    sentKey = song.id;
+    // Playing, a song is news when it changes or jumps. Paused it stands still,
+    // so only a change of song or of state is: `start` is worked out from the
+    // clock, which keeps moving while the position does not, and comparing it
+    // would send the same paused song again every few seconds.
+    const key = `${song.id}|${paused ? 'paused' : 'playing'}`;
+    if (sentKey === key && (paused || Math.abs(start - sentStart) < SEEK_SLACK_MS)) return;
+    sentKey = key;
     sentStart = start;
     const mine = ++seq;
     const durationSec = st.durationSec || song.duration || 0;
-    // Live radio has no end, and a sped-up track ends sooner than it says.
-    const timed = durationSec > 0 && !(song.url && !song.vod);
+    // Live radio has no end, and a sped-up track ends sooner than it says. A
+    // paused one has no clock running at all: a countdown would be a lie.
+    const timed = !paused && durationSec > 0 && !(song.url && !song.vod);
+    // Without its clock a paused song reads the same as one with no length,
+    // so it says so, on the line under the title.
+    const artist = paused ? [song.artist, tg('Paused')].filter(Boolean).join(' · ') : song.artist;
     void coverFor(song).then((image) => {
       if (mine !== seq) return;
       native?.setActivity(DISCORD_APP_ID, {
         title: song.title,
-        artist: song.artist,
+        artist,
         album: song.album,
         image,
+        display: discordStatusDisplay,
         ...(timed ? { start: Math.round(start), end: Math.round(start + (durationSec * 1000) / speed) } : {}),
       });
     });

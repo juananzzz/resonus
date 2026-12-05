@@ -249,6 +249,13 @@ export const GREETING_MAX = 15;
 export type ReplayGainMode = 'off' | 'auto' | 'track' | 'album';
 
 /**
+ * What Discord puts beside your name in the member list: the song, its
+ * artist, or just the app. The profile card shows all three either way; this
+ * is the one line people see without opening it.
+ */
+export type DiscordStatusDisplay = 'song' | 'artist' | 'app';
+
+/**
  * How far the ReplayGain pre-amp reaches, in dB either way. ReplayGain aims at
  * -18 LUFS and other players (Spotify and company) at -14, so whoever normalizes
  * ends up quieter than everything else on the phone; the pre-amp buys that
@@ -1108,6 +1115,11 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   keepScreenAwake: boolean;
   /** The song playing on the Discord profile, through the Discord app (Android). */
   discordPresence: boolean;
+  /** Keep the song on the Discord profile while paused, marked as such,
+   *  instead of taking it down until playback resumes. */
+  discordShowPaused: boolean;
+  /** What the member list shows beside your name (see `DiscordStatusDisplay`). */
+  discordStatusDisplay: DiscordStatusDisplay;
   /** Subtle vibration on key actions (favorite, long-press, drag…). */
   hapticsEnabled: boolean;
   /** Lyrics screen background: flat, cover color, or blurred cover art. */
@@ -1482,6 +1494,8 @@ const DEFAULTS = {
   replayGainPreampDb: 0,
   keepScreenAwake: false,
   discordPresence: false,
+  discordShowPaused: false,
+  discordStatusDisplay: 'song' as DiscordStatusDisplay,
   hapticsEnabled: false,
   // Same as the player's: the blurred artwork, which is what the screen it
   // opens from is already showing.
