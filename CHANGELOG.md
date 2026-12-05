@@ -12,6 +12,8 @@ Releases before 0.2.1 are only listed on the
 ### Added
 
 - Home: a "Next episode" row — a sideways carousel of at most ten cards. Per hearted podcast its two newest episodes lead, newest first, as long as they are not fully listened yet; behind them a random tail of that podcast's episodes started but not finished yet, at most two per podcast. Reorderable and hideable in Settings › Home sections.
+- Home: a Saved queues shelf of the queues that were listened to — the ten newest, and the ones kept by hand always among them. Tapping a card carries on where the listening stopped, paused; long-pressing it offers playing it from its first song or forgetting it.
+- The queue's ⋯ menu: Save queue keeps the queue that is playing out of the reach of the cap, and Delete queue forgets it (both undo with one tap).
 
 ## [0.8.8] - 2026-11-16
 
