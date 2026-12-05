@@ -1147,9 +1147,12 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       const tasks = new Set<ReturnType<typeof FileSystem.createDownloadResumable>>();
       activeTasks.set(groupKey, tasks);
 
-      /** One attempt at one song. Throws, so the caller decides about trying again. */
-      const fetchSong = async (song: Song): Promise<void> => {
-        const { url, ext, bitRate: dlBitRate } = songFileUrl(auth, song);
+      /** One attempt at one song, from one place. Throws, so the caller decides
+       *  about trying again. */
+      const fetchSongFrom = async (
+        song: Song,
+        { url, ext, bitRate: dlBitRate }: { url: string; ext: string; bitRate?: number },
+      ): Promise<void> => {
         const file = `${dir}files/${hashKey(song.id)}.${ext}`;
         const task = FileSystem.createDownloadResumable(url, file, {}, (p) => {
           if (p.totalBytesExpectedToWrite > 0) {
@@ -1201,6 +1204,38 @@ export const useDownloads = create<DownloadsState>((set, get) => {
           throw e;
         } finally {
           tasks.delete(task);
+        }
+      };
+
+      /**
+       * One attempt at one song, falling back to the file as it sits on the
+       * server when a transcode is asked for and refused.
+       *
+       * A server that cannot transcode answers the same way however many times
+       * it is asked, so the retries below spent themselves on it and the song
+       * never arrived: the same few songs failing in bulk and one by one,
+       * forever, while setting the quality to Original downloaded them fine
+       * (#328, a Navidrome that could not reach its transcoding cache).
+       *
+       * Only when the server answered and what it answered was not audio: a
+       * `TransferError` carries the status it came with, while a connection
+       * that dropped mid-transfer throws something else and still deserves an
+       * ordinary retry of the very same request. The original is larger than
+       * what was asked for, which is worth it to have the song at all, and the
+       * catalog records what actually landed rather than what was wanted.
+       */
+      const fetchSong = async (song: Song): Promise<void> => {
+        const asked = songFileUrl(auth, song);
+        try {
+          await fetchSongFrom(song, asked);
+        } catch (e) {
+          if (asked.bitRate == null || !(e instanceof TransferError)) throw e;
+          if (cancelling.has(groupKey)) throw e;
+          note(
+            `transcode refused (${e.message}), taking the original: ` +
+              `${song.suffix ?? '?'} instead of ${asked.ext} ${asked.bitRate}k`,
+          );
+          await fetchSongFrom(song, fileUrlFor(auth, song, 0, ''));
         }
       };
 
