@@ -9,6 +9,7 @@ import { profileScopeId, useAuthStore } from '@/store/auth';
 import { usePlayCounts } from '@/store/playCounts';
 import { usePlayHistory } from '@/store/playHistory';
 import { type Album, type Artist, type ArtistInfo, type FolderContents, type GuestAlbum, type MusicFolder, type Playlist, type SearchResult, type Song, type SongListSort, type StarType, type Starred } from '@/api/subsonic';
+import { byFolderName } from '@/lib/librarySort';
 import { queryClient } from '@/lib/query';
 import { deleteItem, getItem, setItem } from '@/lib/storage';
 import { activeServerDir, getDownloadShelf, getDownloadsCatalog } from '@/store/downloads';
@@ -403,7 +404,7 @@ export async function getMusicDirectory(id: string): Promise<FolderContents> {
     );
   const dirs = [...node.dirs]
     .map((path) => ({ id: path, name: baseOf(path), coverArt: map.get(path)?.albumId }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => byFolderName(a.name, b.name));
   return { id, name: baseOf(id), dirs, songs };
 }
 

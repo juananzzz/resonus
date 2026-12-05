@@ -46,6 +46,28 @@ export function byLibraryName(a: string, b: string): number {
 }
 
 /**
+ * Directory names, the way a file manager shows them: locale-aware, and with
+ * runs of digits read as numbers so "Disc 2" comes before "Disc 10".
+ *
+ * Folder browsing is the one place where the name on screen is the name on
+ * disk, so that is what it has to be ordered by. Servers disagree: Navidrome
+ * sends directories by name, Gonic by the album's tagged year, which puts a
+ * folder called "1997 - …" tagged 2022 last and looks broken to anyone reading
+ * the list (#377). Ordering here makes every server agree with the local
+ * library, which has always sorted its folders by name.
+ */
+export function byFolderName(a: string, b: string): number {
+  // The raw fallback, not byCodepoint: that one lowercases, so it cannot break
+  // the ties `sensitivity: 'base'` creates ("a" = "A" = "á"). Two folders whose
+  // names differ only in case or accent would otherwise keep whatever order the
+  // server sent, which is the thing this is here to stop depending on.
+  return (
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }) ||
+    (a < b ? -1 : a > b ? 1 : 0)
+  );
+}
+
+/**
  * Sorts by the chosen criterion: alphabetical by name, or by descending score
  * (last play timestamp / added timestamp) with alphabetical tie-break — the
  * never-played ones end up last, in A-Z. `compare` picks the name ordering

@@ -15,6 +15,7 @@ import { fetch } from 'expo/fetch';
 
 import { tg } from '@/i18n';
 import { markAbsentCovers, omitsAbsentCovers } from '@/lib/absentCovers';
+import { byFolderName } from '@/lib/librarySort';
 import { structuredSongLyrics, type ServerStructuredLyrics } from '@/lib/lyricWords';
 import { canonicalId, idWouldChange } from '@/lib/navidromeIds';
 import { netTally, timed } from '@/lib/perfLog';
@@ -831,7 +832,9 @@ export async function getMusicDirectory(
       coverArt: c.coverArt,
       // Servers send 0 when they have no year for the album.
       year: c.year || undefined,
-    }));
+    }))
+    // By name, not in the order the server sent them: see byFolderName (#377).
+    .sort((x, y) => byFolderName(x.name, y.name));
   const songs = children.filter((c) => !c.isDir) as Song[];
   return { id: dir.id ?? id, name: dir.name ?? '', dirs, songs };
 }

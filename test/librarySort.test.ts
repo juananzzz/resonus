@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { byArtistSortName, byCodepoint, byLibraryName, matches, normQ, sortItems } from '@/lib/librarySort';
+import { byArtistSortName, byCodepoint, byFolderName, byLibraryName, matches, normQ, sortItems } from '@/lib/librarySort';
 
 interface Row {
   name: string;
@@ -149,5 +149,38 @@ describe('byArtistSortName', () => {
       artists.slice().sort(byArtistSortName).map((a) => a.name),
       ['Air', 'The Beatles', 'The Knife', 'Muse'],
     );
+  });
+});
+
+describe('byFolderName', () => {
+  it('orders album folders by the name on screen, not the tagged year (#377)', () => {
+    // Gonic sends these by the album's year, so the folder tagged 2022 comes
+    // last however its name reads. The reader only sees the name.
+    const sent = [
+      '2000 - Мечты-третий_сорт',
+      '2001 - Алло, Супермен!',
+      '2003 - Треугольник',
+      '2015 - Best',
+      '1997 - Нечеловек-Видимка',
+    ];
+    assert.deepEqual(sent.slice().sort(byFolderName), [
+      '1997 - Нечеловек-Видимка',
+      '2000 - Мечты-третий_сорт',
+      '2001 - Алло, Супермен!',
+      '2003 - Треугольник',
+      '2015 - Best',
+    ]);
+  });
+
+  it('reads runs of digits as numbers, so Disc 2 comes before Disc 10', () => {
+    assert.deepEqual(['Disc 10', 'Disc 2', 'Disc 1'].sort(byFolderName), [
+      'Disc 1',
+      'Disc 2',
+      'Disc 10',
+    ]);
+  });
+
+  it('keeps names that differ only in case apart, and in a stable order', () => {
+    assert.deepEqual(['b', 'A', 'a', 'B'].sort(byFolderName), ['A', 'a', 'B', 'b']);
   });
 });
