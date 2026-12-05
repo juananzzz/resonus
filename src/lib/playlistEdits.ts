@@ -13,12 +13,33 @@
  */
 import type { Playlist } from '@/api/subsonic';
 
+/**
+ * The same account, whatever case each side happens to write it in.
+ *
+ * A server answers with the username as it stores it, which is not always the
+ * one that was typed to log in. Log in as "Juan" against a server holding
+ * "juan" and an exact comparison makes every one of your own playlists
+ * somebody else's: the picker offers none of them and "Add to playlist" comes
+ * up empty, while creating one still works, because that asks nobody (#373).
+ *
+ * Case-insensitive, accent-sensitive: "José" and "Jose" are two people.
+ *
+ * Folded by hand rather than through `localeCompare`'s `sensitivity`: an
+ * engine that ignores that option would answer exactly as before and put the
+ * bug back without a word. `toLowerCase` is in every engine, and locale-
+ * independent, which is what a username wants.
+ */
+export function sameUser(owner: string, username: string | undefined): boolean {
+  if (username === undefined) return false;
+  return owner.trim().toLowerCase() === username.trim().toLowerCase();
+}
+
 /** Yours, both for the server that says so and for the one that says nothing. */
 export function isMine(
   playlist: Playlist | undefined,
   username: string | undefined,
 ): boolean {
-  return !playlist?.owner || playlist.owner === username;
+  return !playlist?.owner || sameUser(playlist.owner, username);
 }
 
 /** Whether a hand may rewrite the list: it is yours, and the server did not

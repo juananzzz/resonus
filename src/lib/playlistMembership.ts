@@ -2,6 +2,7 @@
  * Which of a batch of songs a playlist holds. Pure, for the picker and its tests.
  */
 import type { Playlist, Song } from '@/api/subsonic';
+import { sameUser } from '@/lib/playlistEdits';
 
 export type Membership = 'none' | 'some' | 'all';
 
@@ -57,5 +58,5 @@ export function canEditTracks(
   username: string | undefined,
 ): boolean {
   if (playlist.readonly) return false;
-  return !playlist.owner || playlist.owner === username;
+  return !playlist.owner || sameUser(playlist.owner, username);
 }

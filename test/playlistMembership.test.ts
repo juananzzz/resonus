@@ -48,3 +48,12 @@ test('only editable playlists are targets', () => {
   assert.equal(canEditTracks({ owner: 'them' }, 'me'), false);
   assert.equal(canEditTracks({ owner: 'me', readonly: true }, 'me'), false);
 });
+
+test('the owner the server stores is you in another case (#373)', () => {
+  // Logged in as "Juan", server answering "juan": every list was somebody
+  // else's, so the picker had nothing to offer.
+  assert.equal(canEditTracks({ owner: 'juan' }, 'Juan'), true);
+  assert.equal(canEditTracks({ owner: 'JUAN ' }, 'juan'), true);
+  assert.equal(canEditTracks({ owner: 'José' }, 'Jose'), false);
+  assert.equal(canEditTracks({ owner: 'juan' }, undefined), false);
+});
