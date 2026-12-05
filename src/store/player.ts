@@ -3065,6 +3065,56 @@ async function reloadCurrent(atSec: number, autoplay: boolean): Promise<boolean>
   return true;
 }
 
+// ── A resume that is obeyed by nobody ───────────────────────────────────────
+// Everything above cures a player that says something went wrong. A player
+// parked on a paused track long enough says nothing at all: Android reclaims
+// what is behind it, or the stream it holds is closed at the other end, and
+// then `play()` returns, the button flips, and no sound follows. There is no
+// error to catch and no buffering to see, so `maybeDetectStall` — which only
+// looks at tracks that are buffering — resets on every beat, and the track
+// sits there until another one is loaded by hand (#370).
+//
+// So a resume is checked rather than assumed: a player that has neither
+// sounded nor begun buffering by the time this is up never took the press,
+// and gets the same cure as a failure — the track installed again where it
+// stopped. Long enough not to race a slow honest start, short enough that the
+// recovery still reads as the press being obeyed.
+const RESUME_WATCH_MS = 1500;
+let resumeWatch: ReturnType<typeof setTimeout> | null = null;
+
+/** Called by anything that takes the player away from the resume it asked for. */
+function clearResumeWatch(): void {
+  if (resumeWatch) {
+    clearTimeout(resumeWatch);
+    resumeWatch = null;
+  }
+}
+
+/** Arms the check above for the track that was just asked to resume. */
+function watchResume(): void {
+  clearResumeWatch();
+  const armed = usePlayerStore.getState();
+  const song = armed.queue[armed.index];
+  if (!song) return;
+  const songId = song.id;
+  const atSec = armed.positionSec;
+  resumeWatch = setTimeout(() => {
+    resumeWatch = null;
+    const st = usePlayerStore.getState();
+    // Anything that changed the track, paused it, or moved to a renderer owns
+    // the player now; a position that moved means it did start after all.
+    if (remoteKind()) return;
+    if (!st.isPlaying || st.isBuffering) return;
+    if (st.queue[st.index]?.id !== songId) return;
+    if (Math.abs(st.positionSec - atSec) > 0.5) return;
+    // A player that is genuinely sounding reports it; this one has not.
+    if (activePlayer()?.playing) return;
+    bump('player · resumed a player that never started');
+    note(`resume ignored, installing the track again: ${songId}`);
+    void reloadCurrent(atSec, true);
+  }, RESUME_WATCH_MS);
+}
+
 /**
  * The network is back after giving up on a track: play it again from where
  * it stopped, without being asked. Validated, not trusted: anything started,
@@ -4553,6 +4603,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       // Pausing mid-fade cuts the outgoing: on resume only the current track
       // should play, at normal volume.
       cutCrossfade();
+      clearResumeWatch();
       set({ isPlaying: false });
       const stop = () => {
         try {
@@ -4590,6 +4641,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       }
       p.play();
       set({ isPlaying: true });
+      // The press is checked, not trusted: see watchResume (#370).
+      watchResume();
       if (ramp) {
         fadeVolume(p, 0, vol, () => {
           try {
