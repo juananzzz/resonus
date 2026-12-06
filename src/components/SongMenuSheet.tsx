@@ -133,6 +133,7 @@ export function SongMenuSheet() {
   const cancelSleepTimer = usePlayerStore((s) => s.cancelSleepTimer);
   const sleepEndsAt = usePlayerStore((s) => s.sleepEndsAt);
   const sleepAtSongEnd = usePlayerStore((s) => s.sleepAtSongEnd);
+  const sleepSongsLeft = usePlayerStore((s) => s.sleepSongsLeft);
   const toast = useToast((s) => s.show);
   const t = useT();
   const downloaded = useDownloads((s) => !!(song && s.files[song.id]));
@@ -410,7 +411,23 @@ export function SongMenuSheet() {
                       <Icon name="musical-note-outline" size={24} color={colors.text} />
                       <Text style={styles.actionText}>{t('When the song ends')}</Text>
                     </Pressable>
-                    {sleepEndsAt || sleepAtSongEnd ? (
+                    {/* The same stop, a few songs later (#383). "When the song
+                        ends" above is the one-song case of it. */}
+                    {[3, 5, 10].map((n) => (
+                      <Pressable
+                        key={`songs-${n}`}
+                        style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+                        onPress={() => {
+                          setSleepAtSongEnd(n);
+                          toast(t('Will pause after {n} songs', { n }));
+                          close();
+                        }}
+                      >
+                        <Icon name="musical-notes-outline" size={24} color={colors.text} />
+                        <Text style={styles.actionText}>{t('After {n} songs', { n })}</Text>
+                      </Pressable>
+                    ))}
+                    {sleepEndsAt || sleepAtSongEnd || sleepSongsLeft > 0 ? (
                       <Pressable
                         style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
                         onPress={() => {
@@ -723,9 +740,11 @@ export function SongMenuSheet() {
                       label={
                         sleepEndsAt
                           ? t('Sleep timer ({n} min left)', { n: minutesLeft(sleepEndsAt) })
-                          : sleepAtSongEnd
-                            ? t('Sleep timer (end of song)')
-                            : t('Sleep timer')
+                          : sleepSongsLeft > 1
+                            ? t('Sleep timer ({n} songs left)', { n: sleepSongsLeft })
+                            : sleepAtSongEnd
+                              ? t('Sleep timer (end of song)')
+                              : t('Sleep timer')
                       }
                       onPress={() => setMode('sleep')}
                     />

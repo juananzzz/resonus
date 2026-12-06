@@ -3347,7 +3347,10 @@ function onStatus(status: AudioStatus, live = false) {
     }
     const ni = nextIndex(false);
     if (ni == null) {
-      usePlayerStore.setState({ isPlaying: false });
+      // The queue ran out before an "after N songs" count did: the listening it
+      // was counting is over, and a count left standing would pause whatever is
+      // played next, hours later and for no reason anyone remembers.
+      usePlayerStore.setState({ isPlaying: false, sleepSongsLeft: 0 });
     } else {
       pushHistory();
       void loadIndex(ni, true);
@@ -3372,7 +3375,7 @@ function handleSleepAtSongEnd(): boolean {
   // not queue anything: the player takes it as the one to play now and
   // announces the move, late enough for that announcement to be read as a jump
   // to whatever had been queued after it (#177).
-  const clear = () => usePlayerStore.setState({ sleepAtSongEnd: false });
+  const clear = () => usePlayerStore.setState({ sleepAtSongEnd: false, sleepSongsLeft: 0 });
   if (ni == null || repeat === 'one') clear();
   else void loadIndex(ni, false).finally(clear);
   return true;
@@ -4002,7 +4005,8 @@ export function initRemoteIntegration() {
       }
       const ni = nextIndex(false);
       if (ni == null) {
-        usePlayerStore.setState({ isPlaying: false });
+        // Same as a local queue running out (see `onStatus`).
+        usePlayerStore.setState({ isPlaying: false, sleepSongsLeft: 0 });
       }
       else void loadIndex(ni, true);
     },
@@ -4123,6 +4127,13 @@ export interface PlayerState {
   sleepEndsAt: number | null;
   /** Pause at the end of the current track ("end of song" timer). */
   sleepAtSongEnd: boolean;
+  /**
+   * The "after N songs" timer: how many songs are left to hear, this one
+   * included, before it pauses; 0 when it is not counting. It only counts: the
+   * pausing itself is `sleepAtSongEnd`, which it turns on once the last of them
+   * is playing (see the subscription that counts, below).
+   */
+  sleepSongsLeft: number;
   /** Where the current queue came from (album, playlist, artist…), if known. */
   source: string | null;
   /** Origin path so we can navigate to it from the player. */
@@ -4216,7 +4227,9 @@ export interface PlayerState {
   toggleShuffle: () => void;
   cycleRepeat: () => void;
   setSleepTimer: (minutes: number) => void;
-  setSleepAtSongEnd: () => void;
+  /** Pause once `songs` more songs have played, this one included (1 = at the
+   *  end of this one). */
+  setSleepAtSongEnd: (songs?: number) => void;
   cancelSleepTimer: () => void;
   /**
    * Restores the queue saved on the server (without playing).
@@ -4404,6 +4417,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   originalQueue: null,
   sleepEndsAt: null,
   sleepAtSongEnd: false,
+  sleepSongsLeft: 0,
   source: null,
   sourceHref: null,
   radioMode: false,
@@ -5011,17 +5025,21 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     sleepTimeout = setTimeout(fireSleepTimer, minutes * 60_000);
     armSleepFade(minutes * 60_000);
     if (remoteKind() === 'upnp') void upnpSetSleepTimer(minutes * 60);
-    set({ sleepEndsAt: Date.now() + minutes * 60_000, sleepAtSongEnd: false });
+    set({ sleepEndsAt: Date.now() + minutes * 60_000, sleepAtSongEnd: false, sleepSongsLeft: 0 });
   },
 
-  setSleepAtSongEnd: () => {
+  setSleepAtSongEnd: (songs = 1) => {
     if (sleepTimeout) clearTimeout(sleepTimeout);
     sleepTimeout = null;
     // No fade: the song ends on its own, and fading its end would ruin exactly
     // what was asked to be heard in full.
     abortSleepFade();
     if (remoteKind() === 'upnp') void upnpSetSleepTimer(null);
-    set({ sleepEndsAt: null, sleepAtSongEnd: true });
+    // Repeating one song, the next song is this one again: there is nothing to
+    // count, and a count that never moves is a timer that never goes off. It
+    // pauses at the end of this one, as it always did.
+    const n = get().repeat === 'one' ? 1 : Math.max(1, Math.round(songs));
+    set({ sleepEndsAt: null, sleepAtSongEnd: n === 1, sleepSongsLeft: n });
     syncJukeboxUpcoming();
   },
 
@@ -5030,7 +5048,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     sleepTimeout = null;
     abortSleepFade();
     if (remoteKind() === 'upnp') void upnpSetSleepTimer(null);
-    set({ sleepEndsAt: null, sleepAtSongEnd: false });
+    set({ sleepEndsAt: null, sleepAtSongEnd: false, sleepSongsLeft: 0 });
     syncJukeboxUpcoming();
   },
 
@@ -5305,6 +5323,28 @@ function followQueue() {
     }
   }, 0);
 }
+
+// "After N songs" (#383): counts songs as the one playing changes, and once
+// the last of them is playing hands over to "at end of song", which already
+// knows how to stop at a track's end without the gapless queue or a crossfade
+// carrying past it. Watching the store counts every way a song can follow
+// another - its natural end, a gapless hand-over, a skip - with one rule and
+// nothing hooked into each of them.
+//
+// Subscribed before the gapless watcher below on purpose. Both answer the same
+// change of song; this one goes first so the last song is already marked as
+// the last when the next source is worked out, instead of the song after it
+// being queued and taken off again a moment later.
+usePlayerStore.subscribe((st, prev) => {
+  if (st.sleepSongsLeft <= 1) return;
+  // Repeat-one switched on mid-count: the next song is this one again, so the
+  // count would never move. It stops at the end of this one instead.
+  const stuck = st.repeat === 'one' && prev.repeat !== 'one';
+  if (!stuck && currentSong(st)?.id === currentSong(prev)?.id) return;
+  const left = stuck ? 1 : st.sleepSongsLeft - 1;
+  usePlayerStore.setState(left === 1 ? { sleepSongsLeft: 1, sleepAtSongEnd: true } : { sleepSongsLeft: left });
+  if (left === 1) syncJukeboxUpcoming();
+});
 
 // Gapless: what comes next changes with the queue, the position in it, the
 // repeat mode and the "stop at end of song" timer. Watching the store beats

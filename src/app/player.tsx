@@ -208,6 +208,7 @@ function SleepButton({ onPress, color }: { onPress: () => void; color: string })
   const t = useT();
   const endsAt = usePlayerStore((s) => s.sleepEndsAt);
   const atSongEnd = usePlayerStore((s) => s.sleepAtSongEnd);
+  const songsLeft = usePlayerStore((s) => s.sleepSongsLeft);
   const [, tick] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     if (!endsAt) return;
@@ -236,7 +237,7 @@ function SleepButton({ onPress, color }: { onPress: () => void; color: string })
       sub.remove();
     };
   }, [endsAt]);
-  const on = !!endsAt || atSongEnd;
+  const on = !!endsAt || atSongEnd || songsLeft > 0;
   return (
     <Pressable
       hitSlop={10}
@@ -250,6 +251,10 @@ function SleepButton({ onPress, color }: { onPress: () => void; color: string })
         <Text style={styles.speedText}>
           {`${Math.max(1, Math.ceil((endsAt - Date.now()) / 60_000))}′`}
         </Text>
+      ) : songsLeft > 1 ? (
+        // Songs left rather than minutes: the count is what this timer has.
+        // At one, the lit moon alone says "end of this song", as it always did.
+        <Text style={styles.speedText}>{`${songsLeft}♪`}</Text>
       ) : null}
     </Pressable>
   );
