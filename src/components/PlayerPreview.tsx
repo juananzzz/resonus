@@ -39,7 +39,7 @@ import { colors, fontSize, PILL_RADIUS, radius, spacing, themed, useTheme } from
 import { useAccent } from '@/hooks/useAccent';
 
 /** A phone, in points: the previews are drawn at this size and then scaled. */
-const PHONE_W = 392;
+export const PHONE_W = 392;
 export const PHONE_H = 850;
 /** The status bar the real screen keeps clear of. */
 const STATUS_H = 36;

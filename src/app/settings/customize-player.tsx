@@ -19,6 +19,7 @@ import { canBlurBars } from '@/components/BarBlur';
 import {
   MiniHomePreview,
   PHONE_H,
+  PHONE_W,
   PlayerScreenPreview,
   type PreviewZone,
 } from '@/components/PlayerPreview';
@@ -71,8 +72,12 @@ const BUTTON_LABEL: Record<PlayerButtonKey, string> = {
   queue: 'Queue',
 };
 
-/** Share of the space under the header the preview takes; the chips get the rest. */
-const STAGE_SHARE = 0.52;
+/**
+ * Share of the space under the header the preview takes; the chips get the
+ * rest, which holds a chip's few rows on a phone. Bigger and it is the rows
+ * that scroll; smaller and the preview is too small to read.
+ */
+const STAGE_SHARE = 0.62;
 
 export default function CustomizePlayer() {
   useTheme();
@@ -82,7 +87,12 @@ export default function CustomizePlayer() {
   const bottomPad = useScreenBottomPadding();
   const [chip, setChip] = useState<Chip>('background');
   const [bodyH, setBodyH] = useState(0);
-  const scale = bodyH > 0 ? Math.min(1.25, (bodyH * STAGE_SHARE - spacing.md * 2) / PHONE_H) : 0;
+  // As tall as its share allows, less a hairline of air, and never wider
+  // than the screen.
+  const scale =
+    bodyH > 0
+      ? Math.min((bodyH * STAGE_SHARE - spacing.xs * 2) / PHONE_H, (width - spacing.lg * 2) / PHONE_W)
+      : 0;
 
   const local = useLocalProfile();
   const canRate = useAuthStore((s) => !!s.auth && s.auth.serverType !== 'jellyfin');
@@ -264,9 +274,9 @@ const styles = themed((colors) => ({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
   },
-  chipRow: { flexGrow: 0, marginBottom: spacing.md },
+  chipRow: { flexGrow: 0, marginBottom: spacing.xs },
   chips: { gap: spacing.sm },
   chip: {
     paddingVertical: spacing.xs,
