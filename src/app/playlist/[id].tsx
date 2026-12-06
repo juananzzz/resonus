@@ -382,7 +382,11 @@ export default function PlaylistScreen() {
   }
 
   const totalSec = data.songs.reduce((acc, s) => acc + (s.duration ?? 0), 0);
-  const metaParts = [t('Playlist'), songsLabel(data.songs.length, lang)];
+  // Who made it, as the library's row already says: on a server with several
+  // accounts a list of someone else's reads the same as one of yours otherwise.
+  const metaParts = [t('Playlist')];
+  if (data.playlist.owner) metaParts.push(data.playlist.owner);
+  metaParts.push(songsLabel(data.songs.length, lang));
   if (totalSec > 0) metaParts.push(formatTotalDuration(totalSec));
 
   return (
