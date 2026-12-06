@@ -691,7 +691,6 @@
   "Wrong username or password": "Wrong username or password",
   "Unexpected server response": "Unexpected server response",
   "Pure black": "Pure black",
-  "Transcode lossless files only": "Transcode lossless files only",
   "MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.": "MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.",
   "MP3, AAC, Opus and other lossy files are downloaded as they are. Only files like FLAC are transcoded.": "MP3, AAC, Opus and other lossy files are downloaded as they are. Only files like FLAC are transcoded.",
   "Song cache": "Song cache",
@@ -900,5 +899,10 @@
   "Rest of the app": "Rest of the app",
   "Theme, font, lists, album pages, gestures": "Theme, font, lists, album pages, gestures",
   "General": "General",
-  "Sections": "Sections"
+  "Sections": "Sections",
+  "Transcode lossless files only (streaming)": "Transcode lossless files only (streaming)",
+  "Transcode lossless files only (downloads)": "Transcode lossless files only (downloads)",
+  "Connected services": "Connected services",
+  "Scrobbling, Discord": "Scrobbling, Discord",
+  "Opening screen, vibration, screen, battery": "Opening screen, vibration, screen, battery"
 }

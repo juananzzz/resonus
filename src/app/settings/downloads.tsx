@@ -210,7 +210,7 @@ export default function DownloadsSettings() {
           <SwitchList
             options={[
               {
-                label: t('Transcode lossless files only'),
+                label: t('Transcode lossless files only (downloads)'),
                 description: t(
                   'MP3, AAC, Opus and other lossy files are downloaded as they are. Only files like FLAC are transcoded.',
                 ),

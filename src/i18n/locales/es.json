@@ -661,7 +661,6 @@
   "Unexpected server response": "Respuesta inesperada del servidor",
   "Pure black": "Negro puro",
   "System": "Sistema",
-  "Transcode lossless files only": "Transcodificar solo archivos sin pérdida",
   "MP3, AAC, Opus and other lossy files are downloaded as they are. Only files like FLAC are transcoded.": "Los MP3, AAC, Opus y demás archivos con pérdida se descargan tal cual. Solo se transcodifican archivos como FLAC.",
   "Song cache": "Caché de canciones",
   "Cache songs you play": "Guardar en caché lo que escuchas",
@@ -901,5 +900,10 @@
   "Rest of the app": "Resto de la app",
   "Theme, font, lists, album pages, gestures": "Tema, fuente, listas, páginas de álbum, gestos",
   "General": "General",
-  "Sections": "Secciones"
+  "Sections": "Secciones",
+  "Transcode lossless files only (streaming)": "Transcodificar solo archivos sin pérdida (streaming)",
+  "Transcode lossless files only (downloads)": "Transcodificar solo archivos sin pérdida (descargas)",
+  "Connected services": "Servicios conectados",
+  "Scrobbling, Discord": "Scrobbling, Discord",
+  "Opening screen, vibration, screen, battery": "Pantalla al abrir, vibración, pantalla encendida, batería"
 }

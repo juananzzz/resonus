@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 902 of them.
+Every string the app can show, under the screen it shows up on. 906 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -686,7 +686,9 @@ you are actually typing into, which is easier than reading it here.
 | `Navigation bar` | Settings screen: which tabs are on the bar at the bottom, and in what order |
 | `Offline · your downloads` | Settings subtitle shown in offline mode |
 | `Offline mode` | The app working with no server: downloads only |
+| `Opening screen, vibration, screen, battery` |  |
 | `Scan, libraries` |  |
+| `Scrobbling, Discord` |  |
 | `Search settings` |  |
 | `Sections` | Tab of Settings › Home & tabs: the rows of Home (Discover, Radios, Playlists…), their order, and the artist radios |
 | `Server addresses` | Section header: a profile can have several addresses for the same account, one at home and one from outside |
@@ -800,7 +802,7 @@ you are actually typing into, which is easier than reading it here.
 | `Songs you stream are kept on this phone and play from it next time, with or without a connection. The next song in the queue is fetched ahead, so it is not streamed at all. When the cache is full, the songs played longest ago make room.` |  |
 | `Storage used` | Section header over the bar showing what is taking up room on the phone |
 | `Temporary data cleared` | Toast: what was remembered from the server was thrown away. Downloads are untouched |
-| `Transcode lossless files only` |  |
+| `Transcode lossless files only (downloads)` |  |
 | `Your server must support it.` |  |
 
 ## Settings › Equalizer
@@ -813,6 +815,18 @@ you are actually typing into, which is easier than reading it here.
 | `Preset` | An equalizer preset. Not a bitrate |
 | `Reset bands` | Put the equalizer's frequency sliders back to flat |
 | `This device does not offer an equalizer.` |  |
+
+## Settings › General
+
+| String | What it is |
+| --- | --- |
+| `Explore` | The tab holding everything the server has: all albums, artists, songs, genres, stations and folders |
+| `General` |  |
+| `Haptic feedback` | The small vibration when something is tapped |
+| `Keep screen on` |  |
+| `Open the app on` | Which tab the app opens on, and comes back to after a while away |
+| `Warn about battery optimization` |  |
+| `Your library` | The tab with your albums, artists and playlists |
 
 ## Settings › Home navigation
 
@@ -831,10 +845,8 @@ you are actually typing into, which is easier than reading it here.
 | `Explore` | The tab holding everything the server has: all albums, artists, songs, genres, stations and folders |
 | `Explore sections` |  |
 | `Folder browsing` | Browsing the server's folders as folders, instead of by album and artist |
-| `General` |  |
 | `Good evening` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Gradient` | One of the values of “Navigation bar style” |
-| `Haptic feedback` | The small vibration when something is tapped |
 | `Home & tabs` |  |
 | `Home buttons` | The icons at the top right of Home (search, history, settings), which of them show and in what order |
 | `Home chips` | The row of tappable category chips |
@@ -846,7 +858,6 @@ you are actually typing into, which is easier than reading it here.
 | `Navigation bar style` |  |
 | `New releases` | Home shelf and album sort: albums by the year they came out, newest first. Not "Recently added", which is when the server got hold of them |
 | `of a song that has none` |  |
-| `Open the app on` | Which tab the app opens on, and comes back to after a while away |
 | `Pill-shaped navigation bar` |  |
 | `Pin favorites` | Pin favourites to the quick grid |
 | `Playing on other devices` |  |
@@ -1024,23 +1035,16 @@ you are actually typing into, which is easier than reading it here.
 | `At “Original” quality nothing is transcoded.` |  |
 | `Automatic` | A value of `Normalize volume`: let the app decide between per track and per album |
 | `Autoplay` | When the queue runs out, keep playing with similar songs instead of stopping |
-| `Beside your name` |  |
 | `By album` | Volume normalization (ReplayGain) mode: even out loudness album by album |
 | `By track` | Volume normalization (ReplayGain) mode: even out loudness track by track |
-| `Connected.` |  |
-| `Connecting…` |  |
-| `Connection` |  |
 | `Crossfade` | One song fading into the next |
-| `Discord didn't answer.` |  |
 | `Done` | The button that accepts a fine-tuned number |
 | `Equalizer` |  |
 | `Keep playing when a radio ends` |  |
-| `Keep screen on` |  |
 | `Mobile data` | Group header under `Streaming`: the settings that apply on mobile data, as opposed to Wi-Fi |
 | `MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.` |  |
 | `Never` | A value of `Play downloaded songs from the phone`: always stream, never use the file on the phone. The share sheet's own "never expires" is a separate key, `Never::expiry`, so a language that needs two different words can have them |
 | `No` | A setting value meaning none or zero, not the answer to a question: no crossfade, no seek buttons |
-| `No Discord app found on this phone.` |  |
 | `Normalize volume` |  |
 | `Not used` | Replaces the codec's value when that network's quality is `Original`. Nothing is transcoded then, so the codec setting has nothing to do and the row is greyed out |
 | `Off` | A setting value meaning disabled (crossfade, normalization…) |
@@ -1048,7 +1052,6 @@ you are actually typing into, which is easier than reading it here.
 | `On opening with nothing playing, take the newer queue another player left on the server.` |  |
 | `Only if it is the original file` | One of the values of “Play downloaded songs from the phone” |
 | `Original` | Quality option: the file exactly as it is on the server, nothing transcoded. It also appears in quotes inside two descriptions on those screens, so use the same wording in all three |
-| `Paused` |  |
 | `Pick up the queue from other players` | A switch: whether to take the queue another player left on the server when the app is opened with nothing playing |
 | `Play downloaded songs from the phone` |  |
 | `Play similar songs when the queue ends. Mixes always do.` | The line under “Autoplay”, explaining it |
@@ -1058,22 +1061,14 @@ you are actually typing into, which is easier than reading it here.
 | `Precise timing` |  |
 | `Preload upcoming tracks` |  |
 | `Quality & playback` |  |
-| `Scrobbling` | Reporting a song as played, to the user's own server and from there to Last.fm or ListenBrainz. The title of its own screen and the row that opens it. The word comes from Last.fm and most languages keep it; use whatever those services call it in yours if they do |
-| `Show on Discord` |  |
-| `Show while paused` |  |
 | `Sound` | Section header: normalization and the pre-amp |
 | `Streaming` | Section header: everything about music coming from the server as it plays |
 | `Streaming codec (mobile data)` |  |
 | `Streaming codec (Wi-Fi)` |  |
 | `Streaming quality (mobile data)` |  |
 | `Streaming quality (Wi-Fi)` |  |
-| `The song stays on your profile, marked as paused, instead of disappearing until you play again.` | The line under “Show while paused”, explaining it |
-| `Transcode lossless files only` |  |
+| `Transcode lossless files only (streaming)` |  |
 | `Uses your files' ReplayGain tags.` | The line under “Normalize volume”, explaining it |
-| `Waiting for something to play.` |  |
-| `Warn about battery optimization` |  |
-| `What the member list shows next to your name. Your profile shows everything either way.` | The line under “Beside your name”, explaining it |
-| `What you play appears on your Discord profile. Needs the Discord app on this phone.` | The line under “Show on Discord”, explaining it |
 | `When its songs run out, another round from the same artists.` | The line under “Keep playing when a radio ends”, explaining it |
 | `Your server must support it.` |  |
 
@@ -1181,6 +1176,26 @@ you are actually typing into, which is easier than reading it here.
 | `Scrobbling` | Reporting a song as played, to the user's own server and from there to Last.fm or ListenBrainz. The title of its own screen and the row that opens it. The word comes from Last.fm and most languages keep it; use whatever those services call it in yours if they do |
 | `Time played` | How long a song must have played before it counts, as a time. The other scrobble rule, and it can be `Off` too. Whichever of the two comes first is the one that counts |
 | `With both off nothing is reported, not even to your own server.` | Shown only when both scrobble rules are `Off`, since that also stops the play counts on the user's own server |
+
+## Settings › Services
+
+| String | What it is |
+| --- | --- |
+| `Beside your name` |  |
+| `Connected services` |  |
+| `Connected.` |  |
+| `Connecting…` |  |
+| `Connection` |  |
+| `Discord didn't answer.` |  |
+| `No Discord app found on this phone.` |  |
+| `Paused` |  |
+| `Scrobbling` | Reporting a song as played, to the user's own server and from there to Last.fm or ListenBrainz. The title of its own screen and the row that opens it. The word comes from Last.fm and most languages keep it; use whatever those services call it in yours if they do |
+| `Show on Discord` |  |
+| `Show while paused` |  |
+| `The song stays on your profile, marked as paused, instead of disappearing until you play again.` |  |
+| `Waiting for something to play.` |  |
+| `What the member list shows next to your name. Your profile shows everything either way.` | The line under “Beside your name”, explaining it |
+| `What you play appears on your Discord profile. Needs the Discord app on this phone.` | The line under “Show on Discord”, explaining it |
 
 ## Shortcut
 

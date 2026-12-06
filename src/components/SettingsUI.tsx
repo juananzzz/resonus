@@ -897,6 +897,54 @@ export function Field({ label, value }: { label: string; value: string }) {
   );
 }
 
+/**
+ * Two or three tabs over a card, for settings that come in the same shape
+ * per case (the streaming quality on Wi-Fi and on mobile data): one card that
+ * changes with the tab instead of the same rows twice in a row.
+ */
+export function SegmentedTabs<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const accent = useAccent();
+  return (
+    <View style={segmentStyles.box} accessibilityRole="tablist">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.value)}
+            style={[segmentStyles.tab, on && { backgroundColor: accent }]}
+          >
+            <Text style={[segmentStyles.text, on && segmentStyles.textOn]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const segmentStyles = themed((colors) => ({
+  box: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.pill },
+  text: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
+  textOn: { color: colors.onAccent },
+}));
+
 export const settingsStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {

@@ -129,7 +129,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Transcode lossless files only",
+    "label": "Transcode lossless files only (downloads)",
     "screen": "downloads",
     "root": "downloads",
     "path": [
@@ -233,6 +233,44 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "path": [
       "Quality & playback",
       "Equalizer"
+    ]
+  },
+  {
+    "label": "General",
+    "screen": "general",
+    "root": "general",
+    "path": []
+  },
+  {
+    "label": "Open the app on",
+    "screen": "general",
+    "root": "general",
+    "path": [
+      "General"
+    ]
+  },
+  {
+    "label": "Haptic feedback",
+    "screen": "general",
+    "root": "general",
+    "path": [
+      "General"
+    ]
+  },
+  {
+    "label": "Keep screen on",
+    "screen": "general",
+    "root": "general",
+    "path": [
+      "General"
+    ]
+  },
+  {
+    "label": "Warn about battery optimization",
+    "screen": "general",
+    "root": "general",
+    "path": [
+      "General"
     ]
   },
   {
@@ -403,22 +441,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Navigation bar style",
-    "screen": "home-navigation",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Open the app on",
-    "screen": "home-navigation",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Haptic feedback",
     "screen": "home-navigation",
     "root": "home-navigation",
     "path": [
@@ -776,7 +798,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Transcode lossless files only",
+    "label": "Transcode lossless files only (streaming)",
     "screen": "playback",
     "root": "playback",
     "path": [
@@ -865,54 +887,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Keep playing when a radio ends",
-    "screen": "playback",
-    "root": "playback",
-    "path": [
-      "Quality & playback"
-    ]
-  },
-  {
-    "label": "Scrobbling",
-    "screen": "scrobbling",
-    "root": "playback",
-    "path": [
-      "Quality & playback"
-    ]
-  },
-  {
-    "label": "Show on Discord",
-    "screen": "playback",
-    "root": "playback",
-    "path": [
-      "Quality & playback"
-    ]
-  },
-  {
-    "label": "Show while paused",
-    "screen": "playback",
-    "root": "playback",
-    "path": [
-      "Quality & playback"
-    ]
-  },
-  {
-    "label": "Beside your name",
-    "screen": "playback",
-    "root": "playback",
-    "path": [
-      "Quality & playback"
-    ]
-  },
-  {
-    "label": "Keep screen on",
-    "screen": "playback",
-    "root": "playback",
-    "path": [
-      "Quality & playback"
-    ]
-  },
-  {
-    "label": "Warn about battery optimization",
     "screen": "playback",
     "root": "playback",
     "path": [
@@ -1280,28 +1254,66 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   {
     "label": "Part of the song",
     "screen": "scrobbling",
-    "root": "playback",
+    "root": "services",
     "path": [
-      "Quality & playback",
+      "Connected services",
       "Scrobbling"
     ]
   },
   {
     "label": "Time played",
     "screen": "scrobbling",
-    "root": "playback",
+    "root": "services",
     "path": [
-      "Quality & playback",
+      "Connected services",
       "Scrobbling"
     ]
   },
   {
     "label": "Restore defaults",
     "screen": "scrobbling",
-    "root": "playback",
+    "root": "services",
     "path": [
-      "Quality & playback",
+      "Connected services",
       "Scrobbling"
+    ]
+  },
+  {
+    "label": "Connected services",
+    "screen": "services",
+    "root": "services",
+    "path": []
+  },
+  {
+    "label": "Scrobbling",
+    "screen": "scrobbling",
+    "root": "services",
+    "path": [
+      "Connected services"
+    ]
+  },
+  {
+    "label": "Show on Discord",
+    "screen": "services",
+    "root": "services",
+    "path": [
+      "Connected services"
+    ]
+  },
+  {
+    "label": "Show while paused",
+    "screen": "services",
+    "root": "services",
+    "path": [
+      "Connected services"
+    ]
+  },
+  {
+    "label": "Beside your name",
+    "screen": "services",
+    "root": "services",
+    "path": [
+      "Connected services"
     ]
   }
 ];

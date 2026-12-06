@@ -28,7 +28,6 @@ import { refreshRadios } from '@/lib/radioBuild';
 import { TABS } from '@/lib/tabOrigin';
 import { useAuthStore } from '@/store/auth';
 import {
-  type DefaultTab,
   type ExploreSectionKey,
   GREETING_MAX,
   type HomeButtonKey,
@@ -365,7 +364,7 @@ export function HomeSectionsSettings() {
   );
 }
 
-/** Navigation bar chip: the tabs, the bar's look, and where the app opens. */
+/** Navigation bar chip: the tabs and the bar's look. */
 export function NavigationBarSettings() {
   const t = useT();
   const st = useSettings();
@@ -407,33 +406,6 @@ export function NavigationBarSettings() {
             st.setNavBarStyle(v === 'gradient' ? 'gradient' : 'solid');
             if (v !== 'gradient') st.setBlurBars(v === 'blur');
           }}
-        />
-      </SettingsGroup>
-      <Text style={settingsStyles.sectionTitle}>{t('General')}</Text>
-      <SettingsGroup>
-        <SelectList<DefaultTab>
-          label={t('Open the app on')}
-          options={[
-            { value: 'index', label: t('Home') },
-            { value: 'search', label: t('Search') },
-            { value: 'explore', label: t('Explore') },
-            { value: 'library', label: t('Your library') },
-          ]}
-          value={st.defaultTab}
-          onChange={st.setDefaultTab}
-        />
-        <SwitchList
-          options={[
-            {
-              label: t('Haptic feedback'),
-              value: st.hapticsEnabled,
-              onChange: (v: boolean) => {
-                st.setHapticsEnabled(v);
-                // Vibrates on enable: it is the proof it works.
-                if (v) haptic('medium');
-              },
-            },
-          ]}
         />
       </SettingsGroup>
     </>

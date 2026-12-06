@@ -39,8 +39,6 @@ export const HOME_TABS_CHIPS: { key: HomeTabsChip; label: string; settings: stri
       'Pill-shaped navigation bar',
       'Show tab names',
       'Navigation bar style',
-      'Open the app on',
-      'Haptic feedback',
     ],
   },
   { key: 'explore', label: 'Explore', settings: ['Explore sections', 'Folder browsing'] },

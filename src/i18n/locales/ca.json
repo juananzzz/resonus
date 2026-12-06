@@ -648,7 +648,6 @@
   "Unexpected server response": "Resposta inesperada del servidor",
   "Pure black": "Negre pur",
   "System": "Sistema",
-  "Transcode lossless files only": "Transcodificar només fitxers sense pèrdua",
   "MP3, AAC, Opus and other lossy files are downloaded as they are. Only files like FLAC are transcoded.": "Els MP3, AAC, Opus i altres fitxers amb pèrdua es baixen tal com són. Només es transcodifiquen fitxers com FLAC.",
   "Song cache": "Memòria cau de cançons",
   "Cache songs you play": "Desar a la memòria cau el que escoltes",
@@ -901,5 +900,10 @@
   "Rest of the app": "Resta de l'app",
   "Theme, font, lists, album pages, gestures": "Tema, font, llistes, pàgines d'àlbum, gestos",
   "General": "General",
-  "Sections": "Seccions"
+  "Sections": "Seccions",
+  "Transcode lossless files only (streaming)": "Transcodificar només fitxers sense pèrdua (streaming)",
+  "Transcode lossless files only (downloads)": "Transcodificar només fitxers sense pèrdua (baixades)",
+  "Connected services": "Serveis connectats",
+  "Scrobbling, Discord": "Scrobbling, Discord",
+  "Opening screen, vibration, screen, battery": "Pantalla en obrir, vibració, pantalla encesa, bateria"
 }

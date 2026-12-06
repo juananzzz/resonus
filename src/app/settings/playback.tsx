@@ -1,5 +1,7 @@
 /**
- * Settings › Quality & playback: streaming bitrate, crossfade and autoplay.
+ * Settings › Quality & playback: streaming bitrate, sound and autoplay.
+ * Scrobbling and Discord are in Connected services, and the screen and
+ * battery switches in General.
  *
  * Offline, what is server-side stays where it is and is greyed out instead of
  * being taken away, so looking for a setting never ends in an empty screen
@@ -12,8 +14,8 @@
  * Download-related settings live in Settings › Downloads, and lyrics options in
  * Settings › Player.
  */
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Platform, Text } from 'react-native';
 
 import {
@@ -23,18 +25,12 @@ import {
   SettingsPage,
   SettingsScroll,
   settingsStyles,
-  Field,
   SliderRow,
+  SegmentedTabs,
   SwitchList,
 } from '@/components/SettingsUI';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useT } from '@/i18n';
-import {
-  discordPresenceSupported,
-  discordStatus,
-  watchDiscordStatus,
-  type DiscordStatus,
-} from '@/lib/discordPresence';
 import { useAuthStore } from '@/store/auth';
 import { useTheme } from '@/theme';
 import {
@@ -44,26 +40,6 @@ import {
   TRANSCODE_FORMATS,
   useSettings,
 } from '@/store/settings';
-
-/**
- * The connection state in words. Every branch calls `t` with a literal, not a
- * key looked up in a table: the i18n check reads the source for what the app
- * asks for, and a key built at runtime is a string nothing can find.
- */
-function discordLine(status: DiscordStatus, t: ReturnType<typeof useT>): string {
-  switch (status) {
-    case 'noDiscord':
-      return t('No Discord app found on this phone.');
-    case 'connecting':
-      return t('Connecting…');
-    case 'connected':
-      return t('Connected.');
-    case 'noAnswer':
-      return t("Discord didn't answer.");
-    default:
-      return t('Waiting for something to play.');
-  }
-}
 
 export default function PlaybackSettings() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
@@ -103,21 +79,12 @@ export default function PlaybackSettings() {
   const setReplayGain = useSettings((s) => s.setReplayGain);
   const replayGainPreampDb = useSettings((s) => s.replayGainPreampDb);
   const setReplayGainPreampDb = useSettings((s) => s.setReplayGainPreampDb);
-  const keepScreenAwake = useSettings((s) => s.keepScreenAwake);
-  const batteryWarning = useSettings((s) => s.batteryWarning);
-  const setBatteryWarning = useSettings((s) => s.setBatteryWarning);
-  const setKeepScreenAwake = useSettings((s) => s.setKeepScreenAwake);
-  const discordPresence = useSettings((s) => s.discordPresence);
-  const setDiscordPresence = useSettings((s) => s.setDiscordPresence);
-  const discordShowPaused = useSettings((s) => s.discordShowPaused);
-  const setDiscordShowPaused = useSettings((s) => s.setDiscordShowPaused);
-  const discordStatusDisplay = useSettings((s) => s.discordStatusDisplay);
-  const setDiscordStatusDisplay = useSettings((s) => s.setDiscordStatusDisplay);
-  // What the connection is doing, while this screen is open. Read on mount as
-  // well as watched: the status is usually already settled by the time anyone
-  // comes looking at it.
-  const [discordState, setDiscordState] = useState<DiscordStatus>(discordStatus);
-  useEffect(() => watchDiscordStatus(setDiscordState), []);
+  // Which network's quality is on show. A search result for the mobile data
+  // pair opens on its tab.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const [network, setNetwork] = useState<'wifi' | 'mobile'>(() =>
+    focus === t('Streaming quality (mobile data)') || focus === t('Streaming codec (mobile data)') ? 'mobile' : 'wifi',
+  );
 
   // Only "Original" is a word; the rest are a number and a unit that read the
   // same in every language.
@@ -194,7 +161,7 @@ export default function PlaybackSettings() {
                       ]
                     : []),
                   {
-                    label: t('Transcode lossless files only'),
+                    label: t('Transcode lossless files only (streaming)'),
                     description: t(
                       'MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.',
                     ),
@@ -206,63 +173,68 @@ export default function PlaybackSettings() {
                 ]}
               />
             </SettingsGroup>
-            {/* One set per network, each under a heading of its own, instead of
-                four rows in a row telling them apart by what is in brackets. The
-                brackets stay: read on its own, out of the group it is under, a row
-                still has to say which network it is about. Last in the section, so
-                nothing after them falls under a heading it has nothing to do
-                with. */}
-            <Text style={settingsStyles.groupTitle}>Wi-Fi</Text>
-            <SettingsGroup>
-              <SelectList
-                label={t('Streaming quality (Wi-Fi)')}
-                options={bitrateOptions}
-                value={maxBitRate}
-                onChange={setMaxBitRate}
-                disabled={offline}
-              />
-              {/* Each codec right under its own quality: the codec only applies
-                  where a bitrate is set. At "Original" nothing is transcoded, so the
-                  codec of that network has nothing to do and is greyed out rather
-                  than silently ignored (#72). */}
-              <SelectList
-                label={t('Streaming codec (Wi-Fi)')}
-                description={
-                  maxBitRate > 0
-                    ? t('Your server must support it.')
-                    : t('At “Original” quality nothing is transcoded.')
-                }
-                options={codecOptions}
-                value={streamFormat}
-                onChange={setStreamFormat}
-                disabled={offline || maxBitRate === 0}
-                // "Not used" is about the quality above being "Original", which is
-                // still worth saying offline; being offline is not, or every row in
-                // the section would repeat the line already above it.
-                disabledLabel={maxBitRate === 0 ? t('Not used') : undefined}
-              />
-            </SettingsGroup>
-            <Text style={settingsStyles.groupTitle}>{t('Mobile data')}</Text>
-            {/* No descriptions in this group on purpose: they would be the same two
-                paragraphs as above, in the same section. The Wi-Fi pair explains
-                both. */}
-            <SettingsGroup>
-              <SelectList
-                label={t('Streaming quality (mobile data)')}
-                options={bitrateOptions}
-                value={maxBitRateCellular}
-                onChange={setMaxBitRateCellular}
-                disabled={offline}
-              />
-              <SelectList
-                label={t('Streaming codec (mobile data)')}
-                options={codecOptions}
-                value={streamFormatCellular}
-                onChange={setStreamFormatCellular}
-                disabled={offline || maxBitRateCellular === 0}
-                disabledLabel={maxBitRateCellular === 0 ? t('Not used') : undefined}
-              />
-            </SettingsGroup>
+            {/* One card per network, picked with the tabs above it, instead of
+                the same two rows twice in a row telling them apart by what is
+                in brackets. The brackets stay in the labels: read on its own,
+                as a search result, a row still has to say which network. Each
+                codec sits right under its own quality: it only applies where a
+                bitrate is set, and at "Original" nothing is transcoded, so it is
+                greyed out rather than silently ignored (#72). */}
+            <SegmentedTabs
+              options={[
+                { value: 'wifi', label: 'Wi-Fi' },
+                { value: 'mobile', label: t('Mobile data') },
+              ]}
+              value={network}
+              onChange={setNetwork}
+            />
+            {network === 'wifi' ? (
+              <SettingsGroup>
+                <SelectList
+                  label={t('Streaming quality (Wi-Fi)')}
+                  options={bitrateOptions}
+                  value={maxBitRate}
+                  onChange={setMaxBitRate}
+                  disabled={offline}
+                />
+                <SelectList
+                  label={t('Streaming codec (Wi-Fi)')}
+                  description={
+                    maxBitRate > 0
+                      ? t('Your server must support it.')
+                      : t('At “Original” quality nothing is transcoded.')
+                  }
+                  options={codecOptions}
+                  value={streamFormat}
+                  onChange={setStreamFormat}
+                  disabled={offline || maxBitRate === 0}
+                  disabledLabel={maxBitRate === 0 ? t('Not used') : undefined}
+                />
+              </SettingsGroup>
+            ) : (
+              <SettingsGroup>
+                <SelectList
+                  label={t('Streaming quality (mobile data)')}
+                  options={bitrateOptions}
+                  value={maxBitRateCellular}
+                  onChange={setMaxBitRateCellular}
+                  disabled={offline}
+                />
+                <SelectList
+                  label={t('Streaming codec (mobile data)')}
+                  description={
+                    maxBitRateCellular > 0
+                      ? t('Your server must support it.')
+                      : t('At “Original” quality nothing is transcoded.')
+                  }
+                  options={codecOptions}
+                  value={streamFormatCellular}
+                  onChange={setStreamFormatCellular}
+                  disabled={offline || maxBitRateCellular === 0}
+                  disabledLabel={maxBitRateCellular === 0 ? t('Not used') : undefined}
+                />
+              </SettingsGroup>
+            )}
           </>
         )}
 
@@ -358,74 +330,7 @@ export default function PlaybackSettings() {
               ]}
             />
           ) : null}
-          {/* Its own screen: two sliders and a line of explanation is more than
-              fits under a heading here, and it is a thing somebody sets once. */}
-          <SettingRow
-            label={t('Scrobbling')}
-            chevron
-            onPress={() => router.push('/settings/scrobbling')}
-          />
-          {discordPresenceSupported() ? (
-            <>
-              <SwitchList
-                options={[
-                  {
-                    label: t('Show on Discord'),
-                    description: t('What you play appears on your Discord profile. Needs the Discord app on this phone.'),
-                    value: discordPresence,
-                    onChange: setDiscordPresence,
-                  },
-                ]}
-              />
-              {/* Only once it is on: none of this is anything to read past for
-                  somebody who left it off. The connection line is last: for
-                  somebody who turned it on and sees nothing on their profile, it
-                  is the reason - the silence #369 was reported as. */}
-              {discordPresence ? (
-                <>
-                  <SwitchList
-                    options={[
-                      {
-                        label: t('Show while paused'),
-                        description: t('The song stays on your profile, marked as paused, instead of disappearing until you play again.'),
-                        value: discordShowPaused,
-                        onChange: setDiscordShowPaused,
-                      },
-                    ]}
-                  />
-                  <SelectList
-                    label={t('Beside your name')}
-                    description={t('What the member list shows next to your name. Your profile shows everything either way.')}
-                    options={[
-                      { value: 'song', label: t('Song') },
-                      { value: 'artist', label: t('Artist') },
-                      { value: 'app', label: 'Resonus' },
-                    ]}
-                    value={discordStatusDisplay}
-                    onChange={setDiscordStatusDisplay}
-                  />
-                  <Field label={t('Connection')} value={discordLine(discordState, t)} />
-                </>
-              ) : null}
-            </>
-          ) : null}
         </SettingsGroup>
-
-        <Text style={settingsStyles.sectionTitle}>{t('System::section')}</Text>
-        <SwitchList
-          options={[
-            {
-              label: t('Keep screen on'),
-              value: keepScreenAwake,
-              onChange: setKeepScreenAwake,
-            },
-            {
-              label: t('Warn about battery optimization'),
-              value: batteryWarning,
-              onChange: setBatteryWarning,
-            },
-          ]}
-        />
       </SettingsScroll>
     </SettingsPage>
   );

@@ -136,6 +136,13 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
           },
         ]
       : []),
+    // Where what you play is told to someone else.
+    {
+      key: 'services',
+      title: 'Connected services',
+      hint: t('Scrobbling, Discord'),
+      icon: 'share-social-outline' as const,
+    },
     // Theme and font are chips of Appearance, beside an album page.
     {
       key: 'personalization',
@@ -148,6 +155,13 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
       title: 'Home & tabs',
       hint: t('Home, navigation bar, Explore, Your library'),
       icon: 'grid-outline' as const,
+    },
+    // How the app behaves as an app, whatever is playing.
+    {
+      key: 'general',
+      title: 'General',
+      hint: t('Opening screen, vibration, screen, battery'),
+      icon: 'phone-portrait-outline' as const,
     },
     // Its own row, named in the language it is set to: not something about
     // how the app looks, and what somebody who cannot read the screen looks
