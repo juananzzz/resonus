@@ -78,6 +78,7 @@ you are actually typing into, which is easier than reading it here.
 | `Explicit` | A value of `Content`: the recording carries a parental advisory (strong language). Also read out for the E badge next to a title |
 | `Export “{name}”?` | Confirms getting the files of an album or playlist out of the app |
 | `Export as M3U` |  |
+| `Favorite` | One of the choices for the button next to play on the mini player: the heart. Not a verb |
 | `Fixes` | Heading in the update prompt over the bugs a release fixes |
 | `Format` | The file format (FLAC, MP3…), written as the player writes it |
 | `Genre` | Label of a field in the song information sheet |
@@ -101,6 +102,7 @@ you are actually typing into, which is easier than reading it here.
 | `Play queue from beginning` |  |
 | `Playback speed` |  |
 | `Playback stopped` | The mini player when there is nothing playing any more |
+| `Playlist` | A list saved on the server. Not the queue |
 | `Playlist created` | The toast after making one |
 | `Playlist exported` |  |
 | `Plays` | How many times the song has been played |
@@ -503,7 +505,6 @@ you are actually typing into, which is easier than reading it here.
 | `PLAYING FROM` | Small label above the cover, followed by the name of the album, playlist or mix it is playing from, or by `Queue` while the song is one that was added to the queue by hand. Written in capitals by the design, so it can be capitals in your language too, or not, whichever reads right |
 | `Preserve pitch` | Switch in the playback speed sheet, on by default: the pitch stays the same at any speed. Turned off, the pitch goes up and down with the speed, like a record |
 | `Previous` | Player control: the previous track (accessibility label) |
-| `Queue` | The list of songs waiting to play. Not a playlist |
 | `Remove from the group` | The − beside `Add to the group`, and the same in reverse: it takes that room out of the group so it stops playing along. Read out by the screen reader, never shown, and Sonos only |
 | `Repeat` | Start again at the end |
 | `Search again` |  |
@@ -602,7 +603,6 @@ you are actually typing into, which is easier than reading it here.
 | `Next in queue` | Queue screen header: the track that plays next |
 | `Now playing` | Heading on the queue screen over the song sounding right now. The player's own label is `NOW PLAYING`, a different string |
 | `Play a song or album to start the queue.` | The line under the empty queue |
-| `Queue` | The list of songs waiting to play. Not a playlist |
 | `Queue brought over` | The toast that says it worked |
 | `Queue cleared` | Toast |
 | `Queue removed` |  |
@@ -1158,7 +1158,6 @@ you are actually typing into, which is easier than reading it here.
 | `Plays the clip inside the app, not only on the lock screen.` | The line under “Clips in the app too”, explaining it |
 | `Previous and next` | One of the values of “Buttons next to play” |
 | `Previous button` | What the previous button does when a song is already playing. Its values are the two lines below it |
-| `Queue` | The list of songs waiting to play. Not a playlist |
 | `Restart, then previous track` | A value of `Previous button`: the first press goes back to the start of this song, the second to the one before |
 | `Scroll long titles` | A title too long to fit slides sideways, over and over, instead of being cut off |
 | `Show album & year` |  |
@@ -1339,6 +1338,7 @@ you are actually typing into, which is easier than reading it here.
 | `Playing next` | The toast that says `Play next` worked. Not the same string, and not a heading |
 | `Playlist name` | The name field when making or renaming a playlist |
 | `Playlists` | A section on Home and in the library, and a folder in the car |
+| `Queue` | The list of songs waiting to play. Not a playlist |
 | `Radio` | Internet radio stations. Most languages keep the word |
 | `Rate {n} stars` | Read out by the screen reader for each star. `{n}` is which star it is |
 | `Recently added` | A sort order, and a section: newest first (in Favorites, last favorited first) |

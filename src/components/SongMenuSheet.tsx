@@ -28,6 +28,7 @@ import {
   COVER,
 } from '@/api/data';
 import { useCanShare } from '@/hooks/useCanShare';
+import { useAccent } from '@/hooks/useAccent';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { applyStarChange, resyncFavorites } from '@/lib/favoritesCache';
 import { heartedSong, setEpisodePlayed, togglePodcastHeart } from '@/api/podcasts';
@@ -106,6 +107,40 @@ function Action({
   );
 }
 
+/**
+ * One of the four actions a song is opened for most, as a button in the row
+ * above the list: reaching them took a scroll past the rest once the list grew
+ * past a screen. The short label sits under the icon; the full one is what a
+ * screen reader says.
+ */
+function QuickAction({
+  icon,
+  label,
+  a11y,
+  color,
+  onPress,
+}: {
+  icon: keyof typeof Icon.glyphMap;
+  label: string;
+  a11y: string;
+  color?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.quick, pressed && { opacity: 0.6 }]}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      onPress={onPress}
+    >
+      <View style={styles.quickIcon}>
+        <Icon name={icon} size={22} color={color ?? colors.text} />
+      </View>
+      <Text style={styles.quickText} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export function SongMenuSheet() {
   const { height: screenH } = useScreenSize();
   const router = useRouter();
@@ -126,6 +161,7 @@ export function SongMenuSheet() {
   const playNext = usePlayerStore((s) => s.playNext);
   const startRadio = usePlayerStore((s) => s.startRadio);
   const canShare = useCanShare();
+  const accent = useAccent();
   const serverType = useAuthStore((s) => s.auth?.serverType);
   const rateSong = usePlayerStore((s) => s.rateSong);
   const setSleepTimer = usePlayerStore((s) => s.setSleepTimer);
@@ -495,55 +531,41 @@ export function SongMenuSheet() {
                   // the room a sheet should take. `onScroll` hands the drag back
                   // to the sheet only at the top, so pulling down mid-list scrolls
                   // instead of dismissing.
-                  <ScrollView
-                    style={{ maxHeight: actionsMaxH(screenH) }}
-                    scrollEventThrottle={16}
-                    onScroll={(e) => setAtTop(e.nativeEvent.contentOffset.y <= 0)}
-                  >
-                    {/* Only a track a playlist can name gets the playlist
-                        actions: a podcast episode's id means nothing to the
-                        server, and so does a radio station's: its id belongs to
-                        the station list (`canGoIntoPlaylist` says it once, and
-                        the heart's hold reads the same rule). */}
+                  <>
+                  <View style={styles.quickRow}>
                     {canGoIntoPlaylist(song) ? (
-                      <>
-                        <Action
-                          icon="add-circle-outline"
-                          label={t('Add to a playlist')}
-                          onPress={() =>
-                            close(() => usePlaylistPicker.getState().open([song]))
-                          }
-                        />
-                        {context ? (
-                          <Action
-                            icon="remove-circle-outline"
-                            label={t('Remove from playlist')}
-                            onPress={() => removeFromList(close)}
-                          />
-                        ) : null}
-                      </>
+                      <QuickAction
+                        icon="add-circle-outline"
+                        label={t('Playlist')}
+                        a11y={t('Add to a playlist')}
+                        onPress={() => close(() => usePlaylistPicker.getState().open([song]))}
+                      />
                     ) : null}
-                    <Action
+                    <QuickAction
                       icon="play-forward-outline"
-                      label={t('Play next')}
+                      label={t('Next')}
+                      a11y={t('Play next')}
                       onPress={() => {
                         playNext(song);
                         toast(t('Playing next'));
                         close();
                       }}
                     />
-                    <Action
+                    <QuickAction
                       icon="list-outline"
-                      label={t('Add to queue')}
+                      label={t('Queue')}
+                      a11y={t('Add to queue')}
                       onPress={() => {
                         addToQueue(song);
                         toast(t('Added to queue'));
                         close();
                       }}
                     />
-                    <Action
+                    <QuickAction
                       icon={favorited ? 'heart' : 'heart-outline'}
-                      label={favorited ? t('Remove from favorites') : t('Add to favorites')}
+                      color={favorited ? accent : undefined}
+                      label={t('Favorite')}
+                      a11y={favorited ? t('Remove from favorites') : t('Add to favorites')}
                       onPress={() => {
                         if (song.podcastChannelId) {
                           // The device's own SQLite favorite, not the server's.
@@ -560,6 +582,24 @@ export function SongMenuSheet() {
                         close();
                       }}
                     />
+                  </View>
+                  <ScrollView
+                    style={{ maxHeight: actionsMaxH(screenH) }}
+                    scrollEventThrottle={16}
+                    onScroll={(e) => setAtTop(e.nativeEvent.contentOffset.y <= 0)}
+                  >
+                    {/* Only a track a playlist can name gets the playlist
+                        actions: a podcast episode's id means nothing to the
+                        server, and so does a radio station's: its id belongs to
+                        the station list (`canGoIntoPlaylist` says it once, and
+                        the heart's hold reads the same rule). */}
+                    {canGoIntoPlaylist(song) && context ? (
+                      <Action
+                        icon="remove-circle-outline"
+                        label={t('Remove from playlist')}
+                        onPress={() => removeFromList(close)}
+                      />
+                    ) : null}
                     {/* A podcast episode has no album or artist of its own — the
                         show is both — so the two collapse into one "Go to Podcast". */}
                     {song.podcastChannelId ? (
@@ -756,6 +796,7 @@ export function SongMenuSheet() {
                       }}
                     />
                   </ScrollView>
+                  </>
                 )}
               </View>
             </GestureDetector>
@@ -789,6 +830,25 @@ const styles = themed((colors) => ({
     paddingVertical: spacing.md,
   },
   actionText: { color: colors.text, fontSize: fontSize.md },
+  quickRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.md,
+    marginBottom: spacing.xs,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  quick: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  quickIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.surfaceHighlight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickText: { color: colors.textSecondary, fontSize: fontSize.xs },
   // Aligned with the action labels above it, so it reads as part of the list
   // rather than as a banner dropped on top of it.
   note: {
