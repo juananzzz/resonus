@@ -3,14 +3,12 @@
  * (no hero header) and songs grouped by day.
  */
 import Icon from '@/components/Icon';
-import { useState } from 'react';
 import { Pressable, SectionList, Text, View } from 'react-native';
 // gesture-handler doesn't export SectionList; its ScrollView as inner scroll
 // makes the row swipe-to-queue coexist with scrolling (see TrackRow).
 import { ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
 import { TrackRow } from '@/components/TrackRow';
 import { useT } from '@/i18n';
@@ -63,7 +61,6 @@ export default function HistoryScreen() {
   const playing = usePlayerStore(currentSong);
   const playQueue = usePlayerStore((s) => s.playQueue);
   const toast = useToast((s) => s.show);
-  const [confirmClear, setConfirmClear] = useState(false);
 
   // Offline, what is not on the phone is marked so the row dims and says so
   // when tapped, the way every other list does. Not filtered out: a history is
@@ -96,7 +93,12 @@ export default function HistoryScreen() {
               hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel={t('Clear history')}
-              onPress={() => setConfirmClear(true)}
+              onPress={() => {
+                // At once, with Undo in the toast rather than a question first:
+                // the toast offers the same way back after the fact.
+                const undo = clear();
+                if (undo) toast(t('History cleared'), { label: t('Undo'), run: undo });
+              }}
             >
               <Icon name="trash-outline" size={22} color={colors.textSecondary} />
             </Pressable>
@@ -139,18 +141,6 @@ export default function HistoryScreen() {
         />
       )}
 
-      <Dialog
-        visible={confirmClear}
-        title={t('Clear history')}
-        confirmLabel={t('Clear all')}
-        destructive
-        onCancel={() => setConfirmClear(false)}
-        onConfirm={() => {
-          setConfirmClear(false);
-          const undo = clear();
-          if (undo) toast(t('History cleared'), { label: t('Undo'), run: undo });
-        }}
-      />
     </SafeAreaView>
   );
 }

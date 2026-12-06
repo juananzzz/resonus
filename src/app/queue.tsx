@@ -18,7 +18,7 @@
  */
 import Icon from '@/components/Icon';
 import { useRouter } from 'expo-router';
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -32,7 +32,6 @@ import { COVER, canGoIntoPlaylist, songCoverUrl } from '@/api/data';
 import { type Song } from '@/api/subsonic';
 import { Cover } from '@/components/Cover';
 import { PlayingBars } from '@/components/PlayingBars';
-import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
 import { ExplicitBadge, useExplicitBadge } from '@/components/ExplicitBadge';
 import { SheetModal } from '@/components/SheetModal';
@@ -205,7 +204,6 @@ export default function QueueScreen() {
   // and the appearance it was last painted in.
   const { accent } = useTheme();
   const toast = useToast((s) => s.show);
-  const [confirmClear, setConfirmClear] = useState(false);
   // ⋯ menu (imperative: opening/closing doesn't re-render the screen).
   const menuRef = useRef<() => void>(() => {});
   const insets = useSafeAreaInsets();
@@ -380,7 +378,12 @@ export default function QueueScreen() {
               hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel={t('Clear queue')}
-              onPress={() => setConfirmClear(true)}
+              onPress={() => {
+                // At once, with Undo in the toast rather than a question first:
+                // the toast offers the same way back after the fact.
+                const undo = clearQueue();
+                if (undo) toast(t('Queue cleared'), { label: t('Undo'), run: undo });
+              }}
             >
               <Icon name="trash-outline" size={22} color={colors.textSecondary} />
             </Pressable>
@@ -453,19 +456,6 @@ export default function QueueScreen() {
         </View>
       )}
 
-      <Dialog
-        visible={confirmClear}
-        title={t('Clear queue')}
-        message={t('The current song keeps playing.')}
-        confirmLabel={t('Clear all')}
-        destructive
-        onCancel={() => setConfirmClear(false)}
-        onConfirm={() => {
-          setConfirmClear(false);
-          const undo = clearQueue();
-          if (undo) toast(t('Queue cleared'), { label: t('Undo'), run: undo });
-        }}
-      />
 
       <SheetModal openRef={menuRef}>
         {(close) => (

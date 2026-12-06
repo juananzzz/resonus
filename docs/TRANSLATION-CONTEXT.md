@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 892 of them.
+Every string the app can show, under the screen it shows up on. 891 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -612,7 +612,6 @@ you are actually typing into, which is easier than reading it here.
 | `Removed from queue` | Toast |
 | `Save queue` |  |
 | `Stop the mix` | Stop the app carrying on with similar songs when the queue runs out |
-| `The current song keeps playing.` | The line under the clear-queue dialog: only what is coming goes |
 | `The mix won't grow any further` | Toast after stopping the mix: what is in the queue stays, nothing new is added |
 | `The queue is empty.` | Empty state on the queue screen |
 | `The server has no saved queue` | The toast when the server had nothing to bring over |
@@ -655,6 +654,7 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `All` |  |
 | `Artists` | A heading over a list of them, never a count |
+| `Clear all` | Throw away the whole list: the history, the queue, or what you searched for |
 | `Couldn't reach the server. Check your connection.` | Error on Home when the server does not answer at all |
 | `Podcast` | The kind word: a search result's type and a show's metadata line. A noun, not the verb 'to broadcast' |
 | `Podcasts` | Shows kept on this phone, played from the address the publisher gives. Not something the music server stores |
@@ -727,6 +727,7 @@ you are actually typing into, which is easier than reading it here.
 | `Cached {date}` |  |
 | `Cached songs` |  |
 | `Cached songs will be removed from this device. Your downloads stay.` |  |
+| `Clear all` | Throw away the whole list: the history, the queue, or what you searched for |
 | `Clear song cache` |  |
 | `Clear song cache?` |  |
 | `Nothing cached yet` |  |
@@ -1293,7 +1294,6 @@ you are actually typing into, which is easier than reading it here.
 | `Back` | Screen reader label for the back arrow. A direction, not a verb |
 | `Cancel` | The button that closes a dialog without doing anything, and the one beside a search box |
 | `Clear` | Read out by the screen reader for the small x that empties a search box. A verb |
-| `Clear all` | Throw away the whole list: the history, the queue, or what you searched for |
 | `Close` | Read out by the screen reader for a button that closes what is open. A verb |
 | `Columns` | The same menu's title on a screen that has no list to switch to, so all it chooses is the density |
 | `Connect to Wi-Fi to download` | Toast: downloading over mobile data is turned off in the settings |

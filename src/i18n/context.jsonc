@@ -245,7 +245,6 @@
     "Clear queue": "Menu action: empty the list of what is coming",
     "Queue cleared": "Toast",
     "Removed from queue": "Toast",
-    "The current song keeps playing.": "The line under the clear-queue dialog: only what is coming goes",
     "The mix won't grow any further": "Toast after stopping the mix: what is in the queue stays, nothing new is added",
 
     // ── History, settings and the rest ───────────────────────────────────────
