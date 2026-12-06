@@ -5,7 +5,8 @@
  *   · Next in queue — what "Play next" put straight after it.
  *   · Next from: {source} — the rest of what was playing.
  *   · At the end of the queue — what "Add to queue" put after everything.
- * Every row can be dragged and removed, the one playing included (#157).
+ * Every row can be dragged and removed, the one playing included (#157):
+ * dragged by its grip or a hold, removed with a swipe to the left.
  *
  * The sections come from the marks the songs carry, not from where they sit.
  * `queuedCount` used to draw the line, and it is dissolved the moment you tap
@@ -19,6 +20,8 @@ import Icon from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { memo, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { Gesture } from 'react-native-gesture-handler';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import ReorderableList, {
   useReorderableDrag,
   type ReorderableListReorderEvent,
@@ -35,6 +38,7 @@ import { ExplicitBadge, useExplicitBadge } from '@/components/ExplicitBadge';
 import { SheetModal } from '@/components/SheetModal';
 import { useListPadding } from '@/hooks/useScreenSize';
 import { songsLabel, useT } from '@/i18n';
+import { guestsLine } from '@/lib/artistSeparators';
 import { formatTotalDuration } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { reorderListPerf } from '@/lib/listPerf';
@@ -55,15 +59,16 @@ function SectionHeader({ title, gap }: { title: string; gap?: boolean }) {
  * same: the artist, with the advisory badge ahead of it. Either half can be
  * missing, and a song with neither draws nothing at all.
  */
-function ArtistLine({ song }: { song: Song }) {
+function ArtistLine({ song, pageArtist }: { song: Song; pageArtist?: string }) {
   const explicit = useExplicitBadge(song.explicitStatus);
-  if (!explicit && !song.artist) return null;
+  const artist = guestsLine(song.artist, song.artists, pageArtist);
+  if (!explicit && !artist) return null;
   return (
     <View style={styles.subRow}>
       <ExplicitBadge status={song.explicitStatus} />
-      {song.artist ? (
+      {artist ? (
         <Text style={styles.artist} numberOfLines={1}>
-          {song.artist}
+          {artist}
         </Text>
       ) : null}
     </View>
@@ -81,10 +86,13 @@ const QueueRow = memo(function QueueRow({
   item,
   absIndex,
   state,
+  pageArtist,
 }: {
   item: Song;
   absIndex: number;
   state: 'previous' | 'current' | 'upcoming';
+  /** The one artist of the whole section, when it has one: rows leave it out. */
+  pageArtist?: string;
 }) {
   const jumpTo = usePlayerStore((s) => s.jumpTo);
   const removeAt = usePlayerStore((s) => s.removeAt);
@@ -103,7 +111,7 @@ const QueueRow = memo(function QueueRow({
     if (undo) toast(t('Removed from queue'), { label: t('Undo'), run: undo });
   };
 
-  return (
+  const row = (
     <View style={[styles.row, state === 'previous' && styles.previous]}>
       <Pressable
         style={styles.main}
@@ -119,20 +127,51 @@ const QueueRow = memo(function QueueRow({
           <Text style={[styles.title, current && { color: colors.accent }]} numberOfLines={1}>
             {item.title}
           </Text>
-          <ArtistLine song={item} />
+          <ArtistLine song={item} pageArtist={pageArtist} />
         </View>
       </Pressable>
 
       <View style={styles.actions}>
         {current ? <PlayingBars size={18} /> : null}
-        <Pressable hitSlop={6} onPress={() => void remove()}>
-          <Icon name="close" size={22} color={colors.textSecondary} />
-        </Pressable>
-        <Pressable hitSlop={6} onPressIn={() => { haptic('medium'); drag(); }}>
+        <Pressable
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={t('Reorder')}
+          onPressIn={() => { haptic('medium'); drag(); }}
+        >
           <Icon name="reorder-two" size={24} color={colors.textSecondary} />
         </Pressable>
       </View>
     </View>
+  );
+
+  // A swipe to the left removes the row, with Undo in the toast: what the X
+  // beside the grip used to do, without a second control on every row. The
+  // strip that peeks out says what letting go will do. Screen readers keep a
+  // named action for it, since a swipe is not something they can make.
+  return (
+    <ReanimatedSwipeable
+      renderRightActions={() => (
+        <View style={styles.removeStrip}>
+          <Icon name="trash-outline" size={22} color={colors.onAccent} />
+        </View>
+      )}
+      dragOffsetFromRightEdge={30}
+      rightThreshold={90}
+      friction={1}
+      overshootRight={false}
+      onSwipeableWillOpen={() => void remove()}
+    >
+      <View
+        accessible={false}
+        accessibilityActions={[{ name: 'remove', label: t('Remove from queue') }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'remove') void remove();
+        }}
+      >
+        {row}
+      </View>
+    </ReanimatedSwipeable>
   );
 });
 
@@ -174,6 +213,14 @@ export default function QueueScreen() {
   // button would sit against the edge.
   const topPad = insets.top > 0 ? insets.top : 12;
 
+  /**
+   * The list's own pan, handed to it so it can be told to leave sideways moves
+   * alone. The library's pan takes any movement as its own, and it sits above
+   * the rows: a swipe to remove one never reached the row. Held to vertical
+   * travel, it lets a sideways one fail it and go to the row instead, while a
+   * drag, which travels up or down, is the same pan as ever.
+   */
+  const listPan = useMemo(() => Gesture.Pan().activeOffsetY([-10, 10]).failOffsetX([-20, 20]), []);
   const showPrevious = useSettings((s) => s.showPlayedInQueue);
   const current = queue[index] ?? null;
   const upcoming = queue.slice(index + 1);
@@ -228,6 +275,23 @@ export default function QueueScreen() {
   type Kind = 'queued' | 'mix' | 'source';
   const kindOf = (i: number): Kind =>
     queue[i]?.queued ? 'queued' : queue[i]?.fromMix ? 'mix' : 'source';
+  /**
+   * The artist of everything still to come from the source, when it is one
+   * artist (an album, most often): the header already names the record, so
+   * the rows under it leave that artist out, as they do on the album itself.
+   * A playlist of many artists has none, and its rows keep every name.
+   */
+  const sourceArtist = useMemo(() => {
+    let one: string | undefined;
+    for (let i = index + 1; i < queue.length; i++) {
+      const s = queue[i];
+      if (s.queued || s.fromMix) continue;
+      if (!s.artist) return undefined;
+      if (one === undefined) one = s.artist;
+      else if (one.trim().toLowerCase() !== s.artist.trim().toLowerCase()) return undefined;
+    }
+    return one;
+  }, [queue, index]);
 
   /**
    * Section header for the row at queue position `abs` (or null).
@@ -338,6 +402,7 @@ export default function QueueScreen() {
       {current ? (
         <ReorderableList
           {...reorderListPerf}
+          panGesture={listPan}
           data={rows}
           // The cursor is not in `data`: without this, advancing a track would
           // leave the accent and the speaker on the row that just ended.
@@ -353,6 +418,7 @@ export default function QueueScreen() {
                 <QueueRow
                   item={item}
                   absIndex={abs}
+                  pageArtist={abs > index && kindOf(abs) === 'source' ? sourceArtist : undefined}
                   state={abs === index ? 'current' : abs < index ? 'previous' : 'upcoming'}
                 />
               </View>
@@ -547,4 +613,11 @@ const styles = themed((colors) => ({
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   artist: { color: colors.textSecondary, fontSize: fontSize.xs, flexShrink: 1 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  removeStrip: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'flex-end',
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.accent,
+  },
 }));
