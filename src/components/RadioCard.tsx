@@ -1,11 +1,12 @@
-/** Radio card for the Home shelf: the generated icon file when there is one,
- *  the same collage drawn as views when there isn't, artists underneath. */
-import { Image } from 'expo-image';
+/** Radio card for the Home shelf: the radio's picture, its name and who
+ *  else plays in it underneath. */
+import { LinearGradient } from 'expo-linear-gradient';
 import { Link } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Cover } from './Cover';
+import Icon from './Icon';
 import { songsLabel, useT } from '@/i18n';
 import { useAccent } from '@/hooks/useAccent';
 import { haptic } from '@/lib/haptics';
@@ -14,13 +15,19 @@ import { collageCovers, textOn } from '@/lib/radioArt';
 import { PlayingBars } from './PlayingBars';
 import { openRadioMenu } from './RadioMenuSheet';
 import { useSettings } from '@/store/settings';
-import { useRadios, type RadioDef } from '@/store/radios';
+import { type RadioDef } from '@/store/radios';
 import { tintForMode } from '@/hooks/useDominantColor';
-import { colors, fontSize, radius, spacing, themed, useTheme, useThemeMode } from '@/theme';
+import { colors, fontSize, lineHeight, radius, spacing, themed, useTheme, useThemeMode } from '@/theme';
 
 /**
- * The icon as the native module draws it, in views: same layout, so the
- * shelf looks the same on a build without the module as on one with it.
+ * The radio's picture, drawn as views: the seed artist in a big circle over
+ * the radio's colour, two of its neighbours in small ones tucked under its
+ * lower edge, and a small RADIO tag. Every circle sits whole inside the
+ * square and wears a ring, so a picture as dark as the colour behind it
+ * (an all-black cover) still reads as a circle rather than a hole.
+ *
+ * No name on the picture: the card says it underneath, in the same place an
+ * album card says its title.
  */
 function RadioCollage({
   def,
@@ -32,77 +39,71 @@ function RadioCollage({
   width: number;
   /** The background, when it is not the one the radio was built with. */
   color?: string;
-  /** No words on the picture: the screen that wears this as its header says
-   *  the name underneath it already. */
+  /** No tag: the screen that wears this as its header says what it is. */
   bare?: boolean;
 }) {
   const bg = color || def.color || colors.surfaceHighlight;
   const ink = textOn(bg);
+  const light = ink !== '#FFFFFF';
   const covers = collageCovers(def);
-  const artists = covers.length;
-  const sideD = Math.round(width * 0.4);
-  const centerD = Math.round(width * 0.6);
-  // A side with no artist behind it is left out, not drawn as an empty disc.
-  const circle = (i: number, size: number, left: number, top: number, key: string) =>
-    i >= artists ? null : (
-      <Cover
-        key={key}
-        uri={covers[i]}
-        size={size}
-        rounded
-        placeholderIcon="person-outline"
-        transition={0}
-        style={{ position: 'absolute', left, top }}
-      />
-    );
-  return (
+  const big = Math.round(width * COLLAGE.big);
+  const small = Math.round(width * COLLAGE.small);
+  const ring = Math.max(2, Math.round(width * 0.015));
+  const smallTop = Math.round(width * COLLAGE.smallTop);
+  const inset = Math.round(width * 0.1);
+  const disc = (uri: string | undefined, size: number, left: number, top: number, edge: string, key: string) => (
     <View
+      key={key}
       style={[
-        styles.collage,
-        { width, height: width, backgroundColor: bg },
-        bare ? { overflow: 'visible' } : null,
+        styles.disc,
+        { left, top, width: size + ring * 2, height: size + ring * 2, borderWidth: ring, borderColor: edge },
       ]}
     >
-      {/* Sides first, the seed's own cover on top of them - the same order
-          the native renderer paints in, and the same numbers (its 0.10/0.90
-          centres): the file and the views are one picture. */}
-      {circle(1, sideD, -Math.round(sideD * 0.25), Math.round(width * 0.34), 'left')}
-      {circle(2, sideD, width - sideD + Math.round(sideD * 0.25), Math.round(width * 0.34), 'right')}
-      {circle(0, centerD, Math.round((width - centerD) / 2), Math.round(width * 0.16), 'center')}
+      <Cover uri={uri} size={size} rounded placeholderIcon="person-outline" transition={0} />
+    </View>
+  );
+  return (
+    <View style={[styles.collage, { width, height: width, backgroundColor: bg }]}>
+      {/* Only on the card: in the screen's header the square is a part of a
+          wider frame, and a shade of its own would show where it ends. */}
       {bare ? null : (
-        <>
-          <Text
-            style={[styles.collageWord, { color: ink, textShadowColor: shadow(ink) }]}
-            numberOfLines={1}
-          >
-            RADIO
-          </Text>
-          <Text
-            style={[styles.collageName, { color: ink, textShadowColor: shadow(ink) }]}
-            numberOfLines={2}
-          >
-            {def.seed.name}
-          </Text>
-        </>
+        <LinearGradient
+          colors={light ? ['rgba(255,255,255,0.18)', 'rgba(0,0,0,0.06)'] : ['rgba(255,255,255,0.08)', 'rgba(0,0,0,0.32)']}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+      {disc(
+        covers[0],
+        big,
+        Math.round((width - big) / 2) - ring,
+        Math.round(width * COLLAGE.bigTop) - ring,
+        light ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.22)',
+        'seed',
+      )}
+      {/* Ringed in the background colour: they sit in front of the big one
+          and the ring is what cuts them out of it. */}
+      {covers.length > 1 ? disc(covers[1], small, inset - ring, smallTop - ring, bg, 'left') : null}
+      {covers.length > 2 ? disc(covers[2], small, width - inset - small - ring, smallTop - ring, bg, 'right') : null}
+      {bare ? null : (
+        <View style={[styles.tag, { backgroundColor: light ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.16)' }]}>
+          <Icon name="radio-outline" size={11} color={ink} />
+          <Text style={[styles.tagText, { color: ink }]}>RADIO</Text>
+        </View>
       )}
     </View>
   );
 }
 
-/** The name sits over covers nobody chose: a shadow keeps it readable on
- *  whichever of them is bright. White on dark ink, black on light. */
-function shadow(ink: string): string {
-  return ink === '#FFFFFF' ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.5)';
-}
+/** Where the circles sit, as fractions of the square's side. */
+const COLLAGE = { big: 0.56, bigTop: 0.15, small: 0.28, smallTop: 0.56 };
+/** The band the circles take, top of the big one to the bottom of the small
+ *  ones: what the radio screen's header fits between its bars and its edge. */
+const COLLAGE_BAND = { top: COLLAGE.bigTop - 0.02, height: COLLAGE.smallTop + COLLAGE.small + 0.02 - (COLLAGE.bigTop - 0.02) };
 
-/** The radio's picture: the generated icon file when there is one, the same
- *  collage drawn as views when there isn't. Shared with the radio screen, so
- *  the shelf and the screen show one image. `cropHeight` turns the square
- *  into a shorter, full-bleed rectangle for the screen's header: the art is
- *  bottom-aligned inside it, so the crop takes the top off - the decorative
- *  RADIO word goes, the artist's name at the bottom stays, untouched. `bare`
- *  is the header's variant: no words at all, since the file would carry the
- *  name baked in and the title underneath says it already. */
+/** The radio's picture, shared with the radio screen so the shelf and the
+ *  screen show one image. `cropHeight` turns the square into a shorter,
+ *  full-bleed rectangle for the screen's header, with the circles fitted
+ *  into it whole; `bare` leaves the tag off, for that header. */
 export function RadioArt({
   def,
   width,
@@ -118,16 +119,13 @@ export function RadioArt({
    *  circles are fitted below it instead of hanging under it. */
   padTop?: number;
 }) {
-  const uri = useRadios((s) => s.icons[def.seed.id]);
   // The screen's header takes the colour in the current appearance, like the
-  // gradient it runs into; the card keeps the one its icon file was drawn in.
+  // gradient it runs into; the card keeps the radio's own.
   const mode = useThemeMode();
   const tint = bare && def.color ? tintForMode(def.color, mode, true) : undefined;
   const height = cropHeight ?? width;
   // Corners only when the art is the card's full square: the screen's cover
-  // runs edge to edge of the display and has none. The frame wears the radio
-  // colour behind the art: the cropped strip above it would otherwise show
-  // the page background (a black bar in the dark theme).
+  // runs edge to edge of the display and has none.
   const frame = {
     width,
     height,
@@ -135,31 +133,24 @@ export function RadioArt({
     borderRadius: cropHeight == null ? radius.md : 0,
     backgroundColor: tint || def.color || colors.surfaceHighlight,
   };
-  const art = !bare && uri ? (
-    <Image source={{ uri }} style={{ width, height: width }} contentFit="cover" transition={150} />
-  ) : (
-    <RadioCollage def={def} width={width} bare={bare} color={tint} />
-  );
-  if (height >= width) return <View style={frame}>{art}</View>;
-  if (bare) {
-    // The circles span 0.16 to 0.76 of the square: scale it so that band
-    // fits between the bars and the bottom edge, and centre it there.
-    const room = height - padTop - spacing.lg;
-    const side = Math.min(width, room / 0.6);
-    const top = padTop + (room - side * 0.6) / 2 - side * 0.16;
+  if (height >= width) {
     return (
       <View style={frame}>
-        <View style={{ position: 'absolute', left: (width - side) / 2, top }}>
-          <RadioCollage def={def} width={side} bare color={tint} />
-        </View>
+        <RadioCollage def={def} width={width} bare={bare} color={tint} />
       </View>
     );
   }
-  // The square hangs from the bottom of the rectangle: whatever is cut off
-  // is cut from above, which is where the word is.
+  // Scaled so the band the circles take fits between the bars and the
+  // bottom edge, and centred there; the rest of the square is the same
+  // colour as the frame, so where it ends does not show.
+  const room = height - padTop - spacing.lg;
+  const side = Math.min(width * 1.4, room / COLLAGE_BAND.height);
+  const top = padTop + (room - side * COLLAGE_BAND.height) / 2 - side * COLLAGE_BAND.top;
   return (
     <View style={frame}>
-      <View style={{ width, height: width, marginTop: height - width }}>{art}</View>
+      <View style={{ position: 'absolute', left: (width - side) / 2, top }}>
+        <RadioCollage def={def} width={side} bare color={tint} />
+      </View>
     </View>
   );
 }
@@ -178,8 +169,7 @@ export const RadioCard = memo(function RadioCard({
   const playingHere = usePlayerStore((s) => s.sourceHref === `/artist-radio/${def.seed.id}`);
   const accent = useAccent();
   const similar = def.similar.slice(0, 3).map((a) => a.name);
-  // The seed's name is on the picture already; with nobody beside it, the
-  // line says how much is in it instead of saying the name twice.
+  // Under the name, who else plays; with nobody beside it, how much is in it.
   const artists =
     similar.length > 0
       ? similar.join(', ')
@@ -199,17 +189,18 @@ export const RadioCard = memo(function RadioCard({
         }}
       >
         <RadioArt def={def} width={width} />
-        {/* The radio that is playing says so where a list's playing row
-            does: the bars, and its line in the accent. */}
+        {/* Laid out like an album card's title and artist. The radio that is
+            playing says so where a list's playing row does: the bars, and
+            its name in the accent. */}
         <View style={styles.caption}>
           {playingHere ? <PlayingBars size={12} /> : null}
-          <Text
-            style={[styles.artists, playingHere && { color: accent }]}
-            numberOfLines={1}
-          >
-            {artists}
+          <Text style={[styles.name, playingHere && { color: accent }]} numberOfLines={1}>
+            {def.seed.name}
           </Text>
         </View>
+        <Text style={styles.artists} numberOfLines={1}>
+          {artists}
+        </Text>
       </Pressable>
     </Link>
   );
@@ -223,32 +214,43 @@ const styles = themed((t) => ({
     gap: spacing.xs,
     marginTop: spacing.xs,
   },
-  artists: {
+  name: {
     flexShrink: 1,
-    color: t.textSecondary,
+    color: t.text,
     fontSize: fontSize.sm,
+    lineHeight: lineHeight.sm,
+    fontWeight: '500',
+  },
+  artists: {
+    color: t.textSecondary,
+    fontSize: fontSize.xs,
+    lineHeight: lineHeight.xs,
   },
   collage: {
-    // The radius is the frame's, outside: the collage only has to keep its
-    // circles inside the square.
+    // The radius is the frame's, outside.
     overflow: 'hidden',
-    justifyContent: 'flex-end',
   },
-  collageWord: {
+  disc: {
     position: 'absolute',
-    right: spacing.md,
+    borderRadius: 9999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  tag: {
+    position: 'absolute',
+    left: spacing.sm,
     top: spacing.sm,
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    textShadowRadius: 3,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
   },
-  collageName: {
-    color: t.text,
-    fontSize: fontSize.xl,
-    fontWeight: '700',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
-    textShadowRadius: 4,
-  },
+  tagText: { fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
 }));

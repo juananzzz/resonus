@@ -29,7 +29,6 @@ import {
 } from '@/api/data';
 import type { Artist, Song } from '@/api/subsonic';
 import { coverColorOf, isPlainTint } from '@/hooks/useDominantColor';
-import { ensureRadioIcons } from '@/lib/radioArt';
 import { useRadios, radiosStale, type RadioArtist, type RadioDef } from '@/store/radios';
 import { useSettings } from '@/store/settings';
 import { themeMode } from '@/theme';
@@ -390,9 +389,7 @@ let inflight: Promise<RadioDef[]> | null = null;
  * Rebuilds the Home radios when they are missing or stale, and otherwise
  * hands back what is saved (the cheap path: Home asks on every focus).
  *
- * Concurrent callers share one build, and the icons are generated after the
- * index is written so the section can paint the collages immediately and
- * swap in the files as they land.
+ * Concurrent callers share one build.
  */
 export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[]> {
   // A forced one (pulling Home) waits for whatever is under way and then
@@ -408,8 +405,6 @@ export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[
     if (!opts.force && !radiosStale(useRadios.getState().defs)) {
       const recolored = await recolor(useRadios.getState().defs);
       if (recolored) await useRadios.getState().recolor(recolored);
-      // Fresh radios can still be missing an icon (one whose drawing changed).
-      void ensureRadioIcons(useRadios.getState().defs);
       return useRadios.getState().defs;
     }
     // More candidates than radios: the ones with too few songs of their own
@@ -443,7 +438,6 @@ export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[
     );
     // All at once, so the shelf swaps whole rather than one card at a time.
     await useRadios.getState().setDefs(defs);
-    void ensureRadioIcons(defs);
     return useRadios.getState().defs;
   })().finally(() => {
     inflight = null;

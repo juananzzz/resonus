@@ -832,6 +832,7 @@ function DiscoverSection({ title, reshuffleKey }: { title: string; reshuffleKey:
  * artist index does four seconds in.
  */
 function RadiosSection({ title, reshuffleKey }: { title: string; reshuffleKey: number }) {
+  const t = useT();
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const card = useShelfCard();
   const count = useSettings((s) => s.radioCount);
@@ -868,7 +869,24 @@ function RadiosSection({ title, reshuffleKey }: { title: string; reshuffleKey: n
     <View style={styles.section}>
       <View style={styles.sectionTitleRow}>
         <Text style={[styles.sectionTitle, styles.sectionTitleInRow]}>{title}</Text>
-        {building ? <ActivityIndicator size={16} color={colors.textSecondary} /> : null}
+        {/* A new set on demand, the same one pulling Home brings. While it
+            is being made the button is the spinner that says so. */}
+        {building ? (
+          <ActivityIndicator size={18} color={colors.textSecondary} style={styles.radiosRefresh} />
+        ) : (
+          <Pressable
+            hitSlop={12}
+            style={styles.radiosRefresh}
+            accessibilityRole="button"
+            accessibilityLabel={t('New radios')}
+            onPress={() => {
+              haptic('light');
+              void refreshRadios({ force: true }).catch(() => {});
+            }}
+          >
+            <Icon name="refresh" size={18} color={colors.textSecondary} />
+          </Pressable>
+        )}
       </View>
       <FlatList
         {...listPerf}
@@ -1393,6 +1411,7 @@ const styles = themed((colors) => ({
   sectionTitleInRow: { paddingHorizontal: 0, marginBottom: 0 },
   // The radios on screen while new ones are made over them.
   rebuilding: { opacity: 0.45 },
+  radiosRefresh: { width: 18, height: 18 },
   sectionTitle: {
     color: colors.text,
     fontSize: fontSize.lg,
