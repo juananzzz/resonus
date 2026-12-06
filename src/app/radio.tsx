@@ -35,7 +35,7 @@ import { RadioEditSheet, type RadioEdit } from '@/components/RadioEditSheet';
 import { useT } from '@/i18n';
 import { playRadio } from '@/lib/playRadio';
 import { queryClient } from '@/lib/query';
-import { stationHue, stationInitial, stationSubtitle } from '@/lib/stationLabel';
+import { stationSubtitle } from '@/lib/stationLabel';
 import { useAuthStore } from '@/store/auth';
 import { MAX_PINS, usePins } from '@/store/pins';
 import { currentSong, usePlayerStore } from '@/store/player';
@@ -229,24 +229,12 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
                 onPress={() => void playRadio(item)}
                 onLongPress={() => setMenu(item)}
               >
-                {item.coverArt ? (
-                  <Cover
-                    uri={coverArtUrl(item.coverArt, COVER.thumb)}
-                    size={52}
-                    rounded
-                    placeholderIcon="radio"
-                  />
-                ) : (
-                  // No artwork: its letter on a colour of its own, so two
-                  // stations without art no longer look like the same grey
-                  // icon (see `stationLabel`).
-                  <View
-                    style={[styles.badge, { backgroundColor: `hsl(${stationHue(item.name)}, 42%, 40%)` }]}
-                    accessible={false}
-                  >
-                    <Text style={styles.badgeText}>{stationInitial(item.name)}</Text>
-                  </View>
-                )}
+                <Cover
+                  uri={coverArtUrl(item.coverArt, COVER.thumb)}
+                  size={52}
+                  rounded
+                  placeholderIcon="radio"
+                />
                 <View style={{ flex: 1 }}>
                   <View style={styles.rowTitleLine}>
                     {pins[`radio:${item.id}`] ? (
@@ -405,9 +393,6 @@ const styles = themed((colors) => ({
   // The MCI pin comes vertical; rotated 45° it looks like Spotify's, which is
   // how it is drawn everywhere else in the app.
   rowSub: { color: colors.textSecondary, fontSize: fontSize.xs, marginTop: 2 },
-  badge: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  // White on a mid-tone of any hue, which reads under either appearance.
-  badgeText: { color: '#fff', fontSize: fontSize.lg, fontWeight: '600' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.backdrop },
   sheet: {
     position: 'absolute',
