@@ -1,6 +1,6 @@
 /** Colored card for a genre, with its first covers fanned out. Links to /genre/[name]. */
 import { Link } from 'expo-router';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COVER, coverArtUrl } from '@/api/data';
@@ -10,6 +10,7 @@ import { albumsLabel } from '@/i18n';
 import { useSettings } from '@/store/settings';
 import { fontSize, radius, spacing, themed, useTheme } from '@/theme';
 import { bump } from '@/lib/perfLog';
+import { laidOutWhole } from '@/lib/wordBreak';
 
 /**
  * The card's height, and the size of the covers on it. Both fixed: the columns
@@ -18,6 +19,8 @@ import { bump } from '@/lib/perfLog';
  */
 export const GENRE_CARD_HEIGHT = 108;
 const ART_SIZE = 92;
+/** As far as a name shrinks to keep a long word whole (see `laidOutWhole`). */
+const NAME_MIN_SIZE = 12;
 
 /** Stable hue derived from the genre name. */
 function genreHue(name: string): number {
@@ -123,6 +126,12 @@ export const GenreCard = memo(function GenreCard({
    * it. Dark writing on a coloured block works on either page.
    */
   const { card, ink } = genreColors(name);
+  // A word too wide for the space beside the covers was cut in two with no
+  // hyphen ("Adult Cont" / "emporary"), or cut off with "…": the name steps
+  // down a size until it fits whole, or until it would be too small to read. Kept per name, so
+  // a card handed another genre starts again from the full size.
+  const [fit, setFit] = useState<{ name: string; size: number }>({ name, size: fontSize.md });
+  const nameSize = fit.name === name ? fit.size : fontSize.md;
   // An album with no artwork is left out rather than given a placeholder: a
   // grey square is more conspicuous on one of these than a card with no art.
   const art = (albums ?? [])
@@ -151,11 +160,26 @@ export const GenreCard = memo(function GenreCard({
           </View>
         ))}
         <View style={styles.label}>
-          <Text style={[styles.name, { color: ink }]} numberOfLines={2}>
+          <Text
+            style={[styles.name, { color: ink, fontSize: nameSize }]}
+            numberOfLines={2}
+            textBreakStrategy="simple"
+            onTextLayout={(e) => {
+              if (nameSize > NAME_MIN_SIZE && !laidOutWhole(e.nativeEvent.lines.map((l) => l.text), name)) {
+                setFit({ name, size: nameSize - 1 });
+              }
+            }}
+          >
             {name}
           </Text>
           {albumCount != null ? (
-            <Text style={[styles.count, { color: ink }]} numberOfLines={1}>
+            // Shrinks rather than cutting "3772 albums" to "3772 albu…".
+            <Text
+              style={[styles.count, { color: ink }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
               {albumsLabel(albumCount, lang)}
             </Text>
           ) : null}
