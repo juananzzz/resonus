@@ -16,7 +16,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -29,10 +29,12 @@ import Animated, {
 import { useQuery } from '@tanstack/react-query';
 
 import { CACHED_COVER, COVER, coverArtUrl, getArtistInfo, songCoverUrl } from '@/api/data';
+import { useLyricsLineStyle } from '@/components/LyricsCard';
 import { MarqueeText } from '@/components/MarqueeText';
 import { useBarBlur } from '@/components/BarBlur';
 import Icon from '@/components/Icon';
 import { useDominantColor } from '@/hooks/useDominantColor';
+import { useLyrics } from '@/hooks/useLyrics';
 import { useT } from '@/i18n';
 import { AudioQualityBadge } from '@/components/AudioQualityBadge';
 import { formatDuration } from '@/lib/format';
@@ -502,6 +504,174 @@ export function MiniHomePreview({ scale }: { scale?: number }) {
   );
 }
 
+/**
+ * The lyrics screen, as its settings draw it: the background, and the lines in
+ * the size, weight and alignment chosen, the song's own lyrics when it has
+ * them. The line being sung is lit and the rest dimmed, or blurred where that
+ * is on (Android, as on the real screen).
+ */
+export function LyricsScreenPreview({ scale }: { scale?: number }) {
+  useTheme();
+  const t = useT();
+  const { song, title, artist, cover } = usePreviewSong();
+  const background = useSettings((s) => s.lyricsBackground);
+  const blurInactive = useSettings((s) => s.blurInactiveLyrics) && Platform.OS === 'android';
+  const size = useSettings((s) => s.lyricsSize);
+  const weight = useSettings((s) => s.lyricsWeight);
+  const align = useSettings((s) => s.lyricsAlign);
+  const lineStyle = useLyricsLineStyle(true);
+  const { data } = useLyrics(song ?? undefined);
+  const dominant = useDominantColor(background === 'color' ? cover : undefined);
+  const lines = (data?.lines ?? [])
+    .map((l) => l.value)
+    .filter((v) => v.trim().length > 0)
+    .slice(0, 9);
+  const shown = lines.length > 0 ? lines : [t('No lyrics available for this song.')];
+  const { region, nonce } = useChangedRegion({
+    screen: background,
+    swap: null,
+    album: null,
+    badges: null,
+    controls: null,
+    bottom: null,
+    card: null,
+    title: `${size}|${weight}|${align}|${blurInactive}`,
+  });
+  return (
+    <Scaled scale={scale}>
+      <View style={[styles.phone, { backgroundColor: background === 'color' ? dominant : colors.background }]}>
+        {background === 'cover' && cover ? (
+          <>
+            <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.coverWash }]} />
+          </>
+        ) : null}
+        <View style={styles.lyricsHeader}>
+          <Icon name="close" size={26} color={colors.text} />
+          <View style={styles.lyricsTitleBox}>
+            <Text style={styles.lyricsTitle} numberOfLines={1}>{title}</Text>
+            <Text style={styles.lyricsArtist} numberOfLines={1}>{artist}</Text>
+          </View>
+          <View style={{ width: 26 }} />
+        </View>
+        <View style={styles.lyricsBody}>
+          <Flash on={region === 'title'} nonce={nonce} />
+          {shown.map((line, i) => {
+            const lit = i === 2 || shown.length === 1;
+            return (
+              <Text
+                key={i}
+                numberOfLines={2}
+                style={[
+                  lineStyle,
+                  { color: colors.text, opacity: lit ? 1 : 0.42 },
+                  // A blur RN can draw on text: the glyphs see-through and
+                  // their shadow soft, which is how a blurred line reads.
+                  !lit && blurInactive
+                    ? { color: 'transparent', textShadowColor: colors.text, textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }
+                    : null,
+                ]}
+              >
+                {line}
+              </Text>
+            );
+          })}
+        </View>
+        <View style={styles.lyricsControls}>
+          <View style={styles.track}>
+            <View style={styles.trackRest} />
+            <View style={styles.trackFill} />
+            <View style={styles.thumb} />
+          </View>
+          <View style={styles.lyricsButtons}>
+            <Icon name="play-skip-back" size={32} color={colors.text} />
+            <View style={[styles.playButton, { width: 60, height: 60 }]}>
+              <Icon name="play" size={28} color={colors.onInverse} />
+            </View>
+            <Icon name="play-skip-forward" size={32} color={colors.text} />
+          </View>
+        </View>
+        <Flash on={region === 'screen'} nonce={nonce} round={44} />
+      </View>
+    </Scaled>
+  );
+}
+
+/**
+ * The queue, as its one setting draws it: with what is behind the song
+ * playing, dimmed under its own header, or starting at the song playing. The
+ * listener's own queue, a few rows of it.
+ */
+export function QueuePreview({ scale }: { scale?: number }) {
+  useTheme();
+  const t = useT();
+  const queue = usePlayerStore((s) => s.queue);
+  const index = usePlayerStore((s) => s.index);
+  const source = usePlayerStore((s) => s.source);
+  const showPrevious = useSettings((s) => s.showPlayedInQueue);
+  const { region, nonce } = useChangedRegion({
+    screen: showPrevious,
+    swap: null,
+    album: null,
+    badges: null,
+    controls: null,
+    bottom: null,
+    card: null,
+    title: null,
+  });
+  const previous = showPrevious ? queue.slice(Math.max(0, index - 3), index) : [];
+  const current = queue[index];
+  const next = queue.slice(index + 1, index + 1 + 8);
+  const row = (s: (typeof queue)[number], key: string, state: 'previous' | 'current' | 'next') => (
+    <View key={key} style={[styles.qRow, state === 'previous' && { opacity: 0.55 }]}>
+      <PreviewCover uri={songCoverUrl(s, COVER.thumb)} size={44} round={radius.sm} />
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.qTitle, state === 'current' && { color: colors.accent }]} numberOfLines={1}>
+          {s.title}
+        </Text>
+        <Text style={styles.qArtist} numberOfLines={1}>{s.artist}</Text>
+      </View>
+      <Icon name="reorder-two" size={24} color={colors.textSecondary} />
+    </View>
+  );
+  return (
+    <Scaled scale={scale}>
+      <View style={[styles.phone, { backgroundColor: colors.background }]}>
+        <View style={styles.qHeader}>
+          <Icon name="chevron-down" size={28} color={colors.text} />
+          <Text style={styles.qHeaderTitle}>{t('Queue')}</Text>
+          <Icon name="ellipsis-horizontal" size={22} color={colors.text} />
+        </View>
+        <View style={styles.qList}>
+          {previous.length > 0 ? (
+            <View>
+              <Flash on={region === 'screen'} nonce={nonce} />
+              <Text style={styles.qSection}>{t('Previous::queue')}</Text>
+              {previous.map((s, i) => row(s, `p${i}`, 'previous'))}
+            </View>
+          ) : null}
+          {current ? (
+            <>
+              <Text style={[styles.qSection, previous.length > 0 && { marginTop: spacing.lg }]}>{t('Now playing')}</Text>
+              {row(current, 'c', 'current')}
+            </>
+          ) : (
+            <Text style={styles.qSection}>{t('Queue')}</Text>
+          )}
+          {next.length > 0 ? (
+            <>
+              <Text style={[styles.qSection, { marginTop: spacing.lg }]}>
+                {source ? t('Next from {name}', { name: source }) : t('Next in queue')}
+              </Text>
+              {next.map((s, i) => row(s, `n${i}`, 'next'))}
+            </>
+          ) : null}
+        </View>
+      </View>
+    </Scaled>
+  );
+}
+
 const styles = themed((colors) => ({
   coverStandIn: { backgroundColor: colors.surfaceHighlight, alignItems: 'center', justifyContent: 'center' },
   // A phone, frame and all, at its own size: everything inside is the player's
@@ -643,6 +813,32 @@ const styles = themed((colors) => ({
     padding: spacing.sm,
     overflow: 'hidden',
   },
+  lyricsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    gap: spacing.md,
+  },
+  lyricsTitleBox: { flex: 1, alignItems: 'center' },
+  lyricsTitle: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
+  lyricsArtist: { color: colors.textSecondary, fontSize: fontSize.xs },
+  lyricsBody: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, gap: spacing.sm, overflow: 'hidden' },
+  lyricsControls: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl + spacing.md, gap: spacing.md },
+  lyricsButtons: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xxl },
+  qHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  qHeaderTitle: { color: colors.text, fontSize: fontSize.lg, fontWeight: '500' },
+  qList: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  qSection: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500', marginBottom: spacing.sm },
+  qRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  qTitle: { color: colors.text, fontSize: fontSize.md },
+  qArtist: { color: colors.textSecondary, fontSize: fontSize.xs, marginTop: 2 },
   miniTitle: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
   miniArtist: { color: colors.textSecondary, fontSize: fontSize.xs },
   miniTrack: {

@@ -21,11 +21,13 @@ import { BackChevron } from '@/components/BackChevron';
 import Icon from '@/components/Icon';
 import { BottomRowOptions, movedButtons, PlayerButtonRow } from '@/components/PlayerButtonsSections';
 import {
+  LyricsScreenPreview,
   MiniHomePreview,
   PHONE_H,
   PHONE_W,
   PlayerScreenPreview,
   type PreviewZone,
+  QueuePreview,
 } from '@/components/PlayerPreview';
 import {
   AnimatedCoverSettings,
@@ -161,6 +163,10 @@ export default function CustomizePlayer() {
           {scale > 0 ? (
             chip === 'mini' ? (
               <MiniHomePreview scale={scale} />
+            ) : chip === 'lyrics' ? (
+              <LyricsScreenPreview scale={scale} />
+            ) : chip === 'queue' ? (
+              <QueuePreview scale={scale} />
             ) : (
               <PlayerScreenPreview
                 scale={scale}
