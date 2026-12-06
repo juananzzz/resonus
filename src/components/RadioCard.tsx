@@ -1,6 +1,7 @@
 /** Radio card for the Home shelf: the radio's picture, its name and who
  *  else plays in it underneath. */
 import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,7 +12,7 @@ import { songsLabel, useT } from '@/i18n';
 import { useAccent } from '@/hooks/useAccent';
 import { haptic } from '@/lib/haptics';
 import { usePlayerStore } from '@/store/player';
-import { collageCovers, textOn } from '@/lib/radioArt';
+import { collageCovers } from '@/lib/radioArt';
 import { PlayingBars } from './PlayingBars';
 import { openRadioMenu } from './RadioMenuSheet';
 import { useSettings } from '@/store/settings';
@@ -20,31 +21,17 @@ import { tintForMode } from '@/hooks/useDominantColor';
 import { colors, fontSize, lineHeight, radius, spacing, themed, useTheme, useThemeMode } from '@/theme';
 
 /**
- * The radio's picture, drawn as views: the seed artist in a big circle over
- * the radio's colour, two of its neighbours in small ones tucked under its
- * lower edge, and a small RADIO tag. Every circle sits whole inside the
- * square and wears a ring, so a picture as dark as the colour behind it
+ * The circles of the radio's picture: the seed artist in a big one, two of
+ * its neighbours in small ones tucked under its lower edge, and a small
+ * RADIO tag. They sit over the blurred photo `RadioArt` lays behind them,
+ * which is always darkened, so the rings and the tag are always light on
+ * dark. Every circle wears a ring, so a picture as dark as what is behind it
  * (an all-black cover) still reads as a circle rather than a hole.
  *
  * No name on the picture: the card says it underneath, in the same place an
  * album card says its title.
  */
-function RadioCollage({
-  def,
-  width,
-  bare,
-  color,
-}: {
-  def: RadioDef;
-  width: number;
-  /** The background, when it is not the one the radio was built with. */
-  color?: string;
-  /** No tag: the screen that wears this as its header says what it is. */
-  bare?: boolean;
-}) {
-  const bg = color || def.color || colors.surfaceHighlight;
-  const ink = textOn(bg);
-  const light = ink !== '#FFFFFF';
+function RadioCollage({ def, width, bare }: { def: RadioDef; width: number; bare?: boolean }) {
   const covers = collageCovers(def);
   const big = Math.round(width * COLLAGE.big);
   const small = Math.round(width * COLLAGE.small);
@@ -63,39 +50,82 @@ function RadioCollage({
     </View>
   );
   return (
-    <View style={[styles.collage, { width, height: width, backgroundColor: bg }]}>
-      {/* Only on the card: in the screen's header the square is a part of a
-          wider frame, and a shade of its own would show where it ends. */}
-      {bare ? null : (
-        <LinearGradient
-          colors={light ? ['rgba(255,255,255,0.18)', 'rgba(0,0,0,0.06)'] : ['rgba(255,255,255,0.08)', 'rgba(0,0,0,0.32)']}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
+    <View style={{ width, height: width }}>
       {disc(
         covers[0],
         big,
         Math.round((width - big) / 2) - ring,
         Math.round(width * COLLAGE.bigTop) - ring,
-        light ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.22)',
+        'rgba(255,255,255,0.4)',
         'seed',
       )}
-      {/* Ringed in the background colour: they sit in front of the big one
-          and the ring is what cuts them out of it. */}
-      {covers.length > 1 ? disc(covers[1], small, inset - ring, smallTop - ring, bg, 'left') : null}
-      {covers.length > 2 ? disc(covers[2], small, width - inset - small - ring, smallTop - ring, bg, 'right') : null}
+      {/* Dark rings: they sit in front of the big one and the ring is what
+          cuts them out of it. */}
+      {covers.length > 1 ? disc(covers[1], small, inset - ring, smallTop - ring, SMALL_RING, 'left') : null}
+      {covers.length > 2 ? disc(covers[2], small, width - inset - small - ring, smallTop - ring, SMALL_RING, 'right') : null}
       {bare ? null : (
-        <View style={[styles.tag, { backgroundColor: light ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.16)' }]}>
-          <Icon name="radio-outline" size={11} color={ink} />
-          <Text style={[styles.tagText, { color: ink }]}>RADIO</Text>
+        <View style={styles.tag}>
+          <Icon name="radio-outline" size={11} color="#FFFFFF" />
+          <Text style={styles.tagText}>RADIO</Text>
         </View>
       )}
     </View>
   );
 }
 
+const SMALL_RING = 'rgba(16,16,20,0.85)';
+
+/**
+ * Behind the circles: the seed's own photo, blown up and blurred, then
+ * darkened toward the bottom, the way the player wears its cover. Each radio
+ * takes its colours from its artist, so a shelf of them comes out varied by
+ * itself. Under it, the radio's colour, for the moment before the photo
+ * arrives and for a seed with none.
+ */
+function BlurredSeed({
+  def,
+  width,
+  height,
+  fadeTo,
+}: {
+  def: RadioDef;
+  width: number;
+  height: number;
+  /** The colour the page goes on in under a header: the photo melts into
+   *  it at the bottom instead of ending in an edge. */
+  fadeTo?: string;
+}) {
+  const uri = collageCovers(def)[0];
+  const side = Math.max(width, height) * 1.4;
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {uri ? (
+        <Image
+          source={{ uri }}
+          blurRadius={24}
+          contentFit="cover"
+          transition={200}
+          style={{ position: 'absolute', width: side, height: side, left: (width - side) / 2, top: (height - side) / 2 }}
+        />
+      ) : null}
+      {fadeTo ? (
+        <LinearGradient
+          colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0.10)', fadeTo]}
+          locations={[0, 0.55, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : (
+        <LinearGradient
+          colors={['rgba(0,0,0,0.12)', 'rgba(0,0,0,0.30)', 'rgba(0,0,0,0.55)']}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+    </View>
+  );
+}
+
 /** Where the circles sit, as fractions of the square's side. */
-const COLLAGE = { big: 0.56, bigTop: 0.15, small: 0.28, smallTop: 0.56 };
+const COLLAGE = { big: 0.54, bigTop: 0.2, small: 0.27, smallTop: 0.6 };
 /** The band the circles take, top of the big one to the bottom of the small
  *  ones: what the radio screen's header fits between its bars and its edge. */
 const COLLAGE_BAND = { top: COLLAGE.bigTop - 0.02, height: COLLAGE.smallTop + COLLAGE.small + 0.02 - (COLLAGE.bigTop - 0.02) };
@@ -136,7 +166,8 @@ export function RadioArt({
   if (height >= width) {
     return (
       <View style={frame}>
-        <RadioCollage def={def} width={width} bare={bare} color={tint} />
+        <BlurredSeed def={def} width={width} height={height} />
+        <RadioCollage def={def} width={width} bare={bare} />
       </View>
     );
   }
@@ -148,8 +179,9 @@ export function RadioArt({
   const top = padTop + (room - side * COLLAGE_BAND.height) / 2 - side * COLLAGE_BAND.top;
   return (
     <View style={frame}>
+      <BlurredSeed def={def} width={width} height={height} fadeTo={frame.backgroundColor} />
       <View style={{ position: 'absolute', left: (width - side) / 2, top }}>
-        <RadioCollage def={def} width={side} bare color={tint} />
+        <RadioCollage def={def} width={side} bare />
       </View>
     </View>
   );
@@ -226,10 +258,6 @@ const styles = themed((t) => ({
     fontSize: fontSize.xs,
     lineHeight: lineHeight.xs,
   },
-  collage: {
-    // The radius is the frame's, outside.
-    overflow: 'hidden',
-  },
   disc: {
     position: 'absolute',
     borderRadius: 9999,
@@ -243,6 +271,7 @@ const styles = themed((t) => ({
   },
   tag: {
     position: 'absolute',
+    backgroundColor: 'rgba(255,255,255,0.16)',
     left: spacing.sm,
     top: spacing.sm,
     flexDirection: 'row',
@@ -252,5 +281,5 @@ const styles = themed((t) => ({
     paddingVertical: 3,
     borderRadius: radius.pill,
   },
-  tagText: { fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  tagText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
 }));
