@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { commaArtists, commaArtistsIn } from '@/lib/artistSeparators';
+import { commaArtists, commaArtistsIn, guestsLine } from '@/lib/artistSeparators';
 
 describe('commaArtists', () => {
   it('turns Navidrome separators into commas', () => {
@@ -32,5 +32,29 @@ describe('commaArtists', () => {
     assert.equal(answer.album.song[0].displayAlbumArtist, 'Milky');
     assert.deepEqual(answer.album.artists[1], { id: '2', name: 'Mall Grab' });
     assert.deepEqual(answer.artist, [{ id: '3', name: 'Ene' }]);
+  });
+});
+
+describe('guestsLine', () => {
+  const gorillaz = 'Gorillaz';
+  it('drops the line when the track is by the page artist alone', () => {
+    assert.equal(guestsLine('Gorillaz', undefined, gorillaz), undefined);
+    assert.equal(guestsLine('gorillaz ', undefined, gorillaz), undefined);
+  });
+
+  it('keeps only the guests, from the list when there is one', () => {
+    const artists = [{ name: 'Gorillaz' }, { name: 'De La Soul' }];
+    assert.equal(guestsLine('Gorillaz, De La Soul', artists, gorillaz), 'De La Soul');
+    assert.equal(guestsLine('Gorillaz, Shaun Ryder, Roses Gabor', undefined, gorillaz), 'Shaun Ryder, Roses Gabor');
+  });
+
+  it('leaves other artists, and names with a comma of their own, whole', () => {
+    assert.equal(guestsLine('Blur', undefined, gorillaz), 'Blur');
+    assert.equal(guestsLine('Earth, Wind & Fire', undefined, gorillaz), 'Earth, Wind & Fire');
+    assert.equal(guestsLine('Earth, Wind & Fire', undefined, 'Earth, Wind & Fire'), undefined);
+  });
+
+  it('shows everything where the screen names no artist', () => {
+    assert.equal(guestsLine('A, B', undefined, undefined), 'A, B');
   });
 });

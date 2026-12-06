@@ -14,6 +14,7 @@ import { COVER, songCoverUrl, star } from '@/api/data';
 import { episodeHeart, heartedSong, NO_FAVORITES, togglePodcastHeart } from '@/api/podcasts';
 import { streamReachable, type Song } from '@/api/subsonic';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
+import { guestsLine } from '@/lib/artistSeparators';
 import { formatDuration, formatEpisodeDate } from '@/lib/format';
 import { applyStarChange, resyncFavorites, unstarWithUndo } from '@/lib/favoritesCache';
 import { useAuthStore } from '@/store/auth';
@@ -65,9 +66,9 @@ interface Props {
    *  of a feed. Absent for albums, playlists and search.
    */
   episode?: { description?: string; publishedAt?: number; fresh?: boolean; played?: boolean };
-  /** The artist the screen already names (an album's): a track by that same
-   *  artist leaves its artist line out, so only guests and the tracks of a
-   *  compilation say who plays them. */
+  /** The artist the screen already names (an album's, or the artist page's):
+   *  the row leaves that artist out of its line, so it names only guests, and
+   *  a track by that artist alone has none (see `guestsLine`). */
   pageArtist?: string;
   /** Shows the ⋯ menu button (default true; works offline too). */
   showMenu?: boolean;
@@ -172,10 +173,7 @@ function TrackRowBase({
   dragHold,
 }: Props) {
   bump('render · TrackRow');
-  const artistLine =
-    song.artist && song.artist.trim().toLowerCase() !== pageArtist?.trim().toLowerCase()
-      ? song.artist
-      : undefined;
+  const artistLine = guestsLine(song.artist, song.artists, pageArtist);
   const openMenu = useSongMenu((s) => s.open);
   const t = useT();
   const press = usePressFeedback();
