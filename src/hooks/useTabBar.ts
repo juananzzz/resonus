@@ -23,6 +23,19 @@ const NO_BAR = ['player', 'queue', 'lyrics', 'favorites-add', 'login'];
 /** Screens that cover the MiniPlayer. `GlobalMiniPlayer` fades it out on these. */
 export const NO_MINI_PLAYER = ['player', 'queue', 'lyrics', 'favorites-add'];
 
+/**
+ * Screens below the root that take neither, named by their whole path: the
+ * lists above go by the first segment, and these share theirs with screens
+ * that keep both. Customize draws a player and a mini player of its own,
+ * and the real ones over its switches only took the room they need.
+ */
+const BARE_PATHS = ['settings/customize-player'];
+
+/** Whether this route is one of `BARE_PATHS`. */
+export function isBareScreen(segments: readonly string[]): boolean {
+  return BARE_PATHS.includes(segments.join('/'));
+}
+
 export function useTabBarShown(): boolean {
   const always = useSettings((s) => s.alwaysShowTabs);
   const segments = useSegments();
@@ -30,7 +43,7 @@ export function useTabBarShown(): boolean {
   // `undefined` is the root route resolving to the tabs on the first frame.
   const inTabs = root === '(tabs)' || root === undefined;
   if (inTabs) return true;
-  return always && !NO_BAR.includes(root as string);
+  return always && !NO_BAR.includes(root as string) && !isBareScreen(segments);
 }
 
 /**
@@ -42,7 +55,7 @@ export function useTabBarShown(): boolean {
 export function useMiniPlayerShown(): boolean {
   const segments = useSegments();
   const hasSong = usePlayerStore((s) => currentSong(s) !== null);
-  return hasSong && !NO_MINI_PLAYER.includes(segments[0] as string);
+  return hasSong && !NO_MINI_PLAYER.includes(segments[0] as string) && !isBareScreen(segments);
 }
 
 /**

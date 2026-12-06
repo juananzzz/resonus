@@ -74,11 +74,12 @@ const BUTTON_LABEL: Record<PlayerButtonKey, string> = {
 };
 
 /**
- * Share of the space under the header the preview takes; the chips get the
- * rest, which holds a chip's few rows on a phone. Bigger and it is the rows
- * that scroll; smaller and the preview is too small to read.
+ * Share of the screen the preview takes; the chips get the rest, which holds
+ * the longest chip's rows on a phone at a size a thumb can hit without care.
+ * The mini player and the navigation bar stay off this screen (`isBareScreen`)
+ * so that rest is all theirs.
  */
-const STAGE_SHARE = 0.62;
+const STAGE_SHARE = 0.55;
 
 export default function CustomizePlayer() {
   useTheme();
