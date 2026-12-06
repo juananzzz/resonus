@@ -2466,6 +2466,37 @@ export const LIST_LOOK_KEYS = [
   'swipeLeftAction',
 ] as const satisfies readonly PersistedKey[];
 
+/** What Settings › Home & tabs puts back with its restore button: how Home,
+ *  the bar, Explore and Your library are laid out. Not the custom greeting's
+ *  text, which is the listener's own words, nor where the app opens or the
+ *  haptics, which are about behaviour rather than layout. */
+export const HOME_TABS_LOOK_KEYS = [
+  'showGreeting',
+  'showPlayingElsewhere',
+  'homeButtons',
+  'homeChips',
+  'homeChipIcons',
+  'showQuickGrid',
+  'quickGridFavorites',
+  'quickGridAlbums',
+  'quickGridPlaylists',
+  'quickGridPodcasts',
+  'quickGridSize',
+  'homeSections',
+  'radiosEnabled',
+  'radioCount',
+  'bottomTabs',
+  'alwaysShowTabs',
+  'navbarPills',
+  'showTabLabels',
+  'navBarStyle',
+  'blurBars',
+  'exploreSections',
+  'showFolderBrowser',
+  'libraryChips',
+  'libraryShowsPlaylists',
+] as const satisfies readonly PersistedKey[];
+
 /** A set of settings by key, as one of the lists above names them. */
 export type Look = Partial<Persisted>;
 

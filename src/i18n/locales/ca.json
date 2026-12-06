@@ -193,7 +193,6 @@
   "Home buttons": "Botons d'Inici",
   "Home chips": "Xips d'Inici",
   "Home sections": "Seccions d'Inici",
-  "Interface": "Interfície",
   "Keep at least one library on": "Mantén almenys una biblioteca activada",
   "Keep screen on": "Mantén la pantalla encesa",
   "Language": "Idioma",
@@ -249,7 +248,6 @@
   "Normalize volume": "Normalitza el volum",
   "Nothing played yet": "Encara no s'ha reproduït res",
   "Nothing to suggest yet — play some music first.": "Encara no hi ha res per suggerir: escolta una mica de música primer.",
-  "Navigation": "Navegació",
   "Now playing": "S'està reproduint",
   "Show previous tracks": "Mostra les anteriors",
   "Off": "Desactivat",
@@ -518,7 +516,6 @@
   "Show greeting": "Mostra la salutació",
   "Custom greeting": "Salutació personalitzada",
   "Leave it empty to greet you by the time of day.": "Deixa-ho buit per saludar-te segons l'hora del dia.",
-  "Greeting": "Salutació",
   "Sleep timer ({n} min left)": "Temporitzador (queden {n} min)",
   "Looking for music…": "S'està cercant la música…",
   "Loading covers…": "S'estan carregant les caràtules…",
@@ -533,7 +530,6 @@
   "Nothing here is downloaded": "Aquí no hi ha res baixat",
   "Automatic offline mode": "Mode sense connexió automàtic",
   "Quick grid": "Graella ràpida",
-  "Sources": "Fonts",
   "Size": "Mida",
   "Recent albums": "Àlbums recents",
   "Pin favorites": "Fixar preferits",
@@ -903,5 +899,7 @@
   "Example lyrics": "Lletra d'exemple",
   "Covers": "Caràtules",
   "Rest of the app": "Resta de l'app",
-  "Theme, font, lists, album pages, gestures": "Tema, font, llistes, pàgines d'àlbum, gestos"
+  "Theme, font, lists, album pages, gestures": "Tema, font, llistes, pàgines d'àlbum, gestos",
+  "General": "General",
+  "Sections": "Seccions"
 }

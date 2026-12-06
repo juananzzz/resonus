@@ -55,9 +55,7 @@
     // ── Settings section headers (short titles grouping toggles) ─────────────
     "Elements": "Which player elements to show",
     "Buttons": "Which player buttons to show",
-    "Interface": "Section header grouping toggles",
     "Size": "The size of the quick grid tiles",
-    "Sources": "Which shortcuts the quick grid shows",
 
     // ── Servers & network (Login, Settings › Network) ────────────────────────
     "Advanced": "The link that expands the advanced connection options",
@@ -115,7 +113,6 @@
     // ── Home & personalization ───────────────────────────────────────────────
     "Discover": "Home section: discovery suggestions",
     "Recents": "Library section and its sort order: recently opened items",
-    "Greeting": "Home's \"Good morning\" line",
     "Custom greeting": "A greeting of your own, replacing Home's \"Good morning\" line",
     "Quick grid": "The grid of shortcut tiles on Home",
     "Home chips": "The row of tappable category chips",
@@ -542,7 +539,6 @@
     "Mode": "Heading over the two appearances on the Theme screen. Not a playback mode and not a profile: dark or light. It is called this and not \"Appearance\" because Appearance is the settings screen one level up",
     "Dark": "The appearance the app has always had, and what it uses unless the other is chosen.",
     "Light": "The light appearance, in Settings › Theme",
-    "Navigation": "Section header: how you move around the app",
     "Navigation bar": "Settings screen: which tabs are on the bar at the bottom, and in what order",
     "Always shown": "Said where a switch would be, on the Home tab, which cannot be taken off the bar",
     "Explore": "The tab holding everything the server has: all albums, artists, songs, genres, stations and folders",
@@ -747,6 +743,7 @@
     // ── Personalization (Settings › Player, Song lists, Theme) ──────────────
     "Favorite": "One of the choices for the button next to play on the mini player: the heart. Not a verb",
     "None": "One of the choices for the buttons next to play on the mini player: no button at all",
+    "Sections": "Tab of Settings › Home & tabs: the rows of Home (Discover, Radios, Playlists…), their order, and the artist radios",
     "Covers": "Under the Corners tab of Settings › Appearance: the corners of every cover art picture in the app, whose choices are Square, Rounded and More rounded",
     "Rest of the app": "Under the Corners tab, beside Covers: the corners of everything that is not a cover (cards, buttons, sheets)",
     "Square": "Corners of the cover art: sharp, not rounded at all",

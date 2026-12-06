@@ -236,46 +236,26 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Show greeting",
-    "screen": "greeting",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs",
-      "Greeting"
-    ]
-  },
-  {
-    "label": "Custom greeting",
-    "screen": "greeting",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs",
-      "Greeting"
-    ]
-  },
-  {
-    "label": "Show chips",
-    "screen": "home-chips",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs",
-      "Home chips"
-    ]
-  },
-  {
-    "label": "Show icons",
-    "screen": "home-chips",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs",
-      "Home chips"
-    ]
-  },
-  {
     "label": "Home & tabs",
     "screen": "home-navigation",
     "root": "home-navigation",
     "path": []
+  },
+  {
+    "label": "Show greeting",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Custom greeting",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
   },
   {
     "label": "Playing on other devices",
@@ -287,15 +267,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Home buttons",
-    "screen": "home-buttons",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Quick grid",
-    "screen": "quick-grid",
+    "screen": "home-navigation",
     "root": "home-navigation",
     "path": [
       "Home & tabs"
@@ -303,7 +275,95 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Home chips",
-    "screen": "home-chips",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Show chips",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Show icons",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Quick grid",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Show quick grid",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Pin favorites",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Recent albums",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Playlists",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Podcasts",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Size",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Artist radios",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Radios on Home",
+    "screen": "home-navigation",
     "root": "home-navigation",
     "path": [
       "Home & tabs"
@@ -311,30 +371,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Home sections",
-    "screen": "home-sections",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Radios",
-    "screen": "radios",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Greeting",
-    "screen": "greeting",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Always show the navigation bar",
     "screen": "home-navigation",
     "root": "home-navigation",
     "path": [
@@ -358,8 +394,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Navigation bar",
-    "screen": "navigation-bar",
+    "label": "Always show the navigation bar",
+    "screen": "home-navigation",
     "root": "home-navigation",
     "path": [
       "Home & tabs"
@@ -367,38 +403,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Navigation bar style",
-    "screen": "home-navigation",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Explore sections",
-    "screen": "explore-sections",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Folder browsing",
-    "screen": "home-navigation",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Your library chips",
-    "screen": "library-chips",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Start on your playlists",
     "screen": "home-navigation",
     "root": "home-navigation",
     "path": [
@@ -415,6 +419,62 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Haptic feedback",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Folder browsing",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Start on your playlists",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Home",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Sections",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Navigation bar",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Explore",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Your library",
     "screen": "home-navigation",
     "root": "home-navigation",
     "path": [
@@ -1215,69 +1275,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "root": "player",
     "path": [
       "Player"
-    ]
-  },
-  {
-    "label": "Pin favorites",
-    "screen": "quick-grid",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs",
-      "Quick grid"
-    ]
-  },
-  {
-    "label": "Recent albums",
-    "screen": "quick-grid",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs",
-      "Quick grid"
-    ]
-  },
-  {
-    "label": "Playlists",
-    "screen": "quick-grid",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs",
-      "Quick grid"
-    ]
-  },
-  {
-    "label": "Podcasts",
-    "screen": "quick-grid",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs",
-      "Quick grid"
-    ]
-  },
-  {
-    "label": "Show quick grid",
-    "screen": "quick-grid",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs",
-      "Quick grid"
-    ]
-  },
-  {
-    "label": "Artist radios",
-    "screen": "radios",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs",
-      "Radios"
-    ]
-  },
-  {
-    "label": "Radios on Home",
-    "screen": "radios",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs",
-      "Radios"
     ]
   },
   {

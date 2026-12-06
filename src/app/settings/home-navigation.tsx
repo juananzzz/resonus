@@ -1,232 +1,106 @@
-/** Settings › Navigation: what the tabs hold and how you move around. */
-import { useRouter } from 'expo-router';
-import { Text } from 'react-native';
+/**
+ * Settings › Home & tabs: how Home, the navigation bar, Explore and Your
+ * library are laid out, with the screen they change drawn above the rows
+ * (see `CustomizeScreen` and `HomeTabsPreview`). What used to be nine screens
+ * is five chips; a tap on a part of the preview opens the chip for it, and a
+ * settings search result opens the chip its setting is under.
+ */
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ScrollViewContainer } from 'react-native-reorderable-list';
 
+import { CustomizeScreen } from '@/components/CustomizeScreen';
+import { HomeTabsPreview, type HomeTabsPage, type HomeTabsZone } from '@/components/HomeTabsPreview';
 import {
-  SelectList,
-  SettingRow,
-  SettingsGroup,
-  SettingsPage,
-  SettingsScroll,
-  settingsStyles,
-  SwitchList,
-} from '@/components/SettingsUI';
-import { canBlurBars } from '@/components/BarBlur';
-import { useLocalProfile } from '@/hooks/useLocalProfile';
+  ExploreSettings,
+  HomeSectionsSettings,
+  HomeTopSettings,
+  LibrarySettings,
+  NavigationBarSettings,
+} from '@/components/HomeTabsSettingsSections';
+import { PHONE_H, PHONE_W } from '@/components/PlayerPreview';
+import { settingsStyles } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
-import { haptic } from '@/lib/haptics';
-import { useAuthStore } from '@/store/auth';
-import { useTheme } from '@/theme';
-import { useSettings, type DefaultTab } from '@/store/settings';
+import { HOME_TABS_CHIPS, homeTabsChipForSetting, type HomeTabsChip as Chip } from '@/lib/homeTabsChips';
+import { applyLook, currentLook, defaultLook, HOME_TABS_LOOK_KEYS } from '@/store/settings';
+import { useToast } from '@/store/toast';
+
+const ZONE_CHIP: Record<HomeTabsZone, Chip> = {
+  top: 'home',
+  sections: 'sections',
+  bar: 'bar',
+  explore: 'explore',
+  library: 'library',
+};
+const CHIP_ZONE: Record<Chip, HomeTabsZone> = {
+  home: 'top',
+  sections: 'sections',
+  bar: 'bar',
+  explore: 'explore',
+  library: 'library',
+};
+/** The screen drawn for each chip: the bar's is shown under Home. */
+const CHIP_PAGE: Record<Chip, HomeTabsPage> = {
+  home: 'home',
+  sections: 'home',
+  bar: 'home',
+  explore: 'explore',
+  library: 'library',
+};
+
+const SECTION: Record<Chip, () => React.ReactElement> = {
+  home: () => <HomeTopSettings />,
+  sections: () => <HomeSectionsSettings />,
+  bar: () => <NavigationBarSettings />,
+  explore: () => <ExploreSettings />,
+  library: () => <LibrarySettings />,
+};
 
 export default function HomeNavigationSettings() {
-  // Repaints on a change of appearance or accent: a stack keeps this screen
-  // mounted while you are on another one, out of reach of anything else.
-  useTheme();
-  const router = useRouter();
   const t = useT();
-  const offline = useAuthStore((s) => s.offline);
-  const local = useLocalProfile();
-  const serverType = useAuthStore((s) => s.auth?.serverType);
-  // Jellyfin has no folder tree and the local profile no server: for both the
-  // setting does not exist. Offline it is only out of reach, so greyed (#114).
-  const canBrowseFolders = !local && (offline || serverType !== 'jellyfin');
-  // Reads the server's now-playing list, which Jellyfin does not expose here.
-  const canSeeElsewhere = !local && serverType !== 'jellyfin';
-  const alwaysShowTabs = useSettings((s) => s.alwaysShowTabs);
-  const setAlwaysShowTabs = useSettings((s) => s.setAlwaysShowTabs);
-  const showTabLabels = useSettings((s) => s.showTabLabels);
-  const setShowTabLabels = useSettings((s) => s.setShowTabLabels);
-  const showPlayingElsewhere = useSettings((s) => s.showPlayingElsewhere);
-  const setShowPlayingElsewhere = useSettings((s) => s.setShowPlayingElsewhere);
-  const navbarPills = useSettings((s) => s.navbarPills);
-  const setNavbarPills = useSettings((s) => s.setNavbarPills);
-  const blurBars = useSettings((s) => s.blurBars);
-  const setBlurBars = useSettings((s) => s.setBlurBars);
-  const navBarStyle = useSettings((s) => s.navBarStyle);
-  const setNavBarStyle = useSettings((s) => s.setNavBarStyle);
-  const defaultTab = useSettings((s) => s.defaultTab);
-  const setDefaultTab = useSettings((s) => s.setDefaultTab);
-  const libraryShowsPlaylists = useSettings((s) => s.libraryShowsPlaylists);
-  const setLibraryShowsPlaylists = useSettings((s) => s.setLibraryShowsPlaylists);
-  const showFolderBrowser = useSettings((s) => s.showFolderBrowser);
-  const setShowFolderBrowser = useSettings((s) => s.setShowFolderBrowser);
-  const hapticsEnabled = useSettings((s) => s.hapticsEnabled);
-  const setHapticsEnabled = useSettings((s) => s.setHapticsEnabled);
+  const toast = useToast((s) => s.show);
+  // A search result names the setting it was asked for: its chip opens.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const [chip, setChip] = useState<Chip>(() => homeTabsChipForSetting(focus, t) ?? 'home');
+  const label = (key: Chip) => t(HOME_TABS_CHIPS.find((c) => c.key === key)!.label);
+
+  /** Back to how a new install lays things out, with the way back in the toast. */
+  const restore = () => {
+    const before = currentLook(HOME_TABS_LOOK_KEYS);
+    applyLook(defaultLook(HOME_TABS_LOOK_KEYS));
+    // The label through a name: in place, the settings search reads a
+    // `label: t(…)` as a setting of this screen.
+    const undo = t('Undo');
+    toast(t('Settings restored'), { label: undo, run: () => applyLook(before) });
+  };
 
   return (
-    <SettingsPage title={t('Home & tabs')}>
-      <SettingsScroll>
-        {/* The first title sticks to the header (no section margin). */}
-        <Text style={[settingsStyles.sectionTitle, { marginTop: 0 }]}>{t('Home')}</Text>
-        <SettingsGroup>
-          {canSeeElsewhere ? (
-            <SwitchList
-              options={[
-                {
-                  label: t('Playing on other devices'),
-                  description: t(
-                    'At the top of Home, what is playing in your other apps and devices, ready to carry on here.',
-                  ),
-                  value: showPlayingElsewhere,
-                  onChange: setShowPlayingElsewhere,
-                  disabled: offline,
-                },
-              ]}
-            />
-          ) : null}
-          <SettingRow
-            label={t('Home buttons')}
-            chevron
-            onPress={() => router.push('/settings/home-buttons')}
-          />
-          <SettingRow
-            label={t('Quick grid')}
-            chevron
-            onPress={() => router.push('/settings/quick-grid')}
-          />
-          <SettingRow
-            label={t('Home chips')}
-            chevron
-            onPress={() => router.push('/settings/home-chips')}
-          />
-          <SettingRow
-            label={t('Home sections')}
-            chevron
-            onPress={() => router.push('/settings/home-sections')}
-          />
-          <SettingRow
-            label={t('Radios')}
-            chevron
-            onPress={() => router.push('/settings/radios')}
-          />
-          <SettingRow
-            label={t('Greeting')}
-            chevron
-            onPress={() => router.push('/settings/greeting')}
-          />
-        </SettingsGroup>
-
-        <Text style={settingsStyles.sectionTitle}>{t('Navigation')}</Text>
-        <SettingsGroup>
-          <SwitchList
-            options={[
-              {
-                label: t('Always show the navigation bar'),
-                value: alwaysShowTabs,
-                onChange: setAlwaysShowTabs,
-              },
-              {
-                label: t('Pill-shaped navigation bar'),
-                value: navbarPills,
-                onChange: setNavbarPills,
-              },
-              {
-                label: t('Show tab names'),
-                value: showTabLabels,
-                onChange: setShowTabLabels,
-              },
-            ]}
-          />
-          <SettingRow
-            label={t('Navigation bar')}
-            chevron
-            onPress={() => router.push('/settings/navigation-bar')}
-          />
-          {/* One choice for what fills the bar. Underneath it is still the
-              blur switch and the style, so what anyone had saved holds. Blur
-              is offered where the system draws it: Android 12 on, since
-              before that there is only a tint, which was tried and dropped
-              (b8bb8b1). */}
-          <SelectList<'solid' | 'blur' | 'gradient'>
-            label={t('Navigation bar style')}
-            options={[
-              { value: 'solid', label: t('Solid') },
-              ...(canBlurBars ? [{ value: 'blur' as const, label: t('Blur') }] : []),
-              { value: 'gradient', label: t('Gradient') },
-            ]}
-            value={
-              navBarStyle === 'gradient' ? 'gradient' : blurBars && canBlurBars ? 'blur' : 'solid'
-            }
-            onChange={(v) => {
-              setNavBarStyle(v === 'gradient' ? 'gradient' : 'solid');
-              if (v !== 'gradient') setBlurBars(v === 'blur');
-            }}
-          />
-        </SettingsGroup>
-
-        <Text style={settingsStyles.sectionTitle}>{t('Explore')}</Text>
-        <SettingsGroup>
-          <SettingRow
-            label={t('Explore sections')}
-            chevron
-            onPress={() => router.push('/settings/explore-sections')}
-          />
-          {/* Guarded as a whole, not with a spread inside the list: SwitchList
-              always draws its card, so an empty array left a blank box. */}
-          {canBrowseFolders ? (
-            <SwitchList
-              options={[
-                {
-                  label: t('Folder browsing'),
-                  value: showFolderBrowser,
-                  onChange: setShowFolderBrowser,
-                  disabled: offline,
-                },
-              ]}
-            />
-          ) : null}
-        </SettingsGroup>
-
-        <Text style={settingsStyles.sectionTitle}>{t('Your library')}</Text>
-        <SettingsGroup>
-          <SettingRow
-            label={t('Your library chips')}
-            chevron
-            onPress={() => router.push('/settings/library-chips')}
-          />
-          <SwitchList
-            options={[
-              {
-                label: t('Start on your playlists'),
-                description: t(
-                  'With no chip pressed, Your library shows Favorites and your playlists instead of everything mixed together.',
-                ),
-                value: libraryShowsPlaylists,
-                onChange: setLibraryShowsPlaylists,
-              },
-            ]}
-          />
-        </SettingsGroup>
-
-        <Text style={settingsStyles.sectionTitle}>{t('Interface')}</Text>
-        <SettingsGroup>
-          <SelectList<DefaultTab>
-            label={t('Open the app on')}
-            options={[
-              { value: 'index', label: t('Home') },
-              { value: 'search', label: t('Search') },
-              { value: 'explore', label: t('Explore') },
-              { value: 'library', label: t('Your library') },
-            ]}
-            value={defaultTab}
-            onChange={setDefaultTab}
-          />
-          <SwitchList
-            options={[
-              {
-                label: t('Haptic feedback'),
-                value: hapticsEnabled,
-                onChange: (v: boolean) => {
-                  setHapticsEnabled(v);
-                  // Vibrates on enable: immediate confirmation that it works.
-                  if (v) haptic('medium');
-                },
-              },
-            ]}
-          />
-        </SettingsGroup>
-      </SettingsScroll>
-    </SettingsPage>
+    <CustomizeScreen
+      title={t('Home & tabs')}
+      chips={HOME_TABS_CHIPS}
+      chip={chip}
+      onChip={setChip}
+      previewSize={{ width: PHONE_W, height: PHONE_H }}
+      onRestore={restore}
+      renderPreview={(scale) => (
+        <HomeTabsPreview
+          scale={scale}
+          page={CHIP_PAGE[chip]}
+          zone={CHIP_ZONE[chip]}
+          onZone={(z) => setChip(ZONE_CHIP[z])}
+          zoneLabel={(z) => label(ZONE_CHIP[z])}
+        />
+      )}
+      renderPanel={({ side, bottomPad }) => (
+        // The scroll the chips' lists drag inside: one that knows them, so a
+        // drag on a grip is a drag and anywhere else a scroll.
+        <ScrollViewContainer
+          key={chip}
+          contentContainerStyle={[settingsStyles.content, { paddingHorizontal: side, paddingBottom: bottomPad }]}
+        >
+          {SECTION[chip]()}
+        </ScrollViewContainer>
+      )}
+    />
   );
 }

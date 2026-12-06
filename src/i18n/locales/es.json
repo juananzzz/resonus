@@ -211,7 +211,6 @@
   "Home buttons": "Botones de Inicio",
   "Home chips": "Chips de Inicio",
   "Home sections": "Secciones de Inicio",
-  "Interface": "Interfaz",
   "Keep at least one library on": "Deja al menos una biblioteca activada",
   "Keep screen on": "Mantener la pantalla encendida",
   "Language": "Idioma",
@@ -267,7 +266,6 @@
   "Normalize volume": "Normalizar volumen",
   "Nothing played yet": "Aún no has escuchado nada",
   "Nothing to suggest yet — play some music first.": "Aún no hay nada que sugerir: escucha algo de música primero.",
-  "Navigation": "Navegación",
   "Now playing": "Reproduciendo",
   "Show previous tracks": "Mostrar anteriores",
   "Off": "Desactivado",
@@ -539,7 +537,6 @@
   "Show greeting": "Mostrar saludo",
   "Custom greeting": "Saludo personalizado",
   "Leave it empty to greet you by the time of day.": "Déjalo vacío para saludarte según la hora del día.",
-  "Greeting": "Saludo",
   "Sleep timer ({n} min left)": "Temporizador (quedan {n} min)",
   "Looking for music…": "Buscando tu música…",
   "Loading covers…": "Cargando carátulas…",
@@ -554,7 +551,6 @@
   "Nothing here is downloaded": "Aquí no hay nada descargado",
   "Automatic offline mode": "Modo sin conexión automático",
   "Quick grid": "Rejilla rápida",
-  "Sources": "Fuentes",
   "Size": "Tamaño",
   "Recent albums": "Álbumes recientes",
   "Pin favorites": "Fijar favoritos",
@@ -903,5 +899,7 @@
   "Example lyrics": "Letra de ejemplo",
   "Covers": "Carátulas",
   "Rest of the app": "Resto de la app",
-  "Theme, font, lists, album pages, gestures": "Tema, fuente, listas, páginas de álbum, gestos"
+  "Theme, font, lists, album pages, gestures": "Tema, fuente, listas, páginas de álbum, gestos",
+  "General": "General",
+  "Sections": "Secciones"
 }

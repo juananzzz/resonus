@@ -215,7 +215,6 @@
   "Home": "Home",
   "Home buttons": "Home buttons",
   "Home sections": "Home sections",
-  "Interface": "Interface",
   "Keep at least one library on": "Keep at least one library on",
   "Keep screen on": "Keep screen on",
   "Language": "Language",
@@ -272,7 +271,6 @@
   "Normalize volume": "Normalize volume",
   "Nothing played yet": "Nothing played yet",
   "Nothing to suggest yet — play some music first.": "Nothing to suggest yet — play some music first.",
-  "Navigation": "Navigation",
   "Now playing": "Now playing",
   "Show previous tracks": "Show previous tracks",
   "Off": "Off",
@@ -566,7 +564,6 @@
   "Show greeting": "Show greeting",
   "Custom greeting": "Custom greeting",
   "Leave it empty to greet you by the time of day.": "Leave it empty to greet you by the time of day.",
-  "Greeting": "Greeting",
   "Sleep timer ({n} min left)": "Sleep timer ({n} min left)",
   "Looking for music…": "Looking for music…",
   "Loading covers…": "Loading covers…",
@@ -581,7 +578,6 @@
   "Nothing here is downloaded": "Nothing here is downloaded",
   "Automatic offline mode": "Automatic offline mode",
   "Quick grid": "Quick grid",
-  "Sources": "Sources",
   "Size": "Size",
   "Recent albums": "Recent albums",
   "Pin favorites": "Pin favorites",
@@ -902,5 +898,7 @@
   "Example lyrics": "Example lyrics",
   "Covers": "Covers",
   "Rest of the app": "Rest of the app",
-  "Theme, font, lists, album pages, gestures": "Theme, font, lists, album pages, gestures"
+  "Theme, font, lists, album pages, gestures": "Theme, font, lists, album pages, gestures",
+  "General": "General",
+  "Sections": "Sections"
 }
