@@ -252,7 +252,6 @@
   "Navigation": "Navegació",
   "Now playing": "S'està reproduint",
   "Show previous tracks": "Mostra les anteriors",
-  "Customize with preview": "Personalitza amb vista prèvia",
   "Off": "Desactivat",
   "Offline": "Fora de línia",
   "Offline mode": "Mode fora de línia",
@@ -873,7 +872,6 @@
   "Download quality, song cache, storage used": "Qualitat de baixada, memòria cau de cançons, espai usat",
   "Music folders, scan": "Carpetes de música, escaneig",
   "Scan, libraries": "Escaneig, biblioteques",
-  "Language, theme, font, lists, gestures": "Idioma, tema, tipus de lletra, llistes, gestos",
   "Home & tabs": "Inici i pestanyes",
   "Home, navigation bar, Explore, Your library": "Inici, barra de navegació, Explorar, La teva biblioteca",
   "Version, help, updates, settings backup": "Versió, ajuda, actualitzacions, còpia de la configuració",
@@ -903,9 +901,7 @@
   "Size, weight and alignment": "La mida, el gruix i l'alineació",
   "are the ones you choose below": "són els que tries a sota",
   "Example lyrics": "Lletra d'exemple",
-  "Lists and albums": "Llistes i àlbums",
-  "General": "General",
-  "What lists and album pages show, the corners and the swipes, seen on an album as you change them.": "El que mostren les llistes i les pàgines d'àlbum, les cantonades i els lliscaments, vistos en un àlbum mentre els canvies.",
   "Covers": "Caràtules",
-  "Rest of the app": "Resta de l'app"
+  "Rest of the app": "Resta de l'app",
+  "Theme, font, lists, album pages, gestures": "Tema, font, llistes, pàgines d'àlbum, gestos"
 }

@@ -82,5 +82,7 @@ export function chipForSetting(
   translate: (english: string) => string,
 ): PlayerChip | undefined {
   if (!label) return undefined;
-  return PLAYER_CHIPS.find((c) => c.settings.some((s) => translate(s) === label || s === label))?.key;
+  // The chip's own name too: the search finds the chips by it.
+  const is = (english: string) => translate(english) === label || english === label;
+  return PLAYER_CHIPS.find((c) => is(c.label) || c.settings.some(is))?.key;
 }

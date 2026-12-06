@@ -1,17 +1,22 @@
 /**
- * Settings › Theme: the appearance (dark, light, or the phone's own) and the
- * accent colour of whichever one is on screen — each keeps its own. All of it
- * applies the moment it is chosen.
+ * The Theme and Font chips of Settings › Appearance: the mode (dark, light,
+ * the phone's own or by the clock) and the accent colour of whichever one is
+ * on screen, each keeping its own; and the app's font, a bundled one or a
+ * file of the listener's. All of it applies the moment it is chosen, to the
+ * whole app, the preview beside it included.
  */
+import * as DocumentPicker from 'expo-document-picker';
+import * as Font from 'expo-font';
+import { useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
+
 import { ColorPickerDialog } from '@/components/ColorPickerDialog';
 import Icon from '@/components/Icon';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-
-import { SettingsScroll, SelectList, SettingsGroup, SettingsPage, SwitchList } from '@/components/SettingsUI';
+import { SelectList, SettingRow, SettingsGroup, SwitchList } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
+import { importCustomFont, removeCustomFontFiles } from '@/lib/customFont';
 import { systemAccentAvailable } from '@/lib/materialYou';
-import { ACCENT_OPTIONS, useSettings } from '@/store/settings';
+import { ACCENT_OPTIONS, APP_FONT_LABELS, type AppFont, useSettings } from '@/store/settings';
 import {
   BACKGROUND_TINTS,
   fontSize,
@@ -170,7 +175,7 @@ function CustomSwatch({
   );
 }
 
-export default function ThemeSettings() {
+export function ThemeSettings() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else. The
   // appearance is also read, since it is the one being given a colour.
@@ -200,11 +205,9 @@ export default function ThemeSettings() {
   const usingSystem = systemAccentAvailable && systemAccent;
 
   return (
-    <SettingsPage title={t('Theme')}>
-      <SettingsScroll>
-        {/* "Mode" and not "Appearance": Appearance is the screen this one hangs
-            off, and two headings with the same word one level apart read as a
-            mistake. */}
+    <>
+        {/* "Mode" and not "Appearance": Appearance is the screen this sits
+            on, and two headings with the same word read as a mistake. */}
         <Text style={styles.label}>{t('Mode')}</Text>
         <SelectList<ThemePreference>
           collapsible={false}
@@ -310,10 +313,87 @@ export default function ThemeSettings() {
             }}
           />
         ) : null}
-      </SettingsScroll>
-    </SettingsPage>
+    </>
   );
 }
+
+export function FontSettings() {
+  useTheme();
+  const t = useT();
+  const appFont = useSettings((s) => s.appFont);
+  const setAppFont = useSettings((s) => s.setAppFont);
+  const customFontFamily = useSettings((s) => s.customFontFamily);
+  const customFontUri = useSettings((s) => s.customFontUri);
+  const setCustomFont = useSettings((s) => s.setCustomFont);
+  const [picking, setPicking] = useState(false);
+
+  const options: { value: AppFont; label: string }[] = (
+    (Object.keys(APP_FONT_LABELS) as AppFont[]).filter((v) => v !== 'custom')
+  ).map((value) => ({
+    value,
+    label: value === 'system' ? `${APP_FONT_LABELS.system} (${t('default')})` : APP_FONT_LABELS[value],
+  }));
+
+  async function pickFont() {
+    if (picking) return;
+    setPicking(true);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['font/ttf', 'font/otf', 'application/x-font-ttf', 'application/x-font-otf',
+          'application/font-sfnt', 'application/x-openfont', 'font/opentype',
+          'font/sfnt', 'application/octet-stream'],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      const { family, file } = await importCustomFont(asset.uri, asset.name);
+      setCustomFont(family, file);
+      setAppFont('custom');
+    } catch {
+      Alert.alert(t("Couldn't load the font"), t('Make sure the file is a valid .ttf or .otf font.'));
+    } finally {
+      setPicking(false);
+    }
+  }
+
+  function removeCustomFont() {
+    setCustomFont(null, null);
+    setAppFont('system');
+    void removeCustomFontFiles();
+  }
+
+  // Only "Active" when it really is: a font that failed to load (a missing
+  // file, say) leaves the app on the system font.
+  const customActive = appFont === 'custom' && !!customFontFamily && Font.isLoaded(customFontFamily);
+
+  return (
+    <>
+        <SelectList options={options} value={appFont} onChange={setAppFont} collapsible={false} />
+        <SettingsGroup>
+          <SettingRow
+            label={APP_FONT_LABELS.custom}
+            description={
+              customActive
+                ? customFontUri?.split('/').pop() ?? t('Loaded')
+                : t('Load a .ttf or .otf file')
+            }
+            icon="color-filter-outline"
+            right={customActive ? t('Active') : undefined}
+            onPress={pickFont}
+          />
+          {appFont === 'custom' && customFontFamily ? (
+            <SettingRow
+              label={t('Remove custom font')}
+              destructive
+              onPress={removeCustomFont}
+            />
+          ) : null}
+        </SettingsGroup>
+    </>
+  );
+}
+
 
 const styles = themed((colors) => ({
   label: {

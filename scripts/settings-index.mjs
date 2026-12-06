@@ -41,10 +41,27 @@ function withSections(src) {
   return parts.join('\n');
 }
 
+/**
+ * A screen of chips (Player, Appearance) names each part of its settings in
+ * the chip that holds them, and the chip's name is what somebody searching
+ * for "Theme" or "Lyrics" types. The chips live in a `…Chips` file in
+ * `src/lib`, as `{ key, label: '…' }`: each name is read as a setting of the
+ * screen, and the screen opens that chip for it.
+ */
+const CHIPS = /from '@\/lib\/(\w+Chips)'/g;
+function withChips(src) {
+  const parts = [src];
+  for (const m of src.matchAll(CHIPS)) {
+    const lib = readFileSync(join(ROOT, 'src/lib', `${m[1]}.ts`), 'utf8');
+    for (const c of lib.matchAll(/key: '[\w-]+',\s*label: '([^']+)'/g)) parts.push(`label: t('${c[1]}')`);
+  }
+  return parts.join('\n');
+}
+
 const screens = new Map();
 for (const file of readdirSync(DIR).filter((f) => f.endsWith('.tsx')).sort()) {
   const name = file.replace(/\.tsx$/, '');
-  screens.set(name, withSections(readFileSync(join(DIR, file), 'utf8')));
+  screens.set(name, withChips(withSections(readFileSync(join(DIR, file), 'utf8'))));
 }
 
 // Who opens whom. The index builds its routes from a list of keys.

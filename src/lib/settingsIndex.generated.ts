@@ -107,123 +107,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Covers",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Rest of the app",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Show artwork",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Show song duration",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Show rating",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Show explicit tag",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Show description",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Show artist photo",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Show disc titles",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Show genres",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Full-bleed album artwork",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Swipe right",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
-    "label": "Swipe left",
-    "screen": "customize-lists",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Lists and albums"
-    ]
-  },
-  {
     "label": "Downloads & offline",
     "screen": "downloads",
     "root": "downloads",
@@ -350,15 +233,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "path": [
       "Quality & playback",
       "Equalizer"
-    ]
-  },
-  {
-    "label": "Remove custom font",
-    "screen": "font",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Font"
     ]
   },
   {
@@ -548,11 +422,16 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Language",
+    "screen": "language",
+    "root": "language",
+    "path": []
+  },
+  {
     "label": "Help translate",
     "screen": "language",
-    "root": "personalization",
+    "root": "language",
     "path": [
-      "Appearance",
       "Language"
     ]
   },
@@ -615,8 +494,144 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "path": []
   },
   {
-    "label": "Language",
-    "screen": "language",
+    "label": "Light from",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Dark from",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Pure black",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Use the system colors",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Remove custom font",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Covers",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Rest of the app",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Show artwork",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Show song duration",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Show rating",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Show explicit tag",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Show description",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Show artist photo",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Show disc titles",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Show genres",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Full-bleed album artwork",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Swipe right",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Swipe left",
+    "screen": "personalization",
     "root": "personalization",
     "path": [
       "Appearance"
@@ -624,7 +639,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Theme",
-    "screen": "theme",
+    "screen": "personalization",
     "root": "personalization",
     "path": [
       "Appearance"
@@ -632,7 +647,39 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Font",
-    "screen": "font",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Lists",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Album pages",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Corners",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Gestures",
+    "screen": "personalization",
     "root": "personalization",
     "path": [
       "Appearance"
@@ -1115,6 +1162,62 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Background",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Cover art",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Elements",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Buttons",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Mini player",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Queue",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Lyrics",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
     "label": "Pin favorites",
     "screen": "quick-grid",
     "root": "home-navigation",
@@ -1202,42 +1305,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "path": [
       "Quality & playback",
       "Scrobbling"
-    ]
-  },
-  {
-    "label": "Light from",
-    "screen": "theme",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Theme"
-    ]
-  },
-  {
-    "label": "Dark from",
-    "screen": "theme",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Theme"
-    ]
-  },
-  {
-    "label": "Pure black",
-    "screen": "theme",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Theme"
-    ]
-  },
-  {
-    "label": "Use the system colors",
-    "screen": "theme",
-    "root": "personalization",
-    "path": [
-      "Appearance",
-      "Theme"
     ]
   }
 ];

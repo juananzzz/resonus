@@ -270,7 +270,6 @@
   "Navigation": "Navegación",
   "Now playing": "Reproduciendo",
   "Show previous tracks": "Mostrar anteriores",
-  "Customize with preview": "Personalizar con vista previa",
   "Off": "Desactivado",
   "Offline": "Sin conexión",
   "Offline mode": "Modo sin conexión",
@@ -873,7 +872,6 @@
   "Download quality, song cache, storage used": "Calidad de descarga, caché de canciones, espacio usado",
   "Music folders, scan": "Carpetas de música, escaneo",
   "Scan, libraries": "Escaneo, bibliotecas",
-  "Language, theme, font, lists, gestures": "Idioma, tema, fuente, listas, gestos",
   "Home & tabs": "Inicio y pestañas",
   "Home, navigation bar, Explore, Your library": "Inicio, barra de navegación, Explorar, Tu biblioteca",
   "Version, help, updates, settings backup": "Versión, ayuda, actualizaciones, copia de los ajustes",
@@ -903,9 +901,7 @@
   "Size, weight and alignment": "El tamaño, el grosor y la alineación",
   "are the ones you choose below": "son los que eliges abajo",
   "Example lyrics": "Letra de ejemplo",
-  "Lists and albums": "Listas y álbumes",
-  "General": "General",
-  "What lists and album pages show, the corners and the swipes, seen on an album as you change them.": "Lo que muestran las listas y las páginas de álbum, las esquinas y los deslizamientos, vistos en un álbum mientras los cambias.",
   "Covers": "Carátulas",
-  "Rest of the app": "Resto de la app"
+  "Rest of the app": "Resto de la app",
+  "Theme, font, lists, album pages, gestures": "Tema, fuente, listas, páginas de álbum, gestos"
 }

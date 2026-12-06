@@ -275,7 +275,6 @@
   "Navigation": "Navigation",
   "Now playing": "Now playing",
   "Show previous tracks": "Show previous tracks",
-  "Customize with preview": "Customize with preview",
   "Off": "Off",
   "Offline": "Offline",
   "Offline mode": "Offline mode",
@@ -872,7 +871,6 @@
   "Download quality, song cache, storage used": "Download quality, song cache, storage used",
   "Music folders, scan": "Music folders, scan",
   "Scan, libraries": "Scan, libraries",
-  "Language, theme, font, lists, gestures": "Language, theme, font, lists, gestures",
   "Home & tabs": "Home & tabs",
   "Home, navigation bar, Explore, Your library": "Home, navigation bar, Explore, Your library",
   "Version, help, updates, settings backup": "Version, help, updates, settings backup",
@@ -902,9 +900,7 @@
   "Size, weight and alignment": "Size, weight and alignment",
   "are the ones you choose below": "are the ones you choose below",
   "Example lyrics": "Example lyrics",
-  "Lists and albums": "Lists and albums",
-  "General": "General",
-  "What lists and album pages show, the corners and the swipes, seen on an album as you change them.": "What lists and album pages show, the corners and the swipes, seen on an album as you change them.",
   "Covers": "Covers",
-  "Rest of the app": "Rest of the app"
+  "Rest of the app": "Rest of the app",
+  "Theme, font, lists, album pages, gestures": "Theme, font, lists, album pages, gestures"
 }

@@ -16,7 +16,7 @@ import { haptic } from '@/lib/haptics';
 import { searchSettings } from '@/lib/settingsSearch';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, useDownloads } from '@/store/downloads';
-import { useSettings } from '@/store/settings';
+import { LANGUAGE_NAMES, useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
 import { motion } from '@/theme/motion';
@@ -65,6 +65,7 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
   // either (#114). "Library" is the exception, since server-offline leaves it
   // with nothing but scanning, and "Local music" is what a local profile gets
   // in its place.
+  const language = useSettings((s) => s.language);
   const sections: {
     key: string;
     title: string;
@@ -135,11 +136,11 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
           },
         ]
       : []),
-    // Theme lives inside Appearance (row with chevron, like Language).
+    // Theme and font are chips of Appearance, beside an album page.
     {
       key: 'personalization',
       title: 'Appearance',
-      hint: t('Language, theme, font, lists, gestures'),
+      hint: t('Theme, font, lists, album pages, gestures'),
       icon: 'color-palette-outline' as const,
     },
     {
@@ -147,6 +148,15 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
       title: 'Home & tabs',
       hint: t('Home, navigation bar, Explore, Your library'),
       icon: 'grid-outline' as const,
+    },
+    // Its own row, named in the language it is set to: not something about
+    // how the app looks, and what somebody who cannot read the screen looks
+    // for by its globe.
+    {
+      key: 'language',
+      title: 'Language',
+      hint: LANGUAGE_NAMES[language],
+      icon: 'globe-outline' as const,
     },
     {
       key: 'about',
@@ -157,7 +167,6 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
   ];
 
   const [query, setQuery] = useState('');
-  const language = useSettings((s) => s.language);
   // Only what this profile's index leads to.
   const roots = sections.filter((s) => !s.disabled).map((s) => s.key).join(',');
   const hits = useMemo(

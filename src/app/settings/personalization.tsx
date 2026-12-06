@@ -1,122 +1,94 @@
 /**
- * Settings › Appearance: Language, Theme and Font, and the way into Lists and
- * albums, where everything else about how the app looks is changed with an
- * album page in sight (`customize-lists`). Nothing is listed twice: the
- * settings search finds those on that screen, in their chip.
+ * Settings › Appearance: everything about how the app looks, with an album
+ * page in sight (see `CustomizeScreen` and `AlbumPagePreview`). Theme and
+ * font change the whole app the moment they are picked, the preview with
+ * it; lists, album pages, corners and swipes are seen on the album as they
+ * change. The search in Settings reads every row here as this screen's, and
+ * a result opens its chip (`appearanceChips`).
  */
-import { useRouter } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 
-import { AlbumPagePreview } from '@/components/AppearancePreview';
-import Icon from '@/components/Icon';
-import { SettingRow, SettingsGroup, SettingsPage, SettingsScroll, settingsStyles } from '@/components/SettingsUI';
+import { AlbumPagePreview, type AlbumZone } from '@/components/AppearancePreview';
+import { FontSettings, ThemeSettings } from '@/components/ThemeSettingsSections';
+import {
+  AlbumPageSettings,
+  CornersSettings,
+  GestureSettings,
+  ListSettings,
+} from '@/components/AppearanceSettingsSections';
+import { CustomizePanel, CustomizeScreen } from '@/components/CustomizeScreen';
+import { PHONE_H, PHONE_W } from '@/components/PlayerPreview';
 import { useT } from '@/i18n';
-import { APP_FONT_LABELS, LANGUAGE_NAMES, useSettings } from '@/store/settings';
-import { colors, spacing, themed, useTheme } from '@/theme';
+import { APPEARANCE_CHIPS, appearanceChipForSetting, type AppearanceChip as Chip } from '@/lib/appearanceChips';
+import { applyLook, currentLook, defaultLook, LIST_LOOK_KEYS } from '@/store/settings';
+import { useToast } from '@/store/toast';
 
-/** The rows that open Language, Theme and Font: Appearance's own card. */
-/* Here and not with the other sections: the settings search reads a
-   sections file as part of every screen that imports it, and these rows
-   are Appearance's alone. */
-function GeneralSettings() {
-  const router = useRouter();
-  const t = useT();
-  const language = useSettings((s) => s.language);
-  const themeMode = useSettings((s) => s.themeMode);
-  const appFont = useSettings((s) => s.appFont);
-  const themeModeLabel = {
-    system: t('System'),
-    dark: t('Dark'),
-    light: t('Light'),
-    schedule: t('Scheduled'),
-  }[themeMode];
-  return (
-    <SettingsGroup>
-      <SettingRow
-        label={t('Language')}
-        description={LANGUAGE_NAMES[language]}
-        chevron
-        onPress={() => router.push('/settings/language')}
-      />
-      <SettingRow
-        label={t('Theme')}
-        description={themeModeLabel}
-        chevron
-        onPress={() => router.push('/settings/theme')}
-      />
-      <SettingRow
-        label={t('Font')}
-        description={APP_FONT_LABELS[appFont]}
-        chevron
-        onPress={() => router.push('/settings/font')}
-      />
-    </SettingsGroup>
-  );
-}
+const CHIPS = APPEARANCE_CHIPS;
+
+/** Which chip a tap on each part of the album page opens, and back. */
+const ZONE_CHIP: Record<AlbumZone, Chip> = { cover: 'corners', header: 'album', rows: 'lists' };
+const CHIP_ZONE: Partial<Record<Chip, AlbumZone>> = {
+  lists: 'rows',
+  album: 'header',
+  corners: 'cover',
+  gestures: 'rows',
+};
+
+const SECTION: Record<Chip, () => React.ReactElement> = {
+  theme: () => <ThemeSettings />,
+  font: () => <FontSettings />,
+  lists: () => <ListSettings />,
+  album: () => <AlbumPageSettings />,
+  corners: () => <CornersSettings />,
+  gestures: () => <GestureSettings />,
+};
 
 export default function AppearanceSettings() {
-  // Repaints on a change of appearance or accent: a stack keeps this screen
-  // mounted while you are on another one, out of reach of anything else.
-  useTheme();
-  const router = useRouter();
   const t = useT();
+  const toast = useToast((s) => s.show);
+  // A search result names the setting it was asked for: its chip opens.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const [chip, setChip] = useState<Chip>(() => appearanceChipForSetting(focus, t) ?? 'theme');
+  const label = (key: Chip) => t(CHIPS.find((c) => c.key === key)!.label);
+
+  /** Back to how a new install looks, with the way back in the toast. */
+  const restore = () => {
+    const before = currentLook(LIST_LOOK_KEYS);
+    applyLook(defaultLook(LIST_LOOK_KEYS));
+    // The label through a name: in place, the settings search reads a
+    // `label: t(…)` as a setting of this screen.
+    const undo = t('Undo');
+    toast(t('Settings restored'), { label: undo, run: () => applyLook(before) });
+  };
 
   return (
-    <SettingsPage title={t('Appearance')}>
-      <SettingsScroll>
-        <Text style={settingsStyles.sectionTitle}>{t('General')}</Text>
-        <GeneralSettings />
-
-        <Text style={settingsStyles.sectionTitle}>{t('Lists and albums')}</Text>
-        <Pressable
-          style={({ pressed }) => [styles.customize, pressed && { opacity: 0.7 }]}
-          accessibilityRole="button"
-          accessibilityLabel={t('Lists and albums')}
-          onPress={() => router.push('/settings/customize-lists')}
-        >
-          <View pointerEvents="none" style={styles.thumb}>
-            <AlbumPagePreview scale={0.22} />
-          </View>
-          <View style={styles.customizeText}>
-            <Text style={styles.customizeTitle}>{t('Customize with preview')}</Text>
-            <Text style={settingsStyles.rowDescription}>
-              {t('What lists and album pages show, the corners and the swipes, seen on an album as you change them.')}
-            </Text>
-            <View style={styles.chips}>
-              {[t('Lists'), t('Album pages'), t('Corners'), t('Gestures')].map((name) => (
-                <Text key={name} style={styles.chip}>
-                  {name}
-                </Text>
-              ))}
-            </View>
-          </View>
-          <Icon name="chevron-forward" size={20} color={colors.textSecondary} />
-        </Pressable>
-      </SettingsScroll>
-    </SettingsPage>
+    <CustomizeScreen
+      title={t('Appearance')}
+      chips={CHIPS}
+      chip={chip}
+      onChip={setChip}
+      previewSize={{ width: PHONE_W, height: PHONE_H }}
+      onRestore={restore}
+      renderPreview={(scale) => (
+        <AlbumPagePreview
+          scale={scale}
+          // The swipes show on the first two rows, pulled aside, while their
+          // chip is open.
+          swipes={chip === 'gestures'}
+          // Rows carry covers on playlists only, so those settings are shown
+          // on one; the album page is what its own and the corners change.
+          kind={chip === 'lists' || chip === 'gestures' ? 'playlist' : 'album'}
+          zone={CHIP_ZONE[chip]}
+          onZone={(z) => setChip(ZONE_CHIP[z])}
+          zoneLabel={(z) => label(ZONE_CHIP[z])}
+        />
+      )}
+      renderPanel={({ side, bottomPad }) => (
+        <CustomizePanel side={side} bottomPad={bottomPad}>
+          {SECTION[chip]()}
+        </CustomizePanel>
+      )}
+    />
   );
 }
-
-const styles = themed((colors) => ({
-  customize: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
-  },
-  thumb: { borderRadius: 12, overflow: 'hidden' },
-  customizeText: { flex: 1, gap: spacing.xs },
-  customizeTitle: { color: colors.text, fontSize: 16, fontWeight: '600' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.xs },
-  chip: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 99,
-    backgroundColor: colors.surfaceHighlight,
-    overflow: 'hidden',
-  },
-}));

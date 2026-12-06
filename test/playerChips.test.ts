@@ -6,7 +6,7 @@ import { SETTINGS_INDEX } from '@/lib/settingsIndex.generated';
 
 describe('player chips', () => {
   it('put every setting the search knows on the Player screen under a chip', () => {
-    const chipped = new Set(PLAYER_CHIPS.flatMap((c) => c.settings));
+    const chipped = new Set(PLAYER_CHIPS.flatMap((c) => [c.label, ...c.settings]));
     const missing = SETTINGS_INDEX.filter(
       (e) => e.screen === 'player' && e.path.length > 0 && !chipped.has(e.label),
     ).map((e) => e.label);

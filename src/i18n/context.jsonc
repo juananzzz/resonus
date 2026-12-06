@@ -747,7 +747,7 @@
     // ── Personalization (Settings › Player, Song lists, Theme) ──────────────
     "Favorite": "One of the choices for the button next to play on the mini player: the heart. Not a verb",
     "None": "One of the choices for the buttons next to play on the mini player: no button at all",
-    "Covers": "Under the Corners tab of Settings › Appearance › Lists and albums: the corners of every cover art picture in the app, whose choices are Square, Rounded and More rounded",
+    "Covers": "Under the Corners tab of Settings › Appearance: the corners of every cover art picture in the app, whose choices are Square, Rounded and More rounded",
     "Rest of the app": "Under the Corners tab, beside Covers: the corners of everything that is not a cover (cards, buttons, sheets)",
     "Square": "Corners of the cover art: sharp, not rounded at all",
     "Rounded": "Corners of the cover art: slightly rounded, the usual look",

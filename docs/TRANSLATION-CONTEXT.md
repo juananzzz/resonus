@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 908 of them.
+Every string the app can show, under the screen it shows up on. 904 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -20,6 +20,7 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `Couldn't load the album.` | Error on the screen, with a Retry button |
+| `Disc {n}` | Heading over the songs of one disc of a multi-disc album. `{n}` is its number |
 | `More from {artist}` | Heading under an album: their other records. `{artist}` is the name |
 
 ## Animated artwork url
@@ -68,6 +69,7 @@ you are actually typing into, which is easier than reading it here.
 | `Cover art` | Three places, one word: a section header in Settings › Player, a line of the storage bar in Settings › Downloads, and what the screen reader calls the picture in the song information sheet |
 | `Delete queue` |  |
 | `Devices` | The audio output devices to cast to |
+| `Disc {n}` | Heading over the songs of one disc of a multi-disc album. `{n}` is its number |
 | `Don't remind me` | Its other button: never show this again |
 | `Download removed` | Toast: the file was deleted, the song stays in the library |
 | `Downloading Resonus {version}` |  |
@@ -669,14 +671,21 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `Album pages` |  |
 | `Background, mini player, cover, buttons, lyrics` |  |
+| `Buttons` | Which player buttons to show |
 | `Change profile` | Go back to the list of saved profiles. The password is kept, so nothing has to be typed again |
+| `Corners` |  |
 | `Crossfade, volume, equalizer` |  |
 | `Download quality, song cache, storage used` |  |
+| `Elements` | Which player elements to show |
 | `Exit local mode` | Leave the profile that plays the phone's own files |
+| `Font` |  |
+| `Gestures` |  |
 | `Home, navigation bar, Explore, Your library` |  |
-| `Language, theme, font, lists, gestures` |  |
+| `Lists` |  |
 | `Local profile` | The on-device profile, with no server account. Its library screen is `Local music` |
+| `Mini player` |  |
 | `Music folders, scan` |  |
 | `Music on your device` | Signing in to nothing at all and playing the phone's own files |
 | `Offline · your downloads` | Settings subtitle shown in offline mode |
@@ -686,6 +695,8 @@ you are actually typing into, which is easier than reading it here.
 | `Server addresses` | Section header: a profile can have several addresses for the same account, one at home and one from outside |
 | `Settings` | The app's settings, and the button that opens them |
 | `Streaming, equalizer, autoplay, scrobbling` |  |
+| `Theme` | The screen where the appearance and the accent colour are chosen, and the name of the row that opens it |
+| `Theme, font, lists, album pages, gestures` |  |
 | `Version, help, updates, settings backup` |  |
 
 ## Settings › About
@@ -734,47 +745,6 @@ you are actually typing into, which is easier than reading it here.
 | `Remove from cache` |  |
 | `Song cache cleared` |  |
 | `Songs you stream will show up here.` |  |
-
-## Settings › Customize lists
-
-| String | What it is |
-| --- | --- |
-| `About the artist` | The label over the photo on the artist card, the one below the player controls |
-| `and the rest wait their turn` |  |
-| `are the ones you choose below` |  |
-| `Covers` | Under the Corners tab of Settings › Appearance › Lists and albums: the corners of every cover art picture in the app, whose choices are Square, Rounded and More rounded |
-| `Example lyrics` |  |
-| `Full-bleed album artwork` | Album detail layout: cover spans the screen width and fades into the background; not an audio effect. |
-| `Lists and albums` |  |
-| `More rounded` | Corners of the cover art: rounder than the usual |
-| `Next from {name}` | Heading on the queue screen: what is coming, and where it comes from. `{name}` is an album, a playlist or a mix |
-| `Next in queue` | Queue screen header: the track that plays next |
-| `Now playing` | Heading on the queue screen over the song sounding right now. The player's own label is `NOW PLAYING`, a different string |
-| `of a song that has none` |  |
-| `Off` | A setting value meaning disabled (crossfade, normalization…) |
-| `PLAYING FROM` | Small label above the cover, followed by the name of the album, playlist or mix it is playing from, or by `Queue` while the song is one that was added to the queue by hand. Written in capitals by the design, so it can be capitals in your language too, or not, whichever reads right |
-| `Pointier` | One of the values of “Rest of the app” |
-| `Rest of the app` | Under the Corners tab, beside Covers: the corners of everything that is not a cover (cards, buttons, sheets) |
-| `Restore defaults` | Button at the end of the `Scrobbling` screen, putting both rules back to what they came as |
-| `Round` | One of the values of “Rest of the app” |
-| `Round corners everywhere, or flatter ones` | The line under “Rest of the app”, explaining it |
-| `Rounded` | Corners of the cover art: slightly rounded, the usual look |
-| `Settings restored` | Toast after putting the settings back to their defaults |
-| `Show artist photo` | Whether the artist's photo shows at the top of their screen |
-| `Show artwork` | Whether song rows carry the album's little picture |
-| `Show description` | A setting: whether playlist and album descriptions are drawn under their names on their screens |
-| `Show disc titles` | On an album in several discs, whether each disc's own name shows |
-| `Show explicit tag` | A switch: whether to draw the E on anything carrying a parental advisory. "Explicit" here is the music-industry label for strong language, not "clear" or "stated outright" |
-| `Show genres` | Whether a song row says its genre |
-| `Show rating` |  |
-| `Show song duration` | Whether a song row says how long the song is |
-| `Size, weight and alignment` |  |
-| `Square` | Corners of the cover art: sharp, not rounded at all |
-| `Swipe left` | What dragging a song to the left in a list does |
-| `Swipe right` | What dragging a song to the right in a list does. Its values are the actions listed under it |
-| `The cover takes the full width and fades into the page.` | The line under “Full-bleed album artwork”, explaining it |
-| `The line being sung is the lit one` |  |
-| `These lines stand in for the lyrics` |  |
 
 ## Settings › Diagnostics
 
@@ -854,19 +824,6 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `Explore sections` |  |
 | `Keep at least one section on` |  |
-
-## Settings › Font
-
-| String | What it is |
-| --- | --- |
-| `Active` | Label showing which custom font is currently applied |
-| `Couldn't load the font` | Toast when the chosen file could not be loaded as a font |
-| `default` | Lower case on purpose: it goes in brackets after the system font's name, `Roboto (default)` |
-| `Font` |  |
-| `Load a .ttf or .otf file` | Button on the font picker screen to import a custom font file |
-| `Loaded` | Toast after a custom font was loaded successfully |
-| `Make sure the file is a valid .ttf or .otf font.` | Line under that toast, explaining what might be wrong |
-| `Remove custom font` | Button to remove the custom font and fall back to the system one |
 
 ## Settings › Greeting
 
@@ -1029,22 +986,73 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `About the artist` | The label over the photo on the artist card, the one below the player controls |
+| `Accent color` | The colour the app uses for buttons, links and anything it wants you to notice |
+| `Active` | Label showing which custom font is currently applied |
 | `Album pages` |  |
+| `and the rest wait their turn` |  |
 | `Appearance` |  |
+| `are the ones you choose below` |  |
+| `Background` | Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover` |
 | `Corners` |  |
-| `Customize with preview` |  |
+| `Couldn't load the font` | Toast when the chosen file could not be loaded as a font |
+| `Covers` | Under the Corners tab of Settings › Appearance: the corners of every cover art picture in the app, whose choices are Square, Rounded and More rounded |
+| `Create custom color` |  |
+| `Custom color` |  |
 | `Dark` | The appearance the app has always had, and what it uses unless the other is chosen. |
+| `Dark from` | With the scheduled theme, the hour dark starts. Followed by a time such as 21:00 |
+| `default` | Lower case on purpose: it goes in brackets after the system font's name, `Roboto (default)` |
+| `Disc {n}` | Heading over the songs of one disc of a multi-disc album. `{n}` is its number |
+| `Edit custom color` |  |
+| `Example lyrics` |  |
 | `Font` |  |
-| `General` |  |
+| `Full-bleed album artwork` | Album detail layout: cover spans the screen width and fades into the background; not an audio effect. |
 | `Gestures` |  |
-| `Language` |  |
+| `Hex code` |  |
 | `Light` | The light appearance, in Settings › Theme |
+| `Light from` | With the scheduled theme, the hour light starts. Followed by a time such as 07:00 |
 | `Lists` |  |
-| `Lists and albums` |  |
+| `Load a .ttf or .otf file` | Button on the font picker screen to import a custom font file |
+| `Loaded` | Toast after a custom font was loaded successfully |
+| `Make sure the file is a valid .ttf or .otf font.` | Line under that toast, explaining what might be wrong |
+| `Mode` | Heading over the two appearances on the Theme screen. Not a playback mode and not a profile: dark or light. It is called this and not "Appearance" because Appearance is the settings screen one level up |
+| `More rounded` | Corners of the cover art: rounder than the usual |
+| `Next from {name}` | Heading on the queue screen: what is coming, and where it comes from. `{name}` is an album, a playlist or a mix |
+| `Next in queue` | Queue screen header: the track that plays next |
+| `Now playing` | Heading on the queue screen over the song sounding right now. The player's own label is `NOW PLAYING`, a different string |
+| `of a song that has none` |  |
+| `Off` | A setting value meaning disabled (crossfade, normalization…) |
+| `Palette` |  |
+| `PLAYING FROM` | Small label above the cover, followed by the name of the album, playlist or mix it is playing from, or by `Queue` while the song is one that was added to the queue by hand. Written in capitals by the design, so it can be capitals in your language too, or not, whichever reads right |
+| `Pointier` | One of the values of “Rest of the app” |
+| `Pure black` |  |
+| `Remove custom font` | Button to remove the custom font and fall back to the system one |
+| `Rest of the app` | Under the Corners tab, beside Covers: the corners of everything that is not a cover (cards, buttons, sheets) |
+| `Restore defaults` | Button at the end of the `Scrobbling` screen, putting both rules back to what they came as |
+| `Round` | One of the values of “Rest of the app” |
+| `Round corners everywhere, or flatter ones` | The line under “Rest of the app”, explaining it |
+| `Rounded` | Corners of the cover art: slightly rounded, the usual look |
 | `Scheduled` | A theme mode: light from one hour of the day, dark from another |
+| `Settings restored` | Toast after putting the settings back to their defaults |
+| `Show artist photo` | Whether the artist's photo shows at the top of their screen |
+| `Show artwork` | Whether song rows carry the album's little picture |
+| `Show description` | A setting: whether playlist and album descriptions are drawn under their names on their screens |
+| `Show disc titles` | On an album in several discs, whether each disc's own name shows |
+| `Show explicit tag` | A switch: whether to draw the E on anything carrying a parental advisory. "Explicit" here is the music-industry label for strong language, not "clear" or "stated outright" |
+| `Show genres` | Whether a song row says its genre |
+| `Show rating` |  |
+| `Show song duration` | Whether a song row says how long the song is |
+| `Size, weight and alignment` |  |
+| `Square` | Corners of the cover art: sharp, not rounded at all |
+| `Swipe left` | What dragging a song to the left in a list does |
+| `Swipe right` | What dragging a song to the right in a list does. Its values are the actions listed under it |
 | `System` | Two places: a theme setting (use whichever appearance the phone itself is set to, light or dark), and `System::section`, the heading in Settings › Quality & playback over Keep screen on and the battery warning. Add `System::section` to your file if one word cannot do both |
+| `The accent Android takes from the wallpaper` | The line under “Use the system colors”, explaining it |
+| `The cover takes the full width and fades into the page.` | The line under “Full-bleed album artwork”, explaining it |
+| `The line being sung is the lit one` |  |
 | `Theme` | The screen where the appearance and the accent colour are chosen, and the name of the row that opens it |
-| `What lists and album pages show, the corners and the swipes, seen on an album as you change them.` |  |
+| `These lines stand in for the lyrics` |  |
+| `Use the system colors` |  |
 
 ## Settings › Playback
 
@@ -1243,29 +1251,6 @@ you are actually typing into, which is easier than reading it here.
 | `Time played` | How long a song must have played before it counts, as a time. The other scrobble rule, and it can be `Off` too. Whichever of the two comes first is the one that counts |
 | `With both off nothing is reported, not even to your own server.` | Shown only when both scrobble rules are `Off`, since that also stops the play counts on the user's own server |
 
-## Settings › Theme
-
-| String | What it is |
-| --- | --- |
-| `Accent color` | The colour the app uses for buttons, links and anything it wants you to notice |
-| `Background` | Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover` |
-| `Create custom color` |  |
-| `Custom color` |  |
-| `Dark` | The appearance the app has always had, and what it uses unless the other is chosen. |
-| `Dark from` | With the scheduled theme, the hour dark starts. Followed by a time such as 21:00 |
-| `Edit custom color` |  |
-| `Hex code` |  |
-| `Light` | The light appearance, in Settings › Theme |
-| `Light from` | With the scheduled theme, the hour light starts. Followed by a time such as 07:00 |
-| `Mode` | Heading over the two appearances on the Theme screen. Not a playback mode and not a profile: dark or light. It is called this and not "Appearance" because Appearance is the settings screen one level up |
-| `Palette` |  |
-| `Pure black` |  |
-| `Scheduled` | A theme mode: light from one hour of the day, dark from another |
-| `System` | Two places: a theme setting (use whichever appearance the phone itself is set to, light or dark), and `System::section`, the heading in Settings › Quality & playback over Keep screen on and the battery warning. Add `System::section` to your file if one word cannot do both |
-| `The accent Android takes from the wallpaper` | The line under “Use the system colors”, explaining it |
-| `Theme` | The screen where the appearance and the accent colour are chosen, and the name of the row that opens it |
-| `Use the system colors` |  |
-
 ## Shortcut
 
 | String | What it is |
@@ -1326,7 +1311,6 @@ you are actually typing into, which is easier than reading it here.
 | `Delete downloads` | Menu action: delete the downloaded files of everything here |
 | `Descending` | Sort option: the order of a list |
 | `Direction` | Sort sheet: the ascending vs descending toggle. Not a compass direction |
-| `Disc {n}` | Heading over the songs of one disc of a multi-disc album. `{n}` is its number |
 | `Download` | The confirm button of the download dialog, and what the screen reader calls the download button. A verb |
 | `Download “{name}”?` | Dialog title. `{name}` is an album, artist or playlist |
 | `Download new episodes` | A show's menu: when on, the latest episodes it publishes from now on download by themselves. Never its back catalog |
