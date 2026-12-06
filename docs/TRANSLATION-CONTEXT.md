@@ -122,7 +122,6 @@ you are actually typing into, which is easier than reading it here.
 | `Send to another app` | A value of `Export`: hand the file to another app |
 | `Sending to another app isn't available on this device` | Toast: this phone has nothing that takes a shared file |
 | `Server didn't allow downloads` | Warning after sharing: the link was made and works, but the call that turns downloading on did not go through |
-| `Share` | Make a link on the server that others can open. Getting the file itself out is `Export` |
 | `Share “{name}”` | The sheet's title, with what is being shared |
 | `Shuffle favorites` | Shortcut on the app's launcher icon (long press). Short: launchers cut long labels |
 | `Size` | The size of the quick grid tiles |
@@ -213,7 +212,6 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `{n} added to favorites` |  |
-| `{n} selected` | How many songs are ticked right now |
 | `{size} copied into the folder you pick.` | The line under that one. Those go loose into the chosen folder, since a handful of songs has no name to give a folder of their own |
 | `Export {songs}?` | The same title for a selection instead of a whole album. `{songs}` already reads as a count ("12 songs"), so it comes out like "Export 12 songs?" |
 | `No songs here yet` |  |
@@ -275,7 +273,6 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `{n} added to favorites` |  |
-| `{n} selected` | How many songs are ticked right now |
 | `{size} copied into the folder you pick.` | The line under that one. Those go loose into the chosen folder, since a handful of songs has no name to give a folder of their own |
 | `A-Z` | Sort option: the order of a list |
 | `Export {songs}?` | The same title for a selection instead of a whole album. `{songs}` already reads as a count ("12 songs"), so it comes out like "Export 12 songs?" |
@@ -326,7 +323,6 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `{n} added to favorites` |  |
-| `{n} selected` | How many songs are ticked right now |
 | `{size} copied into the folder you pick.` | The line under that one. Those go loose into the chosen folder, since a handful of songs has no name to give a folder of their own |
 | `Export {songs}?` | The same title for a selection instead of a whole album. `{songs}` already reads as a count ("12 songs"), so it comes out like "Export 12 songs?" |
 | `Genre` | Label of a field in the song information sheet |
@@ -458,6 +454,7 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `{n} selected` | How many songs are ticked right now |
 | `No lyrics available for this song.` | Empty state on the lyrics screen |
 | `Previous` | Player control: the previous track (accessibility label) |
 | `Show cover` | Lyrics screen: the button that goes back to the cover art |
@@ -481,6 +478,7 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `{n} selected` | How many songs are ticked right now |
 | `About the artist` | The label over the photo on the artist card, the one below the player controls |
 | `Add to the group` | Read out by the screen reader, never shown: the + beside a Sonos room in the output sheet, which sets that room playing along with the one already playing. Sonos only, and `group` is a group of SPEAKERS in the sense Sonos itself uses — rooms playing the same thing together. Whatever word Sonos uses in your language is the one |
 | `AirPlay` |  |
@@ -549,7 +547,6 @@ you are actually typing into, which is easier than reading it here.
 | `Public playlist` | Toggle that makes a playlist public on the server |
 | `Remove cover` | Screen reader label for the small x on a chosen picture |
 | `Removed from playlist` | Toast, with an undo button next to it |
-| `Share` | Make a link on the server that others can open. Getting the file itself out is `Export` |
 | `Suggested tracks` | Section heading at the bottom of a playlist: songs the server recommends based on what is already in the playlist |
 | `This playlist is empty` | Empty state heading |
 | `Turn on` | The confirm button of that question |
@@ -1367,6 +1364,7 @@ you are actually typing into, which is easier than reading it here.
 | `Server default` | Codec option meaning "let the server decide" what to transcode to |
 | `Server took too long to respond` |  |
 | `Session expired: sign in again` |  |
+| `Share` | Make a link on the server that others can open. Getting the file itself out is `Export` |
 | `Show all` | Opens the full list of what the row is showing a few of |
 | `Show less` | Folds it back |
 | `Show more` | Unfolds the rest of a text that was cut short |

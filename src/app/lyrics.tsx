@@ -86,7 +86,10 @@ export default function LyricsScreen() {
         <SyncedLyricsView lines={data.lines} large fadeColor={fadeColor} />
       ) : data ? (
         <ScrollView contentContainerStyle={styles.plainContent} showsVerticalScrollIndicator={false}>
-          <Text style={plainLineStyle}>
+          {/* One text, so the system's own selection reaches across it, and
+              brings its Share with it (#315). Lyrics with timings pick lines
+              their own way, since each line is a separate row that seeks. */}
+          <Text style={plainLineStyle} selectable>
             {data.lines.map((l) => l.value).join('\n')}
           </Text>
         </ScrollView>

@@ -11,9 +11,11 @@ import * as Font from 'expo-font';
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
@@ -42,7 +44,9 @@ import { type LyricLine, type LyricWord } from '@/api/subsonic';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { useLyrics } from '@/hooks/useLyrics';
 import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
 import { lyricBlurRadius, WORD_SWEEP_LEAD_MS } from '@/lib/lyricMotion';
+import { lyricsShareText } from '@/lib/lyricShare';
 import { clamp01, hasGapAfter, hasIntroGap, lineEndMs } from '@/lib/lyricSweep';
 import { pushOnce } from '@/lib/pushOnce';
 import { currentSong, usePlayerStore } from '@/store/player';
@@ -55,6 +59,9 @@ import {
 } from '@/store/settings';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 import { motion } from '@/theme/motion';
+
+/** No lines picked: one shared empty set, so "nothing" is always the same value. */
+const NO_LINES: ReadonlySet<number> = new Set();
 
 export function LyricsCard() {
   const t = useT();
@@ -189,6 +196,7 @@ export function SyncedLyricsView({
     return at;
   });
   const seekTo = usePlayerStore((s) => s.seekTo);
+  const t = useT();
   // Millisecond clock shared by the gap leaders: same runway pattern as the
   // karaoke words (re-anchored on every store beat, gliding between them),
   // one per list instead of one per row.
@@ -295,18 +303,83 @@ export function SyncedLyricsView({
   // Taps are detected with a separate gesture (not each line's onPress): the
   // gesture coexists with scroll and works even while auto-scroll is active.
   // The line is located by vertical position using actual measurements.
-  const handleTap = useCallback(
+  const lineAt = useCallback(
     (yInView: number) => {
       const contentY = yInView + liveY.value;
       for (let i = 0; i < lines.length; i++) {
         const m = offsets.current[i];
-        if (m && contentY >= m.y && contentY < m.y + m.h) {
-          if (lines[i].start !== undefined) onLineTap(lines[i].start! / 1000);
-          return;
-        }
+        if (m && contentY >= m.y && contentY < m.y + m.h) return i;
       }
+      return -1;
     },
-    [lines, onLineTap, liveY],
+    [lines, liveY],
+  );
+
+  // ── Picking lines to share (#315) ──────────────────────────────────────────
+  // Full screen only: the card in the player is a glance, not a place to work.
+  // A hold on a line picks it and starts the picking; while it lasts a tap adds
+  // or takes away a line instead of seeking, and the auto-scroll holds still so
+  // the lines stay under the finger. Picking the last one away, sharing, or
+  // Back ends it.
+  const pickable = !!large;
+  const [picked, setPicked] = useState<ReadonlySet<number>>(NO_LINES);
+  const picking = picked.size > 0;
+  const stopPicking = useCallback(() => {
+    setPicked(NO_LINES);
+    userScroll.current = false;
+    setBrowsing(false);
+  }, []);
+  // Another song's lyrics are not a selection of this one's, and the
+  // auto-scroll comes back with them: emptying the selection alone would leave
+  // it held still, since nothing else wakes it up while picking.
+  useEffect(() => stopPicking(), [lines, stopPicking]);
+  const startPicking = useCallback(
+    (yInView: number) => {
+      const i = lineAt(yInView);
+      // A ♪ row of an instrumental gap has nothing in it to share.
+      if (i < 0 || !lines[i].value.trim()) return;
+      haptic('medium');
+      if (resumeTimer.current) clearTimeout(resumeTimer.current);
+      userScroll.current = true;
+      setBrowsing(true);
+      setPicked(new Set([i]));
+    },
+    [lineAt, lines],
+  );
+  const togglePicked = useCallback(
+    (i: number) => {
+      if (!lines[i].value.trim()) return;
+      const next = new Set(picked);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      if (next.size === 0) stopPicking();
+      else setPicked(next);
+    },
+    [lines, picked, stopPicking],
+  );
+  useEffect(() => {
+    if (!picking) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      stopPicking();
+      return true;
+    });
+    return () => sub.remove();
+  }, [picking, stopPicking]);
+  const sharePicked = useCallback(() => {
+    const song = currentSong(usePlayerStore.getState());
+    const message = lyricsShareText(lines, picked, song?.title, song?.artist);
+    stopPicking();
+    void Share.share({ message }).catch(() => {});
+  }, [lines, picked, stopPicking]);
+
+  const handleTap = useCallback(
+    (yInView: number) => {
+      const i = lineAt(yInView);
+      if (i < 0) return;
+      if (picking) togglePicked(i);
+      else if (lines[i].start !== undefined) onLineTap(lines[i].start! / 1000);
+    },
+    [lineAt, lines, onLineTap, picking, togglePicked],
   );
 
   const tapGesture = Gesture.Tap()
@@ -314,6 +387,17 @@ export function SyncedLyricsView({
     .onEnd((e) => {
       scheduleOnRN(handleTap, e.y);
     });
+  // Ahead of the tap: a tap is only a tap once the hold has failed, which it
+  // does the moment the finger lifts, so a quick tap still seeks at once. A
+  // hold fails on its own as soon as the finger moves, so scrolling is left
+  // alone too.
+  const holdGesture = Gesture.LongPress()
+    .enabled(pickable)
+    .minDuration(450)
+    .onStart((e) => {
+      scheduleOnRN(startPicking, e.y);
+    });
+  const lineGestures = Gesture.Exclusive(holdGesture, tapGesture);
 
   useEffect(() => {
     if (current < 0 || viewH === 0 || userScroll.current) return;
@@ -346,7 +430,7 @@ export function SyncedLyricsView({
 
   return (
     <View style={styles.wrap}>
-      <GestureDetector gesture={tapGesture}>
+      <GestureDetector gesture={lineGestures}>
       <Animated.ScrollView
         ref={scrollRef}
         nestedScrollEnabled={nested}
@@ -358,6 +442,9 @@ export function SyncedLyricsView({
           if (resumeTimer.current) clearTimeout(resumeTimer.current);
         }}
         onScrollEndDrag={() => {
+          // Scrolling to reach more lines to pick is part of the picking: the
+          // auto-scroll comes back when it ends, not three seconds after a drag.
+          if (picking) return;
           resumeTimer.current = setTimeout(() => {
             userScroll.current = false;
             setBrowsing(false);
@@ -397,6 +484,7 @@ export function SyncedLyricsView({
             weight={weight}
             centered={centered}
             onMeasure={onMeasure}
+            selected={picked.has(i)}
           />
             {gap ? <GapDots start={gap.start} end={gap.end} pos={gapClock} large={large} /> : null}
           </Fragment>
@@ -418,6 +506,27 @@ export function SyncedLyricsView({
           />
         </>
       ) : null}
+      {/* After the fades, so the bottom one does not wash over it. */}
+      {picking ? (
+        <View style={styles.shareBar}>
+          <Text style={styles.shareCount}>{t('{n} selected', { n: picked.size })}</Text>
+          <Pressable
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('Cancel')}
+            onPress={stopPicking}
+          >
+            <Icon name="close" size={24} color={colors.textSecondary} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.shareButton, pressed && { opacity: 0.7 }]}
+            onPress={sharePicked}
+          >
+            <Text style={styles.shareButtonText}>{t('Share')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -435,6 +544,7 @@ const LyricRow = memo(({
   weight,
   centered,
   onMeasure,
+  selected = false,
 }: {
   index: number;
   text: string;
@@ -449,6 +559,8 @@ const LyricRow = memo(({
   weight: LyricsWeight;
   centered: boolean;
   onMeasure: (index: number, y: number, h: number) => void;
+  /** Picked to be shared (#315). */
+  selected?: boolean;
 }) => {
   // Memoized, so the screen repainting is not enough to bring this one along.
   useTheme();
@@ -525,6 +637,9 @@ const LyricRow = memo(({
   return (
     <View
       onLayout={(e) => onMeasure(index, e.nativeEvent.layout.y, e.nativeEvent.layout.height)}
+      // A tint and nothing else: no padding or margin, so a picked row keeps
+      // the exact place and height the auto-scroll measured it at.
+      style={selected ? [styles.picked, { backgroundColor: `${colors.accent}33` }] : undefined}
     >
       <Animated.View style={[centered ? styles.centerOrigin : styles.leftOrigin, anim]}>
         {words && words.length > 0 ? (
@@ -746,6 +861,31 @@ const styles = themed((colors) => ({
   gapDot: { width: 8, height: 8, borderRadius: 4 },
   gapDotLarge: { width: 14, height: 14, borderRadius: 7 },
   fade: { position: 'absolute', left: 0, right: 0 },
+  picked: { borderRadius: radius.md },
+  // Floats over the bottom of the lines while some are picked: the lines stay
+  // where they are, so picking more does not move them under the finger.
+  shareBar: {
+    position: 'absolute',
+    left: spacing.lg,
+    right: spacing.lg,
+    bottom: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.sm,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+  },
+  shareCount: { flex: 1, color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
+  shareButton: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accent,
+  },
+  shareButtonText: { color: colors.onAccent, fontSize: fontSize.md, fontWeight: '600' },
   expand: {
     position: 'absolute',
     right: spacing.md,
