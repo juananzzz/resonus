@@ -1161,14 +1161,17 @@ function GridCard({
   const press = usePressFeedback();
   const pressable = (
     <Pressable
-      style={StyleSheet.flatten([styles.card, dimmed && styles.dimmed, { width: card }, rounded && styles.cardCentered])}
+      // Every card reads from the same left edge, the round ones too: a
+      // centred name under an artist's photo beside left-set ones under the
+      // square covers made the grid look uneven.
+      style={StyleSheet.flatten([styles.card, dimmed && styles.dimmed, { width: card }])}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
       onPress={onPress}
       onLongPress={onLongPress}
     >
       {art ?? <Cover uri={uri} size={card} rounded={rounded} />}
-      <Text style={[styles.cardTitle, rounded && styles.centerText]} numberOfLines={1}>
+      <Text style={styles.cardTitle} numberOfLines={1}>
         {title}
       </Text>
       {subtitle ? (
@@ -1607,11 +1610,9 @@ const styles = themed((colors) => ({
     gap: spacing.lg,
   },
   card: { gap: spacing.xs },
-  cardCentered: { alignItems: 'center' },
   // Offline and not downloaded (a podcast episode): dim like a song row.
   dimmed: { opacity: DIM_OPACITY },
   cardTitle: { color: colors.text, fontSize: fontSize.xs, lineHeight: lineHeight.xs, fontWeight: '500', marginTop: spacing.xs },
-  centerText: { textAlign: 'center' },
   cardSub: { color: colors.textSecondary, fontSize: fontSize.xs, lineHeight: lineHeight.xs },
   cardSubLine: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
