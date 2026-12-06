@@ -26,7 +26,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { COVER, songCoverUrl } from '@/api/data';
+import { useQuery } from '@tanstack/react-query';
+
+import { CACHED_COVER, COVER, coverArtUrl, getArtistInfo, songCoverUrl } from '@/api/data';
+import { MarqueeText } from '@/components/MarqueeText';
+import { useBarBlur } from '@/components/BarBlur';
 import Icon from '@/components/Icon';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { useT } from '@/i18n';
@@ -68,7 +72,7 @@ function usePreviewSong() {
 }
 
 /** The parts of the player a setting can change, for the flash below. */
-type Region = 'screen' | 'swap' | 'album' | 'badges' | 'controls' | 'bottom' | 'card';
+type Region = 'screen' | 'swap' | 'album' | 'badges' | 'controls' | 'bottom' | 'card' | 'title';
 
 /**
  * Which part of the preview the last change touched. Compared with the values
@@ -127,7 +131,7 @@ function Bar({ width, height = 5, opacity = 0.35 }: { width: number | `${number}
 }
 
 /** The parts of the preview a tap can pick, each with the settings that draw it. */
-export type PreviewZone = 'screen' | 'info' | 'controls' | 'bottom';
+export type PreviewZone = 'screen' | 'cover' | 'info' | 'controls' | 'bottom';
 
 interface ZoneProps {
   /** The part whose settings are open: drawn outlined. */
@@ -210,12 +214,21 @@ function PlayerScreen(zones: ZoneProps) {
   const buttons = useSettings((s) => s.playerButtons);
   const layout = useSettings((s) => s.playerButtonsLayout);
   const showArtistCard = useSettings((s) => s.showArtistCard);
+  const marquee = useSettings((s) => s.marqueeTitles);
+  const animatedMode = useSettings((s) => s.animatedArtworkMode);
   // The same rule as the player: rating is a Subsonic account's.
   const canRate = useAuthStore((s) => !!s.auth && s.auth.serverType !== 'jellyfin');
   const showRating = showRatingSetting && canRate;
-  const dominant = useDominantColor(background === 'color' || fullBleed ? cover : undefined);
+  // The colour from the same picture the player takes it from: the full-size
+  // one where the cover may bleed, else the card size. Sampled from another
+  // size, quantising picks another colour and the two backgrounds differ.
+  const mayBleed = fullBleed || animatedMode === 'fullBleed';
+  const colorSource = song ? songCoverUrl(song, mayBleed ? COVER.full : COVER.card) : undefined;
+  const dominant = useDominantColor(background === 'color' || fullBleed ? colorSource : undefined);
   const base = background === 'color' || fullBleed ? dominant : colors.background;
   const duration = song?.duration ?? 0;
+  const [coverRoom, setCoverRoom] = useState(COVER_SIZE);
+  const coverSize = Math.max(120, Math.min(COVER_SIZE, coverRoom));
 
   const on = buttons.filter((b) => b.enabled);
   const devices = on.find((b) => b.key === 'devices');
@@ -233,6 +246,7 @@ function PlayerScreen(zones: ZoneProps) {
     controls: seekSec,
     bottom: `${JSON.stringify(buttons)}|${layout}`,
     card: showArtistCard,
+    title: marquee,
   });
 
   return (
@@ -268,11 +282,19 @@ function PlayerScreen(zones: ZoneProps) {
         </View>
       </Zone>
 
-      <View style={styles.coverWrap}>
+      {/* The cover takes what the rest leaves, up to the screen's width, as on
+          the player: lifted by the artist card, it gets smaller rather than
+          running into the title. */}
+      <View
+        style={styles.coverWrap}
+        onLayout={(e) => setCoverRoom(e.nativeEvent.layout.height - (showRating ? 24 + spacing.lg : 0))}
+      >
         {fullBleed && cover ? (
           <View style={{ width: COVER_SIZE, height: COVER_SIZE - STATUS_H }} />
         ) : (
-          <PreviewCover uri={cover} size={COVER_SIZE} round={radius.md} fit={fitCover} />
+          <Zone id="cover" zones={zones}>
+            <PreviewCover uri={cover} size={coverSize} round={radius.md} fit={fitCover} />
+          </Zone>
         )}
         {/* Centred under the cover, as on the player. */}
         {showRating ? (
@@ -285,12 +307,17 @@ function PlayerScreen(zones: ZoneProps) {
         ) : null}
       </View>
 
-      <View style={styles.bottom}>
+      {/* With the card on, the player lifts its controls to let it peek in
+          under them, as the real one does. */}
+      <View style={[styles.bottom, showArtistCard && song?.artistId ? styles.bottomOverCard : null]}>
         <Zone id="info" zones={zones}>
           <View style={styles.meta}>
             <Flash on={region === 'swap'} nonce={nonce} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.title} numberOfLines={1}>{title}</Text>
+              <View>
+                <Flash on={region === 'title'} nonce={nonce} round={4} />
+                <MarqueeText text={title} style={styles.title} enabled={marquee} />
+              </View>
               <Text style={styles.artist} numberOfLines={1}>{artist}</Text>
               {showAlbumInfo ? (
                 <View style={styles.albumLine}>
@@ -355,13 +382,37 @@ function PlayerScreen(zones: ZoneProps) {
         </Zone>
       </View>
 
-      {showArtistCard ? (
+      {showArtistCard && song?.artistId ? (
         <View style={styles.cardPeek}>
+          <ArtistPeek artistId={song.artistId} />
           <Flash on={region === 'card'} nonce={nonce} round={radius.lg} />
         </View>
       ) : null}
       <Flash on={region === 'screen'} nonce={nonce} round={44} />
     </Zone>
+  );
+}
+
+/**
+ * The top of the artist card as it peeks under the player: the photo with its
+ * label over it, from the same answer the real card asks for (and has most
+ * likely cached already).
+ */
+function ArtistPeek({ artistId }: { artistId: string }) {
+  const t = useT();
+  const canFetch = useAuthStore((s) => !!s.auth || s.offline);
+  const { data: info } = useQuery({
+    queryKey: ['artistInfo', artistId],
+    queryFn: () => getArtistInfo(artistId),
+    enabled: canFetch,
+  });
+  const photo = info?.imageUrl ?? coverArtUrl(artistId, COVER.card);
+  const uri = photo?.startsWith(CACHED_COVER) ? undefined : photo;
+  return (
+    <View style={styles.peekPhoto}>
+      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      <Text style={styles.peekLabel}>{t('About the artist')}</Text>
+    </View>
   );
 }
 
@@ -374,15 +425,18 @@ function MiniBar() {
   const buttons = useSettings((s) => s.miniPlayerButtons);
   const dominant = useDominantColor(color ? cover : undefined);
   const bg = color ? dominant : colors.surfaceHighlight;
+  // Not the real bar's blur: that one blurs the whole screen, this preview
+  // included, and a blur inside what it blurs draws itself until the app
+  // runs out of stack. The look is drawn instead: the tint let through, over
+  // a blurred copy of what is behind (see `MiniHomePreview`).
+  const blur = useBarBlur('miniPlayer');
   const round = pills ? PILL_RADIUS : radius.lg;
   const { region, nonce } = useChangedRegion({
-    screen: `${color}|${pills}|${progress}|${buttons}`,
-    swap: null, album: null, badges: null, controls: null, bottom: null, card: null,
+    screen: `${color}|${pills}|${progress}|${buttons}|${blur}`,
+    swap: null, album: null, badges: null, controls: null, bottom: null, card: null, title: null,
   });
-  // Blur is not drawn: a sharp copy of what it blurs read as clutter over the
-  // title. Its tint is the same either way, and that is what shows.
   return (
-    <View style={[styles.mini, { borderRadius: round, backgroundColor: bg }]}>
+    <View style={[styles.mini, { borderRadius: round, backgroundColor: blur ? bg + '8C' : bg }]}>
       <PreviewCover uri={cover} size={44} round={pills ? 22 : radius.sm} />
       <View style={{ flex: 1 }}>
         <Text style={styles.miniTitle} numberOfLines={1}>{title}</Text>
@@ -411,6 +465,8 @@ function MiniBar() {
 export function MiniHomePreview({ scale }: { scale?: number }) {
   useTheme();
   const t = useT();
+  const { cover } = usePreviewSong();
+  const blur = useBarBlur('miniPlayer');
   return (
     <Scaled scale={scale}>
       <View style={[styles.phone, styles.home]}>
@@ -428,6 +484,11 @@ export function MiniHomePreview({ scale }: { scale?: number }) {
           <View style={styles.homeCard} />
           <View style={styles.homeCard} />
         </View>
+        {/* What scrolls under the bar, blurred as the real bar blurs it, so
+            the see-through tint has something to show through. */}
+        {blur && cover ? (
+          <Image source={{ uri: cover }} style={styles.homeUnder} contentFit="cover" blurRadius={18} />
+        ) : null}
         <View style={styles.homeMini}>
           <MiniBar />
         </View>
@@ -467,9 +528,10 @@ const styles = themed((colors) => ({
   topTitleWrap: { flex: 1, alignItems: 'center', paddingHorizontal: spacing.sm },
   topLabel: { color: colors.textSecondary, fontSize: 10, fontWeight: '500', letterSpacing: 1.2 },
   topSource: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
-  coverWrap: { flex: 1, minHeight: 0, alignItems: 'center', marginTop: spacing.lg },
+  coverWrap: { flex: 1, minHeight: 0, alignItems: 'center', marginTop: spacing.lg, overflow: 'hidden' },
   stars: { flexDirection: 'row', gap: 6, marginTop: spacing.lg },
   bottom: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl + spacing.md },
+  bottomOverCard: { paddingBottom: 56 + spacing.lg },
   meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
   title: { color: colors.text, fontSize: fontSize.xl, fontWeight: '500' },
   artist: { color: colors.text, fontSize: fontSize.md, marginTop: spacing.xs },
@@ -521,10 +583,23 @@ const styles = themed((colors) => ({
     position: 'absolute',
     left: spacing.lg,
     right: spacing.lg,
-    bottom: -24,
-    height: 44,
+    bottom: -40,
+    height: 96,
     borderRadius: radius.lg,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.background,
+    overflow: 'hidden',
+  },
+  peekPhoto: { flex: 1, backgroundColor: colors.surfaceHighlight },
+  peekLabel: {
+    position: 'absolute',
+    top: spacing.md,
+    left: spacing.md,
+    color: '#fff',
+    fontSize: fontSize.sm,
+    fontWeight: '500',
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   // A step outside what it marks, so it frames the part rather than cutting it.
   flash: { ...StyleSheet.absoluteFill, margin: -8, borderWidth: 3 },
@@ -548,6 +623,7 @@ const styles = themed((colors) => ({
   homeRow: { flexDirection: 'row', gap: spacing.md },
   homeCard: { flex: 1, aspectRatio: 1, borderRadius: radius.md, backgroundColor: colors.surfaceHighlight },
   homeMini: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: 96 },
+  homeUnder: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: 96, height: 60, borderRadius: radius.lg },
   homeTabs: {
     position: 'absolute',
     left: spacing.sm,

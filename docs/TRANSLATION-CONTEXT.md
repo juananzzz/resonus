@@ -737,32 +737,65 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `30 fps` | One of the values of “Animated cover frame rate” |
+| `60 fps` | One of the values of “Animated cover frame rate” |
+| `About the artist` | The label over the photo on the artist card, the one below the player controls |
+| `Always previous track` | A value of `Previous button`: never restarts, always goes back a song |
+| `Animated cover frame rate` |  |
+| `Animated covers server` |  |
 | `Arrangement` |  |
+| `As the background` | A value of `Animated artwork`: the animated cover fills the whole player screen behind everything, instead of the square |
 | `Blurred cover` | A value of `Background`: the album art, blurred, behind the player |
+| `Bottom row` |  |
 | `Buttons next to play` |  |
+| `Clips in the app too` | iOS setting: the animated cover clip also plays inside the app, not only on the lock screen |
 | `Colored mini player` | Tint the mini player with the colour of the cover art |
 | `Cover color` | The colour taken from the cover art |
 | `Devices on the left` | One of the values of “Arrangement” |
 | `Favorite` | One of the choices for the button next to play on the mini player: the heart. Not a verb |
 | `Fit cover art` | Show the whole cover even if it is not square, instead of cropping it to fill |
+| `Full bleed` | Third animated-artwork layout: fitted edge-to-edge artwork, independent of static full bleed. |
 | `Full-bleed artwork` | Now Playing layout: the complete artwork sits below the header and fades into colours from its edges. |
+| `Go to album` | Leave this sheet and open the album the song is on |
 | `Grouped in the middle` | One of the values of “Arrangement” |
+| `In the cover` | A value of `Animated artwork`: the animated cover plays inside the square where the cover is |
+| `Keep paused when skipping` |  |
 | `Mini player blur` |  |
+| `Name the headphones or speaker` |  |
 | `No` | A setting value meaning none or zero, not the answer to a question: no crossfade, no seek buttons |
+| `No animated covers on mobile data` | On, animated covers stay still on mobile data. Other connections are not affected, and neither is the music |
 | `None` | One of the choices for the buttons next to play on the mini player: no button at all |
+| `Nothing` | A value of `On cover tap`: tapping the cover does nothing |
+| `On cover double tap` | Settings > Player: what tapping the album artwork twice does |
+| `On cover tap` | What tapping the cover art in the player does. One tap and two share the same values, listed below |
+| `Open lyrics screen` | A value of `On cover tap` |
 | `Pill-shaped mini player` |  |
 | `Plain` | A value of `Background`: a flat colour behind the player, no picture |
+| `Play or pause` | One of its options: the same as the play button |
 | `Player background` | What is drawn behind the player: the blurred artwork, or a flat tint |
 | `PLAYING FROM` | Small label above the cover, followed by the name of the album, playlist or mix it is playing from, or by `Queue` while the song is one that was added to the queue by hand. Written in capitals by the design, so it can be capitals in your language too, or not, whichever reads right |
+| `Plays the clip inside the app, not only on the lock screen.` | The line under “Clips in the app too”, explaining it |
 | `Previous and next` | One of the values of “Buttons next to play” |
+| `Previous button` | What the previous button does when a song is already playing. Its values are the two lines below it |
+| `Restart, then previous track` | A value of `Previous button`: the first press goes back to the start of this song, the second to the one before |
+| `Restore defaults` | Button at the end of the `Scrobbling` screen, putting both rules back to what they came as |
+| `Scroll long titles` | A title too long to fit slides sideways, over and over, instead of being cut off |
+| `Settings restored` | Toast after putting the settings back to their defaults |
 | `Show album & year` |  |
+| `Show animated covers` | The switch for all of them: off, no cover moves anywhere in the app |
 | `Show artist card` |  |
+| `Show lyrics on the cover` | A value of `On cover tap`: the lyrics take the cover's place, without leaving the player |
+| `Show previous tracks` | Whether the queue keeps the songs already played, dimmed, above the current one |
 | `Show progress bar` |  |
 | `Show quality label` |  |
 | `Show rating` |  |
+| `Shows the whole cover even when it is not square.` | The line under “Fit cover art”, explaining it |
 | `Skip buttons` | The seek forward / back buttons setting |
 | `Spread across the width` | One of the values of “Arrangement” |
+| `Static covers in portrait. Replaces the background below; animated covers are set further down.` | Description of the static full-bleed switch; animated artwork has a separate three-way selector. |
 | `Swap favorite and menu` | Exchange the places of those two buttons in the player, for whichever hand you hold the phone in |
+| `The devices button shows the Bluetooth or wired device the phone is playing through.` |  |
+| `Where animated covers play` |  |
 
 ## Settings › Diagnostics
 
@@ -1150,6 +1183,7 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `30 fps` | One of the values of “Animated cover frame rate” |
 | `60 fps` | One of the values of “Animated cover frame rate” |
+| `About the artist` | The label over the photo on the artist card, the one below the player controls |
 | `Always previous track` | A value of `Previous button`: never restarts, always goes back a song |
 | `Animated cover frame rate` |  |
 | `Animated covers` | Section header of the player settings: covers that move, video clips from a server or animated GIF and WebP files |

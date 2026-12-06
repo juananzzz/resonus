@@ -2419,3 +2419,53 @@ export function exportedSettings(): Record<string, unknown> {
 export function activeArtworkEndpoint(s: { animatedCovers: boolean; animatedArtworkEndpoint: string }): string {
   return s.animatedCovers ? s.animatedArtworkEndpoint : '';
 }
+
+/**
+ * How the player and the mini player look: what Customize sets, and what its
+ * "Restore defaults" puts back. Behaviour (gestures, the previous button,
+ * animated covers) is not in it: a listener tidying how a screen looks has
+ * not asked for the cover to stop opening the lyrics.
+ */
+export const PLAYER_LOOK_KEYS = [
+  'playerBackground',
+  'playerFullBleed',
+  'fitCoverArt',
+  'showAlbumInfo',
+  'showAudioQuality',
+  'showRating',
+  'showArtistCard',
+  'marqueeTitles',
+  'swapPlayerButtons',
+  'seekButtonsSec',
+  'playerButtons',
+  'playerButtonsLayout',
+  'miniPlayerColorBackground',
+  'blurMiniPlayer',
+  'miniPlayerPills',
+  'miniPlayerProgress',
+  'miniPlayerButtons',
+] as const satisfies readonly PersistedKey[];
+
+export type PlayerLook = Pick<Persisted, (typeof PLAYER_LOOK_KEYS)[number]>;
+
+/** The look as it is now, to put back with `applyPlayerLook` (Undo). */
+export function currentPlayerLook(): PlayerLook {
+  const st = useSettings.getState();
+  return Object.fromEntries(PLAYER_LOOK_KEYS.map((k) => [k, st[k]])) as PlayerLook;
+}
+
+/** The look a new install starts with. */
+export function defaultPlayerLook(): PlayerLook {
+  return Object.fromEntries(
+    PLAYER_LOOK_KEYS.map((k) => [k, JSON.parse(JSON.stringify((DEFAULTS as unknown as PlayerLook)[k]))]),
+  ) as PlayerLook;
+}
+
+/** Sets every part of the look through its own setter, so each is saved as usual. */
+export function applyPlayerLook(look: PlayerLook): void {
+  const st = useSettings.getState() as unknown as Record<string, (v: unknown) => void>;
+  for (const k of PLAYER_LOOK_KEYS) {
+    st[`set${k[0].toUpperCase()}${k.slice(1)}`]?.(look[k]);
+  }
+}
+

@@ -26,15 +26,33 @@ const STRING = `(['"])((?:\\\\.|(?!\\1).)*)\\1`;
 const unescape = (s) => s.replace(/\\(.)/g, '$1');
 const all = (src, re) => [...src.matchAll(re)];
 
+/**
+ * A screen's rows can live in a component of their own when two screens show
+ * the same ones (Player and Customize share `PlayerSettingsSections`). Those
+ * are read as part of the screen that imports them, so their settings are
+ * found where they are listed, and the screens they open are still its own.
+ */
+const SECTIONS = /from '@\/components\/(\w+Sections)'/g;
+function withSections(src) {
+  const parts = [src];
+  for (const m of src.matchAll(SECTIONS)) {
+    parts.push(readFileSync(join(ROOT, 'src/components', `${m[1]}.tsx`), 'utf8'));
+  }
+  return parts.join('\n');
+}
+
 const screens = new Map();
 for (const file of readdirSync(DIR).filter((f) => f.endsWith('.tsx')).sort()) {
   const name = file.replace(/\.tsx$/, '');
-  screens.set(name, readFileSync(join(DIR, file), 'utf8'));
+  screens.set(name, withSections(readFileSync(join(DIR, file), 'utf8')));
 }
 
 // Who opens whom. The index builds its routes from a list of keys.
 const parent = new Map();
 for (const [name, src] of screens) {
+  // A screen with no title of its own (Customize) is a second way into
+  // screens the list already opens, not where the search should say they are.
+  if (name !== 'index' && !titleOf(name)) continue;
   const opened =
     name === 'index'
       ? all(src, /key: '([\w-]+)'/g).map((m) => m[1])
