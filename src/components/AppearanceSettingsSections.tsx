@@ -20,53 +20,19 @@ import {
 import { type BorderStyle } from '@/theme';
 
 /**
- * The corners of covers and of everything else. With `links`, the rows that
- * open Language, Theme and Font head the same card, as on the list.
+ * The corners of covers and of everything else, under the Corners chip,
+ * which is what tells them apart: "Covers" and "Rest of the app".
  */
-export function CornersSettings({ links = false }: { links?: boolean }) {
-  const router = useRouter();
+export function CornersSettings() {
   const t = useT();
-  const language = useSettings((s) => s.language);
-  const themeMode = useSettings((s) => s.themeMode);
-  const appFont = useSettings((s) => s.appFont);
   const coverCorners = useSettings((s) => s.coverCorners);
   const setCoverCorners = useSettings((s) => s.setCoverCorners);
   const borderStyle = useSettings((s) => s.borderStyle);
   const setBorderStyle = useSettings((s) => s.setBorderStyle);
-  const themeModeLabel = {
-    system: t('System'),
-    dark: t('Dark'),
-    light: t('Light'),
-    schedule: t('Scheduled'),
-  }[themeMode];
   return (
     <SettingsGroup>
-      {links ? (
-        <SettingRow
-          label={t('Language')}
-          description={LANGUAGE_NAMES[language]}
-          chevron
-          onPress={() => router.push('/settings/language')}
-        />
-      ) : null}
-      {links ? (
-        <SettingRow
-          label={t('Theme')}
-          description={themeModeLabel}
-          chevron
-          onPress={() => router.push('/settings/theme')}
-        />
-      ) : null}
-      {links ? (
-        <SettingRow
-          label={t('Font')}
-          description={APP_FONT_LABELS[appFont]}
-          chevron
-          onPress={() => router.push('/settings/font')}
-        />
-      ) : null}
       <SelectList<CoverCorners>
-        label={t('Cover corners')}
+        label={t('Covers')}
         options={[
           { value: 'square', label: t('Square') },
           { value: 'rounded', label: t('Rounded') },
@@ -76,7 +42,7 @@ export function CornersSettings({ links = false }: { links?: boolean }) {
         onChange={setCoverCorners}
       />
       <SelectList<BorderStyle>
-        label={t('Corners')}
+        label={t('Rest of the app')}
         description={t('Round corners everywhere, or flatter ones')}
         options={[
           { value: 'round', label: t('Round') },

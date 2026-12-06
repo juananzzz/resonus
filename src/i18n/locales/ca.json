@@ -253,7 +253,6 @@
   "Now playing": "S'està reproduint",
   "Show previous tracks": "Mostra les anteriors",
   "Customize with preview": "Personalitza amb vista prèvia",
-  "See each change on an album as you make it.": "Mira cada canvi en un àlbum mentre el fas.",
   "Off": "Desactivat",
   "Offline": "Fora de línia",
   "Offline mode": "Mode fora de línia",
@@ -704,7 +703,6 @@
   "Favorite": "Preferit",
   "Previous and next": "Anterior i següent",
   "None": "Cap",
-  "Cover corners": "Cantonades de les caràtules",
   "Square": "Rectes",
   "Rounded": "Arrodonides",
   "More rounded": "Més arrodonides",
@@ -904,5 +902,10 @@
   "and the rest wait their turn": "i les altres esperen el seu torn",
   "Size, weight and alignment": "La mida, el gruix i l'alineació",
   "are the ones you choose below": "són els que tries a sota",
-  "Example lyrics": "Lletra d'exemple"
+  "Example lyrics": "Lletra d'exemple",
+  "Lists and albums": "Llistes i àlbums",
+  "General": "General",
+  "What lists and album pages show, the corners and the swipes, seen on an album as you change them.": "El que mostren les llistes i les pàgines d'àlbum, les cantonades i els lliscaments, vistos en un àlbum mentre els canvies.",
+  "Covers": "Caràtules",
+  "Rest of the app": "Resta de l'app"
 }

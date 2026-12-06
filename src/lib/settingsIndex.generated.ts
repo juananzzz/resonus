@@ -107,6 +107,123 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Covers",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Rest of the app",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Show artwork",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Show song duration",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Show rating",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Show explicit tag",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Show description",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Show artist photo",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Show disc titles",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Show genres",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Full-bleed album artwork",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Swipe right",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
+    "label": "Swipe left",
+    "screen": "customize-lists",
+    "root": "personalization",
+    "path": [
+      "Appearance",
+      "Lists and albums"
+    ]
+  },
+  {
     "label": "Downloads & offline",
     "screen": "downloads",
     "root": "downloads",
@@ -516,110 +633,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   {
     "label": "Font",
     "screen": "font",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Cover corners",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Corners",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Show artwork",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Show song duration",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Show rating",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Show explicit tag",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Show description",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Show artist photo",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Show disc titles",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Show genres",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Full-bleed album artwork",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Swipe right",
-    "screen": "personalization",
-    "root": "personalization",
-    "path": [
-      "Appearance"
-    ]
-  },
-  {
-    "label": "Swipe left",
-    "screen": "personalization",
     "root": "personalization",
     "path": [
       "Appearance"

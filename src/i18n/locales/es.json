@@ -271,7 +271,6 @@
   "Now playing": "Reproduciendo",
   "Show previous tracks": "Mostrar anteriores",
   "Customize with preview": "Personalizar con vista previa",
-  "See each change on an album as you make it.": "Mira cada cambio en un álbum mientras lo haces.",
   "Off": "Desactivado",
   "Offline": "Sin conexión",
   "Offline mode": "Modo sin conexión",
@@ -717,7 +716,6 @@
   "Favorite": "Favorito",
   "Previous and next": "Anterior y siguiente",
   "None": "Ninguno",
-  "Cover corners": "Esquinas de las carátulas",
   "Square": "Rectas",
   "Rounded": "Redondeadas",
   "More rounded": "Más redondeadas",
@@ -904,5 +902,10 @@
   "and the rest wait their turn": "y las demás esperan su turno",
   "Size, weight and alignment": "El tamaño, el grosor y la alineación",
   "are the ones you choose below": "son los que eliges abajo",
-  "Example lyrics": "Letra de ejemplo"
+  "Example lyrics": "Letra de ejemplo",
+  "Lists and albums": "Listas y álbumes",
+  "General": "General",
+  "What lists and album pages show, the corners and the swipes, seen on an album as you change them.": "Lo que muestran las listas y las páginas de álbum, las esquinas y los deslizamientos, vistos en un álbum mientras los cambias.",
+  "Covers": "Carátulas",
+  "Rest of the app": "Resto de la app"
 }

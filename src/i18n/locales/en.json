@@ -276,7 +276,6 @@
   "Now playing": "Now playing",
   "Show previous tracks": "Show previous tracks",
   "Customize with preview": "Customize with preview",
-  "See each change on an album as you make it.": "See each change on an album as you make it.",
   "Off": "Off",
   "Offline": "Offline",
   "Offline mode": "Offline mode",
@@ -743,7 +742,6 @@
   "Favorite": "Favorite",
   "Previous and next": "Previous and next",
   "None": "None",
-  "Cover corners": "Cover corners",
   "Square": "Square",
   "Rounded": "Rounded",
   "More rounded": "More rounded",
@@ -903,5 +901,10 @@
   "and the rest wait their turn": "and the rest wait their turn",
   "Size, weight and alignment": "Size, weight and alignment",
   "are the ones you choose below": "are the ones you choose below",
-  "Example lyrics": "Example lyrics"
+  "Example lyrics": "Example lyrics",
+  "Lists and albums": "Lists and albums",
+  "General": "General",
+  "What lists and album pages show, the corners and the swipes, seen on an album as you change them.": "What lists and album pages show, the corners and the swipes, seen on an album as you change them.",
+  "Covers": "Covers",
+  "Rest of the app": "Rest of the app"
 }

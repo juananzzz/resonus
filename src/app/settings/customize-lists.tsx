@@ -1,10 +1,11 @@
 /**
- * Settings › Appearance › Customize: how lists and album pages look, with an
- * album page beside the settings that draw it (see `CustomizeScreen` and
- * `AlbumPagePreview`). The chips hold the same rows as the Appearance list,
- * from the same components (`AppearanceSettingsSections`); the list is still
- * what the search in Settings finds.
+ * Settings › Appearance › Lists and albums: how lists and album pages look,
+ * with an album page beside the settings that draw it (see `CustomizeScreen`
+ * and `AlbumPagePreview`). The only place these settings are: the search in
+ * Settings reads them as this screen's, and a result opens its chip
+ * (`listChips`).
  */
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { AlbumPagePreview, type AlbumZone } from '@/components/AppearancePreview';
@@ -17,17 +18,11 @@ import {
 import { CustomizePanel, CustomizeScreen } from '@/components/CustomizeScreen';
 import { PHONE_H, PHONE_W } from '@/components/PlayerPreview';
 import { useT } from '@/i18n';
+import { LIST_CHIPS, listChipForSetting, type ListChip as Chip } from '@/lib/listChips';
 import { applyLook, currentLook, defaultLook, LIST_LOOK_KEYS } from '@/store/settings';
 import { useToast } from '@/store/toast';
 
-type Chip = 'lists' | 'album' | 'corners' | 'gestures';
-
-const CHIPS: { key: Chip; label: string }[] = [
-  { key: 'lists', label: 'Lists' },
-  { key: 'album', label: 'Album pages' },
-  { key: 'corners', label: 'Corners' },
-  { key: 'gestures', label: 'Gestures' },
-];
+const CHIPS = LIST_CHIPS;
 
 /** Which chip a tap on each part of the album page opens, and back. */
 const ZONE_CHIP: Record<AlbumZone, Chip> = { cover: 'corners', header: 'album', rows: 'lists' };
@@ -48,8 +43,9 @@ const SECTION: Record<Chip, () => React.ReactElement> = {
 export default function CustomizeLists() {
   const t = useT();
   const toast = useToast((s) => s.show);
-  const [chip, setChip] = useState<Chip>('lists');
-  const title = t('Customize with preview');
+  // A search result names the setting it was asked for: its chip opens.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const [chip, setChip] = useState<Chip>(() => listChipForSetting(focus, t) ?? 'lists');
   const label = (key: Chip) => t(CHIPS.find((c) => c.key === key)!.label);
 
   /** Back to how a new install looks, with the way back in the toast. */
@@ -64,10 +60,7 @@ export default function CustomizeLists() {
 
   return (
     <CustomizeScreen
-      // Through a name, not `t(…)` in place: the settings search takes a
-      // screen titled in place for one of its own, and these settings are
-      // already found on the Appearance list.
-      title={title}
+      title={t('Lists and albums')}
       chips={CHIPS}
       chip={chip}
       onChip={setChip}
