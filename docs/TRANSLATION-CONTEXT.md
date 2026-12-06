@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 893 of them.
+Every string the app can show, under the screen it shows up on. 891 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1120,14 +1120,12 @@ you are actually typing into, which is easier than reading it here.
 | `About the artist` | The label over the photo on the artist card, the one below the player controls |
 | `Always previous track` | A value of `Previous button`: never restarts, always goes back a song |
 | `Animated cover frame rate` |  |
-| `Animated covers` | Section header of the player settings: covers that move, video clips from a server or animated GIF and WebP files |
 | `Animated covers server` |  |
 | `Arrangement` |  |
 | `As the background` | A value of `Animated artwork`: the animated cover fills the whole player screen behind everything, instead of the square |
 | `Blur inactive lyrics` | A switch in the Lyrics section: progressively softens synchronized lyric rows away from the current line |
 | `Blurred cover` | A value of `Background`: the album art, blurred, behind the player |
 | `Bold font weight` | A lyrics font weight: bold strokes (700) |
-| `Bottom row` |  |
 | `Buttons` | Which player buttons to show |
 | `Buttons next to play` |  |
 | `Centered` | Lyrics alignment: each line centred |

@@ -13,15 +13,26 @@ export type PlayerChip =
   | 'cover'
   | 'elements'
   | 'controls'
-  | 'bottom'
   | 'mini'
-  | 'animated'
   | 'queue'
   | 'lyrics';
 
 export const PLAYER_CHIPS: { key: PlayerChip; label: string; settings: string[] }[] = [
   { key: 'background', label: 'Background', settings: ['Full-bleed artwork', 'Player background', 'Fit cover art'] },
-  { key: 'cover', label: 'Cover art', settings: ['On cover tap', 'On cover double tap'] },
+  {
+    key: 'cover',
+    label: 'Cover art',
+    settings: [
+      'On cover tap',
+      'On cover double tap',
+      'Show animated covers',
+      'No animated covers on mobile data',
+      'Animated covers server',
+      'Where animated covers play',
+      'Clips in the app too',
+      'Animated cover frame rate',
+    ],
+  },
   {
     key: 'elements',
     label: 'Elements',
@@ -30,25 +41,19 @@ export const PLAYER_CHIPS: { key: PlayerChip; label: string; settings: string[] 
   {
     key: 'controls',
     label: 'Buttons',
-    settings: ['Swap favorite and menu', 'Skip buttons', 'Keep paused when skipping', 'Previous button'],
+    settings: [
+      'Swap favorite and menu',
+      'Skip buttons',
+      'Keep paused when skipping',
+      'Previous button',
+      'Arrangement',
+      'Name the headphones or speaker',
+    ],
   },
-  { key: 'bottom', label: 'Bottom row', settings: ['Arrangement', 'Name the headphones or speaker'] },
   {
     key: 'mini',
     label: 'Mini player',
     settings: ['Colored mini player', 'Mini player blur', 'Pill-shaped mini player', 'Show progress bar', 'Buttons next to play'],
-  },
-  {
-    key: 'animated',
-    label: 'Animated covers',
-    settings: [
-      'Show animated covers',
-      'No animated covers on mobile data',
-      'Animated covers server',
-      'Where animated covers play',
-      'Clips in the app too',
-      'Animated cover frame rate',
-    ],
   },
   { key: 'queue', label: 'Queue', settings: ['Show previous tracks'] },
   {

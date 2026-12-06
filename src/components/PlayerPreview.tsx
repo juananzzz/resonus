@@ -138,8 +138,9 @@ export function Bar({ width, height = 5, opacity = 0.35 }: { width: number | `${
 export type PreviewZone = 'screen' | 'cover' | 'info' | 'controls' | 'bottom';
 
 export interface ZoneProps<Z extends string = PreviewZone> {
-  /** The part whose settings are open: drawn outlined. */
-  zone?: Z;
+  /** The parts whose settings are open: drawn outlined. A chip can hold
+   *  the settings of more than one. */
+  zone?: Z | readonly Z[];
   /** With it, each part is a button that opens its own settings. */
   onZone?: (zone: Z) => void;
   /** What a screen reader says for each part. */
@@ -182,16 +183,17 @@ export function Zone<Z extends string>({
 }) {
   const accent = useAccent();
   if (!zones.onZone) return <View style={style}>{children}</View>;
+  const on = Array.isArray(zones.zone) ? zones.zone.includes(id) : zones.zone === id;
   return (
     <Pressable
       style={style}
       accessibilityRole="button"
       accessibilityLabel={zones.zoneLabel?.(id)}
-      accessibilityState={{ selected: zones.zone === id }}
+      accessibilityState={{ selected: on }}
       onPress={() => zones.onZone?.(id)}
     >
       {children}
-      {zones.zone === id ? (
+      {on ? (
         // The whole screen clips what hangs outside it, so its frame is drawn
         // inside the edge instead.
         <View

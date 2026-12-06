@@ -10,6 +10,7 @@
  */
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import { CustomizePanel, CustomizeScreen } from '@/components/CustomizeScreen';
@@ -37,6 +38,7 @@ import { useT } from '@/i18n';
 import { chipForSetting, PLAYER_CHIPS, type PlayerChip as Chip } from '@/lib/playerChips';
 import { applyLook, currentLook, defaultLook, PLAYER_LOOK_KEYS, useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
+import { spacing } from '@/theme';
 
 /** Which chip a tap on each part of the preview opens. */
 const ZONE_CHIP: Record<PreviewZone, Chip> = {
@@ -44,24 +46,25 @@ const ZONE_CHIP: Record<PreviewZone, Chip> = {
   cover: 'cover',
   info: 'elements',
   controls: 'controls',
-  bottom: 'bottom',
+  bottom: 'controls',
 };
-const CHIP_ZONE: Partial<Record<Chip, PreviewZone>> = {
-  background: 'screen',
-  cover: 'cover',
-  animated: 'cover',
-  elements: 'info',
-  controls: 'controls',
-  bottom: 'bottom',
+const CHIP_ZONE: Partial<Record<Chip, readonly PreviewZone[]>> = {
+  background: ['screen'],
+  cover: ['cover'],
+  elements: ['info'],
+  controls: ['controls', 'bottom'],
 };
 
-const SECTION: Record<Exclude<Chip, 'bottom'>, () => React.ReactElement> = {
+const SECTION: Record<Exclude<Chip, 'controls'>, () => React.ReactElement> = {
   background: () => <BackgroundSettings />,
-  cover: () => <CoverGestureSettings />,
+  cover: () => (
+    <>
+      <CoverGestureSettings />
+      <AnimatedCoverSettings />
+    </>
+  ),
   elements: () => <ElementsSettings />,
-  controls: () => <ButtonsSettings />,
   mini: () => <MiniPlayerSettings />,
-  animated: () => <AnimatedCoverSettings />,
   queue: () => <QueueSettings />,
   lyrics: () => <LyricsSettings />,
 };
@@ -111,14 +114,20 @@ export default function PlayerSettings() {
         )
       }
       renderPanel={({ side, bottomPad }) =>
-        chip === 'bottom' ? (
+        chip === 'controls' ? (
           // The list that drags has to be the scroll itself: one inside
-          // another scroll cannot tell a drag from a scroll.
+          // another scroll cannot tell a drag from a scroll. The other button
+          // settings ride above it, in its header.
           <ReorderableList
             data={playerButtons}
             keyExtractor={(item) => item.key}
             renderItem={({ item }) => <PlayerButtonRow button={item} />}
-            ListHeaderComponent={<BottomRowOptions />}
+            ListHeaderComponent={
+              <View style={{ gap: spacing.sm, marginBottom: spacing.sm }}>
+                <ButtonsSettings />
+                <BottomRowOptions />
+              </View>
+            }
             onReorder={({ from, to }: ReorderableListReorderEvent) => {
               setPlayerButtons(movedButtons(playerButtons, from, to));
             }}

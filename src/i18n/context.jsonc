@@ -596,7 +596,6 @@
     "No": "A setting value meaning none or zero, not the answer to a question: no crossfade, no seek buttons",
     "Fit cover art": "Show the whole cover even if it is not square, instead of cropping it to fill",
     "No animated covers on mobile data": "On, animated covers stay still on mobile data. Other connections are not affected, and neither is the music",
-    "Animated covers": "Section header of the player settings: covers that move, video clips from a server or animated GIF and WebP files",
     "Show animated covers": "The switch for all of them: off, no cover moves anywhere in the app",
     "In the cover": "A value of `Animated artwork`: the animated cover plays inside the square where the cover is",
     "As the background": "A value of `Animated artwork`: the animated cover fills the whole player screen behind everything, instead of the square",
