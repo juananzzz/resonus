@@ -17,7 +17,6 @@ import {
   SubsonicRequestError,
   type SubsonicAuth,
 } from '@/api/backend';
-import { renewedCredentials } from '@/lib/renewCredentials';
 import { primaryUrl } from '@/lib/serverUrls';
 import { bump, timed } from '@/lib/perfLog';
 import { clearLocalCatalog, folderSetKey } from '@/lib/localLibrary';
@@ -186,12 +185,6 @@ interface AuthState {
    * (for profiles created before login stored it).
    */
   saveNativePassword: (password: string) => Promise<void>;
-  /**
-   * Gives the active profile a new password, keeping everything else it has.
-   * Checked against the server before anything is saved; throws with a message
-   * fit to show when the server refuses it or cannot be reached.
-   */
-  changePassword: (password: string) => Promise<void>;
   enterOffline: () => Promise<void>;
   /**
    * Puts the server account into offline mode (show/play downloads)
@@ -489,44 +482,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!current) return;
     const auth: SubsonicAuth = { ...current, autoUrl: value };
     await persistActive(get, set, auth, (p) => ({ ...p, autoUrl: value }));
-  },
-
-  changePassword: async (password) => {
-    const current = get().auth;
-    if (!current) return;
-    // Until now the only way to a new password was through the sign-in screen,
-    // which keeps a known profile's addresses and name but has to be reached by
-    // leaving the profile first, and nothing said so: people concluded they had
-    // to delete it and lose its downloads and history (#380).
-    //
-    // The credentials are made the way a sign-in makes them, for this server
-    // and this user, so every form a profile can hold is renewed at once: the
-    // token and salt, the cleartext a proxy or Ampache needs, the native
-    // Navidrome password, Jellyfin's session. Only those change. Its addresses,
-    // the one in use and the name its data is filed under stay as they were,
-    // which is what keeps the downloads, settings and queue its own.
-    const fresh = await makeAuth(
-      current.serverUrl,
-      current.username,
-      password,
-      current.serverType,
-      current.plainAuth,
-    );
-    const credentials = renewedCredentials(current, fresh, password);
-    const scopeUrl = primaryUrl(current);
-    const auth: SubsonicAuth = { ...current, ...credentials, scopeUrl };
-    // Refused or unreachable, this throws and nothing has been written: the
-    // profile keeps the password it had, right or wrong.
-    await ping(auth);
-    await persistActive(get, set, auth, (p) => ({ ...p, ...credentials, scopeUrl }));
-    // What waited offline for a password that works goes up now, as after a
-    // sign-in. Best-effort: the password is saved either way.
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      await require('@/api/data').flushOfflineQueue(auth);
-    } catch {
-      // Sent again on the next occasion.
-    }
   },
 
   saveNativePassword: async (password) => {

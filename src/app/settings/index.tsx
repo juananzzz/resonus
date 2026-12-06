@@ -10,7 +10,6 @@ import { useMemo, useRef, useState } from 'react';
 import { Animated, Keyboard, Pressable, Switch, Text, View } from 'react-native';
 
 import { SettingsScroll, ScreenHeader, SettingsSafeArea, settingsStyles } from '@/components/SettingsUI';
-import { Dialog } from '@/components/Dialog';
 import { SearchBox } from '@/components/SearchBox';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
@@ -46,8 +45,6 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
   // library that needs it.
   const hasDownloads = useDownloads((s) => !s.hydrated || anyDownloads(s));
   const toast = useToast((s) => s.show);
-  const changePassword = useAuthStore((s) => s.changePassword);
-  const [askingPassword, setAskingPassword] = useState(false);
 
   // Server account in offline mode (auth intact) vs local profile (no auth).
   const serverOffline = offline && !!auth;
@@ -265,23 +262,6 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
               />
             </View>
           ) : null}
-          {/* Next to the account it belongs to, and offline too: a password
-              changed on the server is exactly what makes every request fail,
-              and the check it makes says so if there is no network (#380). */}
-          {auth ? (
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                settingsStyles.row,
-                settingsStyles.rowBorder,
-                pressed && { opacity: 0.6 },
-              ]}
-              onPress={() => setAskingPassword(true)}
-            >
-              <Icon name="lock-closed-outline" size={22} color={colors.textSecondary} />
-              <Text style={settingsStyles.rowLabel}>{t('Change password')}</Text>
-            </Pressable>
-          ) : null}
           {/* "Change profile" and not "Sign out": the profile and its password
               are kept, and this leads to the list of them. Not red, since
               nothing is lost. In the local profile it's "Exit local mode".
@@ -329,23 +309,6 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
         )}
       </SettingsScroll>
       </View>
-      <Dialog
-        visible={askingPassword}
-        title={t('Change password')}
-        message={t('The new password is checked with the server before it is saved. Your downloads, settings and history stay as they are.')}
-        input={{ placeholder: t('New password'), secure: true }}
-        confirmLabel={t('Save')}
-        onCancel={() => setAskingPassword(false)}
-        onConfirm={(value) => {
-          setAskingPassword(false);
-          changePassword(value).then(
-            () => toast(t('Password updated')),
-            // The server's own words when it refused, or why it could not be
-            // asked; nothing was saved either way.
-            (e: unknown) => toast(e instanceof Error ? e.message : t("Couldn't change the password")),
-          );
-        }}
-      />
     </SettingsSafeArea>
   );
 }

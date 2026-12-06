@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 895 of them.
+Every string the app can show, under the screen it shows up on. 890 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -667,9 +667,7 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `Background, mini player, cover, buttons, lyrics` |  |
-| `Change password` |  |
 | `Change profile` | Go back to the list of saved profiles. The password is kept, so nothing has to be typed again |
-| `Couldn't change the password` |  |
 | `Crossfade, volume, equalizer` |  |
 | `Download quality, song cache, storage used` |  |
 | `Exit local mode` | Leave the profile that plays the phone's own files |
@@ -678,16 +676,13 @@ you are actually typing into, which is easier than reading it here.
 | `Local profile` | The on-device profile, with no server account. Its library screen is `Local music` |
 | `Music folders, scan` |  |
 | `Music on your device` | Signing in to nothing at all and playing the phone's own files |
-| `New password` |  |
 | `Offline · your downloads` | Settings subtitle shown in offline mode |
 | `Offline mode` | The app working with no server: downloads only |
-| `Password updated` |  |
 | `Scan, libraries` |  |
 | `Search settings` |  |
 | `Server addresses` | Section header: a profile can have several addresses for the same account, one at home and one from outside |
 | `Settings` | The app's settings, and the button that opens them |
 | `Streaming, equalizer, autoplay, scrobbling` |  |
-| `The new password is checked with the server before it is saved. Your downloads, settings and history stay as they are.` |  |
 | `Version, help, updates, settings backup` |  |
 
 ## Settings › About
