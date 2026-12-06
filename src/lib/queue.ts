@@ -43,10 +43,11 @@ export function appendEnd(queue: Song[], songs: Song[]): Song[] {
   return queue.concat(songs.map(handAdded));
 }
 
-/** Play next: right after the current song, growing the block (#184). Not
+/** Play next: after the songs already added this way, ahead of the rest, so
+ *  several come out in the order they were added (#184, #319). Not
  *  `splice(...songs)`: thousands of arguments in one call. */
 export function insertNext(st: QueueState, songs: Song[]): QueueState {
-  const at = st.index + 1;
+  const at = Math.min(st.index + 1 + st.queuedCount, st.queue.length);
   return {
     queue: st.queue.slice(0, at).concat(songs.map(handAdded), st.queue.slice(at)),
     index: st.index,

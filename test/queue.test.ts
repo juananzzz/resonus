@@ -26,14 +26,20 @@ const ids = (q: Song[]) => q.map((s) => s.id).join(' ');
 const album = (): QueueState => ({ queue: list('a b c d e'), index: 1, queuedCount: 0 });
 
 describe('Play next and Add to queue (#184)', () => {
-  it('Play next goes right after the current song and grows the block', () => {
+  it('Play next goes after what was already added, in order (#319)', () => {
     const once = insertNext(album(), [song('x')]);
     assert.equal(ids(once.queue), 'a b x c d e');
     assert.equal(once.queuedCount, 1);
     const twice = insertNext(once, [song('y')]);
-    assert.equal(ids(twice.queue), 'a b y x c d e');
+    assert.equal(ids(twice.queue), 'a b x y c d e');
     assert.equal(twice.queuedCount, 2);
     assert.equal(twice.index, 1);
+  });
+
+  it('once playing into the block, Play next lands after what is left of it', () => {
+    const st = insertNext(album(), list('x y'));
+    const moved = { ...st, index: 2, queuedCount: queuedAfterMove(st, 2) };
+    assert.equal(ids(insertNext(moved, [song('z')]).queue), 'a b x y z c d e');
   });
 
   it('Add to queue goes to the very end and leaves the block alone', () => {
