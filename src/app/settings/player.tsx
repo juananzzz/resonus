@@ -1,9 +1,10 @@
 /** Settings › Player: looks and extras for the playback screen. */
 import type { AnimatedArtworkMode } from '@/lib/artworkLayout';
 import { useRouter } from 'expo-router';
-import { Platform, Text } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { canBlurBars } from '@/components/BarBlur';
+import { MiniPlayerPreview, PlayerScreenPreview } from '@/components/PlayerPreview';
 import {
   SelectList,
   SettingRow,
@@ -17,7 +18,7 @@ import {
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useT } from '@/i18n';
 import { useAuthStore } from '@/store/auth';
-import { useTheme } from '@/theme';
+import { spacing, themed, useTheme } from '@/theme';
 import {
   type CoverDoubleTapAction,
   type CoverTapAction,
@@ -113,8 +114,15 @@ export default function PlayerSettings() {
   return (
     <SettingsPage title={t('Player')}>
       <SettingsScroll>
-        {/* The first title sticks to the header (no section margin). */}
-        <Text style={[settingsStyles.sectionTitle, { marginTop: 0 }]}>{t('Background')}</Text>
+        {/* What the switches below change, drawn as they set it: a switch
+            shows what it does the moment it is turned (see `PlayerPreview`). */}
+        <View style={[styles.preview, { marginTop: 0 }]}>
+          <PlayerScreenPreview />
+        </View>
+
+        {/* How the screen looks, all in one card: the full-bleed cover first,
+            since it replaces the background chosen under it. */}
+        <Text style={settingsStyles.sectionTitle}>{t('Background')}</Text>
         <SettingsGroup>
           <SwitchList options={[
             {
@@ -124,19 +132,139 @@ export default function PlayerSettings() {
               onChange: setPlayerFullBleed,
             },
           ]} />
+          <SelectList<ScreenBackground>
+            label={t('Player background')}
+            options={[
+              { value: 'none', label: t('Plain') },
+              { value: 'color', label: t('Cover color') },
+              { value: 'cover', label: t('Blurred cover') },
+            ]}
+            value={playerBackground}
+            onChange={setPlayerBackground}
+          />
+          <SwitchList
+            options={[
+              {
+                label: t('Fit cover art'),
+                description: t('Shows the whole cover even when it is not square.'),
+                value: fitCoverArt,
+                onChange: setFitCoverArt,
+              },
+            ]}
+          />
         </SettingsGroup>
-        <SelectList<ScreenBackground>
-          label={t('Player background')}
+
+        <Text style={settingsStyles.sectionTitle}>{t('Elements')}</Text>
+        <SwitchList
           options={[
-            { value: 'none', label: t('Plain') },
-            { value: 'color', label: t('Cover color') },
-            { value: 'cover', label: t('Blurred cover') },
+            {
+              label: t('Show album & year'),
+              value: showAlbumInfo,
+              onChange: setShowAlbumInfo,
+            },
+            {
+              label: t('Show quality label'),
+              value: showAudioQuality,
+              onChange: setShowAudioQuality,
+            },
+            ...(canRate
+              ? [
+                  {
+                    label: t('Show rating'),
+                    value: showRating,
+                    onChange: setShowRating,
+                  },
+                ]
+              : []),
+            {
+              label: t('Scroll long titles'),
+              value: marqueeTitles,
+              onChange: setMarqueeTitles,
+            },
+            // The biography comes from the server, and the local profile has
+            // none to come: the row goes rather than staying dead.
+            ...(local
+              ? []
+              : [
+                  {
+                    label: t('Show artist card'),
+                    value: showArtistCard,
+                    onChange: setShowArtistCard,
+                  },
+                ]),
           ]}
-          value={playerBackground}
-          onChange={setPlayerBackground}
         />
 
+        <Text style={settingsStyles.sectionTitle}>{t('Buttons')}</Text>
+        <SettingsGroup>
+          <SettingRow
+            label={t('Bottom row')}
+            chevron
+            onPress={() => router.push('/settings/player-buttons')}
+          />
+          <SwitchList
+            options={[
+              {
+                label: t('Swap favorite and menu'),
+                value: swapPlayerButtons,
+                onChange: setSwapPlayerButtons,
+              },
+            ]}
+          />
+          <SelectList
+            label={t('Skip buttons')}
+            options={[
+              { value: 0, label: t('No') },
+              { value: 5, label: '5 s' },
+              { value: 10, label: '10 s' },
+              { value: 30, label: '30 s' },
+            ]}
+            value={seekButtonsSec}
+            onChange={setSeekButtonsSec}
+          />
+          {/* With the skip buttons rather than with the queue: it is about what
+              ⏭ and ⏮ do, and about the swipe across the cover, which is the same
+              thing with a finger. */}
+          <SwitchList
+            options={[
+              {
+                label: t('Keep paused when skipping'),
+                value: keepPausedOnSkip,
+                onChange: setKeepPausedOnSkip,
+              },
+            ]}
+          />
+          <SelectList<PreviousButtonMode>
+            label={t('Previous button')}
+            options={[
+              { value: 'restart', label: t('Restart, then previous track') },
+              { value: 'always', label: t('Always previous track') },
+            ]}
+            value={previousButtonMode}
+            onChange={setPreviousButtonMode}
+          />
+        </SettingsGroup>
+
+        <Text style={settingsStyles.sectionTitle}>{t('Cover art')}</Text>
+        <SettingsGroup>
+          <SelectList<CoverTapAction>
+            label={t('On cover tap')}
+            options={coverTapOptions(t)}
+            value={coverTapAction}
+            onChange={setCoverTapAction}
+          />
+          <SelectList<CoverDoubleTapAction>
+            label={t('On cover double tap')}
+            options={coverTapOptions(t)}
+            value={coverDoubleTapAction}
+            onChange={setCoverDoubleTapAction}
+          />
+        </SettingsGroup>
+
         <Text style={settingsStyles.sectionTitle}>{t('Mini player')}</Text>
+        <View style={styles.preview}>
+          <MiniPlayerPreview />
+        </View>
         <SettingsGroup>
           <SwitchList
             options={[
@@ -177,32 +305,6 @@ export default function PlayerSettings() {
             ]}
             value={miniPlayerButtons}
             onChange={setMiniPlayerButtons}
-          />
-        </SettingsGroup>
-
-        <Text style={settingsStyles.sectionTitle}>{t('Cover art')}</Text>
-        <SettingsGroup>
-          <SwitchList
-            options={[
-              {
-                label: t('Fit cover art'),
-                description: t('Shows the whole cover even when it is not square.'),
-                value: fitCoverArt,
-                onChange: setFitCoverArt,
-              },
-            ]}
-          />
-          <SelectList<CoverTapAction>
-            label={t('On cover tap')}
-            options={coverTapOptions(t)}
-            value={coverTapAction}
-            onChange={setCoverTapAction}
-          />
-          <SelectList<CoverDoubleTapAction>
-            label={t('On cover double tap')}
-            options={coverTapOptions(t)}
-            value={coverDoubleTapAction}
-            onChange={setCoverDoubleTapAction}
           />
         </SettingsGroup>
 
@@ -285,47 +387,6 @@ export default function PlayerSettings() {
           ) : null}
         </SettingsGroup>
 
-        <Text style={settingsStyles.sectionTitle}>{t('Elements')}</Text>
-        <SwitchList
-          options={[
-            {
-              label: t('Show album & year'),
-              value: showAlbumInfo,
-              onChange: setShowAlbumInfo,
-            },
-            {
-              label: t('Show quality label'),
-              value: showAudioQuality,
-              onChange: setShowAudioQuality,
-            },
-            ...(canRate
-              ? [
-                  {
-                    label: t('Show rating'),
-                    value: showRating,
-                    onChange: setShowRating,
-                  },
-                ]
-              : []),
-            {
-              label: t('Scroll long titles'),
-              value: marqueeTitles,
-              onChange: setMarqueeTitles,
-            },
-            // The biography comes from the server, and the local profile has
-            // none to come: the row goes rather than staying dead.
-            ...(local
-              ? []
-              : [
-                  {
-                    label: t('Show artist card'),
-                    value: showArtistCard,
-                    onChange: setShowArtistCard,
-                  },
-                ]),
-          ]}
-        />
-
         <Text style={settingsStyles.sectionTitle}>{t('Queue')}</Text>
         <SwitchList
           options={[
@@ -337,59 +398,13 @@ export default function PlayerSettings() {
           ]}
         />
 
-        <Text style={settingsStyles.sectionTitle}>{t('Buttons')}</Text>
-        <SettingsGroup>
-          <SettingRow
-            label={t('Bottom row')}
-            chevron
-            onPress={() => router.push('/settings/player-buttons')}
-          />
-          <SwitchList
-            options={[
-              {
-                label: t('Swap favorite and menu'),
-                value: swapPlayerButtons,
-                onChange: setSwapPlayerButtons,
-              },
-            ]}
-          />
-          <SelectList
-            label={t('Skip buttons')}
-            options={[
-              { value: 0, label: t('No') },
-              { value: 5, label: '5 s' },
-              { value: 10, label: '10 s' },
-              { value: 30, label: '30 s' },
-            ]}
-            value={seekButtonsSec}
-            onChange={setSeekButtonsSec}
-          />
-          {/* With the skip buttons rather than with the queue: it is about what
-              ⏭ and ⏮ do, and about the swipe across the cover, which is the same
-              thing with a finger. */}
-          <SwitchList
-            options={[
-              {
-                label: t('Keep paused when skipping'),
-                value: keepPausedOnSkip,
-                onChange: setKeepPausedOnSkip,
-              },
-            ]}
-          />
-          <SelectList<PreviousButtonMode>
-            label={t('Previous button')}
-            options={[
-              { value: 'restart', label: t('Restart, then previous track') },
-              { value: 'always', label: t('Always previous track') },
-            ]}
-            value={previousButtonMode}
-            onChange={setPreviousButtonMode}
-          />
-        </SettingsGroup>
-
         {/* Its own screen: eight settings about one view. */}
         <SettingRow label={t('Lyrics')} chevron onPress={() => router.push('/settings/lyrics')} />
       </SettingsScroll>
     </SettingsPage>
   );
 }
+
+const styles = themed(() => ({
+  preview: { marginTop: spacing.sm, marginBottom: spacing.md },
+}));

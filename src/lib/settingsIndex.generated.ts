@@ -921,6 +921,110 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Fit cover art",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Show album & year",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Show quality label",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Show rating",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Scroll long titles",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Show artist card",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Bottom row",
+    "screen": "player-buttons",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Swap favorite and menu",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Skip buttons",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Keep paused when skipping",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Previous button",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "On cover tap",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "On cover double tap",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
     "label": "Colored mini player",
     "screen": "player",
     "root": "player",
@@ -954,30 +1058,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Buttons next to play",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "Fit cover art",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "On cover tap",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "On cover double tap",
     "screen": "player",
     "root": "player",
     "path": [
@@ -1033,87 +1113,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Show album & year",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "Show quality label",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "Show rating",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "Scroll long titles",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "Show artist card",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
     "label": "Show previous tracks",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "Bottom row",
-    "screen": "player-buttons",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "Swap favorite and menu",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "Skip buttons",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "Keep paused when skipping",
-    "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "Previous button",
     "screen": "player",
     "root": "player",
     "path": [
