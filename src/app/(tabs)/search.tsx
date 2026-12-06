@@ -317,7 +317,10 @@ export default function SearchScreen() {
     if (item.kind === 'artist') return t('Artist');
     if (item.kind === 'podcast') return t('Podcast');
     const type = item.kind === 'album' ? t('Album') : t('Song');
-    return item.artist ? `${type} · ${item.artist}` : type;
+    // Navidrome joins several artists with " • ", which beside the "·" after
+    // the type read as two kinds of dot on one line: commas between names.
+    const artist = item.artist?.split(' • ').join(', ');
+    return artist ? `${type} · ${artist}` : type;
   };
 
   // From JS, not a `SafeAreaView`: that one pads a frame late on a tab's first

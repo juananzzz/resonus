@@ -48,8 +48,16 @@ export function SettingsSafeArea({ children }: { children: React.ReactNode }) {
 }
 
 /** Header with back arrow and centered title. `back={false}` for a screen that
- *  is a tab, with nowhere to go back to. */
+ *  is a tab, with nowhere to go back to: that one wears the large heading on
+ *  the left that Explore and "Your library" have, so the tabs read as a set. */
 export function ScreenHeader({ title, back = true }: { title: string; back?: boolean }) {
+  if (!back) {
+    return (
+      <View style={settingsStyles.tabHeader}>
+        <Text style={settingsStyles.tabHeading} accessibilityRole="header">{title}</Text>
+      </View>
+    );
+  }
   return (
     <View style={settingsStyles.header}>
       {back ? <BackChevron size={28} /> : <View style={{ width: 28 }} />}
@@ -907,6 +915,9 @@ export const settingsStyles = themed((colors) => ({
     paddingVertical: spacing.md,
   },
   headerTitle: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
+  // Explore's own header and heading, to the letter.
+  tabHeader: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md },
+  tabHeading: { color: colors.text, fontSize: fontSize.xxl, letterSpacing: tracking.display, fontWeight: '400' },
   content: { padding: spacing.lg, gap: spacing.sm },
   /** Where the settings themselves live, centred once there is room to spare. */
   pane: { flex: 1, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },

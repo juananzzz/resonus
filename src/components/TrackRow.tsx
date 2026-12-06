@@ -65,6 +65,10 @@ interface Props {
    *  of a feed. Absent for albums, playlists and search.
    */
   episode?: { description?: string; publishedAt?: number; fresh?: boolean; played?: boolean };
+  /** The artist the screen already names (an album's): a track by that same
+   *  artist leaves its artist line out, so only guests and the tracks of a
+   *  compilation say who plays them. */
+  pageArtist?: string;
   /** Shows the ⋯ menu button (default true; works offline too). */
   showMenu?: boolean;
   /** Shows the mini album cover on the left (Spotify style). */
@@ -163,10 +167,15 @@ function TrackRowBase({
   onPressIn,
   podcastFavIds,
   episode,
+  pageArtist,
   grip,
   dragHold,
 }: Props) {
   bump('render · TrackRow');
+  const artistLine =
+    song.artist && song.artist.trim().toLowerCase() !== pageArtist?.trim().toLowerCase()
+      ? song.artist
+      : undefined;
   const openMenu = useSongMenu((s) => s.open);
   const t = useT();
   const press = usePressFeedback();
@@ -437,7 +446,7 @@ function TrackRowBase({
             ) : null}
           </>
         ) : (
-          <>{downloaded || explicit || song.artist ? (
+          <>{downloaded || explicit || artistLine ? (
             <View style={styles.subRow}>
               {downloaded ? (
                 <Icon name="arrow-down-circle" size={13} color={colors.accent} />
@@ -446,9 +455,9 @@ function TrackRowBase({
                   is about the track, and an artist name long enough to be cut
                   would take the badge off the row with it. */}
               <ExplicitBadge status={song.explicitStatus} />
-              {song.artist ? (
+              {artistLine ? (
                 <Text style={styles.artist} numberOfLines={1}>
-                  {song.artist}
+                  {artistLine}
                 </Text>
               ) : null}
             </View>
@@ -581,6 +590,7 @@ function propsEqual(a: Props, b: Props): boolean {
     a.selected === b.selected &&
     a.podcastFavIds === b.podcastFavIds &&
     a.episode === b.episode &&
+    a.pageArtist === b.pageArtist &&
     !!a.onLongPress === !!b.onLongPress &&
     a.grip === b.grip &&
     !!a.dragHold === !!b.dragHold &&

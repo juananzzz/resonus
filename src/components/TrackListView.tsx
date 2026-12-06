@@ -123,6 +123,9 @@ interface Props {
   artists?: { id: string; name: string }[];
   /** Circular artist photo next to the subtitle (Spotify style). */
   artistImageUri?: string;
+  /** An album's artist: rows by that same artist leave their artist line out
+   *  (see `TrackRow`'s `pageArtist`). */
+  pageArtist?: string;
   /**
    * What the list says about itself (a playlist's or an album's description),
    * above the metadata. Two lines, with "Show more" under them when there is
@@ -267,6 +270,7 @@ export function TrackListView({
   artistId,
   artists,
   artistImageUri,
+  pageArtist,
   description,
   meta,
   explicit,
@@ -951,6 +955,7 @@ export function TrackListView({
     const rowProps = {
       song,
       episode: ep,
+      pageArtist,
       // With artwork visible the number is omitted: the album stays as
       // usual (only the artist's Popular shows number + cover).
       position: numbered && !showArtwork ? song.track ?? index + 1 : undefined,
