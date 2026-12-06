@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 922 of them.
+Every string the app can show, under the screen it shows up on. 924 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -826,6 +826,7 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `Clear search history` |  |
+| `Clear search history?` |  |
 | `Explore` | The tab holding everything the server has: all albums, artists, songs, genres, stations and folders |
 | `General` |  |
 | `Haptic feedback` | The small vibration when something is tapped |
@@ -839,6 +840,7 @@ you are actually typing into, which is easier than reading it here.
 | `Turning it off also clears it.` | The line under “Save search history”, explaining it |
 | `Warn about battery optimization` |  |
 | `Your library` | The tab with your albums, artists and playlists |
+| `Your recent searches will be removed.` |  |
 
 ## Settings › Home navigation
 

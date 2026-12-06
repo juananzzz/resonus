@@ -8,8 +8,10 @@
  * Privacy is here too: incognito and the search history are about the app
  * keeping a record of you, not about any one service.
  */
+import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { Dialog } from '@/components/Dialog';
 import {
   SelectList,
   SettingRow,
@@ -45,6 +47,7 @@ export default function GeneralSettings() {
   const setIncognito = useSettings((s) => s.setIncognito);
   const recentCount = useRecentSearches((s) => s.items.length);
   const clearRecent = useRecentSearches((s) => s.clear);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   return (
     <SettingsPage title={t('General')}>
@@ -105,13 +108,24 @@ export default function GeneralSettings() {
             label={t('Clear search history')}
             icon="trash-outline"
             disabled={recentCount === 0}
-            onPress={() => {
-              clearRecent();
-              useToast.getState().show(t('Search history cleared'));
-            }}
+            onPress={() => setConfirmClear(true)}
           />
         </SettingsGroup>
       </SettingsScroll>
+
+      <Dialog
+        visible={confirmClear}
+        title={t('Clear search history?')}
+        message={t('Your recent searches will be removed.')}
+        confirmLabel={t('Clear')}
+        destructive
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={() => {
+          setConfirmClear(false);
+          clearRecent();
+          useToast.getState().show(t('Search history cleared'));
+        }}
+      />
     </SettingsPage>
   );
 }

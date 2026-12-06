@@ -921,5 +921,7 @@
   "Only from the app: the notification and headphones stay instant.": "Solo desde la app: la notificación y los auriculares siguen siendo instantáneos.",
   "Density": "Densidad",
   "Comfortable": "Cómoda",
-  "Compact": "Compacta"
+  "Compact": "Compacta",
+  "Clear search history?": "¿Borrar el historial de búsqueda?",
+  "Your recent searches will be removed.": "Se quitarán tus búsquedas recientes."
 }

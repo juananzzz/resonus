@@ -921,5 +921,7 @@
   "Only from the app: the notification and headphones stay instant.": "Només des de l'app: la notificació i els auriculars continuen sent instantanis.",
   "Density": "Densitat",
   "Comfortable": "Còmoda",
-  "Compact": "Compacta"
+  "Compact": "Compacta",
+  "Clear search history?": "Vols esborrar l'historial de cerca?",
+  "Your recent searches will be removed.": "Es trauran les teves cerques recents."
 }
