@@ -31,6 +31,7 @@ import {
   type ZoneProps,
   SAMPLE_COVER,
   SAMPLE_TINT,
+  sampleCover,
 } from '@/components/PlayerPreview';
 import { useAccent } from '@/hooks/useAccent';
 import { useDominantColor } from '@/hooks/useDominantColor';
@@ -190,7 +191,7 @@ export function AlbumPagePreview({
             {/* As TrackListView sets it: an album is numbered and shows no
                 covers, a playlist shows them when the setting says so. */}
             {!album && showArtwork ? (
-              <Art art={sample ? SAMPLE_COVER : songCoverUrl(s, COVER.thumb)} size={compact ? 40 : 48} />
+              <Art art={sample ? sampleCover(i + 1) : songCoverUrl(s, COVER.thumb)} size={compact ? 40 : 48} />
             ) : album ? (
               <View style={styles.position}>
                 <Text style={[styles.positionText, s.id === song?.id && { color: accent }]}>{s.track ?? i + 1}</Text>
@@ -267,7 +268,7 @@ export function AlbumPagePreview({
               {showArtistPhoto && (artistId || sample) ? (
                 <View style={styles.artistPhoto}>
                   <Image
-                    source={artistId ? { uri: coverArtUrl(artistId, COVER.thumb) } : SAMPLE_COVER}
+                    source={artistId ? { uri: coverArtUrl(artistId, COVER.thumb) } : sampleCover(4)}
                     style={StyleSheet.absoluteFill}
                   />
                 </View>

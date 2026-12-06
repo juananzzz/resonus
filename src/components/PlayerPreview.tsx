@@ -12,6 +12,7 @@
  * put the stars beside the quality and the quality in a pill, and the real
  * screen has neither. The song is the one playing, or a stand-in.
  */
+import { ABSTRACT_ART, abstractArtAt } from '@/lib/abstractArt';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -67,8 +68,21 @@ const BUTTON_ICON: Record<PlayerButtonKey, keyof typeof Icon.glyphMap> = {
  * something to show its effect on. Its colour, for the backgrounds that take
  * the cover's, is `SAMPLE_TINT`.
  */
-export const SAMPLE_COVER: number = require('@/assets/images/preview-cover.jpg');
+export const SAMPLE_COVER: number = ABSTRACT_ART[0].source;
 export const SAMPLE_TINT = '#6E3F8F';
+
+/**
+ * More of the same kind, for screens that draw many covers at once (Home's
+ * rows, a list of songs): one picture repeated a dozen times read as a
+ * placeholder stuck in a loop. `SAMPLE_COVER` stays the first, so the player
+ * and an album's header keep the one their tint was picked for.
+ */
+export const SAMPLE_COVERS: readonly number[] = ABSTRACT_ART.map((a) => a.source);
+
+/** The `i`th sample cover, going round the set. */
+export function sampleCover(i: number): number {
+  return abstractArtAt(i).source;
+}
 /** A song's length to draw the times with when there is no song. */
 const SAMPLE_DURATION = 214;
 
@@ -436,7 +450,7 @@ function ArtistPeek({ artistId }: { artistId?: string }) {
     enabled: canFetch && !!artistId,
   });
   const photo = artistId ? info?.imageUrl ?? coverArtUrl(artistId, COVER.card) : undefined;
-  const art: Art | undefined = artistId ? (photo?.startsWith(CACHED_COVER) ? undefined : photo) : SAMPLE_COVER;
+  const art: Art | undefined = artistId ? (photo?.startsWith(CACHED_COVER) ? undefined : photo) : sampleCover(4);
   return (
     <View style={styles.peekPhoto}>
       {art != null ? <Image source={source(art)} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}

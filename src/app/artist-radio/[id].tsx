@@ -17,11 +17,10 @@ import { View } from 'react-native';
 import { getArtist } from '@/api/data';
 import { AlbumRowsSkeleton } from '@/components/AlbumRowsSkeleton';
 import { Message } from '@/components/Message';
-import { RadioArt } from '@/components/RadioCard';
+import { RadioArt, radioArt } from '@/components/RadioCard';
 import { openRadioMenu } from '@/components/RadioMenuSheet';
 import { SuggestedTracks } from '@/components/SuggestedTracks';
 import { TOPBAR_H, TrackListView } from '@/components/TrackListView';
-import { radioPageColor } from '@/lib/radioColors';
 import { tintForMode } from '@/hooks/useDominantColor';
 import { useInsets } from '@/hooks/useInsets';
 import { useScreenSize } from '@/hooks/useScreenSize';
@@ -142,7 +141,7 @@ export default function ArtistRadioScreen() {
         similarNames ? t('With {artists} and more', { artists: similarNames }) : undefined
       }
       meta={tracks.length > 0 ? songsLabel(tracks.length, lang) : undefined}
-      accentColor={def?.color ? tintForMode(radioPageColor(def.color), mode, true) : undefined}
+      accentColor={def ? tintForMode(radioArt(def).color, mode, true) : undefined}
       onMenu={def && tracks.length > 0 ? () => openRadioMenu(def, tracks) : undefined}
       songs={tracks}
       currentId={playing?.id}

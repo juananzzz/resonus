@@ -1,5 +1,6 @@
 /** Radio card for the Home shelf: the radio's picture, its name and who
  *  else plays in it underneath. */
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link } from 'expo-router';
 import { memo } from 'react';
@@ -12,7 +13,7 @@ import { useAccent } from '@/hooks/useAccent';
 import { haptic } from '@/lib/haptics';
 import { usePlayerStore } from '@/store/player';
 import { collageCovers } from '@/lib/radioArt';
-import { auroraTones, radioPageColor } from '@/lib/radioColors';
+import { abstractArtFor, type AbstractArt } from '@/lib/abstractArt';
 import { PlayingBars } from './PlayingBars';
 import { openRadioMenu } from './RadioMenuSheet';
 import { useSettings } from '@/store/settings';
@@ -75,50 +76,29 @@ function RadioCollage({ def, width, bare }: { def: RadioDef; width: number; bare
 
 const SMALL_RING = 'rgba(16,16,20,0.85)';
 
-/** `#rrggbb` with an alpha. */
-const alpha = (hex: string, a: number) => `${hex}${Math.round(a * 255).toString(16).padStart(2, '0')}`;
-
 /**
- * The aurora: washes of colour from three directions, every one of them
- * turned out of the radio's own colour (`auroraTones`), over a diagonal from
- * warm to deep. No flat background anywhere, and no two radios alike.
+ * The background: one of the abstract washes (`abstractArtFor`), always the
+ * same one for the same seed artist, so a radio keeps its look from one day
+ * to the next and the shelf is a row of different colours. A light shade
+ * across the top keeps the white text on it readable over the brighter ones.
  * `fadeTo` melts the bottom into the page colour under a header.
  */
 function Aurora({ def, fadeTo }: { def: RadioDef; fadeTo?: string }) {
-  const tone = auroraTones(def.color || '#444444');
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Image source={radioArt(def).source} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} />
       <LinearGradient
-        colors={[tone.warm, def.color || tone.cool, tone.deep]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
+        colors={fadeTo ? ['rgba(0,0,0,0.3)', 'rgba(0,0,0,0)', fadeTo] : ['rgba(0,0,0,0.35)', 'rgba(0,0,0,0)']}
+        locations={fadeTo ? [0, 0.4, 1] : [0, 0.55]}
         style={StyleSheet.absoluteFill}
       />
-      <LinearGradient
-        colors={[alpha(tone.cool, 0.9), alpha(tone.cool, 0)]}
-        start={{ x: 1, y: 0 }}
-        end={{ x: 0.3, y: 0.7 }}
-        style={StyleSheet.absoluteFill}
-      />
-      {/* The glow rises from the bottom on the card only: under a header the
-          bottom is where the page's colour takes over, and a third colour
-          crossing it there muddies into brown. */}
-      {fadeTo ? (
-        <LinearGradient
-          colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0)', fadeTo]}
-          locations={[0, 0.4, 1]}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : (
-        <LinearGradient
-          colors={[alpha(tone.glow, 0.6), alpha(tone.glow, 0)]}
-          start={{ x: 0, y: 1 }}
-          end={{ x: 0.55, y: 0.35 }}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
     </View>
   );
+}
+
+/** The radio's background picture and its colour. */
+export function radioArt(def: RadioDef): AbstractArt {
+  return abstractArtFor(def.seed.id);
 }
 
 /**
@@ -210,7 +190,8 @@ export function RadioArt({
   // The screen's header takes the colour in the current appearance, like the
   // gradient it runs into; the card keeps the radio's own.
   const mode = useThemeMode();
-  const tint = bare && def.color ? tintForMode(radioPageColor(def.color), mode, true) : undefined;
+  const color = radioArt(def).color;
+  const tint = bare ? tintForMode(color, mode, true) : undefined;
   const height = cropHeight ?? width;
   // Corners only when the art is the card's full square: the screen's cover
   // runs edge to edge of the display and has none.
@@ -219,7 +200,7 @@ export function RadioArt({
     height,
     overflow: 'hidden' as const,
     borderRadius: cropHeight == null ? radius.md : 0,
-    backgroundColor: tint || def.color || colors.surfaceHighlight,
+    backgroundColor: tint || color,
   };
   if (height >= width) {
     return (

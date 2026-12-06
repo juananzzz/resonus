@@ -4,7 +4,7 @@
  * the real screens read, with the navigation bar under them. Its parts answer
  * a tap with the chip that changes them (`Zone`).
  *
- * The covers are the previews' sample (`SAMPLE_COVER`): what is checked here
+ * The covers are the previews' sample (`sampleCover`, a few of them): what is checked here
  * is the layout, which is the same whatever the library holds.
  */
 import { Image } from 'expo-image';
@@ -24,7 +24,7 @@ import {
   Flash,
   PHONE_H,
   PHONE_W,
-  SAMPLE_COVER,
+  sampleCover,
   Scaled,
   useChangedRegion,
   Zone,
@@ -49,8 +49,9 @@ const TAB_ICON: Record<string, keyof typeof Icon.glyphMap> = {
   options: 'settings',
 };
 
-function Art({ size, round = radius.sm }: { size: number; round?: number }) {
-  return <Image source={SAMPLE_COVER} style={{ width: size, height: size, borderRadius: round }} contentFit="cover" />;
+/** A sample cover; `n` picks which, so a row of them is not one picture repeated. */
+function Art({ size, round = radius.sm, n = 0 }: { size: number; round?: number; n?: number }) {
+  return <Image source={sampleCover(n)} style={{ width: size, height: size, borderRadius: round }} contentFit="cover" />;
 }
 
 /** The bar at the bottom, as the settings draw it. */
@@ -153,7 +154,7 @@ function HomePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
           <View style={styles.grid}>
             {Array.from({ length: st.quickGridSize }, (_, i) => (
               <View key={i} style={styles.tile}>
-                <Art size={44} round={0} />
+                <Art size={44} round={0} n={i + 1} />
                 <Bar width="45%" height={7} opacity={0.4} />
               </View>
             ))}
@@ -162,12 +163,12 @@ function HomePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
       </Zone>
       <Zone id="sections" zones={zones} style={styles.sections}>
         <Flash on={region === 'sections'} nonce={nonce} />
-        {sections.map((s) => (
+        {sections.map((s, si) => (
           <View key={s.key} style={{ gap: spacing.sm }}>
             <Text style={styles.sectionTitle}>{t(HOME_SECTION_LABEL[s.key])}</Text>
             <View style={styles.cards}>
               {[0, 1, 2].map((i) => (
-                <Art key={i} size={104} round={s.key === 'radios' ? radius.md : radius.sm} />
+                <Art key={i} n={si * 3 + i + 2} size={104} round={s.key === 'radios' ? radius.md : radius.sm} />
               ))}
             </View>
           </View>
@@ -195,7 +196,7 @@ function ExplorePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
       <View style={styles.exploreGrid}>
         {Array.from({ length: 9 }, (_, i) => (
           <View key={i} style={{ gap: 6 }}>
-            <Art size={106} />
+            <Art size={106} n={i + 3} />
             <Bar width="70%" height={7} opacity={0.4} />
           </View>
         ))}
@@ -230,7 +231,7 @@ function LibraryPage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
       ) : null}
       {Array.from({ length: playlistsFirst ? 6 : 7 }, (_, i) => (
         <View key={i} style={styles.libRow}>
-          <Art size={56} round={i % 3 === 1 && !playlistsFirst ? 28 : radius.sm} />
+          <Art size={56} n={i * 3 + 1} round={i % 3 === 1 && !playlistsFirst ? 28 : radius.sm} />
           <View style={{ flex: 1, gap: 6 }}>
             <Bar width="60%" height={8} opacity={0.45} />
             <Bar width="35%" height={7} opacity={0.3} />
