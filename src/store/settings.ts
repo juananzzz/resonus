@@ -738,7 +738,9 @@ export const DEFAULT_HOME_BUTTONS: HomeButton[] = [
   // Off: the player and the mini player already lead there. For whoever hides
   // the player's buttons and wants it a tap from Home (#248).
   { key: 'queue', enabled: false },
-  { key: 'search', enabled: true },
+  // Off, as the note above says: it had shipped on, a second magnifier beside
+  // the Search tab's own.
+  { key: 'search', enabled: false },
   { key: 'history', enabled: true },
   { key: 'settings', enabled: true },
 ];
@@ -752,12 +754,14 @@ export interface PlayerButton {
 }
 
 /**
- * Devices and queue on, the rest off: lyrics have their card and the ⋯ menu,
- * the sleep timer the ⋯ menu, and speed is for the few who turn it on.
+ * Devices, lyrics and queue on, the rest off. Lyrics are among the things most
+ * reached for, and the card under the player and a tap on the cover are not
+ * found by looking; a button is. The sleep timer lives in the ⋯ menu, and speed
+ * is for the few who turn it on.
  */
 export const DEFAULT_PLAYER_BUTTONS: PlayerButton[] = [
   { key: 'devices', enabled: true },
-  { key: 'lyrics', enabled: false },
+  { key: 'lyrics', enabled: true },
   { key: 'speed', enabled: false },
   { key: 'sleep', enabled: false },
   { key: 'queue', enabled: true },
