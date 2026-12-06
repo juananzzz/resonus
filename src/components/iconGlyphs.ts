@@ -42,6 +42,8 @@ export const REGULAR: Record<string, number> = {
   "download-simple": 57868,
   "equals": 57884,
   "export": 60144,
+  "eye": 57888,
+  "eye-slash": 57892,
   "fast-forward": 59046,
   "floppy-disk": 57928,
   "folder": 57930,

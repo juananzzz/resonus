@@ -1,9 +1,10 @@
 /** Sign in: server type selection + credentials. */
 import Icon from '@/components/Icon';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -24,6 +25,7 @@ import {
 } from '@/store/auth';
 import { Dialog } from '@/components/Dialog';
 import { ensureAudioPermission, pickFolder } from '@/lib/localLibrary';
+import { LOGIN_PROBLEM_TEXT, loginProblem } from '@/lib/loginError';
 import { useToast } from '@/store/toast';
 import { useT } from '@/i18n';
 import { LANGUAGES } from '@/i18n/languages';
@@ -146,6 +148,12 @@ export default function LoginScreen() {
   const setLanguage = useSettings((s) => s.setLanguage);
   // Flow for adding profile: home → choose server → credentials.
   const [step, setStep] = useState<'home' | 'server' | 'form'>('home');
+  // The local form can be reached straight from the first screen, and back
+  // from it goes where it came from, not to a list it never passed through.
+  const formFrom = useRef<'home' | 'server'>('server');
+  const [showPassword, setShowPassword] = useState(false);
+  const userInput = useRef<TextInput>(null);
+  const passwordInput = useRef<TextInput>(null);
 
   const isLocal = server === 'local';
   // Only makes sense for Subsonic servers that use token+salt by default.
@@ -159,9 +167,20 @@ export default function LoginScreen() {
 
   function goBack() {
     setError(null);
-    setStep((s) => (s === 'form' ? 'server' : 'home'));
+    setStep((s) => (s === 'form' ? formFrom.current : 'home'));
   }
-  function pickServer(key: ServerKey | 'local') {
+  // The system back walks the steps back like the arrow on screen does,
+  // instead of leaving the app from the middle of adding a profile.
+  useEffect(() => {
+    if (step === 'home') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      goBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [step]);
+  function pickServer(key: ServerKey | 'local', from: 'home' | 'server' = 'server') {
+    formFrom.current = from;
     setServer(key);
     setError(null);
     setPlainAuth(false);
@@ -193,7 +212,8 @@ export default function LoginScreen() {
     try {
       await login(serverUrl, username, password, server, supportsPlainAuth && plainAuth);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("Couldn't sign in"));
+      const problem = loginProblem(e, t);
+      setError(problem ? t(LOGIN_PROBLEM_TEXT[problem]) : e instanceof Error ? e.message : t("Couldn't sign in"));
     } finally {
       setLoading(false);
     }
@@ -280,6 +300,14 @@ export default function LoginScreen() {
                 <Icon name="add" size={22} color={colors.background} />
                 <Text style={styles.addAccountText}>{t('Add profile')}</Text>
               </Pressable>
+              {/* For the first visit: somebody with no server would otherwise
+                  have to guess that the music on the phone is in the list of
+                  server types. */}
+              {profiles.length === 0 ? (
+                <Pressable style={styles.noServer} onPress={() => pickServer('local', 'home')}>
+                  <Text style={styles.noServerText}>{t('No server? Play the music on your phone')}</Text>
+                </Pressable>
+              ) : null}
             </>
           ) : step === 'server' ? (
             <>
@@ -354,6 +382,9 @@ export default function LoginScreen() {
                     contentFit="contain"
                   />
                 )}
+                <Text style={styles.serverHeroName}>
+                  {isLocal ? t('Local profile') : SERVERS.find((s) => s.key === server)?.name}
+                </Text>
               </View>
 
               {isLocal ? (
@@ -391,6 +422,11 @@ export default function LoginScreen() {
                       autoCapitalize="none"
                       autoCorrect={false}
                       keyboardType="url"
+                      autoComplete="url"
+                      textContentType="URL"
+                      returnKeyType="next"
+                      submitBehavior="submit"
+                      onSubmitEditing={() => userInput.current?.focus()}
                       value={serverUrl}
                       onChangeText={setServerUrl}
                     />
@@ -398,11 +434,17 @@ export default function LoginScreen() {
                   <View style={styles.inputRow}>
                     <Icon name="person-outline" size={20} color={colors.textMuted} />
                     <TextInput
+                      ref={userInput}
                       style={styles.inputFlex}
                       placeholder={t('Username')}
                       placeholderTextColor={colors.textMuted}
                       autoCapitalize="none"
                       autoCorrect={false}
+                      autoComplete="username"
+                      textContentType="username"
+                      returnKeyType="next"
+                      submitBehavior="submit"
+                      onSubmitEditing={() => passwordInput.current?.focus()}
                       value={username}
                       onChangeText={setUsername}
                     />
@@ -410,15 +452,34 @@ export default function LoginScreen() {
                   <View style={styles.inputRow}>
                     <Icon name="lock-closed-outline" size={20} color={colors.textMuted} />
                     <TextInput
+                      ref={passwordInput}
                       style={styles.inputFlex}
                       placeholder={t('Password')}
                       placeholderTextColor={colors.textMuted}
-                      secureTextEntry
+                      secureTextEntry={!showPassword}
                       autoCapitalize="none"
                       autoCorrect={false}
+                      autoComplete="current-password"
+                      textContentType="password"
+                      returnKeyType="go"
+                      onSubmitEditing={() => {
+                        if (canSubmit) onSubmit();
+                      }}
                       value={password}
                       onChangeText={setPassword}
                     />
+                    <Pressable
+                      hitSlop={12}
+                      accessibilityRole="button"
+                      accessibilityLabel={showPassword ? t('Hide password') : t('Show password')}
+                      onPress={() => setShowPassword((v) => !v)}
+                    >
+                      <Icon
+                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                        size={20}
+                        color={colors.textMuted}
+                      />
+                    </Pressable>
                   </View>
 
                   {supportsPlainAuth ? (
@@ -630,6 +691,8 @@ const styles = themed((colors) => ({
     backgroundColor: colors.brand,
   },
   addAccountText: { color: colors.onAccent, fontSize: fontSize.md, fontWeight: '600' },
+  noServer: { alignSelf: 'center', paddingVertical: spacing.md, marginTop: spacing.sm },
+  noServerText: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
   hero: { alignItems: 'center', marginBottom: spacing.xl },
   appIcon: { width: 88, height: 88, borderRadius: 22, marginBottom: spacing.md },
   topBar: { height: 32, justifyContent: 'center', marginBottom: spacing.md },
@@ -693,10 +756,10 @@ const styles = themed((colors) => ({
   serverHero: {
     alignItems: 'center',
     justifyContent: 'center',
-    height: 72,
     marginBottom: spacing.lg,
   },
   serverHeroLogo: { width: 64, height: 64 },
+  serverHeroName: { color: colors.text, fontSize: fontSize.lg, fontWeight: '600', marginTop: spacing.sm },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -4,7 +4,7 @@
 "alert-circle":["warning-circle","f"],
 "arrow-down":["arrow-down","r"],"arrow-down-circle":["arrow-circle-down","f"],"arrow-down-circle-outline":["arrow-circle-down","r"],
 "arrow-undo-outline":["arrow-counter-clockwise","r"],"arrow-up":["arrow-up","r"],
-"at":["at","r"],"attach":["paperclip","r"],"bluetooth":["bluetooth","r"],"bug-outline":["bug","r"],"car-outline":["car","r"],
+"at":["at","r"],"eye-outline":["eye","r"],"eye-off-outline":["eye-slash","r"],"attach":["paperclip","r"],"bluetooth":["bluetooth","r"],"bug-outline":["bug","r"],"car-outline":["car","r"],
 "cafe":["coffee","f"],"cafe-outline":["coffee","r"],"calendar-outline":["calendar-blank","r"],
 "camera":["camera","f"],"cellular":["cell-signal-high","r"],
 "checkmark":["check","r"],"checkmark-circle":["check-circle","f"],"checkmark-done":["checks","r"],

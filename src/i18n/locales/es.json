@@ -890,5 +890,11 @@
   "Delete queue": "Eliminar la cola",
   "Queue saved": "Cola guardada",
   "Queue removed": "Cola eliminada",
-  "Save queue": "Guardar la cola"
+  "Save queue": "Guardar la cola",
+  "No server? Play the music on your phone": "¿No tienes servidor? Escucha la música del móvil",
+  "Show password": "Mostrar contraseña",
+  "Hide password": "Ocultar contraseña",
+  "Can't reach the server. Check the address and the port and, if the server is at home, that you're on the same network.": "No se encuentra el servidor. Revisa la dirección y el puerto y, si el servidor está en casa, que estés en la misma red.",
+  "This server doesn't take the usual sign in. Turn on plain-text password authentication under Advanced.": "Este servidor no acepta el inicio de sesión habitual. Activa la «Autenticación con contraseña en claro» en Avanzado.",
+  "That address doesn't answer like a music server. Check it, and the port.": "Esa dirección no responde como un servidor de música. Revísala, y también el puerto."
 }
