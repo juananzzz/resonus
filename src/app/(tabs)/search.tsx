@@ -39,6 +39,7 @@ import { useMediaMenu } from '@/store/mediaMenu';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useRecentSearches, type RecentItem } from '@/store/recentSearches';
 import { useSettings } from '@/store/settings';
+import { commaArtists } from '@/lib/artistSeparators';
 import { useAccent } from '@/hooks/useAccent';
 import { colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
@@ -317,9 +318,9 @@ export default function SearchScreen() {
     if (item.kind === 'artist') return t('Artist');
     if (item.kind === 'podcast') return t('Podcast');
     const type = item.kind === 'album' ? t('Album') : t('Song');
-    // Navidrome joins several artists with " • ", which beside the "·" after
-    // the type read as two kinds of dot on one line: commas between names.
-    const artist = item.artist?.split(' • ').join(', ');
+    // Saved before answers had their separators turned into commas (see
+    // `artistSeparators`), so the old ones are rewritten on the way out.
+    const artist = commaArtists(item.artist);
     return artist ? `${type} · ${artist}` : type;
   };
 

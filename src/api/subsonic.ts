@@ -15,6 +15,7 @@ import { fetch } from 'expo/fetch';
 
 import { tg } from '@/i18n';
 import { markAbsentCovers, omitsAbsentCovers } from '@/lib/absentCovers';
+import { commaArtistsIn } from '@/lib/artistSeparators';
 import { byFolderName } from '@/lib/librarySort';
 import { structuredSongLyrics, type ServerStructuredLyrics } from '@/lib/lyricWords';
 import { canonicalId, idWouldChange } from '@/lib/navidromeIds';
@@ -626,6 +627,7 @@ async function request<T>(
     throw new SubsonicRequestError(sub.error?.message ?? 'Subsonic error', false, code);
   }
   if (omitsAbsentCovers(sub)) markAbsentCovers(sub);
+  commaArtistsIn(sub);
   return sub as T;
 }
 
