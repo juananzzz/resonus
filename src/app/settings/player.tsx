@@ -124,7 +124,7 @@ export default function PlayerSettings() {
           onPress={() => router.push('/settings/customize-player')}
         >
           <View pointerEvents="none">
-            <PlayerScreenPreview scale={0.32} />
+            <PlayerScreenPreview scale={0.14} />
           </View>
           <View style={styles.customizeText}>
             <Text style={settingsStyles.rowLabel}>{t('Customize with preview')}</Text>

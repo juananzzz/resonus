@@ -1,15 +1,16 @@
 /**
- * Live previews for Settings › Player: a small copy of the player screen and
- * of the mini player, drawn from the same settings the real ones read, so a
- * switch shows what it does the moment it is turned instead of asking the
- * listener to go and look.
+ * Live previews for Settings › Player: a copy of the player screen and of the
+ * mini player, drawn from the same settings the real ones read, so a switch
+ * shows what it does the moment it is turned instead of asking the listener
+ * to go and look.
  *
  * They are drawings, not the real components: the real ones are wired to the
  * player (gestures, the seek bar's clock, the cast picker) and would play,
- * skip or open things from inside a settings page. What they share with the
- * real ones is what the settings change: the background, the corners, which
- * lines and buttons are there and where. The song is the one playing, or a
- * plain stand-in when nothing is.
+ * skip or open things from inside a settings page. To look like them they are
+ * drawn at a phone's own size, with the player's own sizes, gaps and order,
+ * and only then scaled down as a whole: drawn small by eye, the first version
+ * put the stars beside the quality and the quality in a pill, and the real
+ * screen has neither. The song is the one playing, or a stand-in.
  */
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
@@ -29,20 +30,21 @@ import { COVER, songCoverUrl } from '@/api/data';
 import Icon from '@/components/Icon';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { useT } from '@/i18n';
-import { qualityLabel } from '@/lib/audioQuality';
+import { AudioQualityBadge } from '@/components/AudioQualityBadge';
+import { formatDuration } from '@/lib/format';
 import { useAuthStore } from '@/store/auth';
-import { useDownloads } from '@/store/downloads';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { type PlayerButtonKey, useSettings } from '@/store/settings';
 import { colors, fontSize, PILL_RADIUS, radius, spacing, themed, useTheme } from '@/theme';
 import { useAccent } from '@/hooks/useAccent';
 
-/** The preview's width; the player keeps a phone's proportions under it. */
-const PHONE_W = 168;
-export const PHONE_H = 340;
-const COVER_SIZE = PHONE_W - 2 * 14;
-/** A phone's mini player width, drawn at that size and shrunk into the preview. */
-const MINI_W = 360;
+/** A phone, in points: the previews are drawn at this size and then scaled. */
+const PHONE_W = 392;
+export const PHONE_H = 850;
+/** The status bar the real screen keeps clear of. */
+const STATUS_H = 36;
+/** The cover's width on the player: the screen less its side margins. */
+const COVER_SIZE = PHONE_W - 2 * spacing.xl;
 
 const BUTTON_ICON: Record<PlayerButtonKey, keyof typeof Icon.glyphMap> = {
   devices: 'laptop-outline',
@@ -63,15 +65,6 @@ function usePreviewSong() {
     cover: song ? songCoverUrl(song, COVER.card) : undefined,
     album: song ? [song.album, song.year].filter(Boolean).join(' · ') : '',
   };
-}
-
-/** The quality label the player would show for this song, from the same rule. */
-function usePreviewQuality(song: ReturnType<typeof usePreviewSong>['song']): string | null {
-  const maxBitRate = useSettings((s) => s.maxBitRate);
-  const streamFormat = useSettings((s) => s.streamFormat);
-  const dlUri = useDownloads((s) => (song ? s.files[song.id] : undefined));
-  const dlBitRate = useDownloads((s) => (song ? s.dlBitRates[song.id] : undefined));
-  return song ? qualityLabel(song, maxBitRate, dlUri, dlBitRate, streamFormat) : null;
 }
 
 /** The parts of the player a setting can change, for the flash below. */
@@ -199,8 +192,8 @@ function Zone({
 
 function PlayerScreen(zones: ZoneProps) {
   useTheme();
+  const t = useT();
   const { song, title, artist, cover, album } = usePreviewSong();
-  const quality = usePreviewQuality(song);
   const fitCover = useSettings((s) => s.fitCoverArt);
   const background = useSettings((s) => s.playerBackground);
   const fullBleed = useSettings((s) => s.playerFullBleed);
@@ -217,11 +210,16 @@ function PlayerScreen(zones: ZoneProps) {
   const showRating = showRatingSetting && canRate;
   const dominant = useDominantColor(background === 'color' || fullBleed ? cover : undefined);
   const base = background === 'color' || fullBleed ? dominant : colors.background;
+  const duration = song?.duration ?? 0;
 
   const on = buttons.filter((b) => b.enabled);
   const devices = on.find((b) => b.key === 'devices');
   const rest = on.filter((b) => b.key !== 'devices');
-  const icon = (key: PlayerButtonKey) => <Icon key={key} name={BUTTON_ICON[key]} size={13} color={colors.text} />;
+  const icon = (key: PlayerButtonKey) => (
+    <View key={key} style={styles.bottomButton}>
+      <Icon name={BUTTON_ICON[key]} size={26} color={colors.text} />
+    </View>
+  );
   const { region, nonce } = useChangedRegion({
     screen: `${background}|${fullBleed}|${fitCover}`,
     swap: swap,
@@ -236,7 +234,7 @@ function PlayerScreen(zones: ZoneProps) {
     <Zone id="screen" zones={zones} style={[styles.phone, { backgroundColor: base }]}>
       {background === 'cover' && cover && !fullBleed ? (
         <>
-          <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={30} />
+          <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.coverWash }]} />
         </>
       ) : null}
@@ -251,110 +249,113 @@ function PlayerScreen(zones: ZoneProps) {
 
       {/* The heart and the menu trade places here: that is a setting of the
           controls, so the header opens theirs. */}
-      <Zone id="controls" zones={zones} style={styles.phoneHeader}>
+      <Zone id="controls" zones={zones} style={styles.topBar}>
         <Flash on={region === 'swap'} nonce={nonce} />
-        <Icon name="chevron-down" size={13} color={colors.text} />
-        <Bar width={50} height={4} />
-        {swap ? (
-          <Icon name="heart-outline" size={13} color={colors.text} />
-        ) : (
-          <Icon name="ellipsis-horizontal" size={13} color={colors.text} />
-        )}
+        <View style={styles.circle}>
+          <Icon name="chevron-down" size={28} color={colors.text} />
+        </View>
+        <View style={styles.topTitleWrap}>
+          <Text style={styles.topLabel}>{t('PLAYING FROM')}</Text>
+          <Text style={styles.topSource} numberOfLines={1}>{song?.album ?? t('Album')}</Text>
+        </View>
+        <View style={styles.circle}>
+          <Icon name={swap ? 'heart-outline' : 'ellipsis-horizontal'} size={swap ? 24 : 22} color={colors.text} />
+        </View>
       </Zone>
 
-      {fullBleed && cover ? (
-        <View style={{ height: COVER_SIZE + 8 }} />
-      ) : (
-        <View style={styles.coverBox}>
-          <PreviewCover uri={cover} size={COVER_SIZE} round={radius.sm} fit={fitCover} />
-        </View>
-      )}
-
-      <Zone id="info" zones={zones}>
-      <View style={styles.titleRow}>
-        <Flash on={region === 'swap'} nonce={nonce} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.phoneTitle} numberOfLines={1}>{title}</Text>
-          <Text style={styles.phoneArtist} numberOfLines={1}>{artist}</Text>
-          {showAlbumInfo ? (
-            <View>
-              <Flash on={region === 'album'} nonce={nonce} round={3} />
-              {album ? (
-                <Text style={styles.phoneAlbum} numberOfLines={1}>{album}</Text>
-              ) : (
-                <Bar width="60%" height={4} opacity={0.25} />
-              )}
-            </View>
-          ) : null}
-        </View>
-        {swap ? (
-          <Icon name="ellipsis-horizontal" size={13} color={colors.text} />
+      <View style={styles.coverWrap}>
+        {fullBleed && cover ? (
+          <View style={{ width: COVER_SIZE, height: COVER_SIZE - STATUS_H }} />
         ) : (
-          <Icon name="heart-outline" size={13} color={colors.text} />
+          <PreviewCover uri={cover} size={COVER_SIZE} round={radius.md} fit={fitCover} />
         )}
+        {/* Centred under the cover, as on the player. */}
+        {showRating ? (
+          <View style={styles.stars}>
+            <Flash on={region === 'badges'} nonce={nonce} />
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Icon key={i} name="star-outline" size={24} color={colors.text} />
+            ))}
+          </View>
+        ) : null}
       </View>
 
-      {showQuality || showRating ? (
-        <View style={styles.badges}>
-          <Flash on={region === 'badges'} nonce={nonce} />
+      <View style={styles.bottom}>
+        <Zone id="info" zones={zones}>
+          <View style={styles.meta}>
+            <Flash on={region === 'swap'} nonce={nonce} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title} numberOfLines={1}>{title}</Text>
+              <Text style={styles.artist} numberOfLines={1}>{artist}</Text>
+              {showAlbumInfo ? (
+                <View style={styles.albumLine}>
+                  <Flash on={region === 'album'} nonce={nonce} round={4} />
+                  <Text style={styles.album} numberOfLines={1}>{album || ' '}</Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={styles.circle}>
+              <Icon name={swap ? 'ellipsis-horizontal' : 'heart-outline'} size={swap ? 22 : 26} color={colors.text} />
+            </View>
+          </View>
           {showQuality ? (
-            <View style={styles.qualityPill}>
-              {quality ? (
-                <Text style={styles.qualityText} numberOfLines={1}>{quality}</Text>
-              ) : (
-                <Bar width={22} height={3} opacity={0.6} />
-              )}
+            <View style={styles.subInfo}>
+              <Flash on={region === 'badges'} nonce={nonce} round={4} />
+              {song ? <AudioQualityBadge song={song} /> : <Text style={styles.time}>FLAC</Text>}
             </View>
           ) : null}
-          {showRating ? (
-            <View style={styles.stars}>
-              {[0, 1, 2, 3, 4].map((i) => <Icon key={i} name="star-outline" size={8} color={colors.text} />)}
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-      </Zone>
+        </Zone>
 
-      <View style={styles.seek}>
-        <View style={styles.seekFill} />
+        <View style={styles.progress}>
+          <View style={styles.track}>
+            <View style={styles.trackRest} />
+            <View style={styles.trackFill} />
+            <View style={styles.thumb} />
+          </View>
+          <View style={styles.times}>
+            <Text style={styles.time}>{formatDuration(duration * 0.35)}</Text>
+            <Text style={styles.time}>{formatDuration(duration)}</Text>
+          </View>
+        </View>
+
+        <Zone id="controls" zones={zones} style={styles.controls}>
+          <Flash on={region === 'controls'} nonce={nonce} />
+          <Icon name="shuffle" size={26} color={colors.text} />
+          {seekSec > 0 ? (
+            <MaterialIcons name={`replay-${seekSec}` as 'replay-10'} size={28} color={colors.text} />
+          ) : null}
+          <Icon name="play-skip-back" size={34} color={colors.text} />
+          <View style={styles.playButton}>
+            <Icon name="play" size={30} color={colors.onInverse} />
+          </View>
+          <Icon name="play-skip-forward" size={34} color={colors.text} />
+          {seekSec > 0 ? (
+            <MaterialIcons name={`forward-${seekSec}` as 'forward-10'} size={28} color={colors.text} />
+          ) : null}
+          <Icon name="repeat" size={26} color={colors.text} />
+        </Zone>
+
+        <Zone id="bottom" zones={zones} style={styles.bottomZone}>
+          <Flash on={region === 'bottom'} nonce={nonce} />
+          {layout === 'split' ? (
+            <View style={[styles.bottomRow, styles.bottomRowSpread]}>
+              <View>{devices ? icon('devices') : null}</View>
+              <View style={styles.bottomRight}>{rest.map((b) => icon(b.key))}</View>
+            </View>
+          ) : (
+            <View style={[styles.bottomRow, layout === 'spread' && styles.bottomRowSpread]}>
+              {on.map((b) => icon(b.key))}
+            </View>
+          )}
+        </Zone>
       </View>
-
-      <Zone id="controls" zones={zones} style={styles.controls}>
-        <Flash on={region === 'controls'} nonce={nonce} />
-        <Icon name="shuffle" size={11} color={colors.text} />
-        {seekSec > 0 ? <MaterialIcons name={`replay-${seekSec}` as 'replay-10'} size={12} color={colors.text} /> : null}
-        <Icon name="play-skip-back" size={14} color={colors.text} />
-        <View style={styles.play}>
-          <Icon name="play" size={13} color={colors.onInverse} />
-        </View>
-        <Icon name="play-skip-forward" size={14} color={colors.text} />
-        {seekSec > 0 ? <MaterialIcons name={`forward-${seekSec}` as 'forward-10'} size={12} color={colors.text} /> : null}
-        <Icon name="repeat" size={11} color={colors.text} />
-      </Zone>
-
-      <Zone id="bottom" zones={zones} style={styles.bottomZone}>
-      {on.length > 0 ? (
-        layout === 'split' ? (
-          <View style={[styles.bottomRow, styles.spread]}>
-            <Flash on={region === 'bottom'} nonce={nonce} />
-            <View>{devices ? icon('devices') : null}</View>
-            <View style={styles.bottomGroup}>{rest.map((b) => icon(b.key))}</View>
-          </View>
-        ) : (
-          <View style={[styles.bottomRow, layout === 'spread' && styles.spread]}>
-            <Flash on={region === 'bottom'} nonce={nonce} />
-            {on.map((b) => icon(b.key))}
-          </View>
-        )
-      ) : null}
-      </Zone>
 
       {showArtistCard ? (
         <View style={styles.cardPeek}>
-          <Flash on={region === 'card'} nonce={nonce} round={radius.md} />
+          <Flash on={region === 'card'} nonce={nonce} round={radius.lg} />
         </View>
       ) : null}
-      <Flash on={region === 'screen'} nonce={nonce} round={19} />
+      <Flash on={region === 'screen'} nonce={nonce} round={44} />
     </Zone>
   );
 }
@@ -377,7 +378,7 @@ function MiniBar() {
   // title. Its tint is the same either way, and that is what shows.
   return (
     <View style={[styles.mini, { borderRadius: round, backgroundColor: bg }]}>
-      <PreviewCover uri={cover} size={40} round={pills ? 20 : radius.sm} />
+      <PreviewCover uri={cover} size={44} round={pills ? 22 : radius.sm} />
       <View style={{ flex: 1 }}>
         <Text style={styles.miniTitle} numberOfLines={1}>{title}</Text>
         <Text style={styles.miniArtist} numberOfLines={1}>{artist}</Text>
@@ -400,8 +401,7 @@ function MiniBar() {
 
 /**
  * The mini player where it is seen: over Home, above the tab bar, in the same
- * phone as the player's preview. Its bar is drawn at a phone's real width, so
- * the shapes the settings give it read as they will.
+ * phone as the player's preview and at the same size as the real one.
  */
 export function MiniHomePreview({ scale }: { scale?: number }) {
   useTheme();
@@ -411,26 +411,24 @@ export function MiniHomePreview({ scale }: { scale?: number }) {
       <View style={[styles.phone, styles.home]}>
         <Text style={styles.homeTitle}>{t('Home')}</Text>
         <View style={styles.homeGrid}>
-          {[0, 1, 2, 3].map((i) => (
+          {[0, 1, 2, 3, 4, 5].map((i) => (
             <View key={i} style={styles.homeTile}>
               <View style={styles.homeTileArt} />
-              <Bar width="55%" height={4} opacity={0.3} />
+              <Bar width="50%" height={8} opacity={0.3} />
             </View>
           ))}
         </View>
-        <Bar width="40%" height={6} opacity={0.4} />
+        <Bar width="40%" height={14} opacity={0.4} />
         <View style={styles.homeRow}>
           <View style={styles.homeCard} />
           <View style={styles.homeCard} />
         </View>
         <View style={styles.homeMini}>
-          <View style={{ width: MINI_W, transform: [{ scale: (PHONE_W - 14) / MINI_W }], transformOrigin: 'left' }}>
-            <MiniBar />
-          </View>
+          <MiniBar />
         </View>
         <View style={styles.homeTabs}>
-          {(['home', 'search', 'disc-outline', 'library-outline'] as const).map((n) => (
-            <Icon key={n} name={n} size={12} color={colors.textSecondary} />
+          {(['home', 'search', 'disc-outline', 'library-outline', 'settings-outline'] as const).map((n) => (
+            <Icon key={n} name={n} size={26} color={colors.textSecondary} />
           ))}
         </View>
       </View>
@@ -440,103 +438,121 @@ export function MiniHomePreview({ scale }: { scale?: number }) {
 
 const styles = themed((colors) => ({
   coverStandIn: { backgroundColor: colors.surfaceHighlight, alignItems: 'center', justifyContent: 'center' },
+  // A phone, frame and all, at its own size: everything inside is the player's
+  // own measure (see player.tsx), and the whole is scaled where it is shown.
   phone: {
     width: PHONE_W,
     height: PHONE_H,
     alignSelf: 'center',
-    borderRadius: 22,
-    borderWidth: 3,
+    borderRadius: 48,
+    borderWidth: 8,
     borderColor: colors.surfaceHighlight,
     overflow: 'hidden',
-    paddingHorizontal: 11,
+    paddingTop: STATUS_H,
   },
-  bleed: { position: 'absolute', top: 0, left: 0, width: PHONE_W, height: PHONE_W + 4 },
-  phoneHeader: {
-    marginTop: 11,
+  bleed: { position: 'absolute', top: 0, left: 0, width: PHONE_W, height: PHONE_W },
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 3,
-    paddingBottom: 3,
-    marginBottom: 7,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
   },
-  coverBox: { alignItems: 'center', paddingBottom: 12 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  phoneTitle: { color: colors.text, fontSize: 11, fontWeight: '600' },
-  phoneArtist: { color: colors.textSecondary, fontSize: 9 },
-  phoneAlbum: { color: colors.textSecondary, fontSize: 8 },
-  qualityText: { color: colors.textSecondary, fontSize: 7 },
-  // A step outside what it marks, so it frames the part rather than cutting it.
-  flash: { ...StyleSheet.absoluteFill, margin: -3, borderWidth: 1.5 },
-  // The part whose settings are open: the same frame, held and fainter.
-  selected: { borderRadius: 6, opacity: 0.6, borderStyle: 'dashed' },
-  bottomZone: { minHeight: 26 },
-  home: { backgroundColor: colors.background, paddingTop: 16, gap: 8 },
-  homeTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  homeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  homeTile: {
-    width: (PHONE_W - 22 - 6 - 5) / 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.surface,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  homeTileArt: { width: 18, height: 18, backgroundColor: colors.surfaceHighlight },
-  homeRow: { flexDirection: 'row', gap: 6 },
-  homeCard: { flex: 1, aspectRatio: 1, borderRadius: 6, backgroundColor: colors.surfaceHighlight },
-  homeMini: { position: 'absolute', left: 7, right: 7, bottom: 32, height: 36, justifyContent: 'center' },
-  homeTabs: {
+  circle: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  topTitleWrap: { flex: 1, alignItems: 'center', paddingHorizontal: spacing.sm },
+  topLabel: { color: colors.textSecondary, fontSize: 10, fontWeight: '500', letterSpacing: 1.2 },
+  topSource: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
+  coverWrap: { flex: 1, minHeight: 0, alignItems: 'center', marginTop: spacing.lg },
+  stars: { flexDirection: 'row', gap: 6, marginTop: spacing.lg },
+  bottom: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl + spacing.md },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
+  title: { color: colors.text, fontSize: fontSize.xl, fontWeight: '500' },
+  artist: { color: colors.text, fontSize: fontSize.md, marginTop: spacing.xs },
+  albumLine: { alignSelf: 'flex-start', maxWidth: '100%', marginTop: 2 },
+  album: { color: colors.textSecondary, fontSize: fontSize.sm },
+  subInfo: { marginTop: -spacing.sm, marginBottom: spacing.xs, alignSelf: 'flex-start' },
+  progress: { marginBottom: spacing.xs, marginTop: spacing.sm },
+  track: { height: 14, justifyContent: 'center' },
+  trackRest: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: colors.textSecondary, opacity: 0.5 },
+  trackFill: { position: 'absolute', left: 0, width: '35%', height: 3, borderRadius: 2, backgroundColor: colors.text },
+  thumb: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
+    left: '35%',
+    marginLeft: -7,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.text,
   },
-  badges: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5 },
-  qualityPill: {
-    paddingHorizontal: 5,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.textSecondary,
-  },
-  stars: { flexDirection: 'row', gap: 1 },
-  seek: { height: 2, borderRadius: 1, backgroundColor: colors.highlight, marginTop: 10, overflow: 'hidden' },
-  seekFill: { width: '35%', height: 2, backgroundColor: colors.text },
+  times: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  time: { color: colors.textTime, fontSize: fontSize.xs },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 10,
+    marginVertical: spacing.sm,
   },
-  play: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+  playButton: {
     backgroundColor: colors.text,
+    width: 72,
+    height: 72,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  bottomZone: { minHeight: 44, marginTop: spacing.lg },
   bottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 14,
-    marginTop: 12,
+    gap: spacing.xxl,
+    paddingHorizontal: spacing.sm,
+    marginTop: spacing.xs,
   },
-  spread: { justifyContent: 'space-between' },
-  bottomGroup: { flexDirection: 'row', gap: 14 },
+  bottomRowSpread: { justifyContent: 'space-between', gap: 0, paddingHorizontal: 0 },
+  bottomRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
+  bottomButton: { height: 40, justifyContent: 'center' },
   cardPeek: {
     position: 'absolute',
-    left: 11,
-    right: 11,
-    bottom: -14,
-    height: 26,
-    borderRadius: radius.md,
+    left: spacing.lg,
+    right: spacing.lg,
+    bottom: -24,
+    height: 44,
+    borderRadius: radius.lg,
     backgroundColor: colors.surfaceHighlight,
+  },
+  // A step outside what it marks, so it frames the part rather than cutting it.
+  flash: { ...StyleSheet.absoluteFill, margin: -8, borderWidth: 3 },
+  // The part whose settings are open: the same frame, held and fainter.
+  selected: { borderRadius: 12, opacity: 0.6, borderStyle: 'dashed' },
+  home: { backgroundColor: colors.background, paddingHorizontal: spacing.lg, gap: spacing.md },
+  homeTitle: { color: colors.text, fontSize: fontSize.xxl, marginTop: spacing.lg, marginBottom: spacing.sm },
+  homeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  homeTile: {
+    width: (PHONE_W - 16 - 2 * spacing.lg - spacing.sm) / 2,
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+  },
+  homeTileArt: { width: 56, height: 56, backgroundColor: colors.surfaceHighlight },
+  homeRow: { flexDirection: 'row', gap: spacing.md },
+  homeCard: { flex: 1, aspectRatio: 1, borderRadius: radius.md, backgroundColor: colors.surfaceHighlight },
+  homeMini: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: 96 },
+  homeTabs: {
+    position: 'absolute',
+    left: spacing.sm,
+    right: spacing.sm,
+    bottom: 20,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
   },
   mini: {
     flexDirection: 'row',
