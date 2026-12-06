@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 891 of them.
+Every string the app can show, under the screen it shows up on. 892 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -515,6 +515,7 @@ you are actually typing into, which is easier than reading it here.
 | `Show total time` |  |
 | `Sleep timer` | Stop playing after a while, for falling asleep to |
 | `Slower` | Button that lowers the playback speed by 0.01. Read by screen readers only |
+| `Stations` | Internet radio stations, as a section and a filter. Not the artist radios on Home, which are called Radio(s) |
 | `This phone` | The on-device profile, with no server account |
 | `View queue` | Read out by the screen reader for the button that opens the queue |
 
@@ -638,6 +639,7 @@ you are actually typing into, which is easier than reading it here.
 | `Remove “{name}” from your server?` | Dialog title: stations live on the server, so this deletes it for everybody |
 | `Remove cover` | Screen reader label for the small x on a chosen picture |
 | `Station name` | The name field when adding an internet radio station |
+| `Stations` | Internet radio stations, as a section and a filter. Not the artist radios on Home, which are called Radio(s) |
 | `Stream URL` | Field when adding a radio station |
 | `Tap + to add an internet radio station.` | The line under an empty state, pointing at the + button |
 | `The stream URL must start with http:// or https://` | Validation message under the address field |
@@ -660,6 +662,7 @@ you are actually typing into, which is easier than reading it here.
 | `Search your music` |  |
 | `Song` | In search results, the little word under a result saying what kind of thing it is |
 | `Songs, albums, artists and playlists. What you open from here is kept for next time.` |  |
+| `Stations` | Internet radio stations, as a section and a filter. Not the artist radios on Home, which are called Radio(s) |
 | `This station can't be played right now` |  |
 | `What do you want to listen to?` | The placeholder in the search box, worded as a question |
 

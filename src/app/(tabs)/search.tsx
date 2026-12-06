@@ -63,7 +63,7 @@ const FILTERS: { key: SearchFilter; label: string }[] = [
   { key: 'albums', label: 'Albums' },
   { key: 'playlists', label: 'Playlists' },
   { key: 'podcasts', label: 'Podcasts' },
-  { key: 'radio', label: 'Radio' },
+  { key: 'radio', label: 'Stations' },
 ];
 
 /** An artist in the row under `all`. */
@@ -577,7 +577,7 @@ export default function SearchScreen() {
 
         {shows('radio') && stationMatches.length > 0 ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{t('Radio')}</Text>
+            <Text style={styles.sectionTitle}>{t('Stations')}</Text>
             {stationMatches.map((r) => (
               <Pressable
                 key={r.id}

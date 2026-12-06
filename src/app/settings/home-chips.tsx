@@ -41,7 +41,7 @@ const LABEL: Record<HomeChipKey, string> = {
   songs: 'Songs',
   genres: 'Genres',
   podcasts: 'Podcasts',
-  radio: 'Radio',
+  radio: 'Stations',
   history: 'History',
 };
 

@@ -44,7 +44,7 @@ const LABEL: Record<ExploreSectionKey, string> = {
   artists: 'Artists',
   songs: 'Songs',
   genres: 'Genres',
-  radio: 'Radio',
+  radio: 'Stations',
   podcasts: 'Podcasts',
   folders: 'Folders',
   downloaded: 'Downloaded',

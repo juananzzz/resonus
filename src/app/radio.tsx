@@ -186,7 +186,7 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
       {embedded ? null : (
         <View style={styles.header}>
           <BackChevron />
-          <Text style={styles.title}>{t('Radio')}</Text>
+          <Text style={styles.title}>{t('Stations')}</Text>
           {addButton ?? <View style={{ width: 28 }} />}
         </View>
       )}

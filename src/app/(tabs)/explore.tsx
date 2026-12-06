@@ -65,7 +65,8 @@ const LABEL: Record<Section, string> = {
   artists: 'Artists',
   songs: 'Songs',
   genres: 'Genres',
-  radio: 'Radio',
+  // Internet stations: "Radio" is what the artist radios on Home are called.
+  radio: 'Stations',
   podcasts: 'Podcasts',
   folders: 'Folders',
 };

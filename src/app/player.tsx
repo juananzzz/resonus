@@ -1013,7 +1013,7 @@ export default function PlayerScreen() {
   // is the queue's own, so the queue is what it says, and only for as long as
   // that song plays. A mix that autoplay grew takes over next, since by then
   // the source underneath is the album that ran out. Otherwise it is the source
-  // as before: a station says "Radio", the two sentinels are translated, and a
+  // as before: a station says "Stations", the two sentinels are translated, and a
   // queue that never had a source (one recovered from the server) leaves
   // "NOW PLAYING" as it did. A podcast episode is a file, not a station, so it
   // names its show (the source) exactly as an album names its record.
@@ -1024,7 +1024,7 @@ export default function PlayerScreen() {
       : !source
         ? null
         : song.url && !song.vod
-          ? t('Radio')
+          ? t('Stations')
           : source === SOURCE_FAVORITES
             ? t('Favorites')
             : source === SOURCE_HISTORY

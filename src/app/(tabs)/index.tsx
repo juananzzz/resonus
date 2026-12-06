@@ -895,7 +895,7 @@ const CHIPS: Record<HomeChipKey, { href?: string; icon: keyof typeof Icon.glyphM
   songs: { href: '/browse/songs', icon: 'musical-notes-outline', label: 'Songs' },
   genres: { href: '/genres', icon: 'pricetags-outline', label: 'Genres' },
   podcasts: { href: '/podcasts', icon: 'headset-outline', label: 'Podcasts' },
-  radio: { href: '/radio', icon: 'radio-outline', label: 'Radio' },
+  radio: { href: '/radio', icon: 'radio-outline', label: 'Stations' },
   history: { href: '/history', icon: 'time-outline', label: 'History' },
 };
 
