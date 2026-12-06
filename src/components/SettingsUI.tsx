@@ -92,13 +92,10 @@ const FOCUS_DELAY_MS = 380;
 export function SettingsScroll({
   children,
   onPullDown,
-  toTopRef,
   ...props
 }: ScrollViewProps & {
   /** A pull down with the page at its top: what uncovers the Settings search. */
   onPullDown?: () => void;
-  /** Filled with a call that brings the page back to its top. */
-  toTopRef?: React.MutableRefObject<(() => void) | null>;
 }) {
   const bottomPad = useScreenBottomPadding();
   const offsetY = useRef(0);
@@ -119,13 +116,6 @@ export function SettingsScroll({
   };
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const scroll = useRef<ScrollView>(null);
-  useEffect(() => {
-    if (!toTopRef) return;
-    toTopRef.current = () => scroll.current?.scrollTo({ y: 0, animated: true });
-    return () => {
-      toTopRef.current = null;
-    };
-  }, [toTopRef]);
   // The first row with that label is the one: a second (the same switch under
   // two conditions) must not pull the scroll away from it.
   const revealed = useRef(false);

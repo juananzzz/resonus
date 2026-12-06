@@ -107,6 +107,141 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Player background",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Full-bleed artwork",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Fit cover art",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Show album & year",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Show quality label",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Show rating",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Show artist card",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Swap favorite and menu",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Skip buttons",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Arrangement",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Colored mini player",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Mini player blur",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Pill-shaped mini player",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Show progress bar",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
+    "label": "Buttons next to play",
+    "screen": "customize-player",
+    "root": "player",
+    "path": [
+      "Player",
+      "Customize"
+    ]
+  },
+  {
     "label": "Downloads & offline",
     "screen": "downloads",
     "root": "downloads",

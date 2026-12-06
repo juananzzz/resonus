@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 892 of them.
+Every string the app can show, under the screen it shows up on. 894 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -86,7 +86,6 @@ you are actually typing into, which is easier than reading it here.
 | `Go to artist` | Leave this sheet and open the artist |
 | `Go to artist radio` |  |
 | `Go to Podcast` | Song menu: open the show an episode belongs to. Not the act of broadcasting |
-| `Home` | The first tab, and a folder in the car |
 | `Library` | The settings section, and a folder in the car |
 | `Library updated` | Toast after the phone finished going through its own files |
 | `Mark as played` |  |
@@ -368,7 +367,6 @@ you are actually typing into, which is easier than reading it here.
 | `Good evening` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good morning` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good night` | Home's greeting, for the small hours. Spanish uses the same words as for the evening, which is fine |
-| `Home` | The first tab, and a folder in the car |
 | `Left on {player}` | Same card, when that app is no longer playing but its queue is the last one saved: where the person left off. {player} is the app's name |
 | `Loading covers…` | Still pulling the pictures out of the phone's own files |
 | `Looking for music…` | Reading the phone's own files, before anything can be shown |
@@ -660,7 +658,6 @@ you are actually typing into, which is easier than reading it here.
 | `Podcasts` | Shows kept on this phone, played from the address the publisher gives. Not something the music server stores |
 | `Recent searches` | What was searched for before, kept on the phone |
 | `Search your music` |  |
-| `Song` | In search results, the little word under a result saying what kind of thing it is |
 | `Songs, albums, artists and playlists. What you open from here is kept for next time.` |  |
 | `Stations` | Internet radio stations, as a section and a filter. Not the artist radios on Home, which are called Radio(s) |
 | `This station can't be played right now` |  |
@@ -735,6 +732,37 @@ you are actually typing into, which is easier than reading it here.
 | `Remove from cache` |  |
 | `Song cache cleared` |  |
 | `Songs you stream will show up here.` |  |
+
+## Settings › Customize player
+
+| String | What it is |
+| --- | --- |
+| `Arrangement` |  |
+| `Blurred cover` | A value of `Background`: the album art, blurred, behind the player |
+| `Buttons next to play` |  |
+| `Colored mini player` | Tint the mini player with the colour of the cover art |
+| `Cover color` | The colour taken from the cover art |
+| `Customize` |  |
+| `Devices on the left` | One of the values of “Arrangement” |
+| `Favorite` | One of the choices for the button next to play on the mini player: the heart. Not a verb |
+| `Fit cover art` | Show the whole cover even if it is not square, instead of cropping it to fill |
+| `Full-bleed artwork` | Now Playing layout: the complete artwork sits below the header and fades into colours from its edges. |
+| `Grouped in the middle` | One of the values of “Arrangement” |
+| `Mini player blur` |  |
+| `No` | A setting value meaning none or zero, not the answer to a question: no crossfade, no seek buttons |
+| `None` | One of the choices for the buttons next to play on the mini player: no button at all |
+| `Pill-shaped mini player` |  |
+| `Plain` | A value of `Background`: a flat colour behind the player, no picture |
+| `Player background` | What is drawn behind the player: the blurred artwork, or a flat tint |
+| `Previous and next` | One of the values of “Buttons next to play” |
+| `Show album & year` |  |
+| `Show artist card` |  |
+| `Show progress bar` |  |
+| `Show quality label` |  |
+| `Show rating` |  |
+| `Skip buttons` | The seek forward / back buttons setting |
+| `Spread across the width` | One of the values of “Arrangement” |
+| `Swap favorite and menu` | Exchange the places of those two buttons in the player, for whichever hand you hold the phone in |
 
 ## Settings › Diagnostics
 
@@ -866,7 +894,6 @@ you are actually typing into, which is easier than reading it here.
 | `Gradient` | One of the values of “Navigation bar style” |
 | `Greeting` | Home's "Good morning" line |
 | `Haptic feedback` | The small vibration when something is tapped |
-| `Home` | The first tab, and a folder in the car |
 | `Home & tabs` |  |
 | `Home buttons` | The icons at the top right of Home (search, history, settings), which of them show and in what order |
 | `Home chips` | The row of tappable category chips |
@@ -1101,7 +1128,6 @@ you are actually typing into, which is easier than reading it here.
 | `Scrobbling` | Reporting a song as played, to the user's own server and from there to Last.fm or ListenBrainz. The title of its own screen and the row that opens it. The word comes from Last.fm and most languages keep it; use whatever those services call it in yours if they do |
 | `Show on Discord` |  |
 | `Show while paused` |  |
-| `Song` | In search results, the little word under a result saying what kind of thing it is |
 | `Sound` | Section header: normalization and the pre-amp |
 | `Streaming` | Section header: everything about music coming from the server as it plays |
 | `Streaming codec (mobile data)` |  |
@@ -1129,7 +1155,6 @@ you are actually typing into, which is easier than reading it here.
 | `Animated covers` | Section header of the player settings: covers that move, video clips from a server or animated GIF and WebP files |
 | `Animated covers server` |  |
 | `As the background` | A value of `Animated artwork`: the animated cover fills the whole player screen behind everything, instead of the square |
-| `Back to the preview` |  |
 | `Background` | Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover` |
 | `Blurred cover` | A value of `Background`: the album art, blurred, behind the player |
 | `Bottom row` |  |
@@ -1139,6 +1164,7 @@ you are actually typing into, which is easier than reading it here.
 | `Colored mini player` | Tint the mini player with the colour of the cover art |
 | `Cover art` | Three places, one word: a section header in Settings › Player, a line of the storage bar in Settings › Downloads, and what the screen reader calls the picture in the song information sheet |
 | `Cover color` | The colour taken from the cover art |
+| `Customize with preview` |  |
 | `Elements` | Which player elements to show |
 | `Favorite` | One of the choices for the button next to play on the mini player: the heart. Not a verb |
 | `Fit cover art` | Show the whole cover even if it is not square, instead of cropping it to fill |
@@ -1166,6 +1192,7 @@ you are actually typing into, which is easier than reading it here.
 | `Previous button` | What the previous button does when a song is already playing. Its values are the two lines below it |
 | `Restart, then previous track` | A value of `Previous button`: the first press goes back to the start of this song, the second to the one before |
 | `Scroll long titles` | A title too long to fit slides sideways, over and over, instead of being cut off |
+| `See each change on the player as you make it.` |  |
 | `Show album & year` |  |
 | `Show animated covers` | The switch for all of them: off, no cover moves anywhere in the app |
 | `Show artist card` |  |
@@ -1176,7 +1203,6 @@ you are actually typing into, which is easier than reading it here.
 | `Show rating` |  |
 | `Shows the whole cover even when it is not square.` | The line under “Fit cover art”, explaining it |
 | `Skip buttons` | The seek forward / back buttons setting |
-| `Song` | In search results, the little word under a result saying what kind of thing it is |
 | `Static covers in portrait. Replaces the background below; animated covers are set further down.` | Description of the static full-bleed switch; animated artwork has a separate three-way selector. |
 | `Swap favorite and menu` | Exchange the places of those two buttons in the player, for whichever hand you hold the phone in |
 | `Where animated covers play` |  |
@@ -1323,6 +1349,7 @@ you are actually typing into, which is easier than reading it here.
 | `Favorites` | The songs, albums and artists you starred |
 | `Find in playlist` | Placeholder of the search box hidden above a tracklist, for finding a song within it |
 | `Hold to go back to {tab}` | The hint on holding the back arrow. `{tab}` is Home, Search or Library |
+| `Home` | The first tab, and a folder in the car |
 | `List` | An option in that menu: one row per item, instead of cards |
 | `Lost the connection to {name}` | Toast: the speaker or TV stopped answering while casting, so playback came back to the phone, paused. `{name}` is the device |
 | `Lyrics` | The words of the song. Also a line of the storage bar, where it is their size on the phone |
@@ -1370,6 +1397,7 @@ you are actually typing into, which is easier than reading it here.
 | `Show less` | Folds it back |
 | `Show more` | Unfolds the rest of a text that was cut short |
 | `Shuffle` | Play in random order |
+| `Song` | In search results, the little word under a result saying what kind of thing it is |
 | `Song downloaded` | Toast: one song finished |
 | `Songs` | Always a heading, never a count, so it wants the plain plural your language uses for a list of them ("Songs", not "of songs"). Counting songs is a different thing and goes through the plural forms |
 | `Songs already downloaded will be kept.` | The line under that title: stopping does not undo what already arrived |

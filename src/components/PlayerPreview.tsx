@@ -15,7 +15,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -39,8 +39,10 @@ import { useAccent } from '@/hooks/useAccent';
 
 /** The preview's width; the player keeps a phone's proportions under it. */
 const PHONE_W = 168;
-const PHONE_H = 340;
+export const PHONE_H = 340;
 const COVER_SIZE = PHONE_W - 2 * 14;
+/** A phone's mini player width, drawn at that size and shrunk into the preview. */
+const MINI_W = 360;
 
 const BUTTON_ICON: Record<PlayerButtonKey, keyof typeof Icon.glyphMap> = {
   devices: 'laptop-outline',
@@ -131,23 +133,71 @@ function Bar({ width, height = 5, opacity = 0.35 }: { width: number | `${number}
   return <View style={{ width, height, borderRadius: height / 2, backgroundColor: colors.text, opacity }} />;
 }
 
-/**
- * The player, at full size or shrunk (`scale`) for the band that stays on
- * screen while the page scrolls. Shrunk, it keeps its own layout and is only
- * drawn smaller, so the two copies match.
- */
-export function PlayerScreenPreview({ scale }: { scale?: number } = {}) {
-  if (scale == null) return <PlayerScreen />;
+/** The parts of the preview a tap can pick, each with the settings that draw it. */
+export type PreviewZone = 'screen' | 'info' | 'controls' | 'bottom';
+
+interface ZoneProps {
+  /** The part whose settings are open: drawn outlined. */
+  zone?: PreviewZone;
+  /** With it, each part is a button that opens its own settings. */
+  onZone?: (zone: PreviewZone) => void;
+  /** What a screen reader says for each part. */
+  zoneLabel?: (zone: PreviewZone) => string;
+}
+
+/** Scales a phone-sized preview without changing its layout. */
+function Scaled({ scale, children }: { scale?: number; children: React.ReactNode }) {
+  if (scale == null || scale === 1) return <>{children}</>;
   return (
-    <View style={{ width: PHONE_W * scale, height: PHONE_H * scale, overflow: 'hidden' }}>
-      <View style={{ width: PHONE_W, transform: [{ scale }], transformOrigin: 'top left' }}>
-        <PlayerScreen />
-      </View>
+    <View style={{ width: PHONE_W * scale, height: PHONE_H * scale }}>
+      <View style={{ width: PHONE_W, transform: [{ scale }], transformOrigin: 'top left' }}>{children}</View>
     </View>
   );
 }
 
-function PlayerScreen() {
+/**
+ * The player, at its own size or scaled to the room it is given. Given
+ * `onZone`, its parts answer a tap with the settings that draw them.
+ */
+export function PlayerScreenPreview({ scale, ...zones }: { scale?: number } & ZoneProps = {}) {
+  return (
+    <Scaled scale={scale}>
+      <PlayerScreen {...zones} />
+    </Scaled>
+  );
+}
+
+/** One part of the preview: a button when the screen can open its settings. */
+function Zone({
+  id,
+  zones,
+  style,
+  children,
+}: {
+  id: PreviewZone;
+  zones: ZoneProps;
+  style?: React.ComponentProps<typeof View>['style'];
+  children: React.ReactNode;
+}) {
+  const accent = useAccent();
+  if (!zones.onZone) return <View style={style}>{children}</View>;
+  return (
+    <Pressable
+      style={style}
+      accessibilityRole="button"
+      accessibilityLabel={zones.zoneLabel?.(id)}
+      accessibilityState={{ selected: zones.zone === id }}
+      onPress={() => zones.onZone?.(id)}
+    >
+      {children}
+      {zones.zone === id ? (
+        <View pointerEvents="none" style={[styles.flash, styles.selected, { borderColor: accent }]} />
+      ) : null}
+    </Pressable>
+  );
+}
+
+function PlayerScreen(zones: ZoneProps) {
   useTheme();
   const { song, title, artist, cover, album } = usePreviewSong();
   const quality = usePreviewQuality(song);
@@ -183,7 +233,7 @@ function PlayerScreen() {
   });
 
   return (
-    <View style={[styles.phone, { backgroundColor: base }]}>
+    <Zone id="screen" zones={zones} style={[styles.phone, { backgroundColor: base }]}>
       {background === 'cover' && cover && !fullBleed ? (
         <>
           <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={30} />
@@ -199,7 +249,9 @@ function PlayerScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      <View style={styles.phoneHeader}>
+      {/* The heart and the menu trade places here: that is a setting of the
+          controls, so the header opens theirs. */}
+      <Zone id="controls" zones={zones} style={styles.phoneHeader}>
         <Flash on={region === 'swap'} nonce={nonce} />
         <Icon name="chevron-down" size={13} color={colors.text} />
         <Bar width={50} height={4} />
@@ -208,7 +260,7 @@ function PlayerScreen() {
         ) : (
           <Icon name="ellipsis-horizontal" size={13} color={colors.text} />
         )}
-      </View>
+      </Zone>
 
       {fullBleed && cover ? (
         <View style={{ height: COVER_SIZE + 8 }} />
@@ -218,6 +270,7 @@ function PlayerScreen() {
         </View>
       )}
 
+      <Zone id="info" zones={zones}>
       <View style={styles.titleRow}>
         <Flash on={region === 'swap'} nonce={nonce} />
         <View style={{ flex: 1, gap: 2 }}>
@@ -260,12 +313,13 @@ function PlayerScreen() {
           ) : null}
         </View>
       ) : null}
+      </Zone>
 
       <View style={styles.seek}>
         <View style={styles.seekFill} />
       </View>
 
-      <View style={styles.controls}>
+      <Zone id="controls" zones={zones} style={styles.controls}>
         <Flash on={region === 'controls'} nonce={nonce} />
         <Icon name="shuffle" size={11} color={colors.text} />
         {seekSec > 0 ? <MaterialIcons name={`replay-${seekSec}` as 'replay-10'} size={12} color={colors.text} /> : null}
@@ -276,8 +330,9 @@ function PlayerScreen() {
         <Icon name="play-skip-forward" size={14} color={colors.text} />
         {seekSec > 0 ? <MaterialIcons name={`forward-${seekSec}` as 'forward-10'} size={12} color={colors.text} /> : null}
         <Icon name="repeat" size={11} color={colors.text} />
-      </View>
+      </Zone>
 
+      <Zone id="bottom" zones={zones} style={styles.bottomZone}>
       {on.length > 0 ? (
         layout === 'split' ? (
           <View style={[styles.bottomRow, styles.spread]}>
@@ -292,6 +347,7 @@ function PlayerScreen() {
           </View>
         )
       ) : null}
+      </Zone>
 
       {showArtistCard ? (
         <View style={styles.cardPeek}>
@@ -299,12 +355,12 @@ function PlayerScreen() {
         </View>
       ) : null}
       <Flash on={region === 'screen'} nonce={nonce} round={19} />
-    </View>
+    </Zone>
   );
 }
 
-export function MiniPlayerPreview() {
-  useTheme();
+/** The mini player itself, as the settings draw it. */
+function MiniBar() {
   const { title, artist, cover } = usePreviewSong();
   const color = useSettings((s) => s.miniPlayerColorBackground);
   const pills = useSettings((s) => s.miniPlayerPills);
@@ -313,30 +369,72 @@ export function MiniPlayerPreview() {
   const dominant = useDominantColor(color ? cover : undefined);
   const bg = color ? dominant : colors.surfaceHighlight;
   const round = pills ? PILL_RADIUS : radius.lg;
-
+  const { region, nonce } = useChangedRegion({
+    screen: `${color}|${pills}|${progress}|${buttons}`,
+    swap: null, album: null, badges: null, controls: null, bottom: null, card: null,
+  });
+  // Blur is not drawn: a sharp copy of what it blurs read as clutter over the
+  // title. Its tint is the same either way, and that is what shows.
   return (
-    // Blur is not drawn: a sharp copy of what it blurs read as clutter over
-    // the title. Its tint is the same either way, and that is what shows.
-    <View style={styles.miniStage}>
-      <View style={[styles.mini, { borderRadius: round, backgroundColor: bg }]}>
-        <PreviewCover uri={cover} size={40} round={pills ? 20 : radius.sm} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.miniTitle} numberOfLines={1}>{title}</Text>
-          <Text style={styles.miniArtist} numberOfLines={1}>{artist}</Text>
-        </View>
-        {buttons === 'favorite' ? <Icon name="heart-outline" size={22} color={colors.text} /> : null}
-        {buttons === 'previousNext' ? <Icon name="play-skip-back" size={20} color={colors.text} /> : null}
-        <Icon name="play" size={24} color={colors.text} />
-        {buttons === 'next' || buttons === 'previousNext' ? (
-          <Icon name="play-skip-forward" size={20} color={colors.text} />
-        ) : null}
-        {progress ? (
-          <View style={[styles.miniTrack, pills && { left: 18, right: 18 }]}>
-            <View style={styles.miniFill} />
-          </View>
-        ) : null}
+    <View style={[styles.mini, { borderRadius: round, backgroundColor: bg }]}>
+      <PreviewCover uri={cover} size={40} round={pills ? 20 : radius.sm} />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.miniTitle} numberOfLines={1}>{title}</Text>
+        <Text style={styles.miniArtist} numberOfLines={1}>{artist}</Text>
       </View>
+      {buttons === 'favorite' ? <Icon name="heart-outline" size={22} color={colors.text} /> : null}
+      {buttons === 'previousNext' ? <Icon name="play-skip-back" size={20} color={colors.text} /> : null}
+      <Icon name="play" size={24} color={colors.text} />
+      {buttons === 'next' || buttons === 'previousNext' ? (
+        <Icon name="play-skip-forward" size={20} color={colors.text} />
+      ) : null}
+      {progress ? (
+        <View style={[styles.miniTrack, pills && { left: 18, right: 18 }]}>
+          <View style={styles.miniFill} />
+        </View>
+      ) : null}
+      <Flash on={region === 'screen'} nonce={nonce} round={round} />
     </View>
+  );
+}
+
+/**
+ * The mini player where it is seen: over Home, above the tab bar, in the same
+ * phone as the player's preview. Its bar is drawn at a phone's real width, so
+ * the shapes the settings give it read as they will.
+ */
+export function MiniHomePreview({ scale }: { scale?: number }) {
+  useTheme();
+  const t = useT();
+  return (
+    <Scaled scale={scale}>
+      <View style={[styles.phone, styles.home]}>
+        <Text style={styles.homeTitle}>{t('Home')}</Text>
+        <View style={styles.homeGrid}>
+          {[0, 1, 2, 3].map((i) => (
+            <View key={i} style={styles.homeTile}>
+              <View style={styles.homeTileArt} />
+              <Bar width="55%" height={4} opacity={0.3} />
+            </View>
+          ))}
+        </View>
+        <Bar width="40%" height={6} opacity={0.4} />
+        <View style={styles.homeRow}>
+          <View style={styles.homeCard} />
+          <View style={styles.homeCard} />
+        </View>
+        <View style={styles.homeMini}>
+          <View style={{ width: MINI_W, transform: [{ scale: (PHONE_W - 14) / MINI_W }], transformOrigin: 'left' }}>
+            <MiniBar />
+          </View>
+        </View>
+        <View style={styles.homeTabs}>
+          {(['home', 'search', 'disc-outline', 'library-outline'] as const).map((n) => (
+            <Icon key={n} name={n} size={12} color={colors.textSecondary} />
+          ))}
+        </View>
+      </View>
+    </Scaled>
   );
 }
 
@@ -370,6 +468,33 @@ const styles = themed((colors) => ({
   qualityText: { color: colors.textSecondary, fontSize: 7 },
   // A step outside what it marks, so it frames the part rather than cutting it.
   flash: { ...StyleSheet.absoluteFill, margin: -3, borderWidth: 1.5 },
+  // The part whose settings are open: the same frame, held and fainter.
+  selected: { borderRadius: 6, opacity: 0.6, borderStyle: 'dashed' },
+  bottomZone: { minHeight: 26 },
+  home: { backgroundColor: colors.background, paddingTop: 16, gap: 8 },
+  homeTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  homeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  homeTile: {
+    width: (PHONE_W - 22 - 6 - 5) / 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.surface,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  homeTileArt: { width: 18, height: 18, backgroundColor: colors.surfaceHighlight },
+  homeRow: { flexDirection: 'row', gap: 6 },
+  homeCard: { flex: 1, aspectRatio: 1, borderRadius: 6, backgroundColor: colors.surfaceHighlight },
+  homeMini: { position: 'absolute', left: 7, right: 7, bottom: 32, height: 36, justifyContent: 'center' },
+  homeTabs: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 8,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5 },
   qualityPill: {
     paddingHorizontal: 5,
@@ -412,11 +537,6 @@ const styles = themed((colors) => ({
     height: 26,
     borderRadius: radius.md,
     backgroundColor: colors.surfaceHighlight,
-  },
-  miniStage: {
-    borderRadius: radius.lg,
-    backgroundColor: colors.background,
-    padding: spacing.sm,
   },
   mini: {
     flexDirection: 'row',
