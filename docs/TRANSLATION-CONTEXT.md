@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 891 of them.
+Every string the app can show, under the screen it shows up on. 892 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1129,6 +1129,7 @@ you are actually typing into, which is easier than reading it here.
 | `Animated covers` | Section header of the player settings: covers that move, video clips from a server or animated GIF and WebP files |
 | `Animated covers server` |  |
 | `As the background` | A value of `Animated artwork`: the animated cover fills the whole player screen behind everything, instead of the square |
+| `Back to the preview` |  |
 | `Background` | Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover` |
 | `Blurred cover` | A value of `Background`: the album art, blurred, behind the player |
 | `Bottom row` |  |
@@ -1175,6 +1176,7 @@ you are actually typing into, which is easier than reading it here.
 | `Show rating` |  |
 | `Shows the whole cover even when it is not square.` | The line under “Fit cover art”, explaining it |
 | `Skip buttons` | The seek forward / back buttons setting |
+| `Song` | In search results, the little word under a result saying what kind of thing it is |
 | `Static covers in portrait. Replaces the background below; animated covers are set further down.` | Description of the static full-bleed switch; animated artwork has a separate three-way selector. |
 | `Swap favorite and menu` | Exchange the places of those two buttons in the player, for whichever hand you hold the phone in |
 | `Where animated covers play` |  |

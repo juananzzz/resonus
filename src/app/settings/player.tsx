@@ -1,7 +1,9 @@
 /** Settings › Player: looks and extras for the playback screen. */
 import type { AnimatedArtworkMode } from '@/lib/artworkLayout';
 import { useRouter } from 'expo-router';
-import { Platform, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { canBlurBars } from '@/components/BarBlur';
 import { MiniPlayerPreview, PlayerScreenPreview } from '@/components/PlayerPreview';
@@ -111,12 +113,43 @@ export default function PlayerSettings() {
   const keepPausedOnSkip = useSettings((s) => s.keepPausedOnSkip);
   const setKeepPausedOnSkip = useSettings((s) => s.setKeepPausedOnSkip);
 
+  /**
+   * The preview heads the page, and most of what it shows is set further
+   * down, where it has scrolled away. Past it, a small copy stays in a band
+   * at the top, so a switch still shows what it does. Not over the rows: the
+   * switches are at their right edge and a corner would cover them. The band
+   * steps aside while the mini player's section is up, which has its own
+   * preview right there, and a tap on it goes back to the big one.
+   */
+  const toTop = useRef<(() => void) | null>(null);
+  const previewBottom = useRef(0);
+  const mini = useRef({ top: 0, bottom: 0 });
+  const viewH = useRef(0);
+  const [pinned, setPinned] = useState(false);
+  const onScroll = (y: number) => {
+    const inMini = y + viewH.current / 2 > mini.current.top && y < mini.current.bottom;
+    const show = previewBottom.current > 0 && y > previewBottom.current - 12 && !inMini;
+    setPinned((was) => (was === show ? was : show));
+  };
+
   return (
     <SettingsPage title={t('Player')}>
-      <SettingsScroll>
+      <SettingsScroll
+        toTopRef={toTop}
+        scrollEventThrottle={32}
+        onLayout={(e) => {
+          viewH.current = e.nativeEvent.layout.height;
+        }}
+        onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)}
+      >
         {/* What the switches below change, drawn as they set it: a switch
             shows what it does the moment it is turned (see `PlayerPreview`). */}
-        <View style={[styles.preview, { marginTop: 0 }]}>
+        <View
+          style={[styles.preview, { marginTop: 0 }]}
+          onLayout={(e) => {
+            previewBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+          }}
+        >
           <PlayerScreenPreview />
         </View>
 
@@ -261,52 +294,59 @@ export default function PlayerSettings() {
           />
         </SettingsGroup>
 
-        <Text style={settingsStyles.sectionTitle}>{t('Mini player')}</Text>
-        <View style={styles.preview}>
-          <MiniPlayerPreview />
+        <View
+          onLayout={(e) => {
+            const { y, height } = e.nativeEvent.layout;
+            mini.current = { top: y, bottom: y + height };
+          }}
+        >
+          <Text style={settingsStyles.sectionTitle}>{t('Mini player')}</Text>
+          <View style={styles.preview}>
+            <MiniPlayerPreview />
+          </View>
+          <SettingsGroup>
+            <SwitchList
+              options={[
+                {
+                  label: t('Colored mini player'),
+                  value: miniPlayerColorBackground,
+                  onChange: setMiniPlayerColorBackground,
+                },
+                // Android draws the blur from Android 12 on (see `BarBlur`).
+                ...(canBlurBars
+                  ? [
+                      {
+                        label: t('Mini player blur'),
+                        value: blurMiniPlayer,
+                        onChange: setBlurMiniPlayer,
+                      },
+                    ]
+                  : []),
+                {
+                  label: t('Pill-shaped mini player'),
+                  value: miniPlayerPills,
+                  onChange: setMiniPlayerPills,
+                },
+                {
+                  label: t('Show progress bar'),
+                  value: miniPlayerProgress,
+                  onChange: setMiniPlayerProgress,
+                },
+              ]}
+            />
+            <SelectList<MiniPlayerButtons>
+              label={t('Buttons next to play')}
+              options={[
+                { value: 'favorite', label: t('Favorite') },
+                { value: 'next', label: t('Next') },
+                { value: 'previousNext', label: t('Previous and next') },
+                { value: 'none', label: t('None') },
+              ]}
+              value={miniPlayerButtons}
+              onChange={setMiniPlayerButtons}
+            />
+          </SettingsGroup>
         </View>
-        <SettingsGroup>
-          <SwitchList
-            options={[
-              {
-                label: t('Colored mini player'),
-                value: miniPlayerColorBackground,
-                onChange: setMiniPlayerColorBackground,
-              },
-              // Android draws the blur from Android 12 on (see `BarBlur`).
-              ...(canBlurBars
-                ? [
-                    {
-                      label: t('Mini player blur'),
-                      value: blurMiniPlayer,
-                      onChange: setBlurMiniPlayer,
-                    },
-                  ]
-                : []),
-              {
-                label: t('Pill-shaped mini player'),
-                value: miniPlayerPills,
-                onChange: setMiniPlayerPills,
-              },
-              {
-                label: t('Show progress bar'),
-                value: miniPlayerProgress,
-                onChange: setMiniPlayerProgress,
-              },
-            ]}
-          />
-          <SelectList<MiniPlayerButtons>
-            label={t('Buttons next to play')}
-            options={[
-              { value: 'favorite', label: t('Favorite') },
-              { value: 'next', label: t('Next') },
-              { value: 'previousNext', label: t('Previous and next') },
-              { value: 'none', label: t('None') },
-            ]}
-            value={miniPlayerButtons}
-            onChange={setMiniPlayerButtons}
-          />
-        </SettingsGroup>
 
         {/* Their own section, the source first: what decides whether there is
             a clip at all comes before where it is shown (#263). */}
@@ -401,10 +441,32 @@ export default function PlayerSettings() {
         {/* Its own screen: eight settings about one view. */}
         <SettingRow label={t('Lyrics')} chevron onPress={() => router.push('/settings/lyrics')} />
       </SettingsScroll>
+      {pinned ? (
+        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={styles.band}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Back to the preview')}
+            onPress={() => toTop.current?.()}
+          >
+            <PlayerScreenPreview scale={0.42} />
+          </Pressable>
+        </Animated.View>
+      ) : null}
     </SettingsPage>
   );
 }
 
-const styles = themed(() => ({
+const styles = themed((colors) => ({
   preview: { marginTop: spacing.sm, marginBottom: spacing.md },
+  band: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.background,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
 }));

@@ -14,16 +14,28 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { COVER, songCoverUrl } from '@/api/data';
 import Icon from '@/components/Icon';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { useT } from '@/i18n';
+import { qualityLabel } from '@/lib/audioQuality';
 import { useAuthStore } from '@/store/auth';
+import { useDownloads } from '@/store/downloads';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { type PlayerButtonKey, useSettings } from '@/store/settings';
 import { colors, fontSize, PILL_RADIUS, radius, spacing, themed, useTheme } from '@/theme';
+import { useAccent } from '@/hooks/useAccent';
 
 /** The preview's width; the player keeps a phone's proportions under it. */
 const PHONE_W = 168;
@@ -43,16 +55,70 @@ function usePreviewSong() {
   const t = useT();
   const song = usePlayerStore(currentSong);
   return {
+    song,
     title: song?.title ?? t('Song'),
     artist: song?.artist ?? t('Artist'),
     cover: song ? songCoverUrl(song, COVER.card) : undefined,
+    album: song ? [song.album, song.year].filter(Boolean).join(' · ') : '',
   };
 }
 
+/** The quality label the player would show for this song, from the same rule. */
+function usePreviewQuality(song: ReturnType<typeof usePreviewSong>['song']): string | null {
+  const maxBitRate = useSettings((s) => s.maxBitRate);
+  const streamFormat = useSettings((s) => s.streamFormat);
+  const dlUri = useDownloads((s) => (song ? s.files[song.id] : undefined));
+  const dlBitRate = useDownloads((s) => (song ? s.dlBitRates[song.id] : undefined));
+  return song ? qualityLabel(song, maxBitRate, dlUri, dlBitRate, streamFormat) : null;
+}
+
+/** The parts of the player a setting can change, for the flash below. */
+type Region = 'screen' | 'swap' | 'album' | 'badges' | 'controls' | 'bottom' | 'card';
+
+/**
+ * Which part of the preview the last change touched. Compared with the values
+ * of the render before, so it is a change the listener made, never the first
+ * paint, and a nonce so turning the same switch twice flashes twice.
+ */
+function useChangedRegion(values: Record<Region, unknown>): { region: Region | null; nonce: number } {
+  const prev = useRef(values);
+  const [state, setState] = useState<{ region: Region | null; nonce: number }>({ region: null, nonce: 0 });
+  useEffect(() => {
+    const changed = (Object.keys(values) as Region[]).find((k) => !Object.is(values[k], prev.current[k]));
+    prev.current = values;
+    if (changed) setState((st) => ({ region: changed, nonce: st.nonce + 1 }));
+  });
+  return state;
+}
+
+/**
+ * An outline in the accent that lights up around the part a switch just
+ * changed and fades: the eye finds the change instead of comparing the whole
+ * picture against the one before. Without motion it simply shows and goes.
+ */
+function Flash({ on, nonce, round = 6 }: { on: boolean; nonce: number; round?: number }) {
+  const accent = useAccent();
+  const reduced = useReducedMotion();
+  const opacity = useSharedValue(0);
+  useEffect(() => {
+    if (!on || nonce === 0) return;
+    opacity.value = reduced
+      ? withSequence(withTiming(1, { duration: 0 }), withDelay(900, withTiming(0, { duration: 0 })))
+      : withSequence(withTiming(1, { duration: 120 }), withDelay(700, withTiming(0, { duration: 450 })));
+  }, [on, nonce, reduced, opacity]);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.flash, { borderColor: accent, borderRadius: round }, style]}
+    />
+  );
+}
+
 /** The cover, or a soft block where there is none. */
-function PreviewCover({ uri, size, round }: { uri?: string; size: number; round: number }) {
+function PreviewCover({ uri, size, round, fit }: { uri?: string; size: number; round: number; fit?: boolean }) {
   return uri ? (
-    <Image source={{ uri }} style={{ width: size, height: size, borderRadius: round }} contentFit="cover" />
+    <Image source={{ uri }} style={{ width: size, height: size, borderRadius: round }} contentFit={fit ? 'contain' : 'cover'} />
   ) : (
     <View style={[styles.coverStandIn, { width: size, height: size, borderRadius: round }]}>
       <Icon name="musical-notes" size={size * 0.35} color={colors.textSecondary} />
@@ -65,9 +131,27 @@ function Bar({ width, height = 5, opacity = 0.35 }: { width: number | `${number}
   return <View style={{ width, height, borderRadius: height / 2, backgroundColor: colors.text, opacity }} />;
 }
 
-export function PlayerScreenPreview() {
+/**
+ * The player, at full size or shrunk (`scale`) for the band that stays on
+ * screen while the page scrolls. Shrunk, it keeps its own layout and is only
+ * drawn smaller, so the two copies match.
+ */
+export function PlayerScreenPreview({ scale }: { scale?: number } = {}) {
+  if (scale == null) return <PlayerScreen />;
+  return (
+    <View style={{ width: PHONE_W * scale, height: PHONE_H * scale, overflow: 'hidden' }}>
+      <View style={{ width: PHONE_W, transform: [{ scale }], transformOrigin: 'top left' }}>
+        <PlayerScreen />
+      </View>
+    </View>
+  );
+}
+
+function PlayerScreen() {
   useTheme();
-  const { title, artist, cover } = usePreviewSong();
+  const { song, title, artist, cover, album } = usePreviewSong();
+  const quality = usePreviewQuality(song);
+  const fitCover = useSettings((s) => s.fitCoverArt);
   const background = useSettings((s) => s.playerBackground);
   const fullBleed = useSettings((s) => s.playerFullBleed);
   const showAlbumInfo = useSettings((s) => s.showAlbumInfo);
@@ -88,6 +172,15 @@ export function PlayerScreenPreview() {
   const devices = on.find((b) => b.key === 'devices');
   const rest = on.filter((b) => b.key !== 'devices');
   const icon = (key: PlayerButtonKey) => <Icon key={key} name={BUTTON_ICON[key]} size={13} color={colors.text} />;
+  const { region, nonce } = useChangedRegion({
+    screen: `${background}|${fullBleed}|${fitCover}`,
+    swap: swap,
+    album: showAlbumInfo,
+    badges: `${showQuality}|${showRating}`,
+    controls: seekSec,
+    bottom: `${JSON.stringify(buttons)}|${layout}`,
+    card: showArtistCard,
+  });
 
   return (
     <View style={[styles.phone, { backgroundColor: base }]}>
@@ -107,6 +200,7 @@ export function PlayerScreenPreview() {
       />
 
       <View style={styles.phoneHeader}>
+        <Flash on={region === 'swap'} nonce={nonce} />
         <Icon name="chevron-down" size={13} color={colors.text} />
         <Bar width={50} height={4} />
         {swap ? (
@@ -120,15 +214,25 @@ export function PlayerScreenPreview() {
         <View style={{ height: COVER_SIZE + 8 }} />
       ) : (
         <View style={styles.coverBox}>
-          <PreviewCover uri={cover} size={COVER_SIZE} round={radius.sm} />
+          <PreviewCover uri={cover} size={COVER_SIZE} round={radius.sm} fit={fitCover} />
         </View>
       )}
 
       <View style={styles.titleRow}>
+        <Flash on={region === 'swap'} nonce={nonce} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={styles.phoneTitle} numberOfLines={1}>{title}</Text>
           <Text style={styles.phoneArtist} numberOfLines={1}>{artist}</Text>
-          {showAlbumInfo ? <Bar width="60%" height={4} opacity={0.25} /> : null}
+          {showAlbumInfo ? (
+            <View>
+              <Flash on={region === 'album'} nonce={nonce} round={3} />
+              {album ? (
+                <Text style={styles.phoneAlbum} numberOfLines={1}>{album}</Text>
+              ) : (
+                <Bar width="60%" height={4} opacity={0.25} />
+              )}
+            </View>
+          ) : null}
         </View>
         {swap ? (
           <Icon name="ellipsis-horizontal" size={13} color={colors.text} />
@@ -139,7 +243,16 @@ export function PlayerScreenPreview() {
 
       {showQuality || showRating ? (
         <View style={styles.badges}>
-          {showQuality ? <View style={styles.qualityPill}><Bar width={22} height={3} opacity={0.6} /></View> : null}
+          <Flash on={region === 'badges'} nonce={nonce} />
+          {showQuality ? (
+            <View style={styles.qualityPill}>
+              {quality ? (
+                <Text style={styles.qualityText} numberOfLines={1}>{quality}</Text>
+              ) : (
+                <Bar width={22} height={3} opacity={0.6} />
+              )}
+            </View>
+          ) : null}
           {showRating ? (
             <View style={styles.stars}>
               {[0, 1, 2, 3, 4].map((i) => <Icon key={i} name="star-outline" size={8} color={colors.text} />)}
@@ -153,6 +266,7 @@ export function PlayerScreenPreview() {
       </View>
 
       <View style={styles.controls}>
+        <Flash on={region === 'controls'} nonce={nonce} />
         <Icon name="shuffle" size={11} color={colors.text} />
         {seekSec > 0 ? <MaterialIcons name={`replay-${seekSec}` as 'replay-10'} size={12} color={colors.text} /> : null}
         <Icon name="play-skip-back" size={14} color={colors.text} />
@@ -167,17 +281,24 @@ export function PlayerScreenPreview() {
       {on.length > 0 ? (
         layout === 'split' ? (
           <View style={[styles.bottomRow, styles.spread]}>
+            <Flash on={region === 'bottom'} nonce={nonce} />
             <View>{devices ? icon('devices') : null}</View>
             <View style={styles.bottomGroup}>{rest.map((b) => icon(b.key))}</View>
           </View>
         ) : (
           <View style={[styles.bottomRow, layout === 'spread' && styles.spread]}>
+            <Flash on={region === 'bottom'} nonce={nonce} />
             {on.map((b) => icon(b.key))}
           </View>
         )
       ) : null}
 
-      {showArtistCard ? <View style={styles.cardPeek} /> : null}
+      {showArtistCard ? (
+        <View style={styles.cardPeek}>
+          <Flash on={region === 'card'} nonce={nonce} round={radius.md} />
+        </View>
+      ) : null}
+      <Flash on={region === 'screen'} nonce={nonce} round={19} />
     </View>
   );
 }
@@ -233,16 +354,22 @@ const styles = themed((colors) => ({
   },
   bleed: { position: 'absolute', top: 0, left: 0, width: PHONE_W, height: PHONE_W + 4 },
   phoneHeader: {
+    marginTop: 11,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 14,
-    paddingBottom: 10,
+    paddingTop: 3,
+    paddingBottom: 3,
+    marginBottom: 7,
   },
   coverBox: { alignItems: 'center', paddingBottom: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   phoneTitle: { color: colors.text, fontSize: 11, fontWeight: '600' },
   phoneArtist: { color: colors.textSecondary, fontSize: 9 },
+  phoneAlbum: { color: colors.textSecondary, fontSize: 8 },
+  qualityText: { color: colors.textSecondary, fontSize: 7 },
+  // A step outside what it marks, so it frames the part rather than cutting it.
+  flash: { ...StyleSheet.absoluteFill, margin: -3, borderWidth: 1.5 },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5 },
   qualityPill: {
     paddingHorizontal: 5,
