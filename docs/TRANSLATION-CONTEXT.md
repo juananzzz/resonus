@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 898 of them.
+Every string the app can show, under the screen it shows up on. 905 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -457,6 +457,7 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `{n} selected` | How many songs are ticked right now |
+| `No lyrics available for this song.` | Empty state on the lyrics screen |
 | `Previous` | Player control: the previous track (accessibility label) |
 | `Show cover` | Lyrics screen: the button that goes back to the cover art |
 | `Show remaining time` |  |
@@ -496,6 +497,7 @@ you are actually typing into, which is easier than reading it here.
 | `History` | The listening history: what was played and when |
 | `Mix of “{name}”` | What the player calls the queue once it has grown past its album into songs the app picked itself. `{name}` is the song it was grown from |
 | `No devices found` |  |
+| `No lyrics available for this song.` | Empty state on the lyrics screen |
 | `NOW PLAYING` | Small label above the cover, in the same place and style as `PLAYING FROM`, when there is nothing to name |
 | `Output` |  |
 | `Playback speed` |  |
@@ -737,10 +739,13 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `About the artist` | The label over the photo on the artist card, the one below the player controls |
+| `and the rest wait their turn` |  |
+| `are the ones you choose below` |  |
 | `Corners` |  |
 | `Cover corners` | The corners of every cover art picture in the app, whose choices are Square, Rounded and More rounded |
 | `Customize with preview` |  |
 | `Dark` | The appearance the app has always had, and what it uses unless the other is chosen. |
+| `Example lyrics` |  |
 | `Font` |  |
 | `Full-bleed album artwork` | Album detail layout: cover spans the screen width and fades into the background; not an audio effect. |
 | `Light` | The light appearance, in Settings › Theme |
@@ -748,6 +753,7 @@ you are actually typing into, which is easier than reading it here.
 | `Next from {name}` | Heading on the queue screen: what is coming, and where it comes from. `{name}` is an album, a playlist or a mix |
 | `Next in queue` | Queue screen header: the track that plays next |
 | `Now playing` | Heading on the queue screen over the song sounding right now. The player's own label is `NOW PLAYING`, a different string |
+| `of a song that has none` |  |
 | `PLAYING FROM` | Small label above the cover, followed by the name of the album, playlist or mix it is playing from, or by `Queue` while the song is one that was added to the queue by hand. Written in capitals by the design, so it can be capitals in your language too, or not, whichever reads right |
 | `Pointier` | One of the values of “Corners” |
 | `Restore defaults` | Button at the end of the `Scrobbling` screen, putting both rules back to what they came as |
@@ -764,12 +770,15 @@ you are actually typing into, which is easier than reading it here.
 | `Show genres` | Whether a song row says its genre |
 | `Show rating` |  |
 | `Show song duration` | Whether a song row says how long the song is |
+| `Size, weight and alignment` |  |
 | `Square` | Corners of the cover art: sharp, not rounded at all |
 | `Swipe left` | What dragging a song to the left in a list does |
 | `Swipe right` | What dragging a song to the right in a list does. Its values are the actions listed under it |
 | `System` | Two places: a theme setting (use whichever appearance the phone itself is set to, light or dark), and `System::section`, the heading in Settings › Quality & playback over Keep screen on and the battery warning. Add `System::section` to your file if one word cannot do both |
 | `The cover takes the full width and fades into the page.` | The line under “Full-bleed album artwork”, explaining it |
+| `The line being sung is the lit one` |  |
 | `Theme` | The screen where the appearance and the accent colour are chosen, and the name of the row that opens it |
+| `These lines stand in for the lyrics` |  |
 
 ## Settings › Diagnostics
 
@@ -1126,8 +1135,10 @@ you are actually typing into, which is easier than reading it here.
 | `60 fps` | One of the values of “Animated cover frame rate” |
 | `About the artist` | The label over the photo on the artist card, the one below the player controls |
 | `Always previous track` | A value of `Previous button`: never restarts, always goes back a song |
+| `and the rest wait their turn` |  |
 | `Animated cover frame rate` |  |
 | `Animated covers server` |  |
+| `are the ones you choose below` |  |
 | `Arrangement` |  |
 | `As the background` | A value of `Animated artwork`: the animated cover fills the whole player screen behind everything, instead of the square |
 | `Blur inactive lyrics` | A switch in the Lyrics section: progressively softens synchronized lyric rows away from the current line |
@@ -1142,6 +1153,7 @@ you are actually typing into, which is easier than reading it here.
 | `Devices on the left` | One of the values of “Arrangement” |
 | `Disable online search` | A value of `Lyrics source`: only ever use the ones that came with the file |
 | `Elements` | Which player elements to show |
+| `Example lyrics` |  |
 | `Favorite` | One of the choices for the button next to play on the mini player: the heart. Not a verb |
 | `Fit cover art` | Show the whole cover even if it is not square, instead of cropping it to fill |
 | `Full bleed` | Third animated-artwork layout: fitted edge-to-edge artwork, independent of static full bleed. |
@@ -1171,6 +1183,7 @@ you are actually typing into, which is easier than reading it here.
 | `Normal` | A lyrics size, the default one |
 | `Nothing` | A value of `On cover tap`: tapping the cover does nothing |
 | `Now playing` | Heading on the queue screen over the song sounding right now. The player's own label is `NOW PLAYING`, a different string |
+| `of a song that has none` |  |
 | `On cover double tap` | Settings > Player: what tapping the album artwork twice does |
 | `On cover tap` | What tapping the cover art in the player does. One tap and two share the same values, listed below |
 | `Open lyrics screen` | A value of `On cover tap` |
@@ -1202,12 +1215,15 @@ you are actually typing into, which is easier than reading it here.
 | `Show quality label` |  |
 | `Show rating` |  |
 | `Shows the whole cover even when it is not square.` | The line under “Fit cover art”, explaining it |
+| `Size, weight and alignment` |  |
 | `Skip buttons` | The seek forward / back buttons setting |
 | `Small` | A lyrics size |
 | `Spread across the width` | One of the values of “Arrangement” |
 | `Static covers in portrait. Replaces the background below; animated covers are set further down.` | Description of the static full-bleed switch; animated artwork has a separate three-way selector. |
 | `Swap favorite and menu` | Exchange the places of those two buttons in the player, for whichever hand you hold the phone in |
 | `The devices button shows the Bluetooth or wired device the phone is playing through.` |  |
+| `The line being sung is the lit one` |  |
+| `These lines stand in for the lyrics` |  |
 | `Where animated covers play` |  |
 
 ## Settings › Quick grid
@@ -1350,7 +1366,6 @@ you are actually typing into, which is easier than reading it here.
 | `New` | One-word marker beside an episode's date, with a dot in the app's own accent in front of it: this episode came over with the show's last sync, so it arrived since the feed was last read — it is not a claim that it was published recently, a feed's own date can be rewritten and says nothing about that. Keep it one short word: it sits on the row's quiet meta line, after a length and a date, and a long one gets cut off with an ellipsis. Languages that keep the English word are fine, since podcast apps borrow it. |
 | `New playlist` | Row at the top of the playlist picker, and the button on an empty library: make one |
 | `Next` | Player control: the next track (accessibility label) |
-| `No lyrics available for this song.` | Empty state on the lyrics screen |
 | `No results` | Nothing matched what was typed |
 | `No results for “{q}”` | Empty state. `{q}` is what was typed |
 | `Not available offline` | This one is not downloaded, so it cannot play without a connection |

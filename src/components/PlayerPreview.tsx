@@ -60,7 +60,23 @@ const BUTTON_ICON: Record<PlayerButtonKey, keyof typeof Icon.glyphMap> = {
   queue: 'layers-outline',
 };
 
-/** What both previews show: the song playing, else a stand-in. */
+/**
+ * The cover the previews wear with nothing playing: a picture of their own,
+ * so every setting that works from the cover (the coloured and blurred
+ * backgrounds, the full-bleed cover, the see-through mini player) has
+ * something to show its effect on. Its colour, for the backgrounds that take
+ * the cover's, is `SAMPLE_TINT`.
+ */
+const SAMPLE_COVER: number = require('@/assets/images/preview-cover.jpg');
+const SAMPLE_TINT = '#6E3F8F';
+/** A song's length to draw the times with when there is no song. */
+const SAMPLE_DURATION = 214;
+
+/** A cover as an image source: a URL, or a bundled picture. */
+type Art = string | number;
+const source = (art: Art) => (typeof art === 'number' ? art : { uri: art });
+
+/** What both previews show: the song playing, else a stand-in for every part. */
 export function usePreviewSong() {
   const t = useT();
   const song = usePlayerStore(currentSong);
@@ -68,9 +84,16 @@ export function usePreviewSong() {
     song,
     title: song?.title ?? t('Song'),
     artist: song?.artist ?? t('Artist'),
-    cover: song ? songCoverUrl(song, COVER.card) : undefined,
-    album: song ? [song.album, song.year].filter(Boolean).join(' · ') : '',
+    cover: (song ? songCoverUrl(song, COVER.card) : SAMPLE_COVER) as Art | undefined,
+    album: song ? [song.album, song.year].filter(Boolean).join(' · ') : `${t('Album')} · 2024`,
+    duration: song ? song.duration ?? 0 : SAMPLE_DURATION,
   };
+}
+
+/** The cover's colour, or the sample's when the cover is the sample. */
+function usePreviewTint(cover: Art | undefined, wanted: boolean): string {
+  const tint = useDominantColor(wanted && typeof cover === 'string' ? cover : undefined);
+  return typeof cover === 'number' ? SAMPLE_TINT : tint;
 }
 
 /** The parts of the player a setting can change, for the flash below. */
@@ -119,9 +142,9 @@ export function Flash({ on, nonce, round = 6 }: { on: boolean; nonce: number; ro
 }
 
 /** The cover, or a soft block where there is none. */
-export function PreviewCover({ uri, size, round, fit }: { uri?: string; size: number; round: number; fit?: boolean }) {
-  return uri ? (
-    <Image source={{ uri }} style={{ width: size, height: size, borderRadius: round }} contentFit={fit ? 'contain' : 'cover'} />
+export function PreviewCover({ uri, size, round, fit }: { uri?: Art; size: number; round: number; fit?: boolean }) {
+  return uri != null ? (
+    <Image source={source(uri)} style={{ width: size, height: size, borderRadius: round }} contentFit={fit ? 'contain' : 'cover'} />
   ) : (
     <View style={[styles.coverStandIn, { width: size, height: size, borderRadius: round }]}>
       <Icon name="musical-notes" size={size * 0.35} color={colors.textSecondary} />
@@ -208,7 +231,7 @@ export function Zone<Z extends string>({
 function PlayerScreen(zones: ZoneProps) {
   useTheme();
   const t = useT();
-  const { song, title, artist, cover, album } = usePreviewSong();
+  const { song, title, artist, cover, album, duration } = usePreviewSong();
   const fitCover = useSettings((s) => s.fitCoverArt);
   const background = useSettings((s) => s.playerBackground);
   const fullBleed = useSettings((s) => s.playerFullBleed);
@@ -229,10 +252,9 @@ function PlayerScreen(zones: ZoneProps) {
   // one where the cover may bleed, else the card size. Sampled from another
   // size, quantising picks another colour and the two backgrounds differ.
   const mayBleed = fullBleed || animatedMode === 'fullBleed';
-  const colorSource = song ? songCoverUrl(song, mayBleed ? COVER.full : COVER.card) : undefined;
-  const dominant = useDominantColor(background === 'color' || fullBleed ? colorSource : undefined);
+  const colorSource = song ? songCoverUrl(song, mayBleed ? COVER.full : COVER.card) : cover;
+  const dominant = usePreviewTint(colorSource, background === 'color' || fullBleed);
   const base = background === 'color' || fullBleed ? dominant : colors.background;
-  const duration = song?.duration ?? 0;
   const [coverRoom, setCoverRoom] = useState(COVER_SIZE);
   const coverSize = Math.max(120, Math.min(COVER_SIZE, coverRoom));
 
@@ -259,12 +281,12 @@ function PlayerScreen(zones: ZoneProps) {
     <Zone id="screen" zones={zones} style={[styles.phone, { backgroundColor: base }]}>
       {background === 'cover' && cover && !fullBleed ? (
         <>
-          <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} />
+          <Image source={source(cover)} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.coverWash }]} />
         </>
       ) : null}
       {fullBleed && cover ? (
-        <Image source={{ uri: cover }} style={styles.bleed} contentFit="cover" />
+        <Image source={source(cover)} style={styles.bleed} contentFit="cover" />
       ) : null}
       <LinearGradient
         colors={[colors.background + '00', colors.background + 'B3']}
@@ -315,7 +337,7 @@ function PlayerScreen(zones: ZoneProps) {
 
       {/* With the card on, the player lifts its controls to let it peek in
           under them, as the real one does. */}
-      <View style={[styles.bottom, showArtistCard && song?.artistId ? styles.bottomOverCard : null]}>
+      <View style={[styles.bottom, showArtistCard && (!song || song.artistId) ? styles.bottomOverCard : null]}>
         <Zone id="info" zones={zones}>
           <View style={styles.meta}>
             <Flash on={region === 'swap'} nonce={nonce} />
@@ -388,9 +410,10 @@ function PlayerScreen(zones: ZoneProps) {
         </Zone>
       </View>
 
-      {showArtistCard && song?.artistId ? (
+      {/* With nothing playing, the card peeks anyway, over the sample. */}
+      {showArtistCard && (!song || song.artistId) ? (
         <View style={styles.cardPeek}>
-          <ArtistPeek artistId={song.artistId} />
+          <ArtistPeek artistId={song?.artistId} />
           <Flash on={region === 'card'} nonce={nonce} round={radius.lg} />
         </View>
       ) : null}
@@ -404,19 +427,19 @@ function PlayerScreen(zones: ZoneProps) {
  * label over it, from the same answer the real card asks for (and has most
  * likely cached already).
  */
-function ArtistPeek({ artistId }: { artistId: string }) {
+function ArtistPeek({ artistId }: { artistId?: string }) {
   const t = useT();
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const { data: info } = useQuery({
     queryKey: ['artistInfo', artistId],
-    queryFn: () => getArtistInfo(artistId),
-    enabled: canFetch,
+    queryFn: () => getArtistInfo(artistId!),
+    enabled: canFetch && !!artistId,
   });
-  const photo = info?.imageUrl ?? coverArtUrl(artistId, COVER.card);
-  const uri = photo?.startsWith(CACHED_COVER) ? undefined : photo;
+  const photo = artistId ? info?.imageUrl ?? coverArtUrl(artistId, COVER.card) : undefined;
+  const art: Art | undefined = artistId ? (photo?.startsWith(CACHED_COVER) ? undefined : photo) : SAMPLE_COVER;
   return (
     <View style={styles.peekPhoto}>
-      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {art != null ? <Image source={source(art)} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
       <Text style={styles.peekLabel}>{t('About the artist')}</Text>
     </View>
   );
@@ -429,7 +452,7 @@ function MiniBar() {
   const pills = useSettings((s) => s.miniPlayerPills);
   const progress = useSettings((s) => s.miniPlayerProgress);
   const buttons = useSettings((s) => s.miniPlayerButtons);
-  const dominant = useDominantColor(color ? cover : undefined);
+  const dominant = usePreviewTint(cover, color);
   const bg = color ? dominant : colors.surfaceHighlight;
   // Not the real bar's blur: that one blurs the whole screen, this preview
   // included, and a blur inside what it blurs draws itself until the app
@@ -493,7 +516,7 @@ export function MiniHomePreview({ scale }: { scale?: number }) {
         {/* What scrolls under the bar, blurred as the real bar blurs it, so
             the see-through tint has something to show through. */}
         {blur && cover ? (
-          <Image source={{ uri: cover }} style={styles.homeUnder} contentFit="cover" blurRadius={18} />
+          <Image source={source(cover)} style={styles.homeUnder} contentFit="cover" blurRadius={18} />
         ) : null}
         <View style={styles.homeMini}>
           <MiniBar />
@@ -525,12 +548,24 @@ export function LyricsScreenPreview({ scale }: { scale?: number }) {
   const align = useSettings((s) => s.lyricsAlign);
   const lineStyle = useLyricsLineStyle(true);
   const { data } = useLyrics(song ?? undefined);
-  const dominant = useDominantColor(background === 'color' ? cover : undefined);
+  const dominant = usePreviewTint(cover, background === 'color');
   const lines = (data?.lines ?? [])
     .map((l) => l.value)
     .filter((v) => v.trim().length > 0)
     .slice(0, 9);
-  const shown = lines.length > 0 ? lines : [t('No lyrics available for this song.')];
+  // A song with no lyrics, or no song: lines of the preview's own, so the
+  // size, weight, alignment and blur still have words to show themselves on.
+  const sample = lines.length === 0;
+  const shown = sample
+    ? [
+        t('These lines stand in for the lyrics'),
+        t('of a song that has none'),
+        t('The line being sung is the lit one'),
+        t('and the rest wait their turn'),
+        t('Size, weight and alignment'),
+        t('are the ones you choose below'),
+      ]
+    : lines;
   const { region, nonce } = useChangedRegion({
     screen: background,
     swap: null,
@@ -546,7 +581,7 @@ export function LyricsScreenPreview({ scale }: { scale?: number }) {
       <View style={[styles.phone, { backgroundColor: background === 'color' ? dominant : colors.background }]}>
         {background === 'cover' && cover ? (
           <>
-            <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} />
+            <Image source={source(cover)} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.coverWash }]} />
           </>
         ) : null}
@@ -560,8 +595,9 @@ export function LyricsScreenPreview({ scale }: { scale?: number }) {
         </View>
         <View style={styles.lyricsBody}>
           <Flash on={region === 'title'} nonce={nonce} />
+          {sample ? <Text style={styles.sampleNote}>{t('Example lyrics')}</Text> : null}
           {shown.map((line, i) => {
-            const lit = i === 2 || shown.length === 1;
+            const lit = i === 2;
             return (
               <Text
                 key={i}
@@ -841,6 +877,13 @@ const styles = themed((colors) => ({
   lyricsTitleBox: { flex: 1, alignItems: 'center' },
   lyricsTitle: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
   lyricsArtist: { color: colors.textSecondary, fontSize: fontSize.xs },
+  sampleNote: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xs,
+    fontWeight: '600',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
   lyricsBody: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, gap: spacing.sm, overflow: 'hidden' },
   lyricsControls: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl + spacing.md, gap: spacing.md },
   lyricsButtons: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xxl },
