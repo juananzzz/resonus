@@ -21,7 +21,7 @@ import { useT } from '@/i18n';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 /** The preview's share of the screen; the chips and their rows get the rest. */
-const STAGE_SHARE = 0.5;
+const STAGE_SHARE = 0.45;
 
 export function CustomizeScreen<C extends string>({
   title,
