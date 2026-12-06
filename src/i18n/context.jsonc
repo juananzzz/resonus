@@ -803,6 +803,12 @@
     "Full-bleed album artwork": "Album detail layout: cover spans the screen width and fades into the background; not an audio effect.",
     "Full-bleed artwork": "Now Playing layout: the complete artwork sits below the header and fades into colours from its edges.",
     "Full bleed": "Third animated-artwork layout: fitted edge-to-edge artwork, independent of static full bleed.",
+    "Privacy": "Section heading in Settings \u203a General for incognito and search history.",
+    "Incognito": "Switch: a temporary mode that records nothing (no scrobbles, Discord, history). Saved: stays on until turned off.",
+    "Density": "List row height setting in Appearance \u203a Lists. Options: Comfortable / Compact.",
+    "Comfortable": "List density option: the normal, roomier rows. Feminine in Spanish/Catalan agrees with 'densidad'.",
+    "Compact": "List density option: tighter rows, more per screen.",
+    "Fade on pause and resume": "Setting: the volume ramps down/up briefly when pausing or resuming, instead of cutting. Options are Off or a length in ms.",
     "Static covers in portrait. Replaces the background below; animated covers are set further down.": "Description of the static full-bleed switch; animated artwork has a separate three-way selector."
   },
 

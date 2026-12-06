@@ -909,5 +909,17 @@
   "Help": "Ajuda",
   "Updates": "Actualitzacions",
   "Your settings": "Els teus ajustos",
-  "Every setting back to how a new install has it. Your language and accounts stay.": "Tots els ajustos tornen a com estan en una instal·lació nova. Es mantenen el teu idioma i els teus comptes."
+  "Every setting back to how a new install has it. Your language and accounts stay.": "Tots els ajustos tornen a com estan en una instal·lació nova. Es mantenen el teu idioma i els teus comptes.",
+  "Privacy": "Privadesa",
+  "Incognito": "Incògnit",
+  "Nothing is scrobbled, shown on Discord or kept in your history and searches.": "No es fa scrobbling, no es mostra a Discord i no es desa a l'historial ni a les cerques.",
+  "Save search history": "Desar l'historial de cerca",
+  "Turning it off also clears it.": "En desactivar-lo també s'esborra.",
+  "Clear search history": "Esborrar l'historial de cerca",
+  "Search history cleared": "Historial de cerca esborrat",
+  "Fade on pause and resume": "Fosa en pausar i reprendre",
+  "Only from the app: the notification and headphones stay instant.": "Només des de l'app: la notificació i els auriculars continuen sent instantanis.",
+  "Density": "Densitat",
+  "Comfortable": "Còmoda",
+  "Compact": "Compacta"
 }

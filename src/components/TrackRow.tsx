@@ -182,6 +182,8 @@ function TrackRowBase({
   useTheme();
   const showDuration = useSettings((s) => s.showSongDuration);
   const showRating = useSettings((s) => s.showListRating);
+  const compact = useSettings((s) => s.listDensity === 'compact');
+  const art = compact ? ART_COMPACT : ART;
   const swipeAction = useSettings((s) => s.swipeAction);
   const swipeLeftAction = useSettings((s) => s.swipeLeftAction);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
@@ -305,7 +307,11 @@ function TrackRowBase({
       // selection it behaves normally (long-press enters, tap marks) so it can
       // be added to a list even though it can't be played. One or the other:
       // the press style sets opacity too, and after `dimmed` it undid it.
-      style={[styles.row, unavailable && !selecting ? styles.dimmed : press.style]}
+      style={[
+        styles.row,
+        compact && styles.rowCompact,
+        unavailable && !selecting ? styles.dimmed : press.style,
+      ]}
       onPressIn={() => {
         press.onPressIn();
         if (!(unavailable && !selecting)) onPressIn?.();
@@ -341,12 +347,12 @@ function TrackRowBase({
         </View>
       ) : null}
       {showArtwork ? (
-        <View style={styles.artwork}>
-          <Cover uri={songCoverUrl(song, COVER.thumb)} size={48} />
+        <View style={{ width: art, height: art }}>
+          <Cover uri={songCoverUrl(song, COVER.thumb)} size={art} />
           {/* Over the picture where there is no number to give up, behind a
               scrim so the bars read on artwork of any colour. */}
           {isCurrent && position === undefined ? (
-            <ArtworkPlaying />
+            <ArtworkPlaying size={art} />
           ) : null}
         </View>
       ) : null}
@@ -627,14 +633,18 @@ export function DragTrackRow(props: Props) {
 }
 
 /** Its own component so only the playing row reads the cover corner. */
-function ArtworkPlaying() {
-  const corner = useCoverRadius(48);
+function ArtworkPlaying({ size }: { size: number }) {
+  const corner = useCoverRadius(size);
   return (
     <View style={[styles.artworkPlaying, { borderRadius: corner }]}>
       <PlayingBars />
     </View>
   );
 }
+
+/** Cover size in a row, comfortable and compact. */
+const ART = 48;
+const ART_COMPACT = 40;
 
 const styles = themed((colors) => ({
   row: {
@@ -645,6 +655,11 @@ const styles = themed((colors) => ({
     // Transparent: the header color gradient (album/playlist) seeps through
     // the first rows, like Spotify. The swipe action no longer needs to be
     // covered: it hides on its own at rest (see QueueAction).
+  },
+  // Settings › Appearance › Lists › Density: the same row, tighter, for
+  // fitting more songs on a screen.
+  rowCompact: {
+    paddingVertical: spacing.xs,
   },
   queueAction: {
     justifyContent: 'center',
@@ -673,10 +688,6 @@ const styles = themed((colors) => ({
     paddingLeft: spacing.md,
     paddingRight: spacing.md,
     paddingVertical: spacing.md,
-  },
-  artwork: {
-    width: 48,
-    height: 48,
   },
   artworkPlaying: {
     position: 'absolute',

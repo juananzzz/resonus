@@ -13,6 +13,7 @@ import Icon from '@/components/Icon';
 import { COVER, coverArtUrl, type Album } from '@/api/data';
 import { usePressFeedback } from '@/hooks/usePressFeedback';
 import { haptic } from '@/lib/haptics';
+import { useSettings } from '@/store/settings';
 import { useMediaMenu } from '@/store/mediaMenu';
 import { DIM_OPACITY, fontSize, spacing, themed, useTheme } from '@/theme';
 import { bump } from '@/lib/perfLog';
@@ -32,6 +33,7 @@ interface Props {
 }
 
 export function AlbumRow({ album, pinned, sub, dimmed, downloaded }: Props) {
+  const coverSize = useSettings((s) => (s.listDensity === 'compact' ? 44 : 56));
   bump('render · AlbumRow');
   const openMenu = useMediaMenu((s) => s.open);
   // Subscribed, not read straight off `colors`: without it the pin would keep
@@ -56,7 +58,7 @@ export function AlbumRow({ album, pinned, sub, dimmed, downloaded }: Props) {
             openMenu({ kind: 'album', album });
           }}
         >
-          <Cover uri={coverArtUrl(album.coverArt ?? album.id, COVER.thumb)} size={56} />
+          <Cover uri={coverArtUrl(album.coverArt ?? album.id, COVER.thumb)} size={coverSize} />
           <View style={styles.info}>
             <Text style={styles.name} numberOfLines={1}>
               {album.name}

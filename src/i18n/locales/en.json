@@ -908,5 +908,17 @@
   "Help": "Help",
   "Updates": "Updates",
   "Your settings": "Your settings",
-  "Every setting back to how a new install has it. Your language and accounts stay.": "Every setting back to how a new install has it. Your language and accounts stay."
+  "Every setting back to how a new install has it. Your language and accounts stay.": "Every setting back to how a new install has it. Your language and accounts stay.",
+  "Privacy": "Privacy",
+  "Incognito": "Incognito",
+  "Nothing is scrobbled, shown on Discord or kept in your history and searches.": "Nothing is scrobbled, shown on Discord or kept in your history and searches.",
+  "Save search history": "Save search history",
+  "Turning it off also clears it.": "Turning it off also clears it.",
+  "Clear search history": "Clear search history",
+  "Search history cleared": "Search history cleared",
+  "Fade on pause and resume": "Fade on pause and resume",
+  "Only from the app: the notification and headphones stay instant.": "Only from the app: the notification and headphones stay instant.",
+  "Density": "Density",
+  "Comfortable": "Comfortable",
+  "Compact": "Compact"
 }

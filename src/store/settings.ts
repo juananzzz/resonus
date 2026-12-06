@@ -1126,6 +1126,16 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   discordStatusDisplay: DiscordStatusDisplay;
   /** Subtle vibration on key actions (favorite, long-press, drag…). */
   hapticsEnabled: boolean;
+  /** How long pause and resume take to fade the volume, in ms; 0 cuts dead.
+   *  One of `PAUSE_FADE_OPTIONS`. */
+  pauseFadeMs: number;
+  /** Listening that leaves no trace: no scrobbles, no Discord, no history,
+   *  recents or searches. Stays as set until turned off (see `incognito.ts`). */
+  incognito: boolean;
+  /** Keep the results tapped in Search, to show them again next time. */
+  saveSearchHistory: boolean;
+  /** How tall the rows of songs, albums, artists and playlists are. */
+  listDensity: ListDensity;
   /** Lyrics screen background: flat, cover color, or blurred cover art. */
   lyricsBackground: ScreenBackground;
   /** Lyrics card (under the player controls): flat or cover color. */
@@ -1443,6 +1453,12 @@ function snapshot(get: () => SettingsState): Persisted {
 }
 
 /** Factory default values for all preferences. */
+/** Lengths offered for the pause and resume fade, in ms. 0 is off. */
+export const PAUSE_FADE_OPTIONS = [0, 150, 300, 600] as const;
+
+/** Rows as they have always been, or tighter to fit more on a screen. */
+export type ListDensity = 'comfortable' | 'compact';
+
 const DEFAULTS = {
   playerFullBleed: false,
   albumFullBleed: false,
@@ -1501,6 +1517,10 @@ const DEFAULTS = {
   discordShowPaused: false,
   discordStatusDisplay: 'song' as DiscordStatusDisplay,
   hapticsEnabled: false,
+  pauseFadeMs: 300,
+  saveSearchHistory: true,
+  incognito: false,
+  listDensity: 'comfortable' as ListDensity,
   // Same as the player's: the blurred artwork, which is what the screen it
   // opens from is already showing.
   lyricsBackground: 'cover' as ScreenBackground,
@@ -1795,6 +1815,12 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     set({ showAudioQuality: true });
   } else if (parsed.showAudioQuality === 'off') {
     set({ showAudioQuality: false });
+  }
+  if ((PAUSE_FADE_OPTIONS as readonly number[]).includes(parsed.pauseFadeMs as number)) {
+    set({ pauseFadeMs: parsed.pauseFadeMs as number });
+  }
+  if (parsed.listDensity === 'comfortable' || parsed.listDensity === 'compact') {
+    set({ listDensity: parsed.listDensity });
   }
   if (typeof parsed.crossfadeSec === 'number' && parsed.crossfadeSec >= 0) {
     set({ crossfadeSec: parsed.crossfadeSec });
@@ -2464,6 +2490,7 @@ export const LIST_LOOK_KEYS = [
   'borderStyle',
   'swipeAction',
   'swipeLeftAction',
+  'listDensity',
 ] as const satisfies readonly PersistedKey[];
 
 /** What Settings › Home & tabs puts back with its restore button: how Home,

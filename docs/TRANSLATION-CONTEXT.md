@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 910 of them.
+Every string the app can show, under the screen it shows up on. 922 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -825,11 +825,18 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `Clear search history` |  |
 | `Explore` | The tab holding everything the server has: all albums, artists, songs, genres, stations and folders |
 | `General` |  |
 | `Haptic feedback` | The small vibration when something is tapped |
+| `Incognito` | Switch: a temporary mode that records nothing (no scrobbles, Discord, history). Saved: stays on until turned off. |
 | `Keep screen on` |  |
+| `Nothing is scrobbled, shown on Discord or kept in your history and searches.` |  |
 | `Open the app on` | Which tab the app opens on, and comes back to after a while away |
+| `Privacy` | Section heading in Settings › General for incognito and search history. |
+| `Save search history` |  |
+| `Search history cleared` |  |
+| `Turning it off also clears it.` | The line under “Save search history”, explaining it |
 | `Warn about battery optimization` |  |
 | `Your library` | The tab with your albums, artists and playlists |
 
@@ -976,6 +983,8 @@ you are actually typing into, which is easier than reading it here.
 | `Appearance` |  |
 | `are the ones you choose below` |  |
 | `Background` | Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover` |
+| `Comfortable` | List density option: the normal, roomier rows. Feminine in Spanish/Catalan agrees with 'densidad'. |
+| `Compact` | List density option: tighter rows, more per screen. |
 | `Corners` |  |
 | `Couldn't load the font` | Toast when the chosen file could not be loaded as a font |
 | `Covers` | Under the Corners tab of Settings › Appearance: the corners of every cover art picture in the app, whose choices are Square, Rounded and More rounded |
@@ -984,6 +993,7 @@ you are actually typing into, which is easier than reading it here.
 | `Dark` | The appearance the app has always had, and what it uses unless the other is chosen. |
 | `Dark from` | With the scheduled theme, the hour dark starts. Followed by a time such as 21:00 |
 | `default` | Lower case on purpose: it goes in brackets after the system font's name, `Roboto (default)` |
+| `Density` | List row height setting in Appearance › Lists. Options: Comfortable / Compact. |
 | `Disc {n}` | Heading over the songs of one disc of a multi-disc album. `{n}` is its number |
 | `Edit custom color` |  |
 | `Example lyrics` |  |
@@ -1045,6 +1055,7 @@ you are actually typing into, which is easier than reading it here.
 | `Crossfade` | One song fading into the next |
 | `Done` | The button that accepts a fine-tuned number |
 | `Equalizer` |  |
+| `Fade on pause and resume` | Setting: the volume ramps down/up briefly when pausing or resuming, instead of cutting. Options are Off or a length in ms. |
 | `Keep playing when a radio ends` |  |
 | `Mobile data` | Group header under `Streaming`: the settings that apply on mobile data, as opposed to Wi-Fi |
 | `MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.` |  |
@@ -1055,6 +1066,7 @@ you are actually typing into, which is easier than reading it here.
 | `Off` | A setting value meaning disabled (crossfade, normalization…) |
 | `On mobile data only` | A value of when a downloaded song is played from the file instead of streamed |
 | `On opening with nothing playing, take the newer queue another player left on the server.` |  |
+| `Only from the app: the notification and headphones stay instant.` | The line under “Fade on pause and resume”, explaining it |
 | `Only if it is the original file` | One of the values of “Play downloaded songs from the phone” |
 | `Original` | Quality option: the file exactly as it is on the server, nothing transcoded. It also appears in quotes inside two descriptions on those screens, so use the same wording in all three |
 | `Pick up the queue from other players` | A switch: whether to take the queue another player left on the server when the app is opened with nothing playing |

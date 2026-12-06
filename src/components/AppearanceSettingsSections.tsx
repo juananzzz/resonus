@@ -15,6 +15,7 @@ import {
   LANGUAGE_NAMES,
   useSettings,
   type CoverCorners,
+  type ListDensity,
   type SwipeAction,
 } from '@/store/settings';
 import { type BorderStyle } from '@/theme';
@@ -70,8 +71,19 @@ export function ListSettings() {
   const setShowExplicitTag = useSettings((s) => s.setShowExplicitTag);
   const showPlaylistDescription = useSettings((s) => s.showPlaylistDescription);
   const setShowPlaylistDescription = useSettings((s) => s.setShowPlaylistDescription);
+  const listDensity = useSettings((s) => s.listDensity);
+  const setListDensity = useSettings((s) => s.setListDensity);
   return (
     <SettingsGroup>
+      <SelectList<ListDensity>
+        label={t('Density')}
+        options={[
+          { value: 'comfortable', label: t('Comfortable') },
+          { value: 'compact', label: t('Compact') },
+        ]}
+        value={listDensity}
+        onChange={setListDensity}
+      />
       <SwitchList
         options={[
           { label: t('Show artwork'), value: showListArtwork, onChange: setShowListArtwork },

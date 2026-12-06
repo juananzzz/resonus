@@ -119,6 +119,7 @@ import { useOfflineQueue } from './offlineQueue';
 import { usePlayCounts } from './playCounts';
 import { usePlayHistory } from './playHistory';
 import { useSavedQueues } from './savedQueues';
+import { isIncognito } from './incognito';
 import { activeArtworkEndpoint, scrobbleThresholdSec, useSettings, type TranscodeFormat } from './settings';
 import { cachedUri, useSongCache } from './songCache';
 import { useToast } from './toast';
@@ -1440,6 +1441,8 @@ function reportState(state: PlaybackState, song: Song | undefined, positionSec: 
   // means something is announcing a track that was already playing, and that is
   // a different fault from the position not being repeated.
   bump(`report · ${state}`);
+  // Incognito: the server is not told what is playing either.
+  if (isIncognito()) return;
   const { auth, offline } = useAuthStore.getState();
   if (!auth || offline) return;
   void ensurePlaybackReportSupport(auth).then((supported) => {
@@ -1460,6 +1463,8 @@ function reportState(state: PlaybackState, song: Song | undefined, positionSec: 
 /** Sends the real scrobble once per track when crossing the threshold. */
 function maybeScrobbleThreshold(positionSec: number, playing: boolean) {
   if (scrobbledThisTrack) return;
+  // Incognito: not a listen anywhere, not even in this phone's play counts.
+  if (isIncognito()) return;
   noteHeard(positionSec, playing);
   const st = usePlayerStore.getState();
   const song = st.queue[st.index];
@@ -1576,7 +1581,7 @@ function onTrackChanged(song: Song) {
   // Not while the app is still opening: the queue coming back is not somebody
   // listening, and this is a request to the server (see the block above).
   if (!bootQuiet) reportState(st.isPlaying ? 'starting' : 'paused', song, st.positionSec);
-  usePlayHistory.getState().record(song);
+  if (!isIncognito()) usePlayHistory.getState().record(song);
   // Warm up lyrics for what is playing. The next song's are warmed too, so
   // swiping in the player shows its card instantly, but a few seconds later:
   // a track change is the busiest moment there is, and the phone only holds a
@@ -2723,7 +2728,10 @@ function runFade(
 // System play/pause (notification, lock screen, Android Auto, headphones)
 // go through native and stay instant, which is expected there.
 
-const PAUSE_FADE_MS = 180;
+/** The length picked in Settings › Playback; 0 means no fade at all. */
+function pauseFadeMs(): number {
+  return useSettings.getState().pauseFadeMs;
+}
 let pauseFadeTimer: ReturnType<typeof setInterval> | null = null;
 
 /** The ramp in flight, so it can be closed out before its timer stops running. */
@@ -2740,7 +2748,7 @@ let pendingFade: { p: AudioPlayer; to: number; onDone?: () => void } | null = nu
  * bar moving (#140). Backgrounded, the change is made outright.
  */
 function canFade(): boolean {
-  return AppState.currentState === 'active';
+  return AppState.currentState === 'active' && pauseFadeMs() > 0;
 }
 
 /** Ends the ramp in flight where it was headed, and runs what was waiting on
@@ -2762,7 +2770,7 @@ function settleFade() {
   fade.onDone?.();
 }
 
-/** Linear ramp of `p`'s volume from `from` to `to` in PAUSE_FADE_MS; when done
+/** Linear ramp of `p`'s volume from `from` to `to` in `pauseFadeMs()`; when done
  *  calls `onDone`. Cancels any previous pause/resume ramp. */
 function fadeVolume(p: AudioPlayer, from: number, to: number, onDone?: () => void) {
   if (pauseFadeTimer) {
@@ -2771,8 +2779,9 @@ function fadeVolume(p: AudioPlayer, from: number, to: number, onDone?: () => voi
   }
   pendingFade = { p, to, onDone };
   const t0 = Date.now();
+  const ms = pauseFadeMs();
   pauseFadeTimer = setInterval(() => {
-    const x = Math.min(1, (Date.now() - t0) / PAUSE_FADE_MS);
+    const x = Math.min(1, (Date.now() - t0) / ms);
     try {
       p.volume = from + (to - from) * x;
     } catch {
@@ -4461,7 +4470,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     // Mark the source as recently listened (Library "Recents" order, Home grid).
     // Its name travels with it: what was played is drawn from this alone when
     // no list from the server happens to include it.
-    if (sourceHref) useLastPlayed.getState().touch(sourceHref, source);
+    if (sourceHref && !isIncognito()) useLastPlayed.getState().touch(sourceHref, source);
     // Two different things end up shuffled here. The Shuffle button hands the
     // whole list over dealt, with no song picked, so nothing is pinned to the
     // front. Shuffle MODE, on the other hand, is a way of listening rather than

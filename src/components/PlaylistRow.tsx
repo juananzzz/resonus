@@ -11,6 +11,7 @@ import { COVER, coverArtUrl, type Playlist } from '@/api/data';
 import { usePressFeedback } from '@/hooks/usePressFeedback';
 import { haptic } from '@/lib/haptics';
 import { bump } from '@/lib/perfLog';
+import { useSettings } from '@/store/settings';
 import { useMediaMenu } from '@/store/mediaMenu';
 import { DIM_OPACITY, fontSize, spacing, themed, useTheme } from '@/theme';
 import { Cover } from './Cover';
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export function PlaylistRow({ playlist, sub, pinned, dimmed, downloaded }: Props) {
+  const coverSize = useSettings((s) => (s.listDensity === 'compact' ? 44 : 56));
   bump('render · PlaylistRow');
   const openMenu = useMediaMenu((s) => s.open);
   const { accent } = useTheme();
@@ -42,7 +44,7 @@ export function PlaylistRow({ playlist, sub, pinned, dimmed, downloaded }: Props
             openMenu({ kind: 'playlist', playlist });
           }}
         >
-          <Cover uri={coverArtUrl(playlist.coverArt ?? playlist.id, COVER.thumb)} size={56} />
+          <Cover uri={coverArtUrl(playlist.coverArt ?? playlist.id, COVER.thumb)} size={coverSize} />
           <View style={styles.info}>
             <Text style={styles.name} numberOfLines={1}>
               {playlist.name}

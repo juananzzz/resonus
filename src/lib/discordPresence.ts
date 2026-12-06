@@ -18,6 +18,7 @@ import { tg } from '@/i18n';
 import { isLanUrl } from '@/lib/serverUrls';
 import { useAuthStore } from '@/store/auth';
 import { currentSong, usePlayerStore } from '@/store/player';
+import { isIncognito } from '@/store/incognito';
 import { useSettings } from '@/store/settings';
 
 /**
@@ -157,7 +158,7 @@ export function startDiscordPresence(): () => void {
     const song = currentSong(st);
     const { discordShowPaused, discordStatusDisplay } = useSettings.getState();
     const paused = !st.isPlaying;
-    if (!song || (paused && !discordShowPaused)) {
+    if (!song || (paused && !discordShowPaused) || isIncognito()) {
       if (sentKey !== null) {
         sentKey = null;
         seq++;
@@ -198,8 +199,13 @@ export function startDiscordPresence(): () => void {
 
   update();
   const unsubscribe = usePlayerStore.subscribe(update);
+  // Turning incognito on takes the song down there and then, and off puts it up.
+  const unsubscribeIncognito = useSettings.subscribe((s, prev) => {
+    if (s.incognito !== prev.incognito) update();
+  });
   return () => {
     unsubscribe();
+    unsubscribeIncognito();
     seq++;
     if (sentKey !== null) native?.clear();
   };

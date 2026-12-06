@@ -127,6 +127,7 @@ export function AlbumPagePreview({
   const borderStyle = useSettings((s) => s.borderStyle);
   const swipeRight = useSettings((s) => s.swipeAction);
   const swipeLeft = useSettings((s) => s.swipeLeftAction);
+  const compact = useSettings((s) => s.listDensity === 'compact');
   const canRate = useAuthStore((s) => !!s.auth && s.auth.serverType !== 'jellyfin');
 
   const album = kind === 'album';
@@ -161,7 +162,7 @@ export function AlbumPagePreview({
   const { region, nonce } = useChangedRegion({
     cover: `${coverCorners}|${fullBleed}|${borderStyle}`,
     header: `${showArtistPhoto}|${showGenres}|${showDescription}`,
-    rows: `${showArtwork}|${showDuration}|${showRating}|${showExplicit}|${showDiscs}`,
+    rows: `${showArtwork}|${showDuration}|${showRating}|${showExplicit}|${showDiscs}|${compact}`,
     swipes: `${swipeRight}|${swipeLeft}`,
   });
 
@@ -185,11 +186,11 @@ export function AlbumPagePreview({
               <Icon name={SWIPE_ICON[action]} size={22} color={colors.onAccent} />
             </View>
           ) : null}
-          <View style={[styles.row, { transform: [{ translateX: offset }] }]}>
+          <View style={[styles.row, compact && styles.rowCompact, { transform: [{ translateX: offset }] }]}>
             {/* As TrackListView sets it: an album is numbered and shows no
                 covers, a playlist shows them when the setting says so. */}
             {!album && showArtwork ? (
-              <Art art={sample ? SAMPLE_COVER : songCoverUrl(s, COVER.thumb)} size={48} />
+              <Art art={sample ? SAMPLE_COVER : songCoverUrl(s, COVER.thumb)} size={compact ? 40 : 48} />
             ) : album ? (
               <View style={styles.position}>
                 <Text style={[styles.positionText, s.id === song?.id && { color: accent }]}>{s.track ?? i + 1}</Text>
@@ -380,6 +381,7 @@ const styles = themed((colors) => ({
     gap: spacing.md,
     backgroundColor: colors.background,
   },
+  rowCompact: { paddingVertical: spacing.xs },
   position: { width: 30, alignItems: 'center' },
   positionText: { color: colors.textMuted, fontSize: fontSize.sm },
   rowTitle: { color: colors.text, fontSize: fontSize.md },

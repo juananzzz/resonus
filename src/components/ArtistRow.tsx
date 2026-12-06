@@ -18,6 +18,7 @@ import { openArtistMenu } from './ArtistMenuSheet';
 import { Cover } from './Cover';
 
 export function ArtistRow({ artist, sub }: { artist: Artist; sub?: string }) {
+  const coverSize = useSettings((s) => (s.listDensity === 'compact' ? 44 : 56));
   bump('render · ArtistRow');
   const lang = useSettings((s) => s.language);
   const press = usePressFeedback();
@@ -36,7 +37,7 @@ export function ArtistRow({ artist, sub }: { artist: Artist; sub?: string }) {
             openArtistMenu(artist);
           }}
         >
-          <Cover uri={coverArtUrl(artist.coverArt ?? artist.id, COVER.thumb)} size={56} rounded />
+          <Cover uri={coverArtUrl(artist.coverArt ?? artist.id, COVER.thumb)} size={coverSize} rounded />
           <View style={styles.info}>
             <Text style={styles.name} numberOfLines={1}>
               {artist.name}

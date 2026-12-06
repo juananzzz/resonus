@@ -274,6 +274,30 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Incognito",
+    "screen": "general",
+    "root": "general",
+    "path": [
+      "General"
+    ]
+  },
+  {
+    "label": "Save search history",
+    "screen": "general",
+    "root": "general",
+    "path": [
+      "General"
+    ]
+  },
+  {
+    "label": "Clear search history",
+    "screen": "general",
+    "root": "general",
+    "path": [
+      "General"
+    ]
+  },
+  {
     "label": "Home & tabs",
     "screen": "home-navigation",
     "root": "home-navigation",
@@ -632,6 +656,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Density",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
     "label": "Show artwork",
     "screen": "personalization",
     "root": "personalization",
@@ -847,6 +879,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Crossfade",
+    "screen": "playback",
+    "root": "playback",
+    "path": [
+      "Quality & playback"
+    ]
+  },
+  {
+    "label": "Fade on pause and resume",
     "screen": "playback",
     "root": "playback",
     "path": [

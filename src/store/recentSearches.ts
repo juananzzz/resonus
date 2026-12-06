@@ -4,6 +4,8 @@ import { create } from 'zustand';
 import { primaryUrl } from '@/lib/serverUrls';
 import { getItem, setItem } from '@/lib/storage';
 import { useAuthStore } from './auth';
+import { isIncognito } from './incognito';
+import { useSettings } from './settings';
 
 const MAX = 12;
 
@@ -85,6 +87,8 @@ export const useRecentSearches = create<RecentSearchesState>((set, get) => ({
   items: [],
 
   add: (item) => {
+    // Neither while incognito nor for someone who asked for no history.
+    if (isIncognito() || !useSettings.getState().saveSearchHistory) return;
     const rest = get().items.filter((x) => itemKey(x) !== itemKey(item));
     const items = [item, ...rest].slice(0, MAX);
     set({ items });

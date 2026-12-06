@@ -909,5 +909,17 @@
   "Help": "Ayuda",
   "Updates": "Actualizaciones",
   "Your settings": "Tus ajustes",
-  "Every setting back to how a new install has it. Your language and accounts stay.": "Todos los ajustes vuelven a como están en una instalación nueva. Se mantienen tu idioma y tus cuentas."
+  "Every setting back to how a new install has it. Your language and accounts stay.": "Todos los ajustes vuelven a como están en una instalación nueva. Se mantienen tu idioma y tus cuentas.",
+  "Privacy": "Privacidad",
+  "Incognito": "Incógnito",
+  "Nothing is scrobbled, shown on Discord or kept in your history and searches.": "No se hace scrobbling, no se muestra en Discord y no se guarda en tu historial ni en tus búsquedas.",
+  "Save search history": "Guardar historial de búsqueda",
+  "Turning it off also clears it.": "Al desactivarlo también se borra.",
+  "Clear search history": "Borrar historial de búsqueda",
+  "Search history cleared": "Historial de búsqueda borrado",
+  "Fade on pause and resume": "Fundido al pausar y reanudar",
+  "Only from the app: the notification and headphones stay instant.": "Solo desde la app: la notificación y los auriculares siguen siendo instantáneos.",
+  "Density": "Densidad",
+  "Comfortable": "Cómoda",
+  "Compact": "Compacta"
 }
