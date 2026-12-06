@@ -12,7 +12,7 @@ import { useAccent } from '@/hooks/useAccent';
 import { haptic } from '@/lib/haptics';
 import { usePlayerStore } from '@/store/player';
 import { collageCovers } from '@/lib/radioArt';
-import { auroraTones } from '@/lib/radioColors';
+import { auroraTones, radioPageColor } from '@/lib/radioColors';
 import { PlayingBars } from './PlayingBars';
 import { openRadioMenu } from './RadioMenuSheet';
 import { useSettings } from '@/store/settings';
@@ -75,8 +75,8 @@ function RadioCollage({ def, width, bare }: { def: RadioDef; width: number; bare
 
 const SMALL_RING = 'rgba(16,16,20,0.85)';
 
-/** `hsl(...)` with an alpha. */
-const alpha = (hsl: string, a: number) => hsl.replace('hsl(', 'hsla(').replace(')', `, ${a})`);
+/** `#rrggbb` with an alpha. */
+const alpha = (hex: string, a: number) => `${hex}${Math.round(a * 255).toString(16).padStart(2, '0')}`;
 
 /**
  * The aurora: washes of colour from three directions, every one of them
@@ -100,19 +100,23 @@ function Aurora({ def, fadeTo }: { def: RadioDef; fadeTo?: string }) {
         end={{ x: 0.3, y: 0.7 }}
         style={StyleSheet.absoluteFill}
       />
-      <LinearGradient
-        colors={[alpha(tone.glow, 0.6), alpha(tone.glow, 0)]}
-        start={{ x: 0, y: 1 }}
-        end={{ x: 0.55, y: 0.35 }}
-        style={StyleSheet.absoluteFill}
-      />
+      {/* The glow rises from the bottom on the card only: under a header the
+          bottom is where the page's colour takes over, and a third colour
+          crossing it there muddies into brown. */}
       {fadeTo ? (
         <LinearGradient
           colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0)', fadeTo]}
-          locations={[0, 0.55, 1]}
+          locations={[0, 0.4, 1]}
           style={StyleSheet.absoluteFill}
         />
-      ) : null}
+      ) : (
+        <LinearGradient
+          colors={[alpha(tone.glow, 0.6), alpha(tone.glow, 0)]}
+          start={{ x: 0, y: 1 }}
+          end={{ x: 0.55, y: 0.35 }}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
     </View>
   );
 }
@@ -179,6 +183,10 @@ const COLLAGE = { big: 0.54, bigTop: 0.2, small: 0.27, smallTop: 0.6 };
 /** The band the circles take, top of the big one to the bottom of the small
  *  ones: what the radio screen's header fits between its bars and its edge. */
 const COLLAGE_BAND = { top: COLLAGE.bigTop - 0.02, height: COLLAGE.smallTop + COLLAGE.small + 0.02 - (COLLAGE.bigTop - 0.02) };
+/** The band with the seed alone: no room kept under it for circles that
+ *  are not there, or the header opens a hole between the picture and the
+ *  title. */
+const SEED_BAND = { top: COLLAGE.bigTop - 0.02, height: COLLAGE.big + 0.04 };
 
 /** The radio's picture, shared with the radio screen so the shelf and the
  *  screen show one image. `cropHeight` turns the square into a shorter,
@@ -202,7 +210,7 @@ export function RadioArt({
   // The screen's header takes the colour in the current appearance, like the
   // gradient it runs into; the card keeps the radio's own.
   const mode = useThemeMode();
-  const tint = bare && def.color ? tintForMode(def.color, mode, true) : undefined;
+  const tint = bare && def.color ? tintForMode(radioPageColor(def.color), mode, true) : undefined;
   const height = cropHeight ?? width;
   // Corners only when the art is the card's full square: the screen's cover
   // runs edge to edge of the display and has none.
@@ -230,9 +238,10 @@ export function RadioArt({
   // Scaled so the band the circles take fits between the bars and the
   // bottom edge, and centred there; the rest of the square is the same
   // colour as the frame, so where it ends does not show.
+  const band = collageCovers(def).length > 1 ? COLLAGE_BAND : SEED_BAND;
   const room = height - padTop - spacing.lg;
-  const side = Math.min(width * 1.4, room / COLLAGE_BAND.height);
-  const top = padTop + (room - side * COLLAGE_BAND.height) / 2 - side * COLLAGE_BAND.top;
+  const side = Math.min(width * 1.4, room / band.height);
+  const top = padTop + (room - side * band.height) / 2 - side * band.top;
   return (
     <View style={frame}>
       <Aurora def={def} fadeTo={frame.backgroundColor} />
