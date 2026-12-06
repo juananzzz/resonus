@@ -67,8 +67,8 @@ const BUTTON_ICON: Record<PlayerButtonKey, keyof typeof Icon.glyphMap> = {
  * something to show its effect on. Its colour, for the backgrounds that take
  * the cover's, is `SAMPLE_TINT`.
  */
-const SAMPLE_COVER: number = require('@/assets/images/preview-cover.jpg');
-const SAMPLE_TINT = '#6E3F8F';
+export const SAMPLE_COVER: number = require('@/assets/images/preview-cover.jpg');
+export const SAMPLE_TINT = '#6E3F8F';
 /** A song's length to draw the times with when there is no song. */
 const SAMPLE_DURATION = 214;
 

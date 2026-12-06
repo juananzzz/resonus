@@ -16,7 +16,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { COVER, coverArtUrl, getAlbum, songCoverUrl } from '@/api/data';
 import type { Song } from '@/api/subsonic';
-import { Cover } from '@/components/Cover';
+import { Cover, useCoverRadius } from '@/components/Cover';
 import { ExplicitBadge } from '@/components/ExplicitBadge';
 import Icon from '@/components/Icon';
 import {
@@ -29,6 +29,8 @@ import {
   usePreviewSong,
   Zone,
   type ZoneProps,
+  SAMPLE_COVER,
+  SAMPLE_TINT,
 } from '@/components/PlayerPreview';
 import { useAccent } from '@/hooks/useAccent';
 import { useDominantColor } from '@/hooks/useDominantColor';
@@ -48,6 +50,35 @@ export type AlbumZone = 'cover' | 'header' | 'rows';
 const ALBUM_COVER = Math.round(Math.min(PHONE_W * 0.58, PHONE_H * 0.4, 250));
 const STATUS_H = 36;
 const ROWS = 7;
+
+/** A cover as the page draws it: a URL through `Cover`, or the bundled
+ *  sample, with the corners the settings give covers of that size. */
+function Art({ art, size }: { art: string | number | undefined; size: number }) {
+  const corner = useCoverRadius(size);
+  if (typeof art === 'number') {
+    return <Image source={art} style={{ width: size, height: size, borderRadius: corner }} contentFit="cover" />;
+  }
+  return <Cover uri={art} size={size} />;
+}
+
+/**
+ * The songs the page shows with nothing playing: every setting of the rows
+ * needs a row to show itself on. One is explicit, one a favourite; the
+ * rating, the duration and the covers come out of the settings as usual.
+ */
+function sampleSongs(t: (s: string) => string): Song[] {
+  const durations = [214, 187, 251, 199, 236, 172, 205];
+  return durations.map((duration, i) => ({
+    id: `sample-${i}`,
+    title: `${t('Song')} ${i + 1}`,
+    artist: t('Artist'),
+    album: t('Album'),
+    duration,
+    track: i + 1,
+    ...(i === 1 ? { explicitStatus: 'explicit' } : {}),
+    ...(i === 2 ? { starred: '2024-01-01' } : {}),
+  })) as Song[];
+}
 
 /** The icon each swipe wears, as on the row's own strip. */
 const SWIPE_ICON: Record<Exclude<SwipeAction, 'off'>, keyof typeof Icon.glyphMap> = {
@@ -101,14 +132,20 @@ export function AlbumPagePreview({
   const album = kind === 'album';
   // The album's own tracks, or failing that the queue around the song; a
   // playlist is the queue itself, from the song playing on.
-  const songs: Song[] = album
-    ? data?.songs ?? (song ? queue.filter((s) => s.albumId === song.albumId) : [])
-    : queue.slice(Math.max(0, queue.findIndex((s) => s.id === song?.id)));
+  // With nothing playing, the sample's songs and cover, so every switch still
+  // has something to show itself on.
+  const sample = !song;
+  const songs: Song[] = sample
+    ? sampleSongs(t)
+    : album
+      ? data?.songs ?? queue.filter((s) => s.albumId === song.albumId)
+      : queue.slice(Math.max(0, queue.findIndex((s) => s.id === song.id)));
   const albumName = album ? data?.album.name ?? song?.album ?? t('Album') : t('Playlist');
   const albumArtist = data?.album.artist ?? song?.artist ?? t('Artist');
   const artistId = data?.album.artistId ?? song?.artistId;
-  const cover = song ? songCoverUrl(song, COVER.card) : undefined;
-  const dominant = useDominantColor(cover);
+  const cover: string | number | undefined = song ? songCoverUrl(song, COVER.card) : SAMPLE_COVER;
+  const tint = useDominantColor(typeof cover === 'string' ? cover : undefined);
+  const dominant = sample ? SAMPLE_TINT : tint;
   const year = data?.album.year ?? song?.year;
   const totalSec = songs.reduce((acc, s) => acc + (s.duration ?? 0), 0);
   const meta = [album ? t('Album') : t('Playlist'), album && year ? String(year) : null, songsLabel(songs.length || 1, lang), totalSec > 0 ? formatTotalDuration(totalSec) : null]
@@ -152,7 +189,7 @@ export function AlbumPagePreview({
             {/* As TrackListView sets it: an album is numbered and shows no
                 covers, a playlist shows them when the setting says so. */}
             {!album && showArtwork ? (
-              <Cover uri={songCoverUrl(s, COVER.thumb)} size={48} />
+              <Art art={sample ? SAMPLE_COVER : songCoverUrl(s, COVER.thumb)} size={48} />
             ) : album ? (
               <View style={styles.position}>
                 <Text style={[styles.positionText, s.id === song?.id && { color: accent }]}>{s.track ?? i + 1}</Text>
@@ -197,7 +234,7 @@ export function AlbumPagePreview({
         />
         {album && fullBleed && cover ? (
           <Zone id="cover" zones={zones} style={styles.bleedBox}>
-            <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            <Image source={typeof cover === 'number' ? cover : { uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
             <LinearGradient
               colors={[colors.background + '00', colors.background]}
               locations={[0.55, 1]}
@@ -215,7 +252,7 @@ export function AlbumPagePreview({
           ) : (
             <Zone id="cover" zones={zones} style={styles.coverCenter}>
               <View style={Platform.OS === 'android' ? styles.coverShadow : null}>
-                <Cover uri={cover} size={ALBUM_COVER} />
+                <Art art={cover} size={ALBUM_COVER} />
               </View>
               <Flash on={region === 'cover'} nonce={nonce} />
             </Zone>
@@ -226,9 +263,12 @@ export function AlbumPagePreview({
             <Text style={styles.title} numberOfLines={2}>{albumName}</Text>
             {album ? (
             <View style={styles.subtitleRow}>
-              {showArtistPhoto && artistId ? (
+              {showArtistPhoto && (artistId || sample) ? (
                 <View style={styles.artistPhoto}>
-                  <Image source={{ uri: coverArtUrl(artistId, COVER.thumb) }} style={StyleSheet.absoluteFill} />
+                  <Image
+                    source={artistId ? { uri: coverArtUrl(artistId, COVER.thumb) } : SAMPLE_COVER}
+                    style={StyleSheet.absoluteFill}
+                  />
                 </View>
               ) : null}
               <Text style={[styles.subtitle, styles.subtitleLink]} numberOfLines={1}>{albumArtist}</Text>
