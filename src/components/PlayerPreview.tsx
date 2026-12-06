@@ -643,16 +643,30 @@ export function QueuePreview({ scale }: { scale?: number }) {
           <Icon name="ellipsis-horizontal" size={22} color={colors.text} />
         </View>
         <View style={styles.qList}>
-          {previous.length > 0 ? (
+          {showPrevious ? (
             <View>
               <Flash on={region === 'screen'} nonce={nonce} />
               <Text style={styles.qSection}>{t('Previous::queue')}</Text>
-              {previous.map((s, i) => row(s, `p${i}`, 'previous'))}
+              {previous.length > 0
+                ? previous.map((s, i) => row(s, `p${i}`, 'previous'))
+                : // Nothing has played before this song yet: rows that say
+                  // "songs go here" rather than an empty header, so turning
+                  // the switch shows what it does whatever the queue holds.
+                  [0, 1].map((i) => (
+                    <View key={`s${i}`} style={[styles.qRow, { opacity: 0.55 }]}>
+                      <PreviewCover size={44} round={radius.sm} />
+                      <View style={{ flex: 1, gap: 6 }}>
+                        <Bar width="55%" height={10} opacity={0.5} />
+                        <Bar width="30%" height={8} opacity={0.3} />
+                      </View>
+                      <Icon name="reorder-two" size={24} color={colors.textSecondary} />
+                    </View>
+                  ))}
             </View>
           ) : null}
           {current ? (
             <>
-              <Text style={[styles.qSection, previous.length > 0 && { marginTop: spacing.lg }]}>{t('Now playing')}</Text>
+              <Text style={[styles.qSection, showPrevious && { marginTop: spacing.lg }]}>{t('Now playing')}</Text>
               {row(current, 'c', 'current')}
             </>
           ) : (
