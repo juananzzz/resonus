@@ -1,7 +1,6 @@
 /** Radio card for the Home shelf: the radio's picture, its name and who
  *  else plays in it underneath. */
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,6 +12,7 @@ import { useAccent } from '@/hooks/useAccent';
 import { haptic } from '@/lib/haptics';
 import { usePlayerStore } from '@/store/player';
 import { collageCovers } from '@/lib/radioArt';
+import { auroraTones } from '@/lib/radioColors';
 import { PlayingBars } from './PlayingBars';
 import { openRadioMenu } from './RadioMenuSheet';
 import { useSettings } from '@/store/settings';
@@ -75,52 +75,102 @@ function RadioCollage({ def, width, bare }: { def: RadioDef; width: number; bare
 
 const SMALL_RING = 'rgba(16,16,20,0.85)';
 
+/** `hsl(...)` with an alpha. */
+const alpha = (hsl: string, a: number) => hsl.replace('hsl(', 'hsla(').replace(')', `, ${a})`);
+
 /**
- * Behind the circles: the seed's own photo, blown up and blurred, then
- * darkened toward the bottom, the way the player wears its cover. Each radio
- * takes its colours from its artist, so a shelf of them comes out varied by
- * itself. Under it, the radio's colour, for the moment before the photo
- * arrives and for a seed with none.
+ * The aurora: washes of colour from three directions, every one of them
+ * turned out of the radio's own colour (`auroraTones`), over a diagonal from
+ * warm to deep. No flat background anywhere, and no two radios alike.
+ * `fadeTo` melts the bottom into the page colour under a header.
  */
-function BlurredSeed({
-  def,
-  width,
-  height,
-  fadeTo,
-}: {
-  def: RadioDef;
-  width: number;
-  height: number;
-  /** The colour the page goes on in under a header: the photo melts into
-   *  it at the bottom instead of ending in an edge. */
-  fadeTo?: string;
-}) {
-  const uri = collageCovers(def)[0];
-  const side = Math.max(width, height) * 1.4;
+function Aurora({ def, fadeTo }: { def: RadioDef; fadeTo?: string }) {
+  const tone = auroraTones(def.color || '#444444');
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {uri ? (
-        <Image
-          source={{ uri }}
-          blurRadius={24}
-          contentFit="cover"
-          transition={200}
-          style={{ position: 'absolute', width: side, height: side, left: (width - side) / 2, top: (height - side) / 2 }}
-        />
-      ) : null}
+      <LinearGradient
+        colors={[tone.warm, def.color || tone.cool, tone.deep]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient
+        colors={[alpha(tone.cool, 0.9), alpha(tone.cool, 0)]}
+        start={{ x: 1, y: 0 }}
+        end={{ x: 0.3, y: 0.7 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient
+        colors={[alpha(tone.glow, 0.6), alpha(tone.glow, 0)]}
+        start={{ x: 0, y: 1 }}
+        end={{ x: 0.55, y: 0.35 }}
+        style={StyleSheet.absoluteFill}
+      />
       {fadeTo ? (
         <LinearGradient
-          colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0.10)', fadeTo]}
+          colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0)', fadeTo]}
           locations={[0, 0.55, 1]}
           style={StyleSheet.absoluteFill}
         />
-      ) : (
-        <LinearGradient
-          colors={['rgba(0,0,0,0.12)', 'rgba(0,0,0,0.30)', 'rgba(0,0,0,0.55)']}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
+      ) : null}
     </View>
+  );
+}
+
+/**
+ * The card's picture: the aurora, the seed's photo as a circle so big it
+ * runs off the bottom right corner, the name large in the space it leaves,
+ * and two neighbours in a small stack at the bottom left.
+ */
+function AuroraCard({ def, width }: { def: RadioDef; width: number }) {
+  const covers = collageCovers(def);
+  const big = Math.round(width * 0.9);
+  const small = Math.round(width * 0.2);
+  const ring = Math.max(2, Math.round(width * 0.02));
+  const edge = Math.round(width * 0.07);
+  return (
+    <>
+      <Aurora def={def} />
+      <View
+        style={[
+          styles.disc,
+          {
+            left: Math.round(width * 0.4),
+            top: Math.round(width * 0.34),
+            width: big + ring * 2,
+            height: big + ring * 2,
+            borderWidth: ring,
+            borderColor: 'rgba(255,255,255,0.28)',
+          },
+        ]}
+      >
+        <Cover uri={covers[0]} size={big} rounded placeholderIcon="person-outline" transition={0} />
+      </View>
+      {covers.slice(1, 3).map((uri, i) => (
+        <View
+          key={i}
+          style={[
+            styles.disc,
+            {
+              left: edge + i * Math.round(small * 0.7),
+              bottom: edge,
+              width: small + 4,
+              height: small + 4,
+              borderWidth: 2,
+              borderColor: '#FFFFFF',
+            },
+          ]}
+        >
+          <Cover uri={uri} size={small} rounded placeholderIcon="person-outline" transition={0} />
+        </View>
+      ))}
+      <View style={[styles.auroraText, { width: width * 0.62, left: spacing.sm + 2, top: spacing.sm }]}>
+        <Text style={styles.auroraKicker}>RADIO</Text>
+        <Text style={styles.auroraName} numberOfLines={2}>
+          {def.seed.name}
+        </Text>
+      </View>
+    </>
   );
 }
 
@@ -166,8 +216,14 @@ export function RadioArt({
   if (height >= width) {
     return (
       <View style={frame}>
-        <BlurredSeed def={def} width={width} height={height} />
-        <RadioCollage def={def} width={width} bare={bare} />
+        {bare ? (
+          <>
+            <Aurora def={def} />
+            <RadioCollage def={def} width={width} bare />
+          </>
+        ) : (
+          <AuroraCard def={def} width={width} />
+        )}
       </View>
     );
   }
@@ -179,7 +235,7 @@ export function RadioArt({
   const top = padTop + (room - side * COLLAGE_BAND.height) / 2 - side * COLLAGE_BAND.top;
   return (
     <View style={frame}>
-      <BlurredSeed def={def} width={width} height={height} fadeTo={frame.backgroundColor} />
+      <Aurora def={def} fadeTo={frame.backgroundColor} />
       <View style={{ position: 'absolute', left: (width - side) / 2, top }}>
         <RadioCollage def={def} width={side} bare />
       </View>
@@ -201,7 +257,7 @@ export const RadioCard = memo(function RadioCard({
   const playingHere = usePlayerStore((s) => s.sourceHref === `/artist-radio/${def.seed.id}`);
   const accent = useAccent();
   const similar = def.similar.slice(0, 3).map((a) => a.name);
-  // Under the name, who else plays; with nobody beside it, how much is in it.
+  // Who else plays; with nobody beside the seed, how much is in it.
   const artists =
     similar.length > 0
       ? similar.join(', ')
@@ -221,18 +277,15 @@ export const RadioCard = memo(function RadioCard({
         }}
       >
         <RadioArt def={def} width={width} />
-        {/* Laid out like an album card's title and artist. The radio that is
-            playing says so where a list's playing row does: the bars, and
-            its name in the accent. */}
+        {/* The name is on the picture; underneath, who else plays. The radio
+            that is playing says so where a list's playing row does: the
+            bars, and its line in the accent. */}
         <View style={styles.caption}>
           {playingHere ? <PlayingBars size={12} /> : null}
-          <Text style={[styles.name, playingHere && { color: accent }]} numberOfLines={1}>
-            {def.seed.name}
+          <Text style={[styles.artists, playingHere && { color: accent }]} numberOfLines={1}>
+            {artists}
           </Text>
         </View>
-        <Text style={styles.artists} numberOfLines={1}>
-          {artists}
-        </Text>
       </Pressable>
     </Link>
   );
@@ -246,14 +299,8 @@ const styles = themed((t) => ({
     gap: spacing.xs,
     marginTop: spacing.xs,
   },
-  name: {
-    flexShrink: 1,
-    color: t.text,
-    fontSize: fontSize.sm,
-    lineHeight: lineHeight.sm,
-    fontWeight: '500',
-  },
   artists: {
+    flexShrink: 1,
     color: t.textSecondary,
     fontSize: fontSize.xs,
     lineHeight: lineHeight.xs,
@@ -282,4 +329,22 @@ const styles = themed((t) => ({
     borderRadius: radius.pill,
   },
   tagText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  auroraText: { position: 'absolute' },
+  auroraKicker: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.6,
+    textShadowColor: 'rgba(0,0,0,0.35)',
+    textShadowRadius: 4,
+  },
+  auroraName: {
+    color: '#FFFFFF',
+    fontSize: fontSize.lg,
+    lineHeight: 22,
+    fontWeight: '800',
+    marginTop: 2,
+    textShadowColor: 'rgba(0,0,0,0.4)',
+    textShadowRadius: 8,
+  },
 }));
