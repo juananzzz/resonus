@@ -33,7 +33,7 @@ import {
   ButtonsSettings,
   CoverGestureSettings,
   ElementsSettings,
-  LyricsSettingsLink,
+  LyricsSettings,
   MiniPlayerSettings,
   QueueSettings,
 } from '@/components/PlayerSettingsSections';
@@ -93,7 +93,7 @@ const CHIP_ZONE: Partial<Record<Chip, PreviewZone>> = {
  * player and the navigation bar stay off this screen (`isBareScreen`) so that
  * rest is all theirs.
  */
-const STAGE_SHARE = 0.55;
+const STAGE_SHARE = 0.5;
 
 const SECTION: Record<Exclude<Chip, 'bottom'>, () => React.ReactElement> = {
   background: () => <BackgroundSettings />,
@@ -103,7 +103,7 @@ const SECTION: Record<Exclude<Chip, 'bottom'>, () => React.ReactElement> = {
   mini: () => <MiniPlayerSettings />,
   animated: () => <AnimatedCoverSettings />,
   queue: () => <QueueSettings />,
-  lyrics: () => <LyricsSettingsLink />,
+  lyrics: () => <LyricsSettings />,
 };
 
 export default function CustomizePlayer() {
@@ -232,7 +232,9 @@ const styles = themed((colors) => ({
     backgroundColor: colors.background,
     paddingTop: spacing.sm,
   },
-  chipRow: { flexGrow: 0, marginBottom: spacing.sm },
+  // Never shrunk: a scroll gives way by default, and a chip with more rows
+  // under it (animated covers turned on) squeezed the row and cut the chips.
+  chipRow: { flexGrow: 0, flexShrink: 0, marginBottom: spacing.sm },
   chips: { gap: spacing.sm },
   chip: {
     paddingVertical: spacing.xs,

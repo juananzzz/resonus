@@ -478,87 +478,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Lyrics source",
-    "screen": "lyrics",
-    "root": "player",
-    "path": [
-      "Player",
-      "Lyrics"
-    ]
-  },
-  {
-    "label": "Providers",
-    "screen": "lyrics-providers",
-    "root": "player",
-    "path": [
-      "Player",
-      "Lyrics"
-    ]
-  },
-  {
-    "label": "Lyrics size",
-    "screen": "lyrics",
-    "root": "player",
-    "path": [
-      "Player",
-      "Lyrics"
-    ]
-  },
-  {
-    "label": "Lyrics weight",
-    "screen": "lyrics",
-    "root": "player",
-    "path": [
-      "Player",
-      "Lyrics"
-    ]
-  },
-  {
-    "label": "Lyrics alignment",
-    "screen": "lyrics",
-    "root": "player",
-    "path": [
-      "Player",
-      "Lyrics"
-    ]
-  },
-  {
-    "label": "Blur inactive lyrics",
-    "screen": "lyrics",
-    "root": "player",
-    "path": [
-      "Player",
-      "Lyrics"
-    ]
-  },
-  {
-    "label": "Show lyrics card",
-    "screen": "lyrics",
-    "root": "player",
-    "path": [
-      "Player",
-      "Lyrics"
-    ]
-  },
-  {
-    "label": "Lyrics card background",
-    "screen": "lyrics",
-    "root": "player",
-    "path": [
-      "Player",
-      "Lyrics"
-    ]
-  },
-  {
-    "label": "Lyrics background",
-    "screen": "lyrics",
-    "root": "player",
-    "path": [
-      "Player",
-      "Lyrics"
-    ]
-  },
-  {
     "label": "Network",
     "screen": "network",
     "root": "network",
@@ -1121,8 +1040,72 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Lyrics",
-    "screen": "lyrics",
+    "label": "Lyrics source",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Providers",
+    "screen": "lyrics-providers",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Lyrics size",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Lyrics weight",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Lyrics alignment",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Blur inactive lyrics",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Show lyrics card",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Lyrics card background",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Lyrics background",
+    "screen": "player",
     "root": "player",
     "path": [
       "Player"

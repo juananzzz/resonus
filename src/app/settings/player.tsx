@@ -10,7 +10,7 @@ import {
   ButtonsSettings,
   CoverGestureSettings,
   ElementsSettings,
-  LyricsSettingsLink,
+  LyricsSettings,
   MiniPlayerSettings,
   QueueSettings,
 } from '@/components/PlayerSettingsSections';
@@ -67,7 +67,8 @@ export default function PlayerSettings() {
         <Text style={settingsStyles.sectionTitle}>{t('Queue')}</Text>
         <QueueSettings />
 
-        <LyricsSettingsLink />
+        <Text style={settingsStyles.sectionTitle}>{t('Lyrics')}</Text>
+        <LyricsSettings />
       </SettingsScroll>
     </SettingsPage>
   );
