@@ -14,6 +14,34 @@ Releases before 0.2.1 are only listed on the
 - Home: a "Next episode" row — a sideways carousel of at most ten cards. Per hearted podcast its two newest episodes lead, newest first, as long as they are not fully listened yet; behind them a random tail of that podcast's episodes started but not finished yet, at most two per podcast. Reorderable and hideable in Settings › Home sections.
 - Home: a Saved queues shelf of the queues that were listened to — the ten newest, and the ones kept by hand always among them. Tapping a card carries on where the listening stopped, paused; long-pressing it offers playing it from its first song or forgetting it.
 - The queue's ⋯ menu: Save queue keeps the queue that is playing out of the reach of the cap, and Delete queue forgets it (both undo with one tap).
+- Lyrics: hold a line to pick it, then share the picked lines (#315).
+- Sleep timer: pause after 3, 5 or 10 songs (#383).
+- Discord: keep the song showing while paused, and choose what shows beside your name (#369).
+- Settings: Player, Appearance and Home & tabs each have a live preview above their options.
+- Settings: Connected services (scrobbling, Discord) and General have their own screens.
+- Settings: incognito mode, which stops scrobbling, Discord and history until turned off.
+- Settings: turn off or clear the search history.
+- Settings: compact list rows.
+- Settings: choose how long the fade on pause and resume takes.
+- Home: a button next to Radios builds a new set.
+- The song menu opens with its four main actions as buttons.
+- The queue removes a song with a swipe.
+
+### Changed
+
+- Radios have a new card and screen design, each with its own colourful background.
+- Internet radio is called Stations.
+- Artists are separated by commas everywhere.
+- A playlist's header shows who made it.
+- Clearing the history or the queue happens at once, with Undo.
+- First run and sign in explain what went wrong when a login fails.
+- About is grouped into sections, with Restore default settings set apart.
+- Streaming quality has one card with Wi-Fi and mobile data tabs.
+
+### Fixed
+
+- Play next keeps the order songs were added in (#184).
+- Reorderable lists keep scrolling when the finger leaves them.
 
 ## [0.8.8] - 2026-11-16
 
