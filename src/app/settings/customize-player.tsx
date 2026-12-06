@@ -24,7 +24,7 @@ import {
   type PreviewZone,
 } from '@/components/PlayerPreview';
 import { BackChevron } from '@/components/BackChevron';
-import { SelectList, SettingsSafeArea, SwitchList } from '@/components/SettingsUI';
+import { SelectList, SettingsGroup, SettingsSafeArea, SwitchList } from '@/components/SettingsUI';
 import { useAccent } from '@/hooks/useAccent';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
@@ -104,8 +104,20 @@ export default function CustomizePlayer() {
   const options = (() => {
     switch (chip) {
       case 'background':
+        // The same rows, order and words as the Player page, so the two read
+        // as one set of settings in two places.
         return (
-          <>
+          <SettingsGroup>
+            <SwitchList
+              options={[
+                {
+                  label: t('Full-bleed artwork'),
+                  description: t('Static covers in portrait. Replaces the background below; animated covers are set further down.'),
+                  value: s.playerFullBleed,
+                  onChange: s.setPlayerFullBleed,
+                },
+              ]}
+            />
             <SelectList<ScreenBackground>
               label={t('Player background')}
               options={[
@@ -118,28 +130,34 @@ export default function CustomizePlayer() {
             />
             <SwitchList
               options={[
-                { label: t('Full-bleed artwork'), value: s.playerFullBleed, onChange: s.setPlayerFullBleed },
-                { label: t('Fit cover art'), value: s.fitCoverArt, onChange: s.setFitCoverArt },
+                {
+                  label: t('Fit cover art'),
+                  description: t('Shows the whole cover even when it is not square.'),
+                  value: s.fitCoverArt,
+                  onChange: s.setFitCoverArt,
+                },
               ]}
             />
-          </>
+          </SettingsGroup>
         );
       case 'elements':
         return (
-          <SwitchList
-            options={[
-              { label: t('Show album & year'), value: s.showAlbumInfo, onChange: s.setShowAlbumInfo },
-              { label: t('Show quality label'), value: s.showAudioQuality, onChange: s.setShowAudioQuality },
-              ...(canRate ? [{ label: t('Show rating'), value: s.showRating, onChange: s.setShowRating }] : []),
-              ...(local
-                ? []
-                : [{ label: t('Show artist card'), value: s.showArtistCard, onChange: s.setShowArtistCard }]),
-            ]}
-          />
+          <SettingsGroup>
+            <SwitchList
+              options={[
+                { label: t('Show album & year'), value: s.showAlbumInfo, onChange: s.setShowAlbumInfo },
+                { label: t('Show quality label'), value: s.showAudioQuality, onChange: s.setShowAudioQuality },
+                ...(canRate ? [{ label: t('Show rating'), value: s.showRating, onChange: s.setShowRating }] : []),
+                ...(local
+                  ? []
+                  : [{ label: t('Show artist card'), value: s.showArtistCard, onChange: s.setShowArtistCard }]),
+              ]}
+            />
+          </SettingsGroup>
         );
       case 'controls':
         return (
-          <>
+          <SettingsGroup>
             <SwitchList
               options={[
                 { label: t('Swap favorite and menu'), value: s.swapPlayerButtons, onChange: s.setSwapPlayerButtons },
@@ -156,11 +174,11 @@ export default function CustomizePlayer() {
               value={s.seekButtonsSec}
               onChange={s.setSeekButtonsSec}
             />
-          </>
+          </SettingsGroup>
         );
       case 'bottom':
         return (
-          <>
+          <SettingsGroup>
             <SelectList<PlayerButtonsLayout>
               label={t('Arrangement')}
               value={s.playerButtonsLayout}
@@ -178,11 +196,11 @@ export default function CustomizePlayer() {
                 onChange: (v: boolean) => s.setPlayerButton(b.key, v),
               }))}
             />
-          </>
+          </SettingsGroup>
         );
       case 'mini':
         return (
-          <>
+          <SettingsGroup>
             <SwitchList
               options={[
                 { label: t('Colored mini player'), value: s.miniPlayerColorBackground, onChange: s.setMiniPlayerColorBackground },
@@ -205,7 +223,7 @@ export default function CustomizePlayer() {
               value={s.miniPlayerButtons}
               onChange={s.setMiniPlayerButtons}
             />
-          </>
+          </SettingsGroup>
         );
     }
   })();
@@ -275,9 +293,11 @@ export default function CustomizePlayer() {
 const styles = themed((colors) => ({
   stage: { alignItems: 'center', justifyContent: 'center' },
   back: { position: 'absolute', top: spacing.md, left: spacing.lg, zIndex: 1 },
+  // The page's own ground, as on every settings screen: the rows' cards are
+  // the surface colour and would vanish into a panel of the same one.
   panel: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     paddingTop: spacing.sm,

@@ -184,7 +184,12 @@ function Zone({
     >
       {children}
       {zones.zone === id ? (
-        <View pointerEvents="none" style={[styles.flash, styles.selected, { borderColor: accent }]} />
+        // The whole screen clips what hangs outside it, so its frame is drawn
+        // inside the edge instead.
+        <View
+          pointerEvents="none"
+          style={[styles.flash, styles.selected, id === 'screen' && styles.selectedInside, { borderColor: accent }]}
+        />
       ) : null}
     </Pressable>
   );
@@ -525,6 +530,7 @@ const styles = themed((colors) => ({
   flash: { ...StyleSheet.absoluteFill, margin: -8, borderWidth: 3 },
   // The part whose settings are open: the same frame, held and fainter.
   selected: { borderRadius: 12, opacity: 0.6, borderStyle: 'dashed' },
+  selectedInside: { margin: 6, borderRadius: 36 },
   home: { backgroundColor: colors.background, paddingHorizontal: spacing.lg, gap: spacing.md },
   homeTitle: { color: colors.text, fontSize: fontSize.xxl, marginTop: spacing.lg, marginBottom: spacing.sm },
   homeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
