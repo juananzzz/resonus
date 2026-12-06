@@ -6,3 +6,4 @@ patchedDependencies:
   expo-navigation-bar: patches/expo-navigation-bar.patch
   expo-network: patches/expo-network.patch
   react-native-image-colors: patches/react-native-image-colors.patch
+  react-native-reorderable-list: patches/react-native-reorderable-list.patch

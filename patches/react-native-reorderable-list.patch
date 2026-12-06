@@ -1,0 +1,78 @@
+diff --git a/lib/commonjs/components/ReorderableListCore.js b/lib/commonjs/components/ReorderableListCore.js
+index 2e5bea3f18742f06844cf03555547af440bacc31..dfc4801e31f32bed371164e0896775f4857651de 100644
+--- a/lib/commonjs/components/ReorderableListCore.js
++++ b/lib/commonjs/components/ReorderableListCore.js
+@@ -253,7 +253,7 @@ const ReorderableListCore = ({
+     }
+     return panGestureHandler;
+   }, [panActivateAfterLongPress, panEnabled, panGestureHandler]);
+-  const gestureHandler = (0, _react.useMemo)(() => _reactNativeGestureHandler.Gesture.Simultaneous(_reactNativeGestureHandler.Gesture.Native(), panGestureHandlerWithPropOptions), [panGestureHandlerWithPropOptions]);
++  const gestureHandler = (0, _react.useMemo)(() => _reactNativeGestureHandler.Gesture.Simultaneous(_reactNativeGestureHandler.Gesture.Native().shouldCancelWhenOutside(false), panGestureHandlerWithPropOptions), [panGestureHandlerWithPropOptions]);
+   const setScrollEnabled = (0, _react.useCallback)(enabled => {
+     currentScrollEnabled.value = enabled;
+ 
+diff --git a/lib/commonjs/components/ScrollViewContainer.js b/lib/commonjs/components/ScrollViewContainer.js
+index af3441673d5ef7208aa02b86e387ffed8c8486be..3160c4a6887565f0947f879949cbc409b18d0444 100644
+--- a/lib/commonjs/components/ScrollViewContainer.js
++++ b/lib/commonjs/components/ScrollViewContainer.js
+@@ -33,7 +33,7 @@ const ScrollViewContainerWithRef = ({
+       ref.current = value;
+     }
+   }, [scrollViewContainerRef, ref]);
+-  const outerScrollGesture = (0, _react.useMemo)(() => _reactNativeGestureHandler.Gesture.Native(), []);
++  const outerScrollGesture = (0, _react.useMemo)(() => _reactNativeGestureHandler.Gesture.Native().shouldCancelWhenOutside(false), []);
+   const handleScroll = (0, _reactNativeReanimated.useAnimatedScrollHandler)(e => {
+     scrollViewScrollOffsetXY.value = horizontalProp.value ? e.contentOffset.x : e.contentOffset.y;
+   }, [scrollViewScrollOffsetXY]);
+diff --git a/lib/module/components/ReorderableListCore.js b/lib/module/components/ReorderableListCore.js
+index 3b394e70604563e5886a72f19d33f06fda792bc7..9aab8b240a9238fbd01f738a6ed8b6bc4712645f 100644
+--- a/lib/module/components/ReorderableListCore.js
++++ b/lib/module/components/ReorderableListCore.js
+@@ -245,7 +245,7 @@ const ReorderableListCore = ({
+     }
+     return panGestureHandler;
+   }, [panActivateAfterLongPress, panEnabled, panGestureHandler]);
+-  const gestureHandler = useMemo(() => Gesture.Simultaneous(Gesture.Native(), panGestureHandlerWithPropOptions), [panGestureHandlerWithPropOptions]);
++  const gestureHandler = useMemo(() => Gesture.Simultaneous(Gesture.Native().shouldCancelWhenOutside(false), panGestureHandlerWithPropOptions), [panGestureHandlerWithPropOptions]);
+   const setScrollEnabled = useCallback(enabled => {
+     currentScrollEnabled.value = enabled;
+ 
+diff --git a/lib/module/components/ScrollViewContainer.js b/lib/module/components/ScrollViewContainer.js
+index 44403dda5ad4c54c9c509d4360343e1d6abf4126..d58bca0593e773838f416918d8d180786b2b03a8 100644
+--- a/lib/module/components/ScrollViewContainer.js
++++ b/lib/module/components/ScrollViewContainer.js
+@@ -25,7 +25,7 @@ const ScrollViewContainerWithRef = ({
+       ref.current = value;
+     }
+   }, [scrollViewContainerRef, ref]);
+-  const outerScrollGesture = useMemo(() => Gesture.Native(), []);
++  const outerScrollGesture = useMemo(() => Gesture.Native().shouldCancelWhenOutside(false), []);
+   const handleScroll = useAnimatedScrollHandler(e => {
+     scrollViewScrollOffsetXY.value = horizontalProp.value ? e.contentOffset.x : e.contentOffset.y;
+   }, [scrollViewScrollOffsetXY]);
+diff --git a/src/components/ReorderableListCore.tsx b/src/components/ReorderableListCore.tsx
+index 908155c30015a456375b41d845b3e4f26c39e065..ab9033f88cd5f05ae46e4133b565d98f99bb7e47 100644
+--- a/src/components/ReorderableListCore.tsx
++++ b/src/components/ReorderableListCore.tsx
+@@ -424,7 +424,7 @@ const ReorderableListCore = <T,>(
+ 
+   const gestureHandler = useMemo(
+     () =>
+-      Gesture.Simultaneous(Gesture.Native(), panGestureHandlerWithPropOptions),
++      Gesture.Simultaneous(Gesture.Native().shouldCancelWhenOutside(false), panGestureHandlerWithPropOptions),
+     [panGestureHandlerWithPropOptions],
+   );
+ 
+diff --git a/src/components/ScrollViewContainer.tsx b/src/components/ScrollViewContainer.tsx
+index da02ba97f7c611c2aaec178fffe1d5982eaae846..4c7d13c1bb01626dae91df569dba4d7e8dfc2de9 100644
+--- a/src/components/ScrollViewContainer.tsx
++++ b/src/components/ScrollViewContainer.tsx
+@@ -43,7 +43,7 @@ const ScrollViewContainerWithRef = (
+     [scrollViewContainerRef, ref],
+   );
+ 
+-  const outerScrollGesture = useMemo(() => Gesture.Native(), []);
++  const outerScrollGesture = useMemo(() => Gesture.Native().shouldCancelWhenOutside(false), []);
+ 
+   const handleScroll = useAnimatedScrollHandler(
+     e => {
