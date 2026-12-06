@@ -904,5 +904,9 @@
   "Transcode lossless files only (downloads)": "Transcode lossless files only (downloads)",
   "Connected services": "Connected services",
   "Scrobbling, Discord": "Scrobbling, Discord",
-  "Opening screen, vibration, screen, battery": "Opening screen, vibration, screen, battery"
+  "Opening screen, vibration, screen, battery": "Opening screen, vibration, screen, battery",
+  "Help": "Help",
+  "Updates": "Updates",
+  "Your settings": "Your settings",
+  "Every setting back to how a new install has it. Your language and accounts stay.": "Every setting back to how a new install has it. Your language and accounts stay."
 }

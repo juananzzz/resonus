@@ -3,10 +3,18 @@
 import Constants from 'expo-constants';
 import { useRootNavigationState, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Linking, Pressable, Share } from 'react-native';
+import { Linking, Pressable, Share, Text, View } from 'react-native';
 
 import { Dialog } from '@/components/Dialog';
-import { SettingsScroll, Field, SettingRow, SettingsGroup, SettingsPage, SwitchList } from '@/components/SettingsUI';
+import {
+  Field,
+  SettingRow,
+  SettingsGroup,
+  SettingsPage,
+  SettingsScroll,
+  settingsStyles,
+  SwitchList,
+} from '@/components/SettingsUI';
 import { useT } from '@/i18n';
 import { fullReport } from '@/lib/diagnosticsReport';
 import { SELF_UPDATES } from '@/lib/distribution';
@@ -14,7 +22,7 @@ import { pickSettingsFile, shareSettingsFile } from '@/lib/settingsFile';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { useUpdate } from '@/store/update';
-import { useTheme } from '@/theme';
+import { spacing, themed, useTheme } from '@/theme';
 
 const REPO_URL = 'https://github.com/juananzzz/resonus';
 /**
@@ -97,9 +105,12 @@ export default function AboutSettings() {
             onPress={() => Linking.openURL(`${REPO_URL}/releases`)}
           />
         </SettingsGroup>
-        {/* Everything from here to Ko-fi leaves the app. */}
-        {/* Above the bug report because half of what arrives there is a
-            question, and this is where the answer already is. */}
+        {/* Everything in Help leaves the app. Above the bug report because
+            half of what arrives there is a question, and this is where the
+            answer already is. Ko-fi last and never in the way: the app asks
+            for nothing to work, and this is the one place where it is fair to
+            mention that somebody is paying for the time it takes. */}
+        <Text style={settingsStyles.sectionTitle}>{t('Help')}</Text>
         <SettingsGroup>
           <SettingRow
             icon="help-circle-outline"
@@ -117,79 +128,66 @@ export default function AboutSettings() {
             label={t('Report a bug')}
             onPress={() => Linking.openURL(bugReportUrl(version))}
           />
-          {/* Next to the bug report, which is where it gets pasted. The full
-              Diagnostics screen stays behind the five taps; this is the part
-              of it anyone reporting a problem can hand over without being
-              walked there. */}
-          <SettingRow
-            icon="document-text-outline"
-            label={t('Share diagnostic report')}
-            onPress={() => void Share.share({ message: fullReport(screensOpen) })}
-          />
           <SettingRow
             icon="logo-discord"
             label="Discord"
             onPress={() => Linking.openURL(DISCORD_URL)}
           />
-          {/* Last of the links and never in the way: the app asks for nothing to
-              work, and this is the one place where it is fair to mention that
-              somebody is paying for the time it takes. */}
           <SettingRow
             icon="cafe-outline"
             label={t('Support Resonus')}
             onPress={() => Linking.openURL(KOFI_URL)}
           />
-          {/* Asking now sits against the switch that asks by itself: same
-              question, one of them answered on the spot and the other left
-              standing. Nothing between them, so the switch reads as the
-              automatic version of the button above it. */}
-          {SELF_UPDATES ? (
-            <SettingRow
-              icon={checking ? 'hourglass-outline' : 'cloud-download-outline'}
-              label={t('Check for updates')}
-              onPress={() => {
-                if (checking) return;
-                void check(true).then(({ ok, release }) => {
-                  // An update opens the prompt and speaks for itself. The other two
-                  // answers have nowhere else to appear, and they are different
-                  // answers: "nothing newer" is not "could not look".
-                  if (!ok) toast(t("Couldn't check for updates"));
-                  else if (!release) toast(t("You're on the latest version"));
-                });
-              }}
-            />
-          ) : null}
         </SettingsGroup>
-        {/* Measuring is out in the open, unlike the screen it feeds: it is
-            turned on when somebody is being walked through a slowdown, and it
-            has to be as easy to turn back off. No description, for the same
-            reason the screen has no row: it means nothing to anyone not in
-            that conversation. */}
-        <SwitchList
-          options={[
-            ...(SELF_UPDATES
-              ? [
-                  {
-                    label: t('Check for updates automatically'),
-                    value: updateCheck,
-                    onChange: setUpdateCheck,
-                  },
-                ]
-              : []),
-            {
-              label: t('Measure performance'),
-              value: diagnostics,
-              onChange: setDiagnostics,
-            },
-          ]}
-        />
-        {/* Last on the screen, and the only thing here that changes something
-            and cannot be taken back: everything above it is a link out or a
-            switch. So it is marked the way the app marks those, in the same red
-            as deleting a playlist or the downloads, and the confirmation it
-            always had stays. */}
-        {/* Next to the reset: importing replaces every setting just the same,
-            and asks first for the same reason. */}
+
+        {/* Asking now beside the switch that asks by itself: the switch reads
+            as the automatic version of the button above it. */}
+        {SELF_UPDATES ? (
+          <>
+            <Text style={settingsStyles.sectionTitle}>{t('Updates')}</Text>
+            <SettingsGroup>
+              <SettingRow
+                icon={checking ? 'hourglass-outline' : 'cloud-download-outline'}
+                label={t('Check for updates')}
+                onPress={() => {
+                  if (checking) return;
+                  void check(true).then(({ ok, release }) => {
+                    // An update opens the prompt and speaks for itself. The other two
+                    // answers have nowhere else to appear, and they are different
+                    // answers: "nothing newer" is not "could not look".
+                    if (!ok) toast(t("Couldn't check for updates"));
+                    else if (!release) toast(t("You're on the latest version"));
+                  });
+                }}
+              />
+              <SwitchList
+                options={[
+                  { label: t('Check for updates automatically'), value: updateCheck, onChange: setUpdateCheck },
+                ]}
+              />
+            </SettingsGroup>
+          </>
+        ) : null}
+
+        {/* What somebody being helped with a problem is asked for, under its
+            own heading rather than among the links. The report is what gets
+            pasted into a bug; measuring is turned on when somebody is walked
+            through a slowdown, and has to be as easy to turn back off, so it
+            stays out here and not behind the five taps of the screen it feeds. */}
+        <Text style={settingsStyles.sectionTitle}>{t('Diagnostics')}</Text>
+        <SettingsGroup>
+          <SettingRow
+            icon="document-text-outline"
+            label={t('Share diagnostic report')}
+            onPress={() => void Share.share({ message: fullReport(screensOpen) })}
+          />
+          <SwitchList
+            options={[{ label: t('Measure performance'), value: diagnostics, onChange: setDiagnostics }]}
+          />
+        </SettingsGroup>
+
+        {/* Importing replaces every setting, and asks first. */}
+        <Text style={settingsStyles.sectionTitle}>{t('Your settings')}</Text>
         <SettingsGroup>
           <SettingRow
             icon="share-outline"
@@ -214,12 +212,20 @@ export default function AboutSettings() {
             }}
           />
         </SettingsGroup>
-        <SettingRow
-          icon="arrow-undo-outline"
-          label={t('Restore default settings')}
-          destructive
-          onPress={() => setConfirmReset(true)}
-        />
+
+        {/* Apart from everything else, last, and the only thing here that
+            changes something and cannot be taken back: marked in the red the
+            app uses for deleting, with a line saying what it does, and the
+            confirmation it always had. */}
+        <View style={styles.danger}>
+          <SettingRow
+            icon="arrow-undo-outline"
+            label={t('Restore default settings')}
+            description={t('Every setting back to how a new install has it. Your language and accounts stay.')}
+            destructive
+            onPress={() => setConfirmReset(true)}
+          />
+        </View>
       </SettingsScroll>
 
       <Dialog
@@ -249,3 +255,8 @@ export default function AboutSettings() {
     </SettingsPage>
   );
 }
+
+const styles = themed(() => ({
+  // A step further down than the gap between sections: apart from the rest.
+  danger: { marginTop: spacing.xl },
+}));

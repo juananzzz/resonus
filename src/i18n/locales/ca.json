@@ -905,5 +905,9 @@
   "Transcode lossless files only (downloads)": "Transcodificar només fitxers sense pèrdua (baixades)",
   "Connected services": "Serveis connectats",
   "Scrobbling, Discord": "Scrobbling, Discord",
-  "Opening screen, vibration, screen, battery": "Pantalla en obrir, vibració, pantalla encesa, bateria"
+  "Opening screen, vibration, screen, battery": "Pantalla en obrir, vibració, pantalla encesa, bateria",
+  "Help": "Ajuda",
+  "Updates": "Actualitzacions",
+  "Your settings": "Els teus ajustos",
+  "Every setting back to how a new install has it. Your language and accounts stay.": "Tots els ajustos tornen a com estan en una instal·lació nova. Es mantenen el teu idioma i els teus comptes."
 }

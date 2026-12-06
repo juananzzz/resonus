@@ -43,14 +43,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Share diagnostic report",
-    "screen": "about",
-    "root": "about",
-    "path": [
-      "About::app"
-    ]
-  },
-  {
     "label": "Support Resonus",
     "screen": "about",
     "root": "about",
@@ -68,6 +60,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Check for updates automatically",
+    "screen": "about",
+    "root": "about",
+    "path": [
+      "About::app"
+    ]
+  },
+  {
+    "label": "Share diagnostic report",
     "screen": "about",
     "root": "about",
     "path": [

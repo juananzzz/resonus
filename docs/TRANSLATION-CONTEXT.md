@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 906 of them.
+Every string the app can show, under the screen it shows up on. 910 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -709,8 +709,11 @@ you are actually typing into, which is easier than reading it here.
 | `Couldn't export the settings` |  |
 | `Couldn't open the installer` |  |
 | `Couldn't read this settings file` |  |
+| `Diagnostics` | The screen's title, and the row in About that opens it |
+| `Every setting back to how a new install has it. Your language and accounts stay.` | The line under “Restore default settings”, explaining it |
 | `Export settings` |  |
 | `FAQ` | Opens the page of frequently asked questions on GitHub. Spell it out if that reads better in your language than the initials |
+| `Help` |  |
 | `Import` |  |
 | `Import settings` |  |
 | `Installing updates needs permission` | Shown when the user came back from Android's «install unknown apps» screen without granting it |
@@ -721,11 +724,13 @@ you are actually typing into, which is easier than reading it here.
 | `Settings imported` |  |
 | `Share diagnostic report` | Settings › About, under “Report a bug”: hands over a plain-text report (setup and recent playback errors) through the share sheet |
 | `Support Resonus` | The row for whoever wants to give something. The app needs nothing to work |
+| `Updates` |  |
 | `Version` | Which version of Resonus this is. Tapping it five times opens Diagnostics |
 | `What's new` | Opens what changed in this version |
 | `You're on the latest version` | Answer when that check finds nothing newer |
 | `Your preferences will be replaced by the ones in the file. Your language and accounts stay.` |  |
 | `Your preferences will go back to their defaults. Your language stays.` | The line under that dialog |
+| `Your settings` |  |
 
 ## Settings › Cache
 
