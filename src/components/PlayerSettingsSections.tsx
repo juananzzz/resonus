@@ -137,14 +137,9 @@ export function ElementsSettings() {
   );
 }
 
-/**
- * The controls: the heart and the menu, the skip buttons, and what ⏭ and ⏮
- * do. `bottomRowLink` adds the row into the Bottom row screen, for the list;
- * Customize has that row of buttons under a chip of its own.
- */
-export function ButtonsSettings({ bottomRowLink = false }: { bottomRowLink?: boolean }) {
+/** The controls: the heart and the menu, the skip buttons, and what ⏭ and ⏮ do. */
+export function ButtonsSettings() {
   const t = useT();
-  const router = useRouter();
   const swapPlayerButtons = useSettings((s) => s.swapPlayerButtons);
   const setSwapPlayerButtons = useSettings((s) => s.setSwapPlayerButtons);
   const seekButtonsSec = useSettings((s) => s.seekButtonsSec);
@@ -155,9 +150,6 @@ export function ButtonsSettings({ bottomRowLink = false }: { bottomRowLink?: boo
   const setPreviousButtonMode = useSettings((s) => s.setPreviousButtonMode);
   return (
     <SettingsGroup>
-      {bottomRowLink ? (
-        <SettingRow label={t('Bottom row')} chevron onPress={() => router.push('/settings/player-buttons')} />
-      ) : null}
       <SwitchList
         options={[{ label: t('Swap favorite and menu'), value: swapPlayerButtons, onChange: setSwapPlayerButtons }]}
       />

@@ -1,9 +1,28 @@
-/** Settings › Player: looks and extras for the playback screen. */
-import { useRouter } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+/**
+ * Settings › Player: every setting of the player, with a preview that never
+ * leaves the screen (see `CustomizeScreen`). The settings sit under it in
+ * chips, one part of the player each (`playerChips`), and a tap on a part of
+ * the preview opens its chip: the thing to change is where the finger
+ * already is. A search result opens the chip its setting is under.
+ *
+ * The rows come from `PlayerSettingsSections` and `PlayerButtonsSections`;
+ * the settings search reads them as this screen's.
+ */
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
-import Icon from '@/components/Icon';
-import { PlayerScreenPreview } from '@/components/PlayerPreview';
+import { CustomizePanel, CustomizeScreen } from '@/components/CustomizeScreen';
+import { BottomRowOptions, movedButtons, PlayerButtonRow } from '@/components/PlayerButtonsSections';
+import {
+  LyricsScreenPreview,
+  MiniHomePreview,
+  PHONE_H,
+  PHONE_W,
+  PlayerScreenPreview,
+  type PreviewZone,
+  QueuePreview,
+} from '@/components/PlayerPreview';
 import {
   AnimatedCoverSettings,
   BackgroundSettings,
@@ -14,75 +33,103 @@ import {
   MiniPlayerSettings,
   QueueSettings,
 } from '@/components/PlayerSettingsSections';
-import { SettingsPage, SettingsScroll, settingsStyles } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
-import { colors, spacing, themed, useTheme } from '@/theme';
+import { chipForSetting, PLAYER_CHIPS, type PlayerChip as Chip } from '@/lib/playerChips';
+import { applyLook, currentLook, defaultLook, PLAYER_LOOK_KEYS, useSettings } from '@/store/settings';
+import { useToast } from '@/store/toast';
+
+/** Which chip a tap on each part of the preview opens. */
+const ZONE_CHIP: Record<PreviewZone, Chip> = {
+  screen: 'background',
+  cover: 'cover',
+  info: 'elements',
+  controls: 'controls',
+  bottom: 'bottom',
+};
+const CHIP_ZONE: Partial<Record<Chip, PreviewZone>> = {
+  background: 'screen',
+  cover: 'cover',
+  animated: 'cover',
+  elements: 'info',
+  controls: 'controls',
+  bottom: 'bottom',
+};
+
+const SECTION: Record<Exclude<Chip, 'bottom'>, () => React.ReactElement> = {
+  background: () => <BackgroundSettings />,
+  cover: () => <CoverGestureSettings />,
+  elements: () => <ElementsSettings />,
+  controls: () => <ButtonsSettings />,
+  mini: () => <MiniPlayerSettings />,
+  animated: () => <AnimatedCoverSettings />,
+  queue: () => <QueueSettings />,
+  lyrics: () => <LyricsSettings />,
+};
 
 export default function PlayerSettings() {
-  // Repaints on a change of appearance or accent: a stack keeps this screen
-  // mounted while you are on another one, out of reach of anything else.
-  useTheme();
   const t = useT();
-  const router = useRouter();
+  const toast = useToast((s) => s.show);
+  // A search result names the setting it was asked for: its chip opens.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const [chip, setChip] = useState<Chip>(() => chipForSetting(focus, t) ?? 'background');
+  const playerButtons = useSettings((s) => s.playerButtons);
+  const setPlayerButtons = useSettings((s) => s.setPlayerButtons);
+  const label = (key: Chip) => t(PLAYER_CHIPS.find((c) => c.key === key)!.label);
+
+  /** Back to how a new install looks, with the way back in the toast. */
+  const restore = () => {
+    const before = currentLook(PLAYER_LOOK_KEYS);
+    applyLook(defaultLook(PLAYER_LOOK_KEYS));
+    // The label through a name: in place, the settings search reads a
+    // `label: t(…)` as a setting of this screen.
+    const undo = t('Undo');
+    toast(t('Settings restored'), { label: undo, run: () => applyLook(before) });
+  };
 
   return (
-    <SettingsPage title={t('Player')}>
-      <SettingsScroll>
-        {/* Every setting is on both this list and Customize, from the same
-            components (see `PlayerSettingsSections`): the list is what the
-            search in Settings finds, Customize shows each one on a preview. */}
-        <Pressable
-          style={({ pressed }) => [styles.customize, pressed && { opacity: 0.7 }]}
-          accessibilityRole="button"
-          onPress={() => router.push('/settings/customize-player')}
-        >
-          <View pointerEvents="none">
-            <PlayerScreenPreview scale={0.14} />
-          </View>
-          <View style={styles.customizeText}>
-            <Text style={settingsStyles.rowLabel}>{t('Customize with preview')}</Text>
-            <Text style={settingsStyles.rowDescription}>{t('See each change on the player as you make it.')}</Text>
-          </View>
-          <Icon name="chevron-forward" size={20} color={colors.textSecondary} />
-        </Pressable>
-
-        <Text style={settingsStyles.sectionTitle}>{t('Background')}</Text>
-        <BackgroundSettings />
-
-        <Text style={settingsStyles.sectionTitle}>{t('Elements')}</Text>
-        <ElementsSettings />
-
-        <Text style={settingsStyles.sectionTitle}>{t('Buttons')}</Text>
-        <ButtonsSettings bottomRowLink />
-
-        <Text style={settingsStyles.sectionTitle}>{t('Cover art')}</Text>
-        <CoverGestureSettings />
-
-        <Text style={settingsStyles.sectionTitle}>{t('Mini player')}</Text>
-        <MiniPlayerSettings />
-
-        <Text style={settingsStyles.sectionTitle}>{t('Animated covers')}</Text>
-        <AnimatedCoverSettings />
-
-        <Text style={settingsStyles.sectionTitle}>{t('Queue')}</Text>
-        <QueueSettings />
-
-        <Text style={settingsStyles.sectionTitle}>{t('Lyrics')}</Text>
-        <LyricsSettings />
-      </SettingsScroll>
-    </SettingsPage>
+    <CustomizeScreen
+      title={t('Player')}
+      chips={PLAYER_CHIPS}
+      chip={chip}
+      onChip={setChip}
+      previewSize={{ width: PHONE_W, height: PHONE_H }}
+      onRestore={restore}
+      renderPreview={(scale) =>
+        chip === 'mini' ? (
+          <MiniHomePreview scale={scale} />
+        ) : chip === 'lyrics' ? (
+          <LyricsScreenPreview scale={scale} />
+        ) : chip === 'queue' ? (
+          <QueuePreview scale={scale} />
+        ) : (
+          <PlayerScreenPreview
+            scale={scale}
+            zone={CHIP_ZONE[chip]}
+            onZone={(z) => setChip(ZONE_CHIP[z])}
+            zoneLabel={(z) => label(ZONE_CHIP[z])}
+          />
+        )
+      }
+      renderPanel={({ side, bottomPad }) =>
+        chip === 'bottom' ? (
+          // The list that drags has to be the scroll itself: one inside
+          // another scroll cannot tell a drag from a scroll.
+          <ReorderableList
+            data={playerButtons}
+            keyExtractor={(item) => item.key}
+            renderItem={({ item }) => <PlayerButtonRow button={item} />}
+            ListHeaderComponent={<BottomRowOptions />}
+            onReorder={({ from, to }: ReorderableListReorderEvent) => {
+              setPlayerButtons(movedButtons(playerButtons, from, to));
+            }}
+            contentContainerStyle={{ paddingHorizontal: side, paddingBottom: bottomPad }}
+          />
+        ) : (
+          <CustomizePanel side={side} bottomPad={bottomPad}>
+            {SECTION[chip]()}
+          </CustomizePanel>
+        )
+      }
+    />
   );
 }
-
-const styles = themed((colors) => ({
-  customize: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
-    marginBottom: spacing.sm,
-  },
-  customizeText: { flex: 1, gap: 2 },
-}));

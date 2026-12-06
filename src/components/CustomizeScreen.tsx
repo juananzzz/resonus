@@ -13,7 +13,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BackChevron } from '@/components/BackChevron';
 import Icon from '@/components/Icon';
-import { SettingsSafeArea } from '@/components/SettingsUI';
+import { SettingsSafeArea, SettingsScroll } from '@/components/SettingsUI';
 import { useAccent } from '@/hooks/useAccent';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { centredPadding, useScreenSize } from '@/hooks/useScreenSize';
@@ -24,6 +24,7 @@ import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 const STAGE_SHARE = 0.5;
 
 export function CustomizeScreen<C extends string>({
+  title,
   chips,
   chip,
   onChip,
@@ -32,6 +33,9 @@ export function CustomizeScreen<C extends string>({
   renderPanel,
   onRestore,
 }: {
+  /** The screen's name: not drawn, but said by a screen reader, and what the
+   *  settings search calls the screen (see `scripts/settings-index.mjs`). */
+  title: string;
   chips: { key: C; label: string }[];
   chip: C;
   onChip: (chip: C) => void;
@@ -70,6 +74,9 @@ export function CustomizeScreen<C extends string>({
   return (
     <SettingsSafeArea>
       <View style={{ flex: 1 }} onLayout={(e) => setBodyH(e.nativeEvent.layout.height)}>
+        <Text accessibilityRole="header" style={styles.title}>
+          {title}
+        </Text>
         <BackChevron size={28} style={styles.back} />
         <Pressable
           hitSlop={12}
@@ -116,25 +123,19 @@ export function CustomizeScreen<C extends string>({
   );
 }
 
-/** The usual body of a chip: its rows in a scroll that only moves when they do not fit. */
-export function CustomizePanel({
-  side,
-  bottomPad,
-  children,
-}: {
-  side: number;
-  bottomPad: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: side, paddingBottom: bottomPad }}>
-      {children}
-    </ScrollView>
-  );
+/**
+ * The usual body of a chip: its rows in a settings scroll, which only moves
+ * when they do not fit, and which brings up and lights the row a search
+ * result was opened for.
+ */
+export function CustomizePanel({ children }: { side?: number; bottomPad?: number; children: React.ReactNode }) {
+  return <SettingsScroll>{children}</SettingsScroll>;
 }
 
 const styles = themed((colors) => ({
   stage: { alignItems: 'center', justifyContent: 'center' },
+  // Read out, not drawn: zero-sized and see-through, off the layout.
+  title: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   back: { position: 'absolute', top: spacing.md, left: spacing.lg, zIndex: 1 },
   restore: { position: 'absolute', top: spacing.md + 2, right: spacing.lg, zIndex: 1 },
   // The page's own ground, as on every settings screen: the rows' cards are

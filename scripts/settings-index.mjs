@@ -64,7 +64,7 @@ for (const [name, src] of screens) {
  *  that depends on the profile is the server's. */
 function titleOf(name) {
   const src = screens.get(name);
-  const expr = src.match(/<(?:SettingsPage|ScreenHeader) title=\{([^\n]*)\}/)?.[1];
+  const expr = src.match(/<(?:SettingsPage|ScreenHeader|CustomizeScreen)\s+title=\{([^\n]*)\}/)?.[1];
   const found = expr ? all(expr, new RegExp(`t\\(${STRING}\\)`, 'g')) : [];
   return found.length > 0 ? unescape(found[found.length - 1][2]) : null;
 }

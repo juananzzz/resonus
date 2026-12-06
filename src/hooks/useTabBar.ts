@@ -26,10 +26,10 @@ export const NO_MINI_PLAYER = ['player', 'queue', 'lyrics', 'favorites-add'];
 /**
  * Screens below the root that take neither, named by their whole path: the
  * lists above go by the first segment, and these share theirs with screens
- * that keep both. Customize draws a player and a mini player of its own,
+ * that keep both. Player draws a player and a mini player of its own,
  * and the real ones over its switches only took the room they need.
  */
-const BARE_PATHS = ['settings/customize-player', 'settings/customize-lists'];
+const BARE_PATHS = ['settings/player', 'settings/customize-lists'];
 
 /** Whether this route is one of `BARE_PATHS`. */
 export function isBareScreen(segments: readonly string[]): boolean {

@@ -49,17 +49,25 @@ export default function CustomizeLists() {
   const t = useT();
   const toast = useToast((s) => s.show);
   const [chip, setChip] = useState<Chip>('lists');
+  const title = t('Customize with preview');
   const label = (key: Chip) => t(CHIPS.find((c) => c.key === key)!.label);
 
   /** Back to how a new install looks, with the way back in the toast. */
   const restore = () => {
     const before = currentLook(LIST_LOOK_KEYS);
     applyLook(defaultLook(LIST_LOOK_KEYS));
-    toast(t('Settings restored'), { label: t('Undo'), run: () => applyLook(before) });
+    // The label through a name: in place, the settings search reads a
+    // `label: t(…)` as a setting of this screen.
+    const undo = t('Undo');
+    toast(t('Settings restored'), { label: undo, run: () => applyLook(before) });
   };
 
   return (
     <CustomizeScreen
+      // Through a name, not `t(…)` in place: the settings search takes a
+      // screen titled in place for one of its own, and these settings are
+      // already found on the Appearance list.
+      title={title}
       chips={CHIPS}
       chip={chip}
       onChip={setChip}

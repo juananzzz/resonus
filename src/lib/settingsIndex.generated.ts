@@ -800,28 +800,26 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Arrangement",
-    "screen": "player-buttons",
-    "root": "player",
-    "path": [
-      "Player",
-      "Bottom row"
-    ]
-  },
-  {
-    "label": "Name the headphones or speaker",
-    "screen": "player-buttons",
-    "root": "player",
-    "path": [
-      "Player",
-      "Bottom row"
-    ]
-  },
-  {
     "label": "Player",
     "screen": "player",
     "root": "player",
     "path": []
+  },
+  {
+    "label": "Arrangement",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Name the headphones or speaker",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
   },
   {
     "label": "Full-bleed artwork",
@@ -882,14 +880,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   {
     "label": "Show artist card",
     "screen": "player",
-    "root": "player",
-    "path": [
-      "Player"
-    ]
-  },
-  {
-    "label": "Bottom row",
-    "screen": "player-buttons",
     "root": "player",
     "path": [
       "Player"
