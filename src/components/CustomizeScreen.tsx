@@ -63,13 +63,20 @@ export function CustomizeScreen<C extends string>({
       : 0;
   const side = centredPadding(width, spacing.lg);
   // Where each chip sits in its row, so the one a tap on the preview opens is
-  // brought into view rather than left cut off at the edge.
+  // brought into view rather than left cut off at the edge. A chip already in
+  // view leaves the row where it is: a row that slides under the finger that
+  // just tapped it loses the place.
   const chipRow = useRef<ScrollView>(null);
-  const chipX = useRef<Partial<Record<C, number>>>({});
+  const chipAt = useRef<Partial<Record<C, { x: number; w: number }>>>({});
+  const rowX = useRef(0);
   useEffect(() => {
-    const x = chipX.current[chip];
-    if (x != null) chipRow.current?.scrollTo({ x: Math.max(0, x - side), animated: true });
-  }, [chip, side]);
+    const at = chipAt.current[chip];
+    if (!at) return;
+    const left = at.x - side;
+    const right = at.x + at.w + side - width;
+    if (left < rowX.current) chipRow.current?.scrollTo({ x: Math.max(0, left), animated: true });
+    else if (right > rowX.current) chipRow.current?.scrollTo({ x: right, animated: true });
+  }, [chip, side, width]);
 
   return (
     <SettingsSafeArea>
@@ -95,6 +102,10 @@ export function CustomizeScreen<C extends string>({
             ref={chipRow}
             horizontal
             showsHorizontalScrollIndicator={false}
+            onScroll={(e) => {
+              rowX.current = e.nativeEvent.contentOffset.x;
+            }}
+            scrollEventThrottle={32}
             style={styles.chipRow}
             contentContainerStyle={[styles.chips, { paddingHorizontal: side }]}
           >
@@ -107,7 +118,8 @@ export function CustomizeScreen<C extends string>({
                   accessibilityState={{ selected: on }}
                   style={[styles.chip, on && { backgroundColor: accent }]}
                   onLayout={(e) => {
-                    chipX.current[c.key] = e.nativeEvent.layout.x;
+                    const { x, width: w } = e.nativeEvent.layout;
+                    chipAt.current[c.key] = { x, w };
                   }}
                   onPress={() => onChip(c.key)}
                 >
