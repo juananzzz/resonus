@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 894 of them.
+Every string the app can show, under the screen it shows up on. 893 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -742,7 +742,6 @@ you are actually typing into, which is easier than reading it here.
 | `Buttons next to play` |  |
 | `Colored mini player` | Tint the mini player with the colour of the cover art |
 | `Cover color` | The colour taken from the cover art |
-| `Customize` |  |
 | `Devices on the left` | One of the values of “Arrangement” |
 | `Favorite` | One of the choices for the button next to play on the mini player: the heart. Not a verb |
 | `Fit cover art` | Show the whole cover even if it is not square, instead of cropping it to fill |
@@ -754,6 +753,7 @@ you are actually typing into, which is easier than reading it here.
 | `Pill-shaped mini player` |  |
 | `Plain` | A value of `Background`: a flat colour behind the player, no picture |
 | `Player background` | What is drawn behind the player: the blurred artwork, or a flat tint |
+| `PLAYING FROM` | Small label above the cover, followed by the name of the album, playlist or mix it is playing from, or by `Queue` while the song is one that was added to the queue by hand. Written in capitals by the design, so it can be capitals in your language too, or not, whichever reads right |
 | `Previous and next` | One of the values of “Buttons next to play” |
 | `Show album & year` |  |
 | `Show artist card` |  |
@@ -1187,6 +1187,7 @@ you are actually typing into, which is easier than reading it here.
 | `Play or pause` | One of its options: the same as the play button |
 | `Player` |  |
 | `Player background` | What is drawn behind the player: the blurred artwork, or a flat tint |
+| `PLAYING FROM` | Small label above the cover, followed by the name of the album, playlist or mix it is playing from, or by `Queue` while the song is one that was added to the queue by hand. Written in capitals by the design, so it can be capitals in your language too, or not, whichever reads right |
 | `Plays the clip inside the app, not only on the lock screen.` | The line under “Clips in the app too”, explaining it |
 | `Previous and next` | One of the values of “Buttons next to play” |
 | `Previous button` | What the previous button does when a song is already playing. Its values are the two lines below it |

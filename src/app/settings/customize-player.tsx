@@ -23,7 +23,8 @@ import {
   PlayerScreenPreview,
   type PreviewZone,
 } from '@/components/PlayerPreview';
-import { ScreenHeader, SelectList, SettingsSafeArea, SwitchList } from '@/components/SettingsUI';
+import { BackChevron } from '@/components/BackChevron';
+import { SelectList, SettingsSafeArea, SwitchList } from '@/components/SettingsUI';
 import { useAccent } from '@/hooks/useAccent';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
@@ -212,8 +213,11 @@ export default function CustomizePlayer() {
 
   return (
     <SettingsSafeArea>
-      <ScreenHeader title={t('Customize')} />
+      {/* No title bar: the preview is the page, and the height a header took
+          is what it needs. The way back floats in the corner, beside the
+          phone, where nothing else is. */}
       <View style={{ flex: 1 }} onLayout={(e) => setBodyH(e.nativeEvent.layout.height)}>
+        <BackChevron size={28} style={styles.back} />
         <View style={[styles.stage, { height: bodyH * STAGE_SHARE }]}>
           {scale > 0 ? (
             chip === 'mini' ? (
@@ -269,6 +273,7 @@ export default function CustomizePlayer() {
 
 const styles = themed((colors) => ({
   stage: { alignItems: 'center', justifyContent: 'center' },
+  back: { position: 'absolute', top: spacing.md, left: spacing.lg, zIndex: 1 },
   panel: {
     flex: 1,
     backgroundColor: colors.surface,
