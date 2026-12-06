@@ -61,7 +61,7 @@ const BUTTON_ICON: Record<PlayerButtonKey, keyof typeof Icon.glyphMap> = {
 };
 
 /** What both previews show: the song playing, else a stand-in. */
-function usePreviewSong() {
+export function usePreviewSong() {
   const t = useT();
   const song = usePlayerStore(currentSong);
   return {
@@ -81,11 +81,13 @@ type Region = 'screen' | 'swap' | 'album' | 'badges' | 'controls' | 'bottom' | '
  * of the render before, so it is a change the listener made, never the first
  * paint, and a nonce so turning the same switch twice flashes twice.
  */
-function useChangedRegion(values: Record<Region, unknown>): { region: Region | null; nonce: number } {
+export function useChangedRegion<K extends string = Region>(
+  values: Record<K, unknown>,
+): { region: K | null; nonce: number } {
   const prev = useRef(values);
-  const [state, setState] = useState<{ region: Region | null; nonce: number }>({ region: null, nonce: 0 });
+  const [state, setState] = useState<{ region: K | null; nonce: number }>({ region: null, nonce: 0 });
   useEffect(() => {
-    const changed = (Object.keys(values) as Region[]).find((k) => !Object.is(values[k], prev.current[k]));
+    const changed = (Object.keys(values) as K[]).find((k) => !Object.is(values[k], prev.current[k]));
     prev.current = values;
     if (changed) setState((st) => ({ region: changed, nonce: st.nonce + 1 }));
   });
@@ -97,7 +99,7 @@ function useChangedRegion(values: Record<Region, unknown>): { region: Region | n
  * changed and fades: the eye finds the change instead of comparing the whole
  * picture against the one before. Without motion it simply shows and goes.
  */
-function Flash({ on, nonce, round = 6 }: { on: boolean; nonce: number; round?: number }) {
+export function Flash({ on, nonce, round = 6 }: { on: boolean; nonce: number; round?: number }) {
   const accent = useAccent();
   const reduced = useReducedMotion();
   const opacity = useSharedValue(0);
@@ -117,7 +119,7 @@ function Flash({ on, nonce, round = 6 }: { on: boolean; nonce: number; round?: n
 }
 
 /** The cover, or a soft block where there is none. */
-function PreviewCover({ uri, size, round, fit }: { uri?: string; size: number; round: number; fit?: boolean }) {
+export function PreviewCover({ uri, size, round, fit }: { uri?: string; size: number; round: number; fit?: boolean }) {
   return uri ? (
     <Image source={{ uri }} style={{ width: size, height: size, borderRadius: round }} contentFit={fit ? 'contain' : 'cover'} />
   ) : (
@@ -128,24 +130,24 @@ function PreviewCover({ uri, size, round, fit }: { uri?: string; size: number; r
 }
 
 /** A line of text drawn as a bar: what is there matters here, not what it says. */
-function Bar({ width, height = 5, opacity = 0.35 }: { width: number | `${number}%`; height?: number; opacity?: number }) {
+export function Bar({ width, height = 5, opacity = 0.35 }: { width: number | `${number}%`; height?: number; opacity?: number }) {
   return <View style={{ width, height, borderRadius: height / 2, backgroundColor: colors.text, opacity }} />;
 }
 
 /** The parts of the preview a tap can pick, each with the settings that draw it. */
 export type PreviewZone = 'screen' | 'cover' | 'info' | 'controls' | 'bottom';
 
-interface ZoneProps {
+export interface ZoneProps<Z extends string = PreviewZone> {
   /** The part whose settings are open: drawn outlined. */
-  zone?: PreviewZone;
+  zone?: Z;
   /** With it, each part is a button that opens its own settings. */
-  onZone?: (zone: PreviewZone) => void;
+  onZone?: (zone: Z) => void;
   /** What a screen reader says for each part. */
-  zoneLabel?: (zone: PreviewZone) => string;
+  zoneLabel?: (zone: Z) => string;
 }
 
 /** Scales a phone-sized preview without changing its layout. */
-function Scaled({ scale, children }: { scale?: number; children: React.ReactNode }) {
+export function Scaled({ scale, children }: { scale?: number; children: React.ReactNode }) {
   if (scale == null || scale === 1) return <>{children}</>;
   return (
     <View style={{ width: PHONE_W * scale, height: PHONE_H * scale }}>
@@ -167,14 +169,14 @@ export function PlayerScreenPreview({ scale, ...zones }: { scale?: number } & Zo
 }
 
 /** One part of the preview: a button when the screen can open its settings. */
-function Zone({
+export function Zone<Z extends string>({
   id,
   zones,
   style,
   children,
 }: {
-  id: PreviewZone;
-  zones: ZoneProps;
+  id: Z;
+  zones: ZoneProps<Z>;
   style?: React.ComponentProps<typeof View>['style'];
   children: React.ReactNode;
 }) {

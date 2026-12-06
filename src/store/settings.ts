@@ -2446,26 +2446,46 @@ export const PLAYER_LOOK_KEYS = [
   'miniPlayerButtons',
 ] as const satisfies readonly PersistedKey[];
 
-export type PlayerLook = Pick<Persisted, (typeof PLAYER_LOOK_KEYS)[number]>;
+/**
+ * How lists and album pages look, and the corners of everything: what the
+ * Appearance's Customize sets, and what its "Restore defaults" puts back.
+ */
+export const LIST_LOOK_KEYS = [
+  'showListArtwork',
+  'showSongDuration',
+  'showListRating',
+  'showExplicitTag',
+  'showPlaylistDescription',
+  'showArtistPhoto',
+  'showDiscHeaders',
+  'showGenreChips',
+  'albumFullBleed',
+  'coverCorners',
+  'borderStyle',
+  'swipeAction',
+  'swipeLeftAction',
+] as const satisfies readonly PersistedKey[];
 
-/** The look as it is now, to put back with `applyPlayerLook` (Undo). */
-export function currentPlayerLook(): PlayerLook {
+/** A set of settings by key, as one of the lists above names them. */
+export type Look = Partial<Persisted>;
+
+/** Those settings as they are now, to put back with `applyLook` (Undo). */
+export function currentLook(keys: readonly PersistedKey[]): Look {
   const st = useSettings.getState();
-  return Object.fromEntries(PLAYER_LOOK_KEYS.map((k) => [k, st[k]])) as PlayerLook;
+  return Object.fromEntries(keys.map((k) => [k, st[k]])) as Look;
 }
 
-/** The look a new install starts with. */
-export function defaultPlayerLook(): PlayerLook {
+/** Those settings as a new install has them. */
+export function defaultLook(keys: readonly PersistedKey[]): Look {
   return Object.fromEntries(
-    PLAYER_LOOK_KEYS.map((k) => [k, JSON.parse(JSON.stringify((DEFAULTS as unknown as PlayerLook)[k]))]),
-  ) as PlayerLook;
+    keys.map((k) => [k, JSON.parse(JSON.stringify((DEFAULTS as unknown as Persisted)[k]))]),
+  ) as Look;
 }
 
-/** Sets every part of the look through its own setter, so each is saved as usual. */
-export function applyPlayerLook(look: PlayerLook): void {
+/** Sets each one through its own setter, so each is saved (and applied) as usual. */
+export function applyLook(look: Look): void {
   const st = useSettings.getState() as unknown as Record<string, (v: unknown) => void>;
-  for (const k of PLAYER_LOOK_KEYS) {
-    st[`set${k[0].toUpperCase()}${k.slice(1)}`]?.(look[k]);
+  for (const [k, v] of Object.entries(look)) {
+    st[`set${k[0].toUpperCase()}${k.slice(1)}`]?.(v);
   }
 }
-

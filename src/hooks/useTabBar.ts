@@ -29,7 +29,7 @@ export const NO_MINI_PLAYER = ['player', 'queue', 'lyrics', 'favorites-add'];
  * that keep both. Customize draws a player and a mini player of its own,
  * and the real ones over its switches only took the room they need.
  */
-const BARE_PATHS = ['settings/customize-player'];
+const BARE_PATHS = ['settings/customize-player', 'settings/customize-lists'];
 
 /** Whether this route is one of `BARE_PATHS`. */
 export function isBareScreen(segments: readonly string[]): boolean {
