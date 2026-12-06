@@ -84,18 +84,24 @@ export default function HistoryScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.bar}>
+        {/* Centred between the way back and the bin, like the header of every
+            other screen opened from a list (Settings, the queue): a slot of
+            the chevron's width on each side keeps it in the middle whether
+            the bin is there or not. */}
         <BackChevron size={28} label={t('Close')} />
-        <Text style={styles.barTitle}>{t('History')}</Text>
-        {songs.length > 0 ? (
-          <Pressable
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={t('Clear history')}
-            onPress={() => setConfirmClear(true)}
-          >
-            <Icon name="trash-outline" size={22} color={colors.textSecondary} />
-          </Pressable>
-        ) : null}
+        <Text style={styles.barTitle} numberOfLines={1}>{t('History')}</Text>
+        <View style={styles.barSide}>
+          {songs.length > 0 ? (
+            <Pressable
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('Clear history')}
+              onPress={() => setConfirmClear(true)}
+            >
+              <Icon name="trash-outline" size={22} color={colors.textSecondary} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {songs.length === 0 ? (
@@ -158,7 +164,15 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  barTitle: { flex: 1, color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
+  barTitle: {
+    flex: 1,
+    textAlign: 'center',
+    color: colors.text,
+    fontSize: fontSize.lg,
+    letterSpacing: tracking.heading,
+    fontWeight: '500',
+  },
+  barSide: { width: 28, alignItems: 'flex-end' },
   center: { flex: 1, justifyContent: 'center' },
   list: { paddingHorizontal: spacing.lg, paddingBottom: SCREEN_BOTTOM_PADDING },
   sectionTitle: {

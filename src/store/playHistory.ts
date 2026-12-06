@@ -8,6 +8,7 @@ import { create } from 'zustand';
 
 import { type Song } from '@/api/subsonic';
 import { primaryUrl } from '@/lib/serverUrls';
+import { commaArtistsIn } from '@/lib/artistSeparators';
 import { deleteItem, getItem, setItem } from '@/lib/storage';
 import { useAuthStore } from './auth';
 
@@ -117,7 +118,11 @@ export const usePlayHistory = create<PlayHistoryState>((set, get) => ({
           await deleteItem(LEGACY_KEY);
         }
       }
-      set({ entries: raw ? (JSON.parse(raw) as HistoryEntry[]) : [], hydrated: true });
+      const entries = raw ? (JSON.parse(raw) as HistoryEntry[]) : [];
+      // Saved before answers had their artists joined with commas: the old
+      // " • " is rewritten as it is read (see `artistSeparators`).
+      commaArtistsIn(entries);
+      set({ entries, hydrated: true });
     } catch {
       set({ entries: [], hydrated: true });
     }
