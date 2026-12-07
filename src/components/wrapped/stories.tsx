@@ -582,8 +582,8 @@ function Genre({ stats }: { stats: WrappedStats }) {
       ]}
     >
       <View style={styles.bands}>
-        {[PINK, LIME].map((color, k) => (
-          <Marquee key={k} reverse={k === 1} ms={k ? 9000 : 12000}>
+        {[PINK, LIME, PINK, LIME].map((color, k) => (
+          <Marquee key={k} reverse={k % 2 === 1} ms={[12000, 9000, 10500, 13500][k]}>
             <Text style={[styles.band, { color }]} numberOfLines={1}>
               {text}
             </Text>
@@ -1462,13 +1462,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: -40,
     right: -40,
-    top: '20%',
+    top: '13%',
     transform: [{ rotate: '-6deg' }],
   },
   // Wide enough that what scrolls is measured whole, not wrapped to the screen.
   marquee: { flexDirection: 'row', width: 8000 },
   marqueeRow: { flexDirection: 'row', flexShrink: 0 },
-  band: { flexShrink: 0, fontSize: 96, lineHeight: 102, fontWeight: '900', letterSpacing: -3 },
+  band: { flexShrink: 0, fontSize: 84, lineHeight: 90, fontWeight: '900', letterSpacing: -3 },
   photo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   songRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   // Soft, like light through a prism; Android 12 and up blur it, older ones show it sharp.
