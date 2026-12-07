@@ -7,7 +7,7 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -18,7 +18,15 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+  ZoomIn,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Icon from '@/components/Icon';
@@ -114,11 +122,21 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
     await Sharing.shareAsync(poster.data, { mimeType: 'image/png', UTI: 'public.png' });
   };
 
+  // A lime curtain says what comes, then lifts off the poster.
+  const lift = useSharedValue(0);
+  useEffect(() => {
+    lift.value = withDelay(
+      1500,
+      withTiming(1, { duration: 650, easing: Easing.bezier(0.7, 0, 0.2, 1) }),
+    );
+  }, [lift]);
+  const curtain = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.value * height }] }));
+
   return (
-    <Animated.View entering={FadeIn.duration(700)} style={[StyleSheet.absoluteFill, styles.root]}>
+    <View style={[StyleSheet.absoluteFill, styles.root]}>
       <View style={{ height: insets.top + 104 }} />
       {templates.length ? (
-        <Animated.View entering={ZoomIn.delay(150).duration(700)}>
+        <Animated.View entering={ZoomIn.delay(1650).duration(600)}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -179,7 +197,18 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
           <Text style={styles.credit}>{t('Poster made with make a wrapped, by DevMatei')}</Text>
         </Pressable>
       </View>
-    </Animated.View>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, styles.curtain, curtain]}
+        pointerEvents="none"
+      >
+        <Animated.Text entering={FadeInDown.delay(150).duration(500)} style={styles.curtainSmall}>
+          {t('Resonus Wrapped')}
+        </Animated.Text>
+        <Animated.Text entering={ZoomIn.delay(300).duration(500)} style={styles.curtainText}>
+          {t('Here is your {year} Wrapped', { year: stats.year })}
+        </Animated.Text>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -239,6 +268,28 @@ function Page({
 
 const styles = StyleSheet.create({
   root: { backgroundColor: '#0b0b0b' },
+  curtain: {
+    backgroundColor: LIME,
+    zIndex: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+    gap: 10,
+  },
+  curtainSmall: {
+    color: '#0b0b0b',
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  curtainText: {
+    color: '#0b0b0b',
+    fontSize: 48,
+    fontWeight: '900',
+    letterSpacing: -1.5,
+    textAlign: 'center',
+  },
   loading: { alignItems: 'center', justifyContent: 'center' },
   page: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#1a1a1a' },
   fill: { width: '100%', height: '100%' },

@@ -343,11 +343,12 @@ function Marquee({
   }, [w, reverse, ms, x]);
   const a = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
-    <Animated.View style={[{ flexDirection: 'row' }, a]}>
-      <View style={{ flexDirection: 'row' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <Animated.View style={[styles.marquee, a]}>
+      {/* Never shrunk to the screen: a line of text runs off it instead of wrapping. */}
+      <View style={styles.marqueeRow} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         {children}
       </View>
-      <View style={{ flexDirection: 'row' }}>{children}</View>
+      <View style={styles.marqueeRow}>{children}</View>
     </Animated.View>
   );
 }
@@ -442,7 +443,11 @@ function Intro({ stats }: { stats: WrappedStats }) {
         </Animated.View>
         <Animated.View style={[{ alignItems: 'center' }, year]}>
           <Text style={styles.kicker}>{t('Resonus Wrapped')}</Text>
-          <Text style={[styles.giant, { fontSize: width * 0.22, color: LIME }]}>{stats.year}</Text>
+          <Pulse>
+            <Text style={[styles.giant, { fontSize: width * 0.22, color: LIME }]}>
+              {stats.year}
+            </Text>
+          </Pulse>
         </Animated.View>
       </View>
       <View style={[styles.bottomBlock, { top: cy + R + size / 2 + 36 }]}>
@@ -564,9 +569,9 @@ function Variety({ stats }: { stats: WrappedStats }) {
 
 function Genre({ stats }: { stats: WrappedStats }) {
   const t = useT();
+  const { width } = useWindowDimensions();
   const word = (stats.genre ?? '').toUpperCase();
   const text = `${word} ${word} ${word} `;
-  const tones = [{ outline: true }, { color: PINK }, { color: LIME }, { outline: true }];
   return (
     <Frame
       enter="rise"
@@ -577,11 +582,9 @@ function Genre({ stats }: { stats: WrappedStats }) {
       ]}
     >
       <View style={styles.bands}>
-        {tones.map((tone, k) => (
-          <Marquee key={k} reverse={k % 2 === 1} ms={k % 2 ? 9000 : 14000}>
-            <Text
-              style={[styles.band, { color: tone.outline ? 'rgba(198,244,50,0.28)' : tone.color }]}
-            >
+        {[PINK, LIME].map((color, k) => (
+          <Marquee key={k} reverse={k === 1} ms={k ? 9000 : 12000}>
+            <Text style={[styles.band, { color }]} numberOfLines={1}>
               {text}
             </Text>
           </Marquee>
@@ -589,7 +592,17 @@ function Genre({ stats }: { stats: WrappedStats }) {
       </View>
       <View style={[styles.bottomBlock, { bottom: '14%' }]}>
         <Kicker>{t('Top genre')}</Kicker>
-        {stats.genres.length > 1 ? <Line>{stats.genres.slice(1, 4).join(' · ')}</Line> : null}
+        <Animated.Text
+          entering={FadeInDown.delay(350).duration(450).easing(EASE_OUT)}
+          style={[styles.giant, { fontSize: width * 0.2, color: LIME }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {stats.genre}
+        </Animated.Text>
+        {stats.genres.length > 1 ? (
+          <Line delay={700}>{stats.genres.slice(1, 4).join(' · ')}</Line>
+        ) : null}
       </View>
     </Frame>
   );
@@ -1147,6 +1160,25 @@ function Rise({
   );
 }
 
+/** A soft beat, about the tempo of a song, for as long as it is on screen. */
+function Pulse({ children }: { children: ReactNode }) {
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.value = withDelay(
+      700,
+      withRepeat(
+        withSequence(
+          withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: 380, easing: Easing.in(Easing.quad) }),
+        ),
+        -1,
+      ),
+    );
+  }, [p]);
+  const a = useAnimatedStyle(() => ({ transform: [{ scale: 1 + p.value * 0.06 }] }));
+  return <Animated.View style={a}>{children}</Animated.View>;
+}
+
 /** Beats like a heart while it is on screen. */
 function Beat({ children, style }: { children: ReactNode; style: object }) {
   const s = useSharedValue(1);
@@ -1430,10 +1462,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: -40,
     right: -40,
-    top: '17%',
+    top: '20%',
     transform: [{ rotate: '-6deg' }],
   },
-  band: { fontSize: 96, lineHeight: 102, fontWeight: '900', letterSpacing: -3 },
+  // Wide enough that what scrolls is measured whole, not wrapped to the screen.
+  marquee: { flexDirection: 'row', width: 8000 },
+  marqueeRow: { flexDirection: 'row', flexShrink: 0 },
+  band: { flexShrink: 0, fontSize: 96, lineHeight: 102, fontWeight: '900', letterSpacing: -3 },
   photo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   songRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   // Soft, like light through a prism; Android 12 and up blur it, older ones show it sharp.

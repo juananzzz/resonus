@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 999 of them.
+Every string the app can show, under the screen it shows up on. 1000 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1272,6 +1272,7 @@ you are actually typing into, which is easier than reading it here.
 | `Dusting off your albums…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `Explorer` | The other end of the scale under the listening type |
 | `Hearted` | Label: songs marked as favourite (with the heart) this year |
+| `Here is your {year} Wrapped` | Big line on a lime screen that lifts to show the poster, at the end of the Wrapped |
 | `Listening type` |  |
 | `Looking for your song of the year…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `Loyal Fan` | One end of a scale (Explorer to Loyal Fan) under the listening type |

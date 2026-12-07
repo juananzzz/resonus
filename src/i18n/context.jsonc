@@ -870,6 +870,7 @@
     "Looking for your song of the year…": "One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short",
     "Almost there, warming up the speakers…": "One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short",
     "{songs} and {artists}. Here we go.": "Under the year on the first Wrapped story. {songs} and {artists} come with their word: '1,137 songs', '308 artists'",
+    "Here is your {year} Wrapped": "Big line on a lime screen that lifts to show the poster, at the end of the Wrapped",
     "Hearted": "Label: songs marked as favourite (with the heart) this year",
     "songs got a heart from you this year": "Under the big number of songs the user marked as favourite (heart) this year",
     "The latest: {title} · {artist}": "The most recent song given a heart this year: its title and artist",
