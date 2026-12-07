@@ -3,14 +3,18 @@
  * from the same numbers the stories showed, in a row of templates to swipe
  * through, one in view and the next ones peeking. Each is drawn once it comes
  * near and kept, so a swipe lands on one already drawn.
+ *
+ * Each poster sits in a card signed with Resonus, and that card is what gets
+ * shared, drawn again off screen at the poster's full size.
  */
 import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Linking,
+  PixelRatio,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -28,6 +32,7 @@ import Animated, {
   ZoomIn,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { captureRef } from 'react-native-view-shot';
 
 import Icon from '@/components/Icon';
 import { YearTile } from '@/components/WrappedCard';
@@ -51,6 +56,12 @@ const GAP = 12;
 /** How many templates either side of the one in view are drawn ahead. */
 const NEAR = 2;
 const RATIO = 1920 / 1080;
+/** The card around a poster this wide; it scales with the poster. */
+const BASE = 300;
+const PAD = 8;
+const BAND = 52;
+/** The poster's own width in pixels, which the shared card is drawn at. */
+const FULL = 1080;
 const CURTAIN_EASE = Easing.bezier(0.7, 0, 0.2, 1);
 
 const posterKey = (stats: WrappedStats, sample: number, slug: string) => [
@@ -114,14 +125,29 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
 
   // Between the controls on top and the share button under it.
   const room = height - insets.top - 110 - insets.bottom - 190;
-  const posterW = Math.min(width - (PEEK + GAP) * 2, room / RATIO);
+  const posterW = Math.min(width - (PEEK + GAP + PAD) * 2, (room - PAD * 2 - BAND) / RATIO);
   const posterH = posterW * RATIO;
-  const step = posterW + GAP;
-  const side = (width - posterW) / 2;
+  const card = cardSize(posterW);
+  const step = card.width + GAP;
+  const side = (width - card.width) / 2;
 
+  // Sharing draws the card again off screen at the poster's full size, waits
+  // for the poster to show in it, and shares a picture of it.
+  const [shot, setShot] = useState<string | null>(null);
+  const shotRef = useRef<View>(null);
   const share = async () => {
-    if (!poster.data || !(await Sharing.isAvailableAsync())) return;
-    await Sharing.shareAsync(poster.data, { mimeType: 'image/png', UTI: 'public.png' });
+    if (!poster.data || shot || !(await Sharing.isAvailableAsync())) return;
+    setShot(poster.data);
+  };
+  const capture = async () => {
+    try {
+      const uri = await captureRef(shotRef, { format: 'png', result: 'tmpfile' });
+      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
+    } catch {
+      // Nothing to tell: the share sheet simply does not open.
+    } finally {
+      setShot(null);
+    }
   };
 
   // A lime curtain rises over the last story, says what comes, holds a
@@ -147,6 +173,13 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
         <View style={{ height: insets.top + 104 }} />
         {templates.length ? (
           <Animated.View entering={ZoomIn.delay(2500).duration(600)}>
+            <View
+              pointerEvents="none"
+              style={[
+                styles.halo,
+                { width: width * 1.3, height: posterH * 1.2, left: -width * 0.15 },
+              ]}
+            />
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -172,14 +205,14 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
                   slug={tpl.slug}
                   preview={tpl.preview}
                   active={Math.abs(i - index) <= NEAR}
+                  year={stats.year}
                   width={posterW}
-                  height={posterH}
                 />
               ))}
             </ScrollView>
           </Animated.View>
         ) : (
-          <View style={[styles.loading, { height: posterH }]}>
+          <View style={[styles.loading, { height: card.height }]}>
             <ActivityIndicator color="#fff" />
           </View>
         )}
@@ -195,9 +228,12 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
         </View>
         <View style={[styles.actions, { bottom: insets.bottom + 46 }]}>
           <Pressable
-            disabled={!poster.data}
+            disabled={!poster.data || !!shot}
             onPress={() => void share()}
-            style={({ pressed }) => [styles.share, (!poster.data || pressed) && { opacity: 0.6 }]}
+            style={({ pressed }) => [
+              styles.share,
+              (!poster.data || !!shot || pressed) && { opacity: 0.6 },
+            ]}
             accessibilityRole="button"
           >
             <Icon name="share-social-outline" size={22} color="#0b0b0b" />
@@ -211,6 +247,25 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
           </Pressable>
         </View>
       </Animated.View>
+      {shot ? (
+        <View style={styles.offscreen} pointerEvents="none">
+          <View ref={shotRef} collapsable={false}>
+            <Card
+              year={stats.year}
+              width={FULL / PixelRatio.get()}
+              flat
+              poster={
+                <Image
+                  source={{ uri: shot }}
+                  style={styles.fill}
+                  contentFit="contain"
+                  onDisplay={() => void capture()}
+                />
+              }
+            />
+          </View>
+        </View>
+      ) : null}
       <Animated.View
         style={[StyleSheet.absoluteFill, styles.curtain, curtain]}
         pointerEvents="none"
@@ -233,57 +288,101 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
   );
 }
 
+/** The card's size around a poster this wide. */
+function cardSize(posterW: number) {
+  const k = posterW / BASE;
+  return { width: posterW + PAD * 2 * k, height: posterW * RATIO + (PAD * 2 + BAND) * k };
+}
+
+/**
+ * A poster in a dark card, with Resonus and the year on a band under it, so a
+ * shared poster says where it came from. `flat` drops the rounded corners, for
+ * the picture that is shared.
+ */
+function Card({
+  year,
+  width,
+  flat,
+  poster,
+}: {
+  year: number;
+  width: number;
+  flat?: boolean;
+  poster: ReactNode;
+}) {
+  const k = width / BASE;
+  return (
+    <View style={[styles.card, { padding: PAD * k, borderRadius: flat ? 0 : 22 * k }]}>
+      <View style={[styles.page, { width, height: width * RATIO, borderRadius: 14 * k }]}>
+        {poster}
+      </View>
+      <View style={[styles.band, { height: BAND * k, gap: 10 * k }]}>
+        <View style={[styles.tile, { width: 24 * k, height: 24 * k, borderRadius: 6 * k }]}>
+          <Text style={[styles.tileText, { fontSize: 11 * k }]}>{String(year).slice(2)}</Text>
+        </View>
+        <Text style={[styles.bandText, { fontSize: 15 * k, letterSpacing: 2 * k }]}>
+          {`RESONUS · WRAPPED ${year}`}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 function Page({
   stats,
   sample,
   slug,
   preview,
   active,
+  year,
   width,
-  height,
 }: {
   stats: WrappedStats;
   sample: number;
   slug: string;
   preview: string;
   active: boolean;
+  year: number;
   width: number;
-  height: number;
 }) {
   const t = useT();
   const poster = usePoster(stats, sample, slug, active);
   return (
-    <View style={[styles.page, { width, height }]}>
-      {poster.data ? (
-        <Image
-          source={{ uri: poster.data }}
-          style={styles.fill}
-          contentFit="contain"
-          transition={250}
-        />
-      ) : (
-        <>
+    <Card
+      year={year}
+      width={width}
+      poster={
+        poster.data ? (
           <Image
-            source={{ uri: preview }}
-            style={[styles.fill, { opacity: 0.35 }]}
-            contentFit="cover"
+            source={{ uri: poster.data }}
+            style={styles.fill}
+            contentFit="contain"
+            transition={250}
           />
-          <View style={styles.overlay}>
-            {poster.isError ? (
-              <Pressable
-                onPress={() => void poster.refetch()}
-                style={styles.retry}
-                accessibilityRole="button"
-              >
-                <Text style={styles.retryText}>{t('Retry')}</Text>
-              </Pressable>
-            ) : poster.isFetching ? (
-              <ActivityIndicator size="large" color="#fff" />
-            ) : null}
-          </View>
-        </>
-      )}
-    </View>
+        ) : (
+          <>
+            <Image
+              source={{ uri: preview }}
+              style={[styles.fill, { opacity: 0.35 }]}
+              contentFit="cover"
+            />
+            <View style={styles.overlay}>
+              {poster.isError ? (
+                <Pressable
+                  onPress={() => void poster.refetch()}
+                  style={styles.retry}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.retryText}>{t('Retry')}</Text>
+                </Pressable>
+              ) : poster.isFetching ? (
+                <ActivityIndicator size="large" color="#fff" />
+              ) : null}
+            </View>
+          </>
+        )
+      }
+    />
   );
 }
 
@@ -313,7 +412,28 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   loading: { alignItems: 'center', justifyContent: 'center' },
-  page: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#1a1a1a' },
+  page: { overflow: 'hidden', backgroundColor: '#1a1a1a' },
+  card: {
+    backgroundColor: '#161616',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  band: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  tile: {
+    backgroundColor: LIME,
+    transform: [{ rotate: '-6deg' }],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileText: { color: '#0b0b0b', fontWeight: '900' },
+  bandText: { color: '#fff', fontWeight: '800' },
+  halo: {
+    position: 'absolute',
+    top: '-10%',
+    experimental_backgroundImage:
+      'radial-gradient(ellipse, rgba(198,244,50,0.22) 0%, transparent 65%)',
+  },
+  offscreen: { position: 'absolute', left: -10000, top: 0 },
   fill: { width: '100%', height: '100%' },
   overlay: {
     position: 'absolute',
