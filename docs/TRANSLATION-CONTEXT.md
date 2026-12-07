@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 950 of them.
+Every string the app can show, under the screen it shows up on. 944 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -864,12 +864,8 @@ you are actually typing into, which is easier than reading it here.
 | `{n} cards` | How many tiles fit across the quick grid. `{n}` is a number of columns |
 | `Always show the navigation bar` |  |
 | `Always shown` | Said where a switch would be, on the Home tab, which cannot be taken off the bar |
-| `and the rest wait their turn` |  |
-| `are the ones you choose below` |  |
-| `At the top of Home, what is playing in your other apps and devices, ready to carry on here.` |  |
 | `Blur` | One of the values of “Navigation bar style” |
 | `Custom greeting` | A greeting of your own, replacing Home's "Good morning" line |
-| `Example lyrics` |  |
 | `Explore` | The tab holding everything the server has: all albums, artists, songs, genres, stations and folders |
 | `Explore sections` |  |
 | `Folder browsing` | Browsing the server's folders as folders, instead of by album and artist |
@@ -884,7 +880,6 @@ you are actually typing into, which is easier than reading it here.
 | `Navigation bar` | Settings screen: which tabs are on the bar at the bottom, and in what order |
 | `Navigation bar style` |  |
 | `New releases` | Home shelf and album sort: albums by the year they came out, newest first. Not "Recently added", which is when the server got hold of them |
-| `of a song that has none` |  |
 | `Pill-shaped navigation bar` |  |
 | `Pin favorites` | Pin favourites to the quick grid |
 | `Playing on other devices` |  |
@@ -898,11 +893,8 @@ you are actually typing into, which is easier than reading it here.
 | `Show quick grid` | Whether the grid of shortcut tiles shows on Home |
 | `Show tab names` |  |
 | `Size` | The size of the quick grid tiles |
-| `Size, weight and alignment` |  |
 | `Solid` | One of the values of “Navigation bar style” |
 | `Start on your playlists` | A switch: with it on, Your library with no chip pressed shows the Favorites entry and the playlists, the way it used to, instead of albums, artists and playlists mixed together |
-| `The line being sung is the lit one` |  |
-| `These lines stand in for the lyrics` |  |
 | `With more than five tabs, only the icons are shown.` | Description under Show tab names in Home & tabs: tab names are hidden when the bar has six or more tabs. |
 | `With no chip pressed, Your library shows Favorites and your playlists instead of everything mixed together.` |  |
 | `Your library` | The tab with your albums, artists and playlists |
@@ -992,9 +984,7 @@ you are actually typing into, which is easier than reading it here.
 | `Accent color` | The colour the app uses for buttons, links and anything it wants you to notice |
 | `Active` | Label showing which custom font is currently applied |
 | `Album pages` |  |
-| `and the rest wait their turn` |  |
 | `Appearance` |  |
-| `are the ones you choose below` |  |
 | `Background` | Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover` |
 | `Comfortable` | List density option: the normal, roomier rows. Feminine in Spanish/Catalan agrees with 'densidad'. |
 | `Compact` | List density option: tighter rows, more per screen. |
@@ -1009,7 +999,6 @@ you are actually typing into, which is easier than reading it here.
 | `Density` | List row height setting in Appearance › Lists. Options: Comfortable / Compact. |
 | `Disc {n}` | Heading over the songs of one disc of a multi-disc album. `{n}` is its number |
 | `Edit custom color` |  |
-| `Example lyrics` |  |
 | `Font` |  |
 | `Full-bleed album artwork` | Album detail layout: cover spans the screen width and fades into the background; not an audio effect. |
 | `Gestures` |  |
@@ -1022,7 +1011,6 @@ you are actually typing into, which is easier than reading it here.
 | `Make sure the file is a valid .ttf or .otf font.` | Line under that toast, explaining what might be wrong |
 | `Mode` | Heading over the two appearances on the Theme screen. Not a playback mode and not a profile: dark or light. It is called this and not "Appearance" because Appearance is the settings screen one level up |
 | `More rounded` | Corners of the cover art: rounder than the usual |
-| `of a song that has none` |  |
 | `Off` | A setting value meaning disabled (crossfade, normalization…) |
 | `Palette` |  |
 | `Pointier` | One of the values of “Rest of the app” |
@@ -1030,7 +1018,6 @@ you are actually typing into, which is easier than reading it here.
 | `Remove custom font` | Button to remove the custom font and fall back to the system one |
 | `Rest of the app` | Under the Corners tab, beside Covers: the corners of everything that is not a cover (cards, buttons, sheets) |
 | `Round` | One of the values of “Rest of the app” |
-| `Round corners everywhere, or flatter ones` | The line under “Rest of the app”, explaining it |
 | `Rounded` | Corners of the cover art: slightly rounded, the usual look |
 | `Scheduled` | A theme mode: light from one hour of the day, dark from another |
 | `Show artist photo` | Whether the artist's photo shows at the top of their screen |
@@ -1041,16 +1028,12 @@ you are actually typing into, which is easier than reading it here.
 | `Show genres` | Whether a song row says its genre |
 | `Show rating` |  |
 | `Show song duration` | Whether a song row says how long the song is |
-| `Size, weight and alignment` |  |
 | `Square` | Corners of the cover art: sharp, not rounded at all |
 | `Swipe left` | What dragging a song to the left in a list does |
 | `Swipe right` | What dragging a song to the right in a list does. Its values are the actions listed under it |
 | `System` | Two places: a theme setting (use whichever appearance the phone itself is set to, light or dark), and `System::section`, the heading in Settings › Quality & playback over Keep screen on and the battery warning. Add `System::section` to your file if one word cannot do both |
 | `The accent Android takes from the wallpaper` | The line under “Use the system colors”, explaining it |
-| `The cover takes the full width and fades into the page.` | The line under “Full-bleed album artwork”, explaining it |
-| `The line being sung is the lit one` |  |
 | `Theme` | The screen where the appearance and the accent colour are chosen, and the name of the row that opens it |
-| `These lines stand in for the lyrics` |  |
 | `Use the system colors` |  |
 
 ## Settings › Playback
@@ -1108,11 +1091,9 @@ you are actually typing into, which is easier than reading it here.
 | `30 fps` | One of the values of “Animated cover frame rate” |
 | `60 fps` | One of the values of “Animated cover frame rate” |
 | `Always previous track` | A value of `Previous button`: never restarts, always goes back a song |
-| `and the rest wait their turn` |  |
 | `Animated cover frame rate` |  |
 | `Animated covers` | Settings › Player: name of the chip with the settings for covers that move (video artwork). |
 | `Animated covers server` |  |
-| `are the ones you choose below` |  |
 | `Arrangement` |  |
 | `As the background` | A value of `Animated artwork`: the animated cover fills the whole player screen behind everything, instead of the square |
 | `Blur inactive lyrics` | A switch in the Lyrics section: progressively softens synchronized lyric rows away from the current line |
@@ -1126,9 +1107,7 @@ you are actually typing into, which is easier than reading it here.
 | `Cover color` | The colour taken from the cover art |
 | `Devices on the left` | One of the values of “Arrangement” |
 | `Disable online search` | A value of `Lyrics source`: only ever use the ones that came with the file |
-| `Drag to reorder, toggle to show or hide.` |  |
 | `Elements` | Which player elements to show |
-| `Example lyrics` |  |
 | `Favorite` | One of the choices for the button next to play on the mini player: the heart. Not a verb |
 | `Fit cover art` | Show the whole cover even if it is not square, instead of cropping it to fill |
 | `Full bleed` | Third animated-artwork layout: fitted edge-to-edge artwork, independent of static full bleed. |
@@ -1155,7 +1134,6 @@ you are actually typing into, which is easier than reading it here.
 | `None` | One of the choices for the buttons next to play on the mini player: no button at all |
 | `Normal` | A lyrics size, the default one |
 | `Nothing` | A value of `On cover tap`: tapping the cover does nothing |
-| `of a song that has none` |  |
 | `On cover double tap` | Settings > Player: what tapping the album artwork twice does |
 | `On cover tap` | What tapping the cover art in the player does. One tap and two share the same values, listed below |
 | `Open lyrics screen` | A value of `On cover tap` |
@@ -1184,15 +1162,10 @@ you are actually typing into, which is easier than reading it here.
 | `Show quality label` |  |
 | `Show rating` |  |
 | `Shows the whole cover even when it is not square.` | The line under “Fit cover art”, explaining it |
-| `Size, weight and alignment` |  |
 | `Skip buttons` | The seek forward / back buttons setting |
 | `Small` | A lyrics size |
 | `Spread across the width` | One of the values of “Arrangement” |
-| `Static covers in portrait. Replaces the background below; animated covers are set further down.` | Description of the static full-bleed switch; animated artwork has a separate three-way selector. |
 | `Swap favorite and menu` | Exchange the places of those two buttons in the player, for whichever hand you hold the phone in |
-| `The devices button shows the Bluetooth or wired device the phone is playing through.` |  |
-| `The line being sung is the lit one` |  |
-| `These lines stand in for the lyrics` |  |
 | `Where animated covers play` |  |
 
 ## Settings › Profile
@@ -1287,6 +1260,8 @@ you are actually typing into, which is easier than reading it here.
 | `Album` | In search results, the little word under a result saying what kind of thing it is |
 | `Albums` | A heading over a list of them, never a count |
 | `Alphabetical` | Sort option: the order of a list |
+| `and the rest wait their turn` |  |
+| `are the ones you choose below` |  |
 | `Artist` | In search results, the little word under a result saying what kind of thing it is |
 | `Ascending` | Sort option: the order of a list |
 | `Auto-download off` | The toast that says it was turned off |
@@ -1315,6 +1290,7 @@ you are actually typing into, which is easier than reading it here.
 | `Download stopped` | Toast: the download was stopped part way |
 | `Downloading…` | Toast: the download has started. The songs arrive one by one after this |
 | `Episode downloaded` | Toast when one episode finished downloading |
+| `Example lyrics` |  |
 | `Export` | Get the downloaded file itself out of the app, as a file. Not the same as `Share`, which makes a link on the server |
 | `Exporting…` | The file is being copied out |
 | `Favorites` | The songs, albums and artists you starred |
@@ -1338,6 +1314,7 @@ you are actually typing into, which is easier than reading it here.
 | `Nothing here is downloaded` | Toast when playing something that is not downloaded, offline |
 | `Nothing to shuffle yet` | Empty state: there is nothing here to play in random order |
 | `Now playing` | Heading on the queue screen over the song sounding right now. The player's own label is `NOW PLAYING`, a different string |
+| `of a song that has none` |  |
 | `Offline` | The toast shown when the app falls into offline mode by itself, and the badge that says it is in it |
 | `Password` | The password field, on the login screen and wherever the server asks again |
 | `Pause` | Read out by the screen reader for the pause button. A verb |
@@ -1378,6 +1355,7 @@ you are actually typing into, which is easier than reading it here.
 | `Show less` | Folds it back |
 | `Show more` | Unfolds the rest of a text that was cut short |
 | `Shuffle` | Play in random order |
+| `Size, weight and alignment` |  |
 | `Song` | In search results, the little word under a result saying what kind of thing it is |
 | `Song downloaded` | Toast: one song finished |
 | `Songs` | Always a heading, never a count, so it wants the plain plural your language uses for a list of them ("Songs", not "of songs"). Counting songs is a different thing and goes through the plural forms |
@@ -1386,6 +1364,8 @@ you are actually typing into, which is easier than reading it here.
 | `Sort by` | Heading over the sort options |
 | `Stop` | Stop a download that is running. Not stop playback |
 | `Stop download?` | Dialog title: stop a download that is running |
+| `The line being sung is the lit one` |  |
+| `These lines stand in for the lyrics` |  |
 | `This song can't be cast` | Toast: the speaker or TV will not take this file |
 | `Undo` | The button in a toast that takes back what just happened. It is there for a few seconds |
 | `Unexpected server response` |  |

@@ -37,7 +37,6 @@ import { useAccent } from '@/hooks/useAccent';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { songsLabel, useT } from '@/i18n';
 import { albumGenres, discHeadersFor } from '@/lib/albumHeader';
-import { guestsLine } from '@/lib/artistSeparators';
 import { formatDuration, formatTotalDuration } from '@/lib/format';
 import { useAuthStore } from '@/store/auth';
 import { type SwipeAction, useSettings } from '@/store/settings';
@@ -178,7 +177,7 @@ export function AlbumPagePreview({
   });
 
   const row = (s: Song, i: number) => {
-    const artistLine = album ? guestsLine(s.artist, s.artists, albumArtist) : s.artist;
+    const artistLine = s.artist;
     // A rating to show where the album has none, so the switch shows itself.
     const rating = s.userRating ?? (!anyRated && i === 1 ? 4 : 0);
     const offset = swipes ? (i === 0 && swipeRight !== 'off' ? 84 : i === 1 && swipeLeft !== 'off' ? -84 : 0) : 0;

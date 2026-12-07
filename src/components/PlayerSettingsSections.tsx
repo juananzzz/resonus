@@ -66,12 +66,7 @@ export function BackgroundSettings() {
     <SettingsGroup>
       <SwitchList
         options={[
-          {
-            label: t('Full-bleed artwork'),
-            description: t('Static covers in portrait. Replaces the background below; animated covers are set further down.'),
-            value: playerFullBleed,
-            onChange: setPlayerFullBleed,
-          },
+          { label: t('Full-bleed artwork'), value: playerFullBleed, onChange: setPlayerFullBleed },
         ]}
       />
       <SelectList<ScreenBackground>

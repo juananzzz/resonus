@@ -44,7 +44,6 @@ export function CornersSettings() {
       />
       <SelectList<BorderStyle>
         label={t('Rest of the app')}
-        description={t('Round corners everywhere, or flatter ones')}
         options={[
           { value: 'round', label: t('Round') },
           { value: 'pointier', label: t('Pointier') },
@@ -115,12 +114,7 @@ export function AlbumPageSettings() {
           { label: t('Show artist photo'), value: showArtistPhoto, onChange: setShowArtistPhoto },
           { label: t('Show disc titles'), value: showDiscHeaders, onChange: setShowDiscHeaders },
           { label: t('Show genres'), value: showGenreChips, onChange: setShowGenreChips },
-          {
-            label: t('Full-bleed album artwork'),
-            description: t('The cover takes the full width and fades into the page.'),
-            value: albumFullBleed,
-            onChange: setAlbumFullBleed,
-          },
+          { label: t('Full-bleed album artwork'), value: albumFullBleed, onChange: setAlbumFullBleed },
         ]}
       />
     </SettingsGroup>

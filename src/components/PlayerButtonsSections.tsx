@@ -50,17 +50,9 @@ export function BottomRowOptions() {
           The phone's own output only if asked for (#274). */}
       <SwitchList
         options={[
-          {
-            label: t('Name the headphones or speaker'),
-            description: t(
-              'The devices button shows the Bluetooth or wired device the phone is playing through.',
-            ),
-            value: showLocalOutput,
-            onChange: setShowLocalOutput,
-          },
+          { label: t('Name the headphones or speaker'), value: showLocalOutput, onChange: setShowLocalOutput },
         ]}
       />
-      <Text style={styles.hint}>{t('Drag to reorder, toggle to show or hide.')}</Text>
     </View>
   );
 }
@@ -109,7 +101,6 @@ export function movedButtons(buttons: PlayerButton[], from: number, to: number):
 
 const styles = themed((colors) => ({
   options: { marginBottom: spacing.sm, gap: spacing.sm },
-  hint: { color: colors.textMuted, fontSize: fontSize.xs, marginTop: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

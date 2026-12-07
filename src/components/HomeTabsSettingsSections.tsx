@@ -219,9 +219,6 @@ export function HomeTopSettings() {
             options={[
               {
                 label: t('Playing on other devices'),
-                description: t(
-                  'At the top of Home, what is playing in your other apps and devices, ready to carry on here.',
-                ),
                 value: st.showPlayingElsewhere,
                 onChange: st.setShowPlayingElsewhere,
                 disabled: offline,

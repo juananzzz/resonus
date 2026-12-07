@@ -186,7 +186,6 @@ export default function AlbumScreen() {
       <TrackListView
         title={data.album.name}
         subtitle={data.album.artist}
-        pageArtist={data.album.artist}
         description={showDescription ? description : undefined}
         artistId={data.album.artistId}
         artists={data.album.artists}

@@ -123,7 +123,7 @@ interface Props {
   artists?: { id: string; name: string }[];
   /** Circular artist photo next to the subtitle (Spotify style). */
   artistImageUri?: string;
-  /** An album's artist: rows by that same artist leave their artist line out
+  /** The page's artist (an artist's Popular): rows by them leave their artist line out
    *  (see `TrackRow`'s `pageArtist`). */
   pageArtist?: string;
   /**

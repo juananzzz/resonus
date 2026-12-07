@@ -60,6 +60,8 @@ Releases before 0.2.1 are only listed on the
 - First run and sign in explain what went wrong when a login fails.
 - About is grouped into sections, with Restore default settings set apart.
 - Streaming quality has one card with Wi-Fi and mobile data tabs.
+- Every song on an album page names its artist again.
+- The Player, Appearance and Home & tabs settings drop descriptions that only repeated their label.
 
 ### Fixed
 

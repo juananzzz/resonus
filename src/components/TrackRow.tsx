@@ -66,7 +66,7 @@ interface Props {
    *  of a feed. Absent for albums, playlists and search.
    */
   episode?: { description?: string; publishedAt?: number; fresh?: boolean; played?: boolean };
-  /** The artist the screen already names (an album's, or the artist page's):
+  /** The artist the screen already names (the artist page's, or the queue's source):
    *  the row leaves that artist out of its line, so it names only guests, and
    *  a track by that artist alone has none (see `guestsLine`). */
   pageArtist?: string;
