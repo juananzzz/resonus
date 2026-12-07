@@ -351,16 +351,26 @@ class UpnpCastModule : Module() {
           val request = parseQueueRequest(payloadJson)
           val ok = transportMutex.withLock {
             if (session !== current) return@withLock false
+            val tracks = request.tracks.toMutableList()
+            if (tracks.isEmpty()) return@withLock false
+            val selectedIndex = request.currentIndex.coerceIn(0, tracks.lastIndex)
+            val selected = tracks[selectedIndex]
+            val rendererPositionMs = if (!current.isSonos && selected.supportsStartTimeTicks) {
+              tracks[selectedIndex] = JellyfinSeekUrl.atPosition(selected, request.positionMs)
+              0L
+            } else {
+              request.positionMs
+            }
             if (!current.isSonos) {
-              installNativeQueue(request.tracks, request.currentIndex, request.playMode)
+              installNativeQueue(tracks, request.currentIndex, request.playMode)
               stoppedByUs = !request.autoplay
               transitionInProgress = true
             }
             val loaded = current.loadQueue(
-              tracks = request.tracks,
+              tracks = tracks,
               currentIndex = request.currentIndex,
               autoplay = request.autoplay,
-              positionMs = request.positionMs,
+              positionMs = rendererPositionMs,
               playMode = request.playMode
             )
             if (!current.isSonos) {
@@ -435,7 +445,19 @@ class UpnpCastModule : Module() {
     }
 
     AsyncFunction("seek") { positionMs: Double, promise: Promise ->
-      scope.launch { promise.resolve(transportMutex.withLock { session?.seek(positionMs.toLong()) ?: false }) }
+      scope.launch {
+        promise.resolve(transportMutex.withLock {
+          val targetMs = positionMs.toLong().coerceAtLeast(0)
+          Log.d(Soap.TAG, "Explicit seek requested at ${targetMs}ms")
+          val current = session ?: return@withLock false
+          val track = nativeQueue.getOrNull(nativeQueueIndex)
+          if (!current.isSonos && track?.supportsStartTimeTicks == true) {
+            seekByStreamOffsetLocked(current, track, targetMs)
+          } else {
+            current.seek(targetMs)
+          }
+        })
+      }
     }
 
     AsyncFunction("getVolume") { promise: Promise ->
@@ -504,12 +526,23 @@ class UpnpCastModule : Module() {
         val state = transportMutex.withLock {
           if (session !== current) return@withLock null
           val polled = current.state(extras = extras) ?: return@withLock null
-          display = if (!current.isSonos && nativeQueueManaged) {
-            handleGenericStateLocked(current, polled)
+          val activeTrack = nativeQueue.getOrNull(nativeQueueIndex)
+          val offsetMs = if (!current.isSonos) activeTrack?.positionOffsetMs ?: 0L else 0L
+          val state = if (offsetMs > 0) {
+            polled.copy(
+              positionMs = polled.positionMs + offsetMs,
+              durationMs = activeTrack?.durationSeconds?.takeIf { it > 0 }?.times(1_000L)
+                ?: polled.durationMs,
+            )
           } else {
-            rendererDisplay(polled.playbackState)
+            polled
           }
-          polled
+          display = if (!current.isSonos && nativeQueueManaged) {
+            handleGenericStateLocked(current, state)
+          } else {
+            rendererDisplay(state.playbackState)
+          }
+          state
         }
         if (session !== current) break
 
@@ -742,7 +775,11 @@ class UpnpCastModule : Module() {
     val kept = playing?.let { old ->
       request.tracks.indexOfFirst { if (old.id != null) it.id == old.id else it.url == old.url }.takeIf { it >= 0 }
     }
-    nativeQueue = request.tracks
+    val updatedTracks = request.tracks.toMutableList()
+    if (kept != null && playing?.positionOffsetMs?.let { it > 0 } == true) {
+      updatedTracks[kept] = playing
+    }
+    nativeQueue = updatedTracks
     nativeQueueIndex = kept ?: request.currentIndex.coerceIn(0, request.tracks.lastIndex)
     nativePlayMode = request.playMode
     nativeQueueManaged = true
@@ -984,11 +1021,53 @@ class UpnpCastModule : Module() {
     val track = nativeQueue.getOrNull(nativeQueueIndex) ?: return current.play()
     val positionMs = if (endedAtQueueEnd) 0 else watch.lastPositionMs
     Log.d(Soap.TAG, "Resuming a stopped renderer index=$nativeQueueIndex at $positionMs ms")
+    val resumeTrack = if (!current.isSonos && track.supportsStartTimeTicks) {
+      JellyfinSeekUrl.atPosition(track, positionMs)
+    } else {
+      track
+    }
     transitionInProgress = true
-    val loaded = current.loadQueue(listOf(track), 0, autoplay = true, positionMs = positionMs, playMode = nativePlayMode)
+    val loaded = current.loadQueue(
+      listOf(resumeTrack),
+      0,
+      autoplay = true,
+      positionMs = if (resumeTrack.positionOffsetMs > 0) 0 else positionMs,
+      playMode = nativePlayMode,
+    )
     transitionInProgress = false
-    if (loaded) markLoaded(track, positionMs)
+    if (loaded) {
+      nativeQueue = nativeQueue.toMutableList().also { it[nativeQueueIndex] = resumeTrack }
+      markLoaded(resumeTrack, positionMs)
+    }
     return loaded
+  }
+
+  private suspend fun seekByStreamOffsetLocked(
+    current: RendererSession,
+    track: Track,
+    positionMs: Long,
+  ): Boolean {
+    val index = nativeQueueIndex
+    val offsetTrack = JellyfinSeekUrl.atPosition(track, positionMs)
+    val wasPlaying = lastPlaybackState == TrackWatch.PLAYING
+    transitionInProgress = true
+    val loaded = current.loadQueue(
+      tracks = listOf(offsetTrack),
+      currentIndex = 0,
+      autoplay = wasPlaying,
+      positionMs = 0,
+      playMode = nativePlayMode,
+    )
+    transitionInProgress = false
+    if (!loaded) return false
+    nativeQueue = nativeQueue.toMutableList().also { it[index] = offsetTrack }
+    if (!wasPlaying) {
+      stoppedByUs = true
+      current.pause()
+    }
+    markLoaded(offsetTrack, positionMs)
+    Log.d(Soap.TAG, "Jellyfin stream seek loaded at ${positionMs}ms")
+    return true
   }
 
   @Synchronized
