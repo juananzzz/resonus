@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -26,7 +26,6 @@ import { ScreenHeader, SettingsSafeArea } from '@/components/SettingsUI';
 import { useAccent } from '@/hooks/useAccent';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { getItem, setItem } from '@/lib/storage';
 import { profileScopeId } from '@/store/auth';
 import {
   collectWrapped,
@@ -38,9 +37,8 @@ import {
 } from '@/lib/wrapped';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
-const DEFAULT_TEMPLATE = 'holo-2026';
-/** The template last picked, so the poster opens the way it was shared. */
-const TEMPLATE_KEY = 'resonus.wrappedTemplate';
+/** Always the first of the row, whatever the catalog's order. */
+const FIRST_TEMPLATE = 'holo-2026';
 /** How much of the posters either side shows, so the row reads as one to swipe. */
 const PEEK = 36;
 const GAP = 12;
@@ -77,10 +75,6 @@ export default function WrappedScreen() {
   const params = useLocalSearchParams<{ year?: string }>();
   const year = Number(params.year) || wrappedYear() || new Date().getFullYear();
   const [read, setRead] = useState(0);
-  const [first, setFirst] = useState<string | null>(null);
-  useEffect(() => {
-    void getItem(TEMPLATE_KEY).then((v) => setFirst(v || DEFAULT_TEMPLATE));
-  }, []);
   const [index, setIndex] = useState(0);
   const [areaH, setAreaH] = useState(0);
 
@@ -99,13 +93,12 @@ export default function WrappedScreen() {
     queryFn: wrappedTemplates,
     staleTime: 60 * 60_000,
   });
-  // The one picked last time leads, so the screen opens on it.
   const templates = useMemo(
     () =>
-      first && catalog.data
-        ? [...catalog.data].sort((a, b) => Number(b.slug === first) - Number(a.slug === first))
-        : [],
-    [catalog.data, first],
+      [...(catalog.data ?? [])].sort(
+        (a, b) => Number(b.slug === FIRST_TEMPLATE) - Number(a.slug === FIRST_TEMPLATE),
+      ),
+    [catalog.data],
   );
   const current = templates[index];
   const poster = usePoster(stats.data, year, sample, current?.slug ?? '', !!current && !empty);
@@ -121,7 +114,6 @@ export default function WrappedScreen() {
     if (i === index) return;
     setIndex(i);
     haptic('light');
-    void setItem(TEMPLATE_KEY, templates[i].slug);
   };
 
   const share = async () => {
