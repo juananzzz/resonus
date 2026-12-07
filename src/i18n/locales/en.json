@@ -965,7 +965,6 @@
   "Explorer": "Explorer",
   "Hearted": "Hearted",
   "Listening type": "Listening type",
-  "Lossless": "Lossless",
   "Loyal Fan": "Loyal Fan",
   "Minutes listened": "Minutes listened",
   "Mute": "Mute",
@@ -984,13 +983,15 @@
   "Your decade": "Your decade",
   "Your {year} Wrapped is here": "Your {year} Wrapped is here",
   "by {count} artists": "by {count} artists",
-  "of your plays": "of your plays",
   "of your plays went to these ten artists": "of your plays went to these ten artists",
-  "of your plays, mostly at {quality}": "of your plays, mostly at {quality}",
   "plays": "plays",
   "songs, on {count} albums": "songs, on {count} albums",
   "songs got a heart from you this year": "songs got a heart from you this year",
   "The latest: {title} · {artist}": "The latest: {title} · {artist}",
   "And {count} new songs in your library": "And {count} new songs in your library",
-  "That's {count} full days of music": "That's {count} full days of music"
+  "That's {count} full days of music": "That's {count} full days of music",
+  "Your format": "Your format",
+  "{pct}% of your plays": "{pct}% of your plays",
+  "{pct}% lossless, mostly at {quality}": "{pct}% lossless, mostly at {quality}",
+  "{pct}% lossless": "{pct}% lossless"
 }

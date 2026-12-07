@@ -76,6 +76,8 @@ export interface WrappedStats {
   avgYear?: number;
   /** Share of plays in a lossless format, 0 to 1; undefined when no format is known. */
   lossless?: number;
+  /** How plays split across file formats, most played first (four at most), shares 0 to 1. */
+  formats: { name: string; share: number }[];
   /** The bit depth and sample rate most plays came at. */
   bitDepth?: number;
   sampleRate?: number;
@@ -160,6 +162,7 @@ export function computeWrapped(
   let yearPlays = 0;
   let knownFormat = 0;
   let lossless = 0;
+  const formats = new Map<string, number>();
   for (const song of songs) {
     const n = playsOf(song);
     if (n <= 0) continue;
@@ -207,6 +210,7 @@ export function computeWrapped(
     if (tr.suffix) {
       knownFormat += n;
       if (LOSSLESS.has(tr.suffix)) lossless += n;
+      formats.set(tr.suffix, (formats.get(tr.suffix) ?? 0) + n);
     }
   }
   const byPlays = <T extends { plays: number }>(m: Map<string, T>) =>
@@ -234,6 +238,10 @@ export function computeWrapped(
       .map(([decade, n]) => ({ decade, plays: n })),
     avgYear: yearPlays ? Math.round(yearSum / yearPlays) : undefined,
     lossless: knownFormat ? lossless / knownFormat : undefined,
+    formats: [...formats.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([name, n]) => ({ name: name.toUpperCase(), share: n / knownFormat })),
     bitDepth: mostPlayed(losslessTracks.map((t) => [t.bitDepth, t.plays])),
     sampleRate: mostPlayed(losslessTracks.map((t) => [t.samplingRate, t.plays])),
     topTenShare: artistPlays ? topTen / artistPlays : 0,

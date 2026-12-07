@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 994 of them.
+Every string the app can show, under the screen it shows up on. 995 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1262,6 +1262,9 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `{pct}% lossless` | Small line: share of plays in a lossless format (FLAC, ALAC, WAV...) |
+| `{pct}% lossless, mostly at {quality}` | Small line: share of plays in a lossless format; {quality} is like '24-bit · 96 kHz' |
+| `{pct}% of your plays` | Under the format name: the share of this year's plays in that format |
 | `Album of the year` |  |
 | `And {count} new songs in your library` | Small line: how many songs were added to the user's library this year; {count} comes with a plus sign, like +1,234 |
 | `by {count} artists` |  |
@@ -1269,16 +1272,13 @@ you are actually typing into, which is easier than reading it here.
 | `Explorer` | The other end of the scale under the listening type |
 | `Hearted` | Label: songs marked as favourite (with the heart) this year |
 | `Listening type` |  |
-| `Lossless` |  |
 | `Loyal Fan` | One end of a scale (Explorer to Loyal Fan) under the listening type |
 | `Minutes listened` |  |
 | `Mute` |  |
 | `New in your library` |  |
 | `Next story` |  |
 | `No plays in {year} yet.` |  |
-| `of your plays` |  |
 | `of your plays went to these ten artists` |  |
-| `of your plays, mostly at {quality}` | After a big percentage of lossless plays; {quality} is like '24-bit · 96 kHz' |
 | `plays` | Count of times songs were played, after a number: '1,203 plays' |
 | `Poster made with make a wrapped, by DevMatei` | Credit under the poster. 'make a wrapped' is the name of DevMatei's project, lower case, not translated |
 | `Previous story` |  |
@@ -1297,6 +1297,7 @@ you are actually typing into, which is easier than reading it here.
 | `Top songs` |  |
 | `Unmute` |  |
 | `Your decade` |  |
+| `Your format` | Label of a story: the audio file format (FLAC, MP3...) most of the user's plays this year came in |
 
 ## Used all over the app
 

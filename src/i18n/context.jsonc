@@ -857,12 +857,15 @@
     "Loyal Fan": "One end of a scale (Explorer to Loyal Fan) under the listening type",
     "Explorer": "The other end of the scale under the listening type",
     "That's {count} full days of music": "Under the minutes listened this year: the same time in whole days",
+    "Your format": "Label of a story: the audio file format (FLAC, MP3...) most of the user's plays this year came in",
+    "{pct}% of your plays": "Under the format name: the share of this year's plays in that format",
+    "{pct}% lossless, mostly at {quality}": "Small line: share of plays in a lossless format; {quality} is like '24-bit · 96 kHz'",
+    "{pct}% lossless": "Small line: share of plays in a lossless format (FLAC, ALAC, WAV...)",
     "Hearted": "Label: songs marked as favourite (with the heart) this year",
     "songs got a heart from you this year": "Under the big number of songs the user marked as favourite (heart) this year",
     "The latest: {title} · {artist}": "The most recent song given a heart this year: its title and artist",
     "And {count} new songs in your library": "Small line: how many songs were added to the user's library this year; {count} comes with a plus sign, like +1,234",
-    "plays": "Count of times songs were played, after a number: '1,203 plays'",
-    "of your plays, mostly at {quality}": "After a big percentage of lossless plays; {quality} is like '24-bit · 96 kHz'"
+    "plays": "Count of times songs were played, after a number: '1,203 plays'"
   },
 
   // Strings that are meant to stay in English, and are not counted as missing.

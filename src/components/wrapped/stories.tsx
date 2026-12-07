@@ -781,10 +781,28 @@ function Wave({ delay }: { delay: number }) {
   return <Animated.View style={[styles.wave, a]} />;
 }
 
-function Lossless({ stats }: { stats: WrappedStats }) {
+/** One part of the formats bar, growing to its share. */
+function Segment({ share, color, delay }: { share: number; color: string; delay: number }) {
+  const w = useSharedValue(0);
+  useEffect(() => {
+    w.value = withDelay(delay, withTiming(share * 100, { duration: 700, easing: EASE_OUT }));
+  }, [w, share, delay]);
+  const a = useAnimatedStyle(() => ({ width: `${w.value}%` }));
+  return <Animated.View style={[{ height: '100%', backgroundColor: color }, a]} />;
+}
+
+const FORMAT_COLORS = [LIME, CYAN, PINK, '#ffffff'];
+
+/**
+ * The format most plays came in, and how the rest split. Lossless only gets a
+ * word when some of it was played: a library of MP3s is not told it scored 0.
+ */
+function Formats({ stats }: { stats: WrappedStats }) {
   const t = useT();
   const { width } = useWindowDimensions();
-  const pct = Math.round((stats.lossless ?? 0) * 100);
+  const top = stats.formats[0];
+  const pct = (share: number) => Math.max(1, Math.round(share * 100));
+  const lossless = Math.round((stats.lossless ?? 0) * 100);
   const quality = [
     stats.bitDepth ? `${stats.bitDepth}-bit` : null,
     stats.sampleRate ? `${+(stats.sampleRate / 1000).toFixed(1)} kHz` : null,
@@ -800,21 +818,53 @@ function Lossless({ stats }: { stats: WrappedStats }) {
         ['rgba(34,211,238,0.35)', 0.9, 0.6, 1.1],
       ]}
     >
-      <View style={styles.waves}>
+      <View style={[styles.waves, { height: '22%' }]}>
         {Array.from({ length: 24 }, (_, k) => (
           <Wave key={k} delay={(k * 137) % 900} />
         ))}
       </View>
-      <View style={[styles.bottomBlock, { bottom: '14%' }]}>
-        <Kicker>{t('Lossless')}</Kicker>
-        <Count
-          value={pct}
-          suffix="%"
-          style={[styles.giant, { fontSize: width * 0.4, color: LIME }]}
-        />
-        <Line>
-          {quality ? t('of your plays, mostly at {quality}', { quality }) : t('of your plays')}
-        </Line>
+      <View style={[styles.bottomBlock, { bottom: '12%' }]}>
+        <Kicker>{t('Your format')}</Kicker>
+        <Animated.Text
+          entering={ZoomIn.delay(200).duration(450).easing(EASE_OUT)}
+          style={[styles.giant, { fontSize: width * 0.3, color: LIME }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {top.name}
+        </Animated.Text>
+        <Line delay={450}>{t('{pct}% of your plays', { pct: pct(top.share) })}</Line>
+        {stats.formats.length > 1 ? (
+          <Animated.View entering={FadeIn.delay(700)} style={{ marginTop: 18, gap: 10 }}>
+            <View style={styles.formatBar}>
+              {stats.formats.map((f, k) => (
+                <Segment
+                  key={f.name}
+                  share={f.share}
+                  color={FORMAT_COLORS[k]}
+                  delay={800 + k * 250}
+                />
+              ))}
+            </View>
+            <View style={styles.formatLegend}>
+              {stats.formats.map((f, k) => (
+                <View key={f.name} style={styles.formatItem}>
+                  <View style={[styles.formatDot, { backgroundColor: FORMAT_COLORS[k] }]} />
+                  <Text style={styles.formatText}>
+                    {f.name} {pct(f.share)}%
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </Animated.View>
+        ) : null}
+        {lossless > 0 ? (
+          <Animated.Text entering={FadeIn.delay(1500)} style={[styles.small, { marginTop: 10 }]}>
+            {quality
+              ? t('{pct}% lossless, mostly at {quality}', { pct: lossless, quality })
+              : t('{pct}% lossless', { pct: lossless })}
+          </Animated.Text>
+        ) : null}
       </View>
     </Frame>
   );
@@ -1213,14 +1263,14 @@ export function buildStories(stats: WrappedStats, poster: () => ReactNode): Stor
       () => <Artist stats={stats} />,
     );
   if (stats.tracks.length) add('songs', p[0], () => <Songs stats={stats} />);
-  if (stats.lossless) {
+  if (stats.formats.length) {
     const best = [...p]
       .filter((t) => t.bitDepth || t.samplingRate)
       .sort(
         (a, b) =>
           (b.bitDepth ?? 0) * (b.samplingRate ?? 0) - (a.bitDepth ?? 0) * (a.samplingRate ?? 0),
       )[0];
-    add('lossless', best ?? fresh(() => true, 5), () => <Lossless stats={stats} />);
+    add('formats', best ?? fresh(() => true, 5), () => <Formats stats={stats} />);
   }
   if (stats.artists.length >= 3)
     add(
@@ -1320,6 +1370,17 @@ const styles = StyleSheet.create({
   barLabel: { color: '#fff', opacity: 0.7, fontSize: 12, fontWeight: '700' },
   photo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   songRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  formatBar: {
+    flexDirection: 'row',
+    height: 14,
+    borderRadius: 7,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  formatLegend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 },
+  formatItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  formatDot: { width: 10, height: 10, borderRadius: 5 },
+  formatText: { color: '#fff', fontSize: 14, fontWeight: '800' },
   podium: {
     position: 'absolute',
     left: 26,
