@@ -16,12 +16,12 @@ import { serverName } from '@/lib/serverLogo';
 import { useAuthStore } from '@/store/auth';
 import { avatarKey, useAvatars } from '@/store/avatars';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, spacing, themed, useTheme } from '@/theme';
+import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 export default function ProfileScreen() {
   const t = useT();
   const router = useRouter();
-  const { accent } = useTheme();
+  useTheme();
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
   const profiles = useAuthStore((s) => s.profiles);
@@ -61,15 +61,19 @@ export default function ProfileScreen() {
               auth={auth}
             />
           </Pressable>
-          <Pressable hitSlop={8} onPress={() => (photo ? void removePhoto(key, auth) : void choose())}>
-            <Text style={[styles.photoLink, { color: accent }]}>{photo ? t('Remove photo') : t('Add a photo')}</Text>
-          </Pressable>
           <Text style={styles.name}>{auth.username}</Text>
           <Text style={styles.sub}>
             {version ? `${serverName(auth.serverType)} ${version}` : serverName(auth.serverType)}
             {'  ·  '}
             {offline ? t('Offline') : t('Connected')}
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.photoButton, pressed && { opacity: 0.6 }]}
+            onPress={() => (photo ? void removePhoto(key, auth) : void choose())}
+          >
+            <Text style={styles.photoButtonText}>{photo ? t('Remove photo') : t('Add a photo')}</Text>
+          </Pressable>
         </View>
 
         <Text style={settingsStyles.sectionTitle}>{t('Server')}</Text>
@@ -91,7 +95,6 @@ export default function ProfileScreen() {
 
         <Text style={settingsStyles.sectionTitle}>{t('Account')}</Text>
         <SettingsGroup>
-          <Field label={t('Username')} value={auth.username} />
           <Field
             label={t('Signs in with')}
             value={auth.apiKey ? t('API key') : auth.jfToken ? t('Session') : t('Password')}
@@ -124,7 +127,16 @@ export default function ProfileScreen() {
 
 const styles = themed((colors) => ({
   hero: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg },
-  photoLink: { fontSize: fontSize.sm, fontWeight: '500', marginTop: spacing.sm },
+  photoButton: {
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.lg,
+    height: 36,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+  },
+  photoButtonText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
   name: { color: colors.text, fontSize: fontSize.xl, fontWeight: '700', marginTop: spacing.sm },
   sub: { color: colors.textSecondary, fontSize: fontSize.sm },
 }));

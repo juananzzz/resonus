@@ -254,7 +254,7 @@ export default function PlaybackSettings() {
             label={t('Crossfade')}
             value={crossfadeSec}
             max={12}
-            formatValue={(v) => (v === 0 ? t('No') : `${v} s`)}
+            formatValue={(v) => (v === 0 ? t('Off') : `${v} s`)}
             onChange={setCrossfadeSec}
           />
           <SelectList

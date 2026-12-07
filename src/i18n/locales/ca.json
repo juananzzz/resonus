@@ -861,7 +861,6 @@
   "Oldest first": "Més antics primer",
   "Album artist": "Artista de l'àlbum",
   "Crossfade, volume, equalizer": "Crossfade, volum, equalitzador",
-  "Streaming, equalizer, autoplay, scrobbling": "Streaming, equalitzador, reproducció automàtica",
   "Background, mini player, cover, buttons, lyrics": "Fons, mini reproductor, caràtula, botons, lletra",
   "Download quality, song cache, storage used": "Qualitat de baixada, memòria cau de cançons, espai usat",
   "Music folders, scan": "Carpetes de música, escaneig",
@@ -943,5 +942,6 @@
   "Add a photo": "Afegeix una foto",
   "Change photo": "Canvia la foto",
   "Remove photo": "Treu la foto",
-  "Saved on this phone; the server didn't take it": "Desada al mòbil; el servidor no l'ha acceptada"
+  "Saved on this phone; the server didn't take it": "Desada al mòbil; el servidor no l'ha acceptada",
+  "Streaming, equalizer, autoplay": "Streaming, equalitzador, reproducció automàtica"
 }

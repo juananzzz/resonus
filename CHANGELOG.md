@@ -34,6 +34,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Changed
 
+- The sign-in screen shows each saved profile with its photo.
 - Radios have a new card and screen design, each with its own colourful background.
 - Internet radio is called Stations.
 - Artists are separated by commas everywhere.
@@ -45,6 +46,9 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Saved queues no longer show the same album twice when it was started from another song.
+- The Home preview in Settings greets you the way Home does.
+- Genre cards drop a cover that fails to load instead of showing a grey square.
 - Play next keeps the order songs were added in (#184).
 - Reorderable lists keep scrolling when the finger leaves them.
 

@@ -26,6 +26,8 @@ import {
 import { Dialog } from '@/components/Dialog';
 import { ensureAudioPermission, pickFolder } from '@/lib/localLibrary';
 import { LOGIN_PROBLEM_TEXT, loginProblem } from '@/lib/loginError';
+import { ProfileAvatar } from '@/components/ProfileAvatar';
+import { avatarKey } from '@/store/avatars';
 import { useToast } from '@/store/toast';
 import { useT } from '@/i18n';
 import { LANGUAGES } from '@/i18n/languages';
@@ -49,9 +51,6 @@ const SERVERS: {
   { key: 'ampache', name: 'Ampache', logo: require('@/assets/images/servers/ampache.png'), sub: 'Subsonic-compatible' },
 ];
 
-function logoFor(type?: string): number {
-  return SERVERS.find((s) => s.key === type)?.logo ?? SERVERS[0].logo;
-}
 
 function isServer(p: Profile): p is ServerProfile {
   return p._type === 'server';
@@ -76,9 +75,7 @@ function ProfileRow({ profile, onTap, onRemove }: {
     return (
       <View style={styles.profileRow}>
         <Pressable style={styles.profileMain} onPress={onTap}>
-          <View style={styles.offlineIcon}>
-            <Icon name="phone-portrait-outline" size={22} color={colors.accent} />
-          </View>
+          <ProfileAvatar photoKey={avatarKey(null)} size={36} />
           <View style={{ flex: 1 }}>
             <Text style={styles.profileUser} numberOfLines={1}>
               {t('Local profile')}
@@ -97,10 +94,12 @@ function ProfileRow({ profile, onTap, onRemove }: {
   return (
     <View style={styles.profileRow}>
       <Pressable style={styles.profileMain} onPress={onTap}>
-        <Image
-          source={logoFor(profile.serverType)}
-          style={styles.profileLogo}
-          contentFit="contain"
+        <ProfileAvatar
+          photoKey={avatarKey(profile)}
+          name={profile.username}
+          serverType={profile.serverType}
+          size={36}
+          auth={profile}
         />
         <View style={{ flex: 1 }}>
           <Text style={styles.profileUser} numberOfLines={1}>
@@ -683,17 +682,8 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     gap: spacing.md,
   },
-  profileLogo: { width: 36, height: 36 },
   profileUser: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
   profileUrl: { color: colors.textMuted, fontSize: fontSize.xs },
-  offlineIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   showMore: {
     flexDirection: 'row',
     alignItems: 'center',

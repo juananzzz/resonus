@@ -31,6 +31,7 @@ import {
   type ZoneProps,
 } from '@/components/PlayerPreview';
 import { useT } from '@/i18n';
+import { timeGreeting } from '@/lib/greeting';
 import { TABS } from '@/lib/tabOrigin';
 import { useAuthStore } from '@/store/auth';
 import { useSettings } from '@/store/settings';
@@ -110,7 +111,7 @@ function HomePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
   const t = useT();
   const offline = useAuthStore((s) => s.offline);
   const st = useSettings();
-  const greeting = st.customGreeting.trim() || t('Good evening');
+  const greeting = st.customGreeting.trim() || timeGreeting(t, st.language);
   const buttons = st.homeButtons.filter((b) => b.enabled);
   const chips = st.homeChips.filter((c) => c.enabled);
   const sections = st.homeSections

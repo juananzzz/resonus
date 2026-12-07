@@ -53,7 +53,7 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
       hint:
         offline && !auth
           ? t('Crossfade, volume, equalizer')
-          : t('Streaming, equalizer, autoplay, scrobbling'),
+          : t('Streaming, equalizer, autoplay'),
       icon: 'musical-notes-outline' as const,
     },
     {

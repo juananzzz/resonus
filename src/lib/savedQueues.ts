@@ -205,6 +205,16 @@ export function sameQueue(
   return true;
 }
 
+/** The same songs in the same order, wherever each one is up to. */
+export function sameSongs(
+  a: SavedQueueEntry | StoredQueue,
+  b: SavedQueueEntry | StoredQueue,
+): boolean {
+  if (a.queue.length !== b.queue.length) return false;
+  for (let i = 0; i < a.queue.length; i++) if (idOf(a.queue[i]) !== idOf(b.queue[i])) return false;
+  return true;
+}
+
 /** The queue heard from the top again: same songs, nothing heard. */
 export function fromBeginning(entry: SavedQueueEntry): SavedQueueEntry {
   return { ...entry, index: 0, positionSec: 0 };

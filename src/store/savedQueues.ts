@@ -28,6 +28,7 @@ import {
   isSavedQueueEntry,
   order as queueOrder,
   sameQueue,
+  sameSongs,
   signature,
   type SavedQueueEntry,
   type StoredQueue,
@@ -222,7 +223,11 @@ export const useSavedQueues = create<SavedQueuesState>((set, get) => {
       //  more, and this one earns its entry.
       forgotten = null;
       const fresh = asEntry(payload, nextId(), false, true);
-      keep(insert(closedLive(get().entries), fresh));
+      // The same album or playlist started again from another song is the same
+      //  listening: it takes the old card's place instead of a twin beside it.
+      //  One kept by hand stays where it is.
+      const rest = closedLive(get().entries).filter((e) => e.manual || !sameSongs(e, payload));
+      keep(insert(rest, fresh));
     },
 
     adoptLive: (payload) => {

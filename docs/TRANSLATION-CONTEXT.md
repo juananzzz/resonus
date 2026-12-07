@@ -696,7 +696,7 @@ you are actually typing into, which is easier than reading it here.
 | `Sections` | Tab of Settings › Home & tabs: the rows of Home (Discover, Radios, Playlists…), their order, and the artist radios |
 | `Settings` | The app's settings, and the button that opens them |
 | `songs` | Profile card stat under a number (8,214 songs). Lower case, plural. |
-| `Streaming, equalizer, autoplay, scrobbling` |  |
+| `Streaming, equalizer, autoplay` |  |
 | `Switch profile` | Profile card button that opens the list of saved profiles. |
 | `Theme` | The screen where the appearance and the accent colour are chosen, and the name of the row that opens it |
 | `Theme, font, lists, album pages, gestures` |  |
@@ -863,7 +863,6 @@ you are actually typing into, which is easier than reading it here.
 | `Explore` | The tab holding everything the server has: all albums, artists, songs, genres, stations and folders |
 | `Explore sections` |  |
 | `Folder browsing` | Browsing the server's folders as folders, instead of by album and artist |
-| `Good evening` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Gradient` | One of the values of “Navigation bar style” |
 | `Home & tabs` |  |
 | `Home buttons` | The icons at the top right of Home (search, history, settings), which of them show and in what order |
@@ -1065,7 +1064,6 @@ you are actually typing into, which is easier than reading it here.
 | `Mobile data` | Group header under `Streaming`: the settings that apply on mobile data, as opposed to Wi-Fi |
 | `MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.` |  |
 | `Never` | A value of `Play downloaded songs from the phone`: always stream, never use the file on the phone. The share sheet's own "never expires" is a separate key, `Never::expiry`, so a language that needs two different words can have them |
-| `No` | A setting value meaning none or zero, not the answer to a question: no crossfade, no seek buttons |
 | `Normalize volume` |  |
 | `Not used` | Replaces the codec's value when that network's quality is `Original`. Nothing is transcoded then, so the codec setting has nothing to do and the row is greyed out |
 | `Off` | A setting value meaning disabled (crossfade, normalization…) |
@@ -1207,7 +1205,6 @@ you are actually typing into, which is easier than reading it here.
 | `Server` | Section title on the Profile page: the server this profile signs in to. |
 | `Session` | Profile page, Signs in with: a Jellyfin session token. |
 | `Signs in with` | Profile page field label; value is Password, API key or Session. |
-| `Username` | The username field |
 
 ## Settings › Scrobbling
 

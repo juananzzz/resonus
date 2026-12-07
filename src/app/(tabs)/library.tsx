@@ -153,7 +153,7 @@ function SortBar({ onPress }: { onPress: () => void }) {
   const sort = useSettings((s) => s.librarySort);
   return (
     <Pressable style={styles.sortBar} hitSlop={8} onPress={onPress}>
-      <Icon name="swap-vertical" size={15} color={colors.textSecondary} />
+      <Icon name="swap-vertical" size={18} color={colors.textSecondary} />
       <Text style={styles.sortBarText}>{t(SORT_LABELS[sort])}</Text>
     </Pressable>
   );
@@ -1635,7 +1635,7 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     gap: spacing.xs,
   },
-  sortBarText: { color: colors.textSecondary, fontSize: fontSize.xs, fontWeight: '500' },
+  sortBarText: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
   // The sheet's own frame (backdrop, sheet, grabber) is not re-declared here:
   // the sort sheet takes the shared one (see `SheetModal`).
   sheetTitle: {

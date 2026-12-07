@@ -134,9 +134,11 @@ export const GenreCard = memo(function GenreCard({
   const nameSize = fit.name === name ? fit.size : fontSize.md;
   // An album with no artwork is left out rather than given a placeholder: a
   // grey square is more conspicuous on one of these than a card with no art.
+  // One that fails to load goes the same way, or it hangs there as a grey slab.
+  const [broken, setBroken] = useState<string[]>([]);
   const art = (albums ?? [])
     .map((a) => coverArtUrl(a.coverArt ?? a.id, COVER.thumb))
-    .filter((uri): uri is string => !!uri);
+    .filter((uri): uri is string => !!uri && !broken.includes(uri));
 
   return (
     <Link href={`/genre/${encodeURIComponent(name)}`} asChild>
@@ -156,7 +158,12 @@ export const GenreCard = memo(function GenreCard({
             and the label carries the insets instead. */}
         {art.map((uri, i) => (
           <View key={i} style={i === 0 ? styles.back : styles.front}>
-            <Cover uri={uri} size={ART_SIZE} style={styles.cover} />
+            <Cover
+              uri={uri}
+              size={ART_SIZE}
+              style={styles.cover}
+              onFailed={(u) => setBroken((b) => (b.includes(u) ? b : [...b, u]))}
+            />
           </View>
         ))}
         <View style={styles.label}>

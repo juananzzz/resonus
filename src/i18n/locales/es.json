@@ -861,7 +861,6 @@
   "Oldest first": "Más antiguos primero",
   "Album artist": "Artista del álbum",
   "Crossfade, volume, equalizer": "Fundido cruzado, volumen, ecualizador",
-  "Streaming, equalizer, autoplay, scrobbling": "Streaming, ecualizador, reproducción automática",
   "Background, mini player, cover, buttons, lyrics": "Fondo, mini reproductor, carátula, botones, letra",
   "Download quality, song cache, storage used": "Calidad de descarga, caché de canciones, espacio usado",
   "Music folders, scan": "Carpetas de música, escaneo",
@@ -943,5 +942,6 @@
   "Add a photo": "Añadir una foto",
   "Change photo": "Cambiar la foto",
   "Remove photo": "Quitar la foto",
-  "Saved on this phone; the server didn't take it": "Guardada en el móvil; el servidor no la ha aceptado"
+  "Saved on this phone; the server didn't take it": "Guardada en el móvil; el servidor no la ha aceptado",
+  "Streaming, equalizer, autoplay": "Streaming, ecualizador, reproducción automática"
 }

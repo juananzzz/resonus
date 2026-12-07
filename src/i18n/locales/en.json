@@ -860,7 +860,6 @@
   "Oldest first": "Oldest first",
   "Album artist": "Album artist",
   "Crossfade, volume, equalizer": "Crossfade, volume, equalizer",
-  "Streaming, equalizer, autoplay, scrobbling": "Streaming, equalizer, autoplay, scrobbling",
   "Background, mini player, cover, buttons, lyrics": "Background, mini player, cover, buttons, lyrics",
   "Download quality, song cache, storage used": "Download quality, song cache, storage used",
   "Music folders, scan": "Music folders, scan",
@@ -942,5 +941,6 @@
   "Add a photo": "Add a photo",
   "Change photo": "Change photo",
   "Remove photo": "Remove photo",
-  "Saved on this phone; the server didn't take it": "Saved on this phone; the server didn't take it"
+  "Saved on this phone; the server didn't take it": "Saved on this phone; the server didn't take it",
+  "Streaming, equalizer, autoplay": "Streaming, equalizer, autoplay"
 }

@@ -25,6 +25,7 @@ import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { refreshRadios } from '@/lib/radioBuild';
+import { timeGreeting } from '@/lib/greeting';
 import { TABS } from '@/lib/tabOrigin';
 import { useAuthStore } from '@/store/auth';
 import {
@@ -213,7 +214,7 @@ export function HomeTopSettings() {
             label={t('Custom greeting')}
             description={t('Leave it empty to greet you by the time of day.')}
             value={st.customGreeting}
-            placeholder={t('Good evening')}
+            placeholder={timeGreeting(t, st.language)}
             maxLength={GREETING_MAX}
             onChange={st.setCustomGreeting}
           />

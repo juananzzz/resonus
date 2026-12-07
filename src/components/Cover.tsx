@@ -58,6 +58,8 @@ interface Props {
    * back with it because by then the song may have changed.
    */
   onAnimatedDetected?: (uri: string, isAnimated: boolean) => void;
+  /** The picture could not be loaded; the placeholder is about to show. */
+  onFailed?: (uri: string) => void;
 }
 
 /**
@@ -329,6 +331,7 @@ export function Cover({
   autoplay = true,
   style,
   onAnimatedDetected,
+  onFailed,
 }: Props) {
   // Animated covers off (Settings › Player): a GIF or WebP shows its first
   // frame, wherever it is.
@@ -416,7 +419,10 @@ export function Cover({
       // small and the same handful come round constantly, which is what a
       // memory cache is for.
       cachePolicy="memory-disk"
-      onError={() => setFailed(true)}
+      onError={() => {
+        setFailed(true);
+        if (uri) onFailed?.(uri);
+      }}
     />
   );
 }

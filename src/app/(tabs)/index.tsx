@@ -56,6 +56,7 @@ import { episodeUnavailable } from '@/hooks/useEpisodeUnavailable';
 import { columnsFor, useScreenSize } from '@/hooks/useScreenSize';
 import { songsLabel, useT } from '@/i18n';
 import { greetingHours } from '@/i18n/languages';
+import { timeGreeting } from '@/lib/greeting';
 import { haptic } from '@/lib/haptics';
 import { listPerf } from '@/lib/listPerf';
 import { bump } from '@/lib/perfLog';
@@ -1155,15 +1156,7 @@ export default function HomeScreen() {
   // which is why splitting them costs those two nothing.
   const [morning, afternoon, evening] = greetingHours(language);
   const [slotTick, nextSlot] = useReducer((n: number) => n + 1, 0);
-  const hour = new Date().getHours();
-  const byHour =
-    hour >= morning && hour < afternoon
-      ? t('Good morning')
-      : hour >= afternoon && hour < evening
-        ? t('Good afternoon')
-        : hour >= evening
-          ? t('Good evening')
-          : t('Good night');
+  const byHour = timeGreeting(t, language);
   // Custom takes priority; leaving it blank falls back to the time-based one,
   // so clearing it is the way to undo (no need for a "reset" button).
   const greeting = customGreeting.trim() || byHour;

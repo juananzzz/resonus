@@ -14,6 +14,7 @@ import {
   order,
   payloadOf,
   sameQueue,
+  sameSongs,
   shelf,
   shelfStamp,
   signature,
@@ -152,6 +153,17 @@ describe('sameQueue asks about the listening, not the timestamp', () => {
   it('does when the cursor moved or a song did', () => {
     assert.equal(sameQueue(entry('x', 'a b c', 1), entry('y', 'a b c', 2)), false);
     assert.equal(sameQueue(entry('x', 'a b c', 1), entry('y', 'a b x', 1)), false);
+  });
+});
+
+describe('sameSongs asks about the songs only', () => {
+  it('calls an album started from another song the same songs', () => {
+    assert.equal(sameSongs(entry('x', 'a b c', 0), entry('y', 'a b c', 2)), true);
+  });
+
+  it('does not when a song or the order differs', () => {
+    assert.equal(sameSongs(entry('x', 'a b c', 0), entry('y', 'a c b', 0)), false);
+    assert.equal(sameSongs(entry('x', 'a b c', 0), entry('y', 'a b', 0)), false);
   });
 });
 
