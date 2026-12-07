@@ -7,15 +7,13 @@
  * The covers are real ones from the library, drawn at random on each visit,
  * so the page looks like the listener's own Home and not a template.
  */
-import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { COVER, coverArtUrl, getAlbumList } from '@/api/data';
 import Icon from '@/components/Icon';
-import { ZoomStage } from '@/components/PreviewZoom';
+import { FRAMELESS } from '@/components/PreviewZoom';
 import {
   EXPLORE_LABEL,
   HOME_BUTTON_LABEL,
@@ -24,11 +22,12 @@ import {
   LIBRARY_CHIP_LABEL,
 } from '@/components/HomeTabsSettingsSections';
 import {
-  Bar,
   Flash,
   PHONE_H,
   PHONE_W,
   PreviewCover,
+  type PreviewAlbum,
+  usePreviewAlbums,
   usePreviewSong,
   Scaled,
   useChangedRegion,
@@ -47,31 +46,37 @@ export type HomeTabsZone = 'top' | 'sections' | 'bar' | 'explore' | 'library';
 /** Which screen is drawn above the bar. */
 export type HomeTabsPage = 'home' | 'explore' | 'library';
 
-/** Covers from the library, a new handful each time the screen is opened. */
-const CoversContext = createContext<string[]>([]);
+/** Albums from the library, a new handful each time the screen is opened. */
+const AlbumsContext = createContext<PreviewAlbum[]>([]);
 
-function useRandomCovers(): string[] {
-  const canFetch = useAuthStore((s) => !!s.auth || s.offline);
-  // One draw per visit: the key changes with each opening of the screen.
-  const [visit] = useState(() => Date.now());
-  const { data } = useQuery({
-    queryKey: ['previewCovers', visit],
-    queryFn: async () => {
-      const albums = await getAlbumList('random', 30);
-      return albums.map((a) => coverArtUrl(a.coverArt, COVER.card)).filter((u): u is string => !!u);
-    },
-    enabled: canFetch,
-    staleTime: Infinity,
-    gcTime: 0,
-    retry: false,
-  });
-  return data ?? [];
+/** The `n`th of them, going round. */
+function useAlbumAt(n: number): PreviewAlbum | undefined {
+  const albums = useContext(AlbumsContext);
+  return albums.length ? albums[n % albums.length] : undefined;
+}
+
+/** An album's artist, under its name in a list. */
+function Artist({ n }: { n: number }) {
+  return (
+    <Text style={styles.rowArtist} numberOfLines={1}>
+      {useAlbumAt(n)?.artist ?? ''}
+    </Text>
+  );
+}
+
+/** An album's name, where the page draws one. */
+function Name({ n, style }: { n: number; style: object }) {
+  const album = useAlbumAt(n);
+  return (
+    <Text style={style} numberOfLines={1}>
+      {album?.name ?? ''}
+    </Text>
+  );
 }
 
 /** A cover from the library; `n` picks which, so a row of them is not one picture repeated. */
 function Art({ size, round = radius.sm, n = 0 }: { size: number; round?: number; n?: number }) {
-  const covers = useContext(CoversContext);
-  const uri = covers.length ? covers[n % covers.length] : undefined;
+  const uri = useAlbumAt(n)?.cover;
   return uri ? (
     <Image source={{ uri }} style={{ width: size, height: size, borderRadius: round }} contentFit="cover" />
   ) : (
@@ -185,7 +190,7 @@ function HomePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
             {Array.from({ length: st.quickGridSize }, (_, i) => (
               <View key={i} style={styles.tile}>
                 <Art size={44} round={0} n={i + 1} />
-                <Bar width="45%" height={7} opacity={0.4} />
+                <Name n={i + 1} style={styles.tileText} />
               </View>
             ))}
           </View>
@@ -227,7 +232,7 @@ function ExplorePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
         {Array.from({ length: 9 }, (_, i) => (
           <View key={i} style={{ gap: 6 }}>
             <Art size={106} n={i + 3} />
-            <Bar width="70%" height={7} opacity={0.4} />
+            <Name n={i + 3} style={styles.cardText} />
           </View>
         ))}
       </View>
@@ -263,8 +268,8 @@ function LibraryPage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
         <View key={i} style={styles.libRow}>
           <Art size={56} n={i * 3 + 1} round={i % 3 === 1 && !playlistsFirst ? 28 : radius.sm} />
           <View style={{ flex: 1, gap: 6 }}>
-            <Bar width="60%" height={8} opacity={0.45} />
-            <Bar width="35%" height={7} opacity={0.3} />
+            <Name n={i * 3 + 1} style={styles.rowTitle} />
+            <Artist n={i * 3 + 1} />
           </View>
         </View>
       ))}
@@ -285,10 +290,11 @@ export function HomeTabsPreview({
 } & ZoneProps<HomeTabsZone>) {
   useTheme();
   const active = page === 'home' ? 'index' : page;
-  const covers = useRandomCovers();
+  const albums = usePreviewAlbums();
+  const frameless = stage ? FRAMELESS : null;
   const phone = (
-    <CoversContext.Provider value={covers}>
-      <View style={styles.phone}>
+    <AlbumsContext.Provider value={albums}>
+      <View style={[styles.phone, frameless]}>
         <View style={{ flex: 1, overflow: 'hidden' }}>
           {page === 'home' ? (
             <HomePage zones={zones} />
@@ -303,17 +309,13 @@ export function HomeTabsPreview({
           <NavBar active={active} zones={zones} />
         </View>
       </View>
-    </CoversContext.Provider>
+    </AlbumsContext.Provider>
   );
-  if (stage) {
-    const focus = Array.isArray(zones.zone) ? zones.zone[0] : (zones.zone as HomeTabsZone | undefined);
-    return (
-      <ZoomStage stage={stage} phone={{ width: PHONE_W, height: PHONE_H }} focus={focus}>
-        {phone}
-      </ZoomStage>
-    );
-  }
-  return <Scaled scale={scale}>{phone}</Scaled>;
+  return (
+    <Scaled scale={scale} stage={stage} focus={zones.zone}>
+      {phone}
+    </Scaled>
+  );
 }
 
 const styles = themed((colors) => ({
@@ -363,6 +365,10 @@ const styles = themed((colors) => ({
   pageTitle: { color: colors.text, fontSize: fontSize.xl, fontWeight: '700' },
   exploreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   libRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  tileText: { flex: 1, color: colors.text, fontSize: fontSize.xs, fontWeight: '600', paddingRight: spacing.sm },
+  cardText: { width: 106, color: colors.text, fontSize: fontSize.xs },
+  rowTitle: { color: colors.text, fontSize: fontSize.md },
+  rowArtist: { color: colors.textSecondary, fontSize: fontSize.sm },
   favorites: {
     width: 56,
     height: 56,

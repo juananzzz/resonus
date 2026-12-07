@@ -23,6 +23,7 @@ import {
   View,
 } from 'react-native';
 import { Gesture, GestureDetector, ScrollView as GestureScrollView, type GestureType } from 'react-native-gesture-handler';
+import Reanimated, { type useAnimatedScrollHandler } from 'react-native-reanimated';
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccent } from '@/hooks/useAccent';
@@ -92,10 +93,16 @@ const FOCUS_DELAY_MS = 380;
 export function SettingsScroll({
   children,
   onPullDown,
+  animatedOnScroll,
+  contentTop,
   ...props
 }: ScrollViewProps & {
   /** A pull down with the page at its top: what uncovers the Settings search. */
   onPullDown?: () => void;
+  /** A Reanimated handler, for a screen that moves with the scroll on the UI thread. */
+  animatedOnScroll?: ReturnType<typeof useAnimatedScrollHandler>;
+  /** Room left at the top of the rows, for what floats over them. */
+  contentTop?: number;
 }) {
   const bottomPad = useScreenBottomPadding();
   const offsetY = useRef(0);
@@ -132,7 +139,11 @@ export function SettingsScroll({
     );
   }, []);
   const target = useMemo(() => (focus ? { label: focus, reveal } : null), [focus, reveal]);
-  const contentStyle = [settingsStyles.content, { paddingBottom: bottomPad }];
+  const contentStyle = [
+    settingsStyles.content,
+    { paddingBottom: bottomPad },
+    contentTop != null ? { paddingTop: contentTop } : null,
+  ];
   return (
     <FocusContext.Provider value={target}>
       {onPullDown ? (
@@ -148,6 +159,16 @@ export function SettingsScroll({
             {children}
           </GestureScrollView>
         </GestureDetector>
+      ) : animatedOnScroll ? (
+        <Reanimated.ScrollView
+          {...props}
+          ref={scroll as never}
+          onScroll={animatedOnScroll}
+          scrollEventThrottle={16}
+          contentContainerStyle={contentStyle}
+        >
+          {children}
+        </Reanimated.ScrollView>
       ) : (
         <ScrollView {...props} ref={scroll} contentContainerStyle={contentStyle}>
           {children}

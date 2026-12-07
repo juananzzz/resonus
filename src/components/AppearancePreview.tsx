@@ -19,9 +19,8 @@ import type { Song } from '@/api/subsonic';
 import { Cover, useCoverRadius } from '@/components/Cover';
 import { ExplicitBadge } from '@/components/ExplicitBadge';
 import Icon from '@/components/Icon';
-import { ZoomStage } from '@/components/PreviewZoom';
+import { FRAMELESS } from '@/components/PreviewZoom';
 import {
-  Bar,
   Flash,
   PHONE_H,
   PHONE_W,
@@ -233,8 +232,9 @@ export function AlbumPagePreview({
     );
   };
 
+  const frameless = stage ? FRAMELESS : null;
   const phone = (
-    <View style={[styles.phone, { backgroundColor: colors.background }]}>
+    <View style={[styles.phone, { backgroundColor: colors.background }, frameless]}>
       {/* The page's colour from the cover, fading into the page, as the
           album page draws it behind its header. */}
       <LinearGradient
@@ -284,25 +284,20 @@ export function AlbumPagePreview({
             <Text style={[styles.subtitle, styles.subtitleLink]} numberOfLines={1}>{albumArtist}</Text>
           </View>
           ) : null}
-          {showDescription ? (
-            description ? (
-              <Text style={styles.description} numberOfLines={2}>{description}</Text>
-            ) : (
-              <View style={styles.descriptionStandIn}>
-                <Bar width="95%" height={9} opacity={0.3} />
-                <Bar width="70%" height={9} opacity={0.3} />
-              </View>
-            )
+          {/* Only a description the album has: a stand-in of grey lines read
+              as a page still loading. */}
+          {showDescription && description ? (
+            <Text style={styles.description} numberOfLines={2}>{description}</Text>
           ) : null}
           <View style={styles.metaRow}>
             <ExplicitBadge status={explicit ? 'explicit' : undefined} />
             <Text style={styles.meta} numberOfLines={1}>{meta}</Text>
           </View>
-          {album && showGenres ? (
+          {album && showGenres && genres.length > 0 ? (
             <View style={styles.genres}>
-              {(genres.length > 0 ? genres.slice(0, 3) : [null, null]).map((g, i) => (
-                <View key={i} style={styles.genreChip}>
-                  {g ? <Text style={styles.genreText}>{g}</Text> : <Bar width={48} height={8} opacity={0.4} />}
+              {genres.slice(0, 3).map((g) => (
+                <View key={g} style={styles.genreChip}>
+                  <Text style={styles.genreText}>{g}</Text>
                 </View>
               ))}
             </View>
@@ -329,15 +324,11 @@ export function AlbumPagePreview({
       </View>
     </View>
   );
-  if (stage) {
-    const focus = Array.isArray(zones.zone) ? zones.zone[0] : (zones.zone as AlbumZone | undefined);
-    return (
-      <ZoomStage stage={stage} phone={{ width: PHONE_W, height: PHONE_H }} focus={focus}>
-        {phone}
-      </ZoomStage>
-    );
-  }
-  return <Scaled scale={scale}>{phone}</Scaled>;
+  return (
+    <Scaled scale={scale} stage={stage} focus={zones.zone}>
+      {phone}
+    </Scaled>
+  );
 }
 
 const styles = themed((colors) => ({

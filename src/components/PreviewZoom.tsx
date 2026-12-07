@@ -1,15 +1,16 @@
 /**
- * A preview that comes up close to the part a chip changes, instead of a whole
- * phone the size of a stamp: the phone is drawn at its own size, each `Zone`
- * says where it sits in it, and the stage scales and moves the phone so the
- * zone open fills the room, with a little of what is around it. Changing chip
- * glides from one part to the next. A zone as big as the page shows the page.
+ * A preview that shows the part a chip changes, cut out of the screen as a
+ * card, instead of a whole phone the size of a stamp: the screen is drawn at a
+ * phone's size with no frame and no status bar, each `Zone` says where it sits
+ * in it, and the stage scales and moves it so the zone open fills the room,
+ * with a little of what is around it. Changing chip glides from one part to the
+ * next. With no zone (or one as big as the page) the whole page is the card.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { radius } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 export interface ZoneRect {
   x: number;
@@ -19,14 +20,28 @@ export interface ZoneRect {
 }
 
 interface ZoomContextValue {
-  /** The phone, what each zone measures itself against. */
+  /** The screen, what each zone measures itself against. */
   phone: React.RefObject<View | null>;
   report: (id: string, rect: ZoneRect) => void;
 }
 
 export const ZoomContext = createContext<ZoomContextValue | null>(null);
 
-/** For a `Zone`: measures it against the phone whenever its layout moves. */
+/** Inside a stage: the zone open is the only thing shown, so it needs no outline. */
+export function useInZoom(): boolean {
+  return useContext(ZoomContext) !== null;
+}
+
+/**
+ * The screen's own box without the phone around it: no bezel, no rounded
+ * corners (the card has them) and only a little air where the status bar was.
+ */
+export function useFrameless() {
+  return useInZoom() ? FRAMELESS : null;
+}
+export const FRAMELESS = { borderWidth: 0, borderRadius: 0, paddingTop: spacing.md } as const;
+
+/** For a `Zone`: measures it against the screen whenever its layout moves. */
 export function useZoneReport(id: string) {
   const ctx = useContext(ZoomContext);
   const ref = useRef<View>(null);
@@ -40,9 +55,9 @@ export function useZoneReport(id: string) {
   return { ref, onLayout: ctx ? onLayout : undefined };
 }
 
-/** Room left around the zone, in the phone's points. */
-const MARGIN = 20;
-const DURATION = 320;
+/** Room left around the zone, in the screen's points. */
+const MARGIN = 16;
+export const ZOOM_MS = 320;
 
 export function ZoomStage({
   stage,
@@ -52,10 +67,10 @@ export function ZoomStage({
 }: {
   /** The room the preview has, in points. */
   stage: { width: number; height: number };
-  /** The phone's own size, in points. */
+  /** The screen's own size, in points. */
   phone: { width: number; height: number };
-  /** The zone to come up close to; none shows the whole phone. */
-  focus?: string;
+  /** The zone, or zones, to come up close to; none shows the whole page. */
+  focus?: string | readonly string[];
   children: React.ReactNode;
 }) {
   const phoneRef = useRef<View>(null);
@@ -69,59 +84,73 @@ export function ZoomStage({
   }, []);
   const ctx = useMemo(() => ({ phone: phoneRef, report }), [report]);
 
-  const fit = Math.min(stage.width / phone.width, stage.height / phone.height);
-  // A zone that runs on past the phone (a list cut by its bottom edge) counts
-  // only as far as the phone shows it.
-  const raw = focus ? rects[focus] : undefined;
-  const rect = raw
-    ? {
-        x: Math.max(0, raw.x),
-        y: Math.max(0, raw.y),
-        width: Math.min(raw.width, phone.width - Math.max(0, raw.x)),
-        height: Math.min(raw.height, phone.height - Math.max(0, raw.y)),
-      }
-    : undefined;
-  let s = fit;
-  let ox = (phone.width - stage.width / fit) / 2;
-  let oy = (phone.height - stage.height / fit) / 2;
-  if (rect) {
-    s = Math.max(
-      fit,
-      Math.min(stage.width / (rect.width + MARGIN * 2), stage.height / (rect.height + MARGIN * 2)),
-    );
-    const vw = stage.width / s;
-    const vh = stage.height / s;
-    // Centred on the zone, but never past the phone's edges while it is
-    // bigger than the room: no empty band beside a part at the edge.
-    const clamp = (v: number, view: number, total: number) =>
-      view >= total ? (total - view) / 2 : Math.min(Math.max(v, 0), total - view);
-    ox = clamp(rect.x + rect.width / 2 - vw / 2, vw, phone.width);
-    oy = clamp(rect.y + rect.height / 2 - vh / 2, vh, phone.height);
+  // Several zones (the controls and the row under them) are one box around all.
+  const ids = focus == null ? [] : typeof focus === 'string' ? [focus] : focus;
+  let rect: ZoneRect | undefined;
+  for (const id of ids) {
+    const r = rects[id];
+    if (!r) continue;
+    // A zone that runs on past the screen (a list cut by its bottom edge)
+    // counts only as far as the screen shows it.
+    const x0 = Math.max(0, r.x);
+    const y0 = Math.max(0, r.y);
+    const x1 = Math.min(phone.width, r.x + r.width);
+    const y1 = Math.min(phone.height, r.y + r.height);
+    rect = rect
+      ? (() => {
+          const ax = Math.min(rect.x, x0);
+          const ay = Math.min(rect.y, y0);
+          return {
+            x: ax,
+            y: ay,
+            width: Math.max(rect.x + rect.width, x1) - ax,
+            height: Math.max(rect.y + rect.height, y1) - ay,
+          };
+        })()
+      : { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
   }
+
+  const fit = Math.min(stage.width / phone.width, stage.height / phone.height);
+  const s = rect
+    ? Math.max(fit, Math.min(stage.width / (rect.width + MARGIN * 2), stage.height / (rect.height + MARGIN * 2)))
+    : fit;
+  // The card is as big as what it shows, never more than the room.
+  const boxW = Math.min(stage.width, phone.width * s);
+  const boxH = Math.min(stage.height, phone.height * s);
+  const vw = boxW / s;
+  const vh = boxH / s;
+  // Centred on the zone, but never past the screen's edges.
+  const clamp = (v: number, view: number, total: number) => Math.min(Math.max(v, 0), Math.max(0, total - view));
+  const ox = rect ? clamp(rect.x + rect.width / 2 - vw / 2, vw, phone.width) : 0;
+  const oy = rect ? clamp(rect.y + rect.height / 2 - vh / 2, vh, phone.height) : 0;
 
   const reduce = useReducedMotion();
   const scale = useSharedValue(s);
   const tx = useSharedValue(-ox * s);
   const ty = useSharedValue(-oy * s);
+  const w = useSharedValue(boxW);
+  const h = useSharedValue(boxH);
   useEffect(() => {
-    const go = (v: number) => (reduce ? v : withTiming(v, { duration: DURATION }));
+    const go = (v: number) => (reduce ? v : withTiming(v, { duration: ZOOM_MS }));
     scale.value = go(s);
     tx.value = go(-ox * s);
     ty.value = go(-oy * s);
-  }, [s, ox, oy, reduce, scale, tx, ty]);
+    w.value = go(boxW);
+    h.value = go(boxH);
+  }, [s, ox, oy, boxW, boxH, reduce, scale, tx, ty, w, h]);
+  const box = useAnimatedStyle(() => ({ width: w.value, height: h.value }));
   const moved = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
   }));
 
-  const zoomed = s > fit + 0.001;
   return (
-    <View
-      style={{
-        width: stage.width,
-        height: stage.height,
-        overflow: 'hidden',
-        borderRadius: zoomed ? radius.xl : 0,
-      }}
+    // A hairline round the card: the page in it is the colour of the page
+    // around it, and without one the cut has no edge to read.
+    <Animated.View
+      style={[
+        { overflow: 'hidden', borderRadius: radius.xl, borderWidth: 1, borderColor: colors.surfaceHighlight },
+        box,
+      ]}
     >
       <ZoomContext.Provider value={ctx}>
         <Animated.View
@@ -132,6 +161,6 @@ export function ZoomStage({
           {children}
         </Animated.View>
       </ZoomContext.Provider>
-    </View>
+    </Animated.View>
   );
 }

@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
-import { CustomizePanel, CustomizeScreen } from '@/components/CustomizeScreen';
+import { CustomizePanel, CustomizeScreen, useFold } from '@/components/CustomizeScreen';
 import { BottomRowOptions, movedButtons, PlayerButtonRow } from '@/components/PlayerButtonsSections';
 import {
   LyricsScreenPreview,
@@ -75,8 +75,6 @@ export default function PlayerSettings() {
   // A search result names the setting it was asked for: its chip opens.
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const [chip, setChip] = useState<Chip>(() => chipForSetting(focus, t) ?? 'background');
-  const playerButtons = useSettings((s) => s.playerButtons);
-  const setPlayerButtons = useSettings((s) => s.setPlayerButtons);
   const label = (key: Chip) => t(PLAYER_CHIPS.find((c) => c.key === key)!.label);
 
   /** Back to how a new install looks, with the way back in the toast. */
@@ -97,16 +95,17 @@ export default function PlayerSettings() {
       onChip={setChip}
       previewSize={{ width: PHONE_W, height: PHONE_H }}
       onRestore={restore}
-      renderPreview={(scale) =>
+      renderPreview={(scale, stage) =>
         chip === 'mini' ? (
-          <MiniHomePreview scale={scale} />
+          <MiniHomePreview scale={scale} stage={stage} />
         ) : chip === 'lyrics' ? (
-          <LyricsScreenPreview scale={scale} />
+          <LyricsScreenPreview scale={scale} stage={stage} />
         ) : chip === 'queue' ? (
-          <QueuePreview scale={scale} />
+          <QueuePreview scale={scale} stage={stage} />
         ) : (
           <PlayerScreenPreview
             scale={scale}
+            stage={stage}
             zone={CHIP_ZONE[chip]}
             onZone={(z) => setChip(ZONE_CHIP[z])}
             zoneLabel={(z) => label(ZONE_CHIP[z])}
@@ -118,27 +117,38 @@ export default function PlayerSettings() {
           // The list that drags has to be the scroll itself: one inside
           // another scroll cannot tell a drag from a scroll. The other button
           // settings ride above it, in its header.
-          <ReorderableList
-            data={playerButtons}
-            keyExtractor={(item) => item.key}
-            renderItem={({ item }) => <PlayerButtonRow button={item} />}
-            ListHeaderComponent={
-              <View style={{ gap: spacing.sm, marginBottom: spacing.sm }}>
-                <ButtonsSettings />
-                <BottomRowOptions />
-              </View>
-            }
-            onReorder={({ from, to }: ReorderableListReorderEvent) => {
-              setPlayerButtons(movedButtons(playerButtons, from, to));
-            }}
-            contentContainerStyle={{ paddingHorizontal: side, paddingBottom: bottomPad }}
-          />
+          <ControlsPanel side={side} bottomPad={bottomPad} />
         ) : (
           <CustomizePanel side={side} bottomPad={bottomPad}>
             {SECTION[chip]()}
           </CustomizePanel>
         )
       }
+    />
+  );
+}
+
+/** The buttons' chip: the list that drags is the scroll, and folds the preview like the others. */
+function ControlsPanel({ side, bottomPad }: { side: number; bottomPad: number }) {
+  const playerButtons = useSettings((s) => s.playerButtons);
+  const setPlayerButtons = useSettings((s) => s.setPlayerButtons);
+  const { onScroll, top } = useFold();
+  return (
+    <ReorderableList
+      data={playerButtons}
+      keyExtractor={(item) => item.key}
+      renderItem={({ item }) => <PlayerButtonRow button={item} />}
+      ListHeaderComponent={
+        <View style={{ gap: spacing.sm, marginBottom: spacing.sm }}>
+          <ButtonsSettings />
+          <BottomRowOptions />
+        </View>
+      }
+      onReorder={({ from, to }: ReorderableListReorderEvent) => {
+        setPlayerButtons(movedButtons(playerButtons, from, to));
+      }}
+      contentContainerStyle={{ paddingHorizontal: side, paddingBottom: bottomPad, paddingTop: top }}
+    onScroll={onScroll}
     />
   );
 }

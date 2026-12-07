@@ -316,7 +316,6 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `Most played` | Sorted by how many times they were played |
 | `Nothing to suggest yet — play some music first.` | The line under an empty state on the add-favourites screen |
-| `Recently played` | A sort order and a chip: by when they were last played |
 | `Suggestions` | Things the app offers when you are picking favourites to pin |
 | `What would you like to add?` | Heading of the screen for adding favourites |
 
@@ -1351,6 +1350,7 @@ you are actually typing into, which is easier than reading it here.
 | `Radio` | Internet radio stations. Most languages keep the word |
 | `Rate {n} stars` | Read out by the screen reader for each star. `{n}` is which star it is |
 | `Recently added` | A sort order, and a section: newest first (in Favorites, last favorited first) |
+| `Recently played` | A sort order and a chip: by when they were last played |
 | `Refresh` | Ask the server for this playlist again, in case it changed elsewhere. Also the button under suggested tracks to regenerate them, and on a podcast show the action that reads its feed again from the publisher |
 | `Refresh ({when} ago)` | The podcast show's ⋯ sheet, the same action as `Refresh`, wearing the moment of the last feed read in parentheses. `{when}` arrives already coarse — `2 h`, `5 d`, `< 1 min` — so your language only has to put it in brackets and say the equivalent of `ago` the way it does: the words are the whole question, the number and its unit are already settled. The moment is when the show's episodes were written to the device, which is what tells the eye whether pressing is worth it at all. Languages whose word for that goes before the time can move `{when}` to the end. |
 | `Remove` | Take something out of a list. Deleting for good is `Delete` |

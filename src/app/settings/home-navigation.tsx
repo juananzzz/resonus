@@ -9,7 +9,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollViewContainer } from 'react-native-reorderable-list';
 
-import { CustomizeScreen } from '@/components/CustomizeScreen';
+import { CustomizeScreen, useFold } from '@/components/CustomizeScreen';
 import { HomeTabsPreview, type HomeTabsPage, type HomeTabsZone } from '@/components/HomeTabsPreview';
 import {
   ExploreSettings,
@@ -95,13 +95,30 @@ export default function HomeNavigationSettings() {
       renderPanel={({ side, bottomPad }) => (
         // The scroll the chips' lists drag inside: one that knows them, so a
         // drag on a grip is a drag and anywhere else a scroll.
-        <ScrollViewContainer
-          key={chip}
-          contentContainerStyle={[settingsStyles.content, { paddingHorizontal: side, paddingBottom: bottomPad }]}
-        >
+        <ChipPanel key={chip} side={side} bottomPad={bottomPad}>
           {SECTION[chip]()}
-        </ScrollViewContainer>
+        </ChipPanel>
       )}
     />
+  );
+}
+
+/**
+ * The scroll the chips' lists drag inside: one that knows them, so a drag on
+ * a grip is a drag and anywhere else a scroll. It folds the preview like the
+ * other chips' rows.
+ */
+function ChipPanel({ side, bottomPad, children }: { side: number; bottomPad: number; children: React.ReactNode }) {
+  const { onScroll, top } = useFold();
+  return (
+    <ScrollViewContainer
+      onScroll={onScroll}
+      contentContainerStyle={[
+        settingsStyles.content,
+        { paddingHorizontal: side, paddingBottom: bottomPad, paddingTop: top },
+      ]}
+    >
+      {children}
+    </ScrollViewContainer>
   );
 }

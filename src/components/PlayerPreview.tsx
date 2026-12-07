@@ -29,9 +29,9 @@ import Animated, {
 
 import { useQuery } from '@tanstack/react-query';
 
-import { CACHED_COVER, COVER, coverArtUrl, getArtistInfo, getRandomSongs, songCoverUrl } from '@/api/data';
+import { CACHED_COVER, COVER, coverArtUrl, getAlbumList, getArtistInfo, getRandomSongs, songCoverUrl } from '@/api/data';
 import { useLyricsLineStyle } from '@/components/LyricsCard';
-import { useZoneReport } from '@/components/PreviewZoom';
+import { FRAMELESS, useFrameless, useInZoom, useZoneReport, ZoomStage } from '@/components/PreviewZoom';
 import { MarqueeText } from '@/components/MarqueeText';
 import { useBarBlur } from '@/components/BarBlur';
 import Icon from '@/components/Icon';
@@ -138,6 +138,37 @@ export function usePreviewSong() {
   };
 }
 
+export interface PreviewAlbum {
+  cover?: string;
+  name: string;
+  artist: string;
+}
+
+/**
+ * Albums from the library for a preview's shelves, a new handful each time the
+ * screen is opened: real names and covers rather than grey lines, so the page
+ * looks like the listener's own and not a template. Empty with no library.
+ */
+export function usePreviewAlbums(): PreviewAlbum[] {
+  const canFetch = useAuthStore((s) => !!s.auth || s.offline);
+  // One draw per visit: the key changes with each opening of the screen.
+  const [visit] = useState(() => Date.now());
+  const { data } = useQuery({
+    queryKey: ['previewAlbums', visit],
+    queryFn: async () =>
+      (await getAlbumList('random', 30)).map((a) => ({
+        cover: coverArtUrl(a.coverArt, COVER.card),
+        name: a.name,
+        artist: a.artist ?? '',
+      })),
+    enabled: canFetch,
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
+  return data ?? [];
+}
+
 /** The cover's colour, or the sample's when the cover is the sample. */
 function usePreviewTint(cover: Art | undefined, wanted: boolean): string {
   const tint = useDominantColor(wanted && typeof cover === 'string' ? cover : undefined);
@@ -218,8 +249,27 @@ export interface ZoneProps<Z extends string = PreviewZone> {
   zoneLabel?: (zone: Z) => string;
 }
 
-/** Scales a phone-sized preview without changing its layout. */
-export function Scaled({ scale, children }: { scale?: number; children: React.ReactNode }) {
+/**
+ * Scales a phone-sized preview without changing its layout; given the room it
+ * has, it is cut out as a card around `focus` instead (see `ZoomStage`).
+ */
+export function Scaled({
+  scale,
+  stage,
+  focus,
+  children,
+}: {
+  scale?: number;
+  stage?: { width: number; height: number };
+  focus?: string | readonly string[];
+  children: React.ReactNode;
+}) {
+  if (stage)
+    return (
+      <ZoomStage stage={stage} phone={{ width: PHONE_W, height: PHONE_H }} focus={focus}>
+        {children}
+      </ZoomStage>
+    );
   if (scale == null || scale === 1) return <>{children}</>;
   return (
     <View style={{ width: PHONE_W * scale, height: PHONE_H * scale }}>
@@ -232,9 +282,13 @@ export function Scaled({ scale, children }: { scale?: number; children: React.Re
  * The player, at its own size or scaled to the room it is given. Given
  * `onZone`, its parts answer a tap with the settings that draw them.
  */
-export function PlayerScreenPreview({ scale, ...zones }: { scale?: number } & ZoneProps = {}) {
+export function PlayerScreenPreview({
+  scale,
+  stage,
+  ...zones
+}: { scale?: number; stage?: { width: number; height: number } } & ZoneProps = {}) {
   return (
-    <Scaled scale={scale}>
+    <Scaled scale={scale} stage={stage} focus={zones.zone}>
       <PlayerScreen {...zones} />
     </Scaled>
   );
@@ -255,6 +309,8 @@ export function Zone<Z extends string>({
   const accent = useAccent();
   // Inside a `ZoomStage`, it says where it is so the stage can come up close.
   const { ref, onLayout } = useZoneReport(id);
+  // Come up close to, the part is all there is to see: no outline needed.
+  const outlined = !useInZoom();
   if (!zones.onZone)
     return (
       <View ref={ref} onLayout={onLayout} style={style}>
@@ -273,7 +329,7 @@ export function Zone<Z extends string>({
       onPress={() => zones.onZone?.(id)}
     >
       {children}
-      {on ? (
+      {on && outlined ? (
         // The whole screen clips what hangs outside it, so its frame is drawn
         // inside the edge instead.
         <View
@@ -288,6 +344,7 @@ export function Zone<Z extends string>({
 function PlayerScreen(zones: ZoneProps) {
   useTheme();
   const t = useT();
+  const frameless = useFrameless();
   const { song, title, artist, cover, album, duration } = usePreviewSong();
   const fitCover = useSettings((s) => s.fitCoverArt);
   const background = useSettings((s) => s.playerBackground);
@@ -335,7 +392,7 @@ function PlayerScreen(zones: ZoneProps) {
   });
 
   return (
-    <Zone id="screen" zones={zones} style={[styles.phone, { backgroundColor: base }]}>
+    <Zone id="screen" zones={zones} style={[styles.phone, { backgroundColor: base }, frameless]}>
       {background === 'cover' && cover && !fullBleed ? (
         <>
           <Image source={source(cover)} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} />
@@ -548,36 +605,46 @@ function MiniBar() {
  * The mini player where it is seen: over Home, above the tab bar, in the same
  * phone as the player's preview and at the same size as the real one.
  */
-export function MiniHomePreview({ scale }: { scale?: number }) {
+export function MiniHomePreview({ scale, stage }: { scale?: number; stage?: { width: number; height: number } }) {
+  const frameless = stage ? FRAMELESS : null;
   useTheme();
   const t = useT();
   const { cover } = usePreviewSong();
+  const albums = usePreviewAlbums();
+  const at = (i: number): PreviewAlbum | undefined => (albums.length ? albums[i % albums.length] : undefined);
   const blur = useBarBlur('miniPlayer');
   return (
-    <Scaled scale={scale}>
-      <View style={[styles.phone, styles.home]}>
+    <Scaled scale={scale} stage={stage} focus="mini">
+      <View style={[styles.phone, styles.home, frameless]}>
         <Text style={styles.homeTitle}>{t('Home')}</Text>
         <View style={styles.homeGrid}>
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <View key={i} style={styles.homeTile}>
-              <View style={styles.homeTileArt} />
-              <Bar width="50%" height={8} opacity={0.3} />
+              <PreviewCover uri={at(i)?.cover} size={56} round={0} />
+              <Text style={styles.homeTileText} numberOfLines={2}>
+                {at(i)?.name ?? ''}
+              </Text>
             </View>
           ))}
         </View>
-        <Bar width="40%" height={14} opacity={0.4} />
+        <Text style={styles.homeSection}>{t('Recently played')}</Text>
         <View style={styles.homeRow}>
-          <View style={styles.homeCard} />
-          <View style={styles.homeCard} />
+          {[6, 7].map((i) => (
+            <View key={i} style={styles.homeCard}>
+              {at(i)?.cover ? (
+                <Image source={{ uri: at(i)!.cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
+              ) : null}
+            </View>
+          ))}
         </View>
         {/* What scrolls under the bar, blurred as the real bar blurs it, so
             the see-through tint has something to show through. */}
         {blur && cover ? (
           <Image source={source(cover)} style={styles.homeUnder} contentFit="cover" blurRadius={18} />
         ) : null}
-        <View style={styles.homeMini}>
+        <Zone id="mini" zones={{}} style={styles.homeMini}>
           <MiniBar />
-        </View>
+        </Zone>
         <View style={styles.homeTabs}>
           {(['home', 'search', 'disc-outline', 'library-outline', 'settings-outline'] as const).map((n) => (
             <Icon key={n} name={n} size={26} color={colors.textSecondary} />
@@ -594,7 +661,8 @@ export function MiniHomePreview({ scale }: { scale?: number }) {
  * them. The line being sung is lit and the rest dimmed, or blurred where that
  * is on (Android, as on the real screen).
  */
-export function LyricsScreenPreview({ scale }: { scale?: number }) {
+export function LyricsScreenPreview({ scale, stage }: { scale?: number; stage?: { width: number; height: number } }) {
+  const frameless = stage ? FRAMELESS : null;
   useTheme();
   const t = useT();
   const { song, title, artist, cover } = usePreviewSong();
@@ -634,8 +702,8 @@ export function LyricsScreenPreview({ scale }: { scale?: number }) {
     title: `${size}|${weight}|${align}|${blurInactive}`,
   });
   return (
-    <Scaled scale={scale}>
-      <View style={[styles.phone, { backgroundColor: background === 'color' ? dominant : colors.background }]}>
+    <Scaled scale={scale} stage={stage}>
+      <View style={[styles.phone, { backgroundColor: background === 'color' ? dominant : colors.background }, frameless]}>
         {background === 'cover' && cover ? (
           <>
             <Image source={source(cover)} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} />
@@ -699,12 +767,17 @@ export function LyricsScreenPreview({ scale }: { scale?: number }) {
  * playing, dimmed under its own header, or starting at the song playing. The
  * listener's own queue, a few rows of it.
  */
-export function QueuePreview({ scale }: { scale?: number }) {
+export function QueuePreview({ scale, stage }: { scale?: number; stage?: { width: number; height: number } }) {
+  const frameless = stage ? FRAMELESS : null;
   useTheme();
   const t = useT();
-  const queue = usePlayerStore((s) => s.queue);
-  const index = usePlayerStore((s) => s.index);
+  const playing = usePlayerStore((s) => s.queue);
+  const playingIndex = usePlayerStore((s) => s.index);
   const source = usePlayerStore((s) => s.source);
+  // Nothing playing: the queue the preview's song comes from (see `usePreviewSong`).
+  const { list } = usePreviewSong();
+  const queue = playing.length > 0 ? playing : list;
+  const index = playing.length > 0 ? playingIndex : 0;
   const showPrevious = useSettings((s) => s.showPlayedInQueue);
   const { region, nonce } = useChangedRegion({
     screen: showPrevious,
@@ -732,8 +805,8 @@ export function QueuePreview({ scale }: { scale?: number }) {
     </View>
   );
   return (
-    <Scaled scale={scale}>
-      <View style={[styles.phone, { backgroundColor: colors.background }]}>
+    <Scaled scale={scale} stage={stage}>
+      <View style={[styles.phone, { backgroundColor: colors.background }, frameless]}>
         <View style={styles.qHeader}>
           <Icon name="chevron-down" size={28} color={colors.text} />
           <Text style={styles.qHeaderTitle}>{t('Queue')}</Text>
@@ -746,19 +819,10 @@ export function QueuePreview({ scale }: { scale?: number }) {
               <Text style={styles.qSection}>{t('Previous::queue')}</Text>
               {previous.length > 0
                 ? previous.map((s, i) => row(s, `p${i}`, 'previous'))
-                : // Nothing has played before this song yet: rows that say
-                  // "songs go here" rather than an empty header, so turning
-                  // the switch shows what it does whatever the queue holds.
-                  [0, 1].map((i) => (
-                    <View key={`s${i}`} style={[styles.qRow, { opacity: 0.55 }]}>
-                      <PreviewCover size={44} round={radius.sm} />
-                      <View style={{ flex: 1, gap: 6 }}>
-                        <Bar width="55%" height={10} opacity={0.5} />
-                        <Bar width="30%" height={8} opacity={0.3} />
-                      </View>
-                      <Icon name="reorder-two" size={24} color={colors.textSecondary} />
-                    </View>
-                  ))}
+                : // Nothing has played before this song yet: two from the end
+                  // of the queue stand in, so turning the switch shows what it
+                  // does whatever the queue holds.
+                  queue.slice(index + 1).slice(-2).map((s, i) => row(s, `s${i}`, 'previous'))}
             </View>
           ) : null}
           {current ? (
@@ -900,9 +964,16 @@ const styles = themed((colors) => ({
     borderRadius: radius.sm,
     overflow: 'hidden',
   },
-  homeTileArt: { width: 56, height: 56, backgroundColor: colors.surfaceHighlight },
+  homeTileText: { flex: 1, color: colors.text, fontSize: fontSize.xs, fontWeight: '600', paddingRight: spacing.sm },
+  homeSection: { color: colors.text, fontSize: fontSize.lg, fontWeight: '700' },
   homeRow: { flexDirection: 'row', gap: spacing.md },
-  homeCard: { flex: 1, aspectRatio: 1, borderRadius: radius.md, backgroundColor: colors.surfaceHighlight },
+  homeCard: {
+    flex: 1,
+    aspectRatio: 1,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceHighlight,
+    overflow: 'hidden',
+  },
   homeMini: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: 96 },
   homeUnder: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: 96, height: 60, borderRadius: radius.lg },
   homeTabs: {
