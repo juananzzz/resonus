@@ -14,6 +14,8 @@ data class Track(
   val isTranscoded: Boolean = false,
   val supportsStartTimeTicks: Boolean = false,
   val positionOffsetMs: Long = 0,
+  val sourceContainer: String? = null,
+  val seekBaseUrl: String? = null,
 )
 
 object Didl {

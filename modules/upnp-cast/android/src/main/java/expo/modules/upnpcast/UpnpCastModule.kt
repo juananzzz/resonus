@@ -36,6 +36,7 @@ class TrackInfo(
   @Field val durationSec: Double? = null,
   @Field val isTranscoded: Boolean = false,
   @Field val supportsStartTimeTicks: Boolean = false,
+  @Field val sourceContainer: String? = null,
 ) : Record
 
 /** Long enough for a missed poll or two; every poll renews it. */
@@ -148,6 +149,7 @@ class UpnpCastModule : Module() {
   private var nativeQueueManaged = false
   private var lastPlaybackState = ""
   private val watch = TrackWatch()
+  private var seekPlaybackIntent: Boolean? = null
   private var stoppedByUs = false
   private var transitionInProgress = false
   private var advanceAttempts = 0
@@ -206,6 +208,7 @@ class UpnpCastModule : Module() {
           id = item.optString("id").takeIf { it.isNotBlank() },
           isTranscoded = item.optBoolean("isTranscoded", false),
           supportsStartTimeTicks = item.optBoolean("supportsStartTimeTicks", false),
+          sourceContainer = item.optString("sourceContainer").takeIf { it.isNotBlank() },
         )
       )
     }
@@ -333,6 +336,7 @@ class UpnpCastModule : Module() {
               durationSeconds = (track.durationSec ?: 0.0).toInt(),
               isTranscoded = track.isTranscoded,
               supportsStartTimeTicks = track.supportsStartTimeTicks,
+              sourceContainer = track.sourceContainer,
             )
           )
         }
@@ -423,6 +427,7 @@ class UpnpCastModule : Module() {
     AsyncFunction("play") { promise: Promise ->
       scope.launch { promise.resolve(transportMutex.withLock {
         stoppedByUs = false
+        seekPlaybackIntent = true
         val current = session ?: return@withLock false
         // A stopped renderer that is told Play starts its track over, or
         // has nothing left to play: it is handed the track again instead.
@@ -439,6 +444,7 @@ class UpnpCastModule : Module() {
     AsyncFunction("pause") { promise: Promise ->
       scope.launch { promise.resolve(transportMutex.withLock {
         stoppedByUs = true
+        seekPlaybackIntent = false
         watch.settle()
         session?.pause() ?: false
       }) }
@@ -659,6 +665,7 @@ class UpnpCastModule : Module() {
     nativeQueueIndex = if (tracks.isEmpty()) -1 else requestedIndex.coerceIn(0, tracks.lastIndex)
     nativePlayMode = playMode
     nativeQueueManaged = tracks.isNotEmpty()
+    seekPlaybackIntent = null
     stagedNextIndex = null
     stagedNextUrl = null
     advanceAttempts = 0
@@ -670,6 +677,7 @@ class UpnpCastModule : Module() {
     nativePlayMode = "NORMAL"
     nativeQueueManaged = false
     lastPlaybackState = ""
+    seekPlaybackIntent = null
     watch.reset()
     stoppedByUs = false
     transitionInProgress = false
@@ -866,6 +874,7 @@ class UpnpCastModule : Module() {
       stoppedByUs = false
       interrupted = false
       playedSinceLoad = true
+      seekPlaybackIntent = null
     }
 
     val expectedMs = (nativeQueue.getOrNull(nativeQueueIndex)?.durationSeconds ?: 0) * 1_000L
@@ -1049,7 +1058,9 @@ class UpnpCastModule : Module() {
   ): Boolean {
     val index = nativeQueueIndex
     val offsetTrack = JellyfinSeekUrl.atPosition(track, positionMs)
-    val wasPlaying = lastPlaybackState == TrackWatch.PLAYING
+    val wasPlaying = seekPlaybackIntent
+      ?: (lastPlaybackState == TrackWatch.PLAYING ||
+        (!stoppedByUs && playedSinceLoad && !endedAtQueueEnd && !interrupted))
     transitionInProgress = true
     val loaded = current.loadQueue(
       tracks = listOf(offsetTrack),
@@ -1061,6 +1072,7 @@ class UpnpCastModule : Module() {
     transitionInProgress = false
     if (!loaded) return false
     nativeQueue = nativeQueue.toMutableList().also { it[index] = offsetTrack }
+    seekPlaybackIntent = wasPlaying
     if (!wasPlaying) {
       stoppedByUs = true
       current.pause()
