@@ -1,0 +1,56 @@
+{
+  "highlights": [
+    {
+      "image": "previews.webp",
+      "title": {
+        "en": "See a setting before you set it",
+        "es": "Mira un ajuste antes de cambiarlo",
+        "ca": "Mira un ajust abans de canviar-lo"
+      },
+      "body": {
+        "en": "Player, Appearance and Home & tabs show a live preview with a song from your library. Each chip zooms in on the part it changes.",
+        "es": "Reproductor, Apariencia e Inicio y pestañas muestran una vista previa en directo con una canción de tu biblioteca. Cada chip se acerca a la parte que cambia.",
+        "ca": "Reproductor, Aparença i Inici i pestanyes mostren una previsualització en directe amb una cançó de la teva biblioteca. Cada xip s'apropa a la part que canvia."
+      }
+    },
+    {
+      "image": "settings.webp",
+      "title": {
+        "en": "A new home for your profile",
+        "es": "Tu perfil, renovado",
+        "ca": "El teu perfil, renovat"
+      },
+      "body": {
+        "en": "Settings opens on your profile: your server, how many songs you have, and one tap to switch profile or go offline. Profiles can have a photo now.",
+        "es": "Ajustes se abre con tu perfil: tu servidor, cuántas canciones tienes y un toque para cambiar de perfil o pasar a sin conexión. Los perfiles ya pueden tener foto.",
+        "ca": "Configuració s'obre amb el teu perfil: el teu servidor, quantes cançons tens i un toc per canviar de perfil o passar a fora de línia. Els perfils ja poden tenir foto."
+      }
+    },
+    {
+      "image": "album-blur.webp",
+      "title": {
+        "en": "Albums on their own cover",
+        "es": "Álbumes sobre su portada",
+        "ca": "Àlbums sobre la seva portada"
+      },
+      "body": {
+        "en": "Album pages can sit on their cover, blurred, as the player does. Turn it on in Settings › Appearance › Album pages.",
+        "es": "Las páginas de álbum pueden llevar de fondo su carátula difuminada, como el reproductor. Actívalo en Ajustes › Apariencia › Páginas de álbum.",
+        "ca": "Les pàgines d'àlbum poden portar de fons la seva caràtula difuminada, com el reproductor. Activa-ho a Configuració › Aparença › Pàgines d'àlbum."
+      }
+    },
+    {
+      "image": "sleep-timer.webp",
+      "title": {
+        "en": "A sleep timer your way",
+        "es": "Un temporizador a tu medida",
+        "ca": "Un temporitzador a la teva mida"
+      },
+      "body": {
+        "en": "Stop after a number of songs, or pick exactly how many minutes or songs. Hold + or − to count faster.",
+        "es": "Para tras unas cuantas canciones, o elige exactamente cuántos minutos o canciones. Mantén + o − para contar más rápido.",
+        "ca": "Atura després d'unes quantes cançons, o tria exactament quants minuts o cançons. Mantén + o − per comptar més de pressa."
+      }
+    }
+  ]
+}

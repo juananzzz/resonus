@@ -78,10 +78,17 @@ jobs:
             f
           ' CHANGELOG.md | sed '/./,$!d' > release-notes.md
           printf '\n**Discord**: https://discord.gg/pecE8MTPVr\n' >> release-notes.md
+          # The What's new cards (highlights.json and its screenshots), which
+          # the app reads from the release by tag. Optional: a release
+          # without them still has the lines above.
+          mkdir -p highlights
+          cp "release-notes/$version/"* highlights/ 2>/dev/null || true
 
       - name: Publish draft Release
         uses: softprops/action-gh-release@v2
         with:
-          files: resonus-${{ github.ref_name }}.apk
+          files: |
+            resonus-${{ github.ref_name }}.apk
+            highlights/*
           draft: true
           body_path: release-notes.md

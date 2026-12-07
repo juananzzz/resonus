@@ -51,6 +51,7 @@ import { PodcastEpisodeCard } from '@/components/PodcastEpisodeCard';
 import { RadioCard } from '@/components/RadioCard';
 import { SavedQueueCard } from '@/components/SavedQueueCard';
 import { TrackRow } from '@/components/TrackRow';
+import { WhatsNewTest } from '@/components/WhatsNewTest';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { episodeUnavailable } from '@/hooks/useEpisodeUnavailable';
 import { columnsFor, useScreenSize } from '@/hooks/useScreenSize';
@@ -1216,6 +1217,8 @@ export default function HomeScreen() {
           />
         }
       >
+        {/* Development builds: walks through the update screens (see WhatsNewTest). */}
+        {__DEV__ ? <WhatsNewTest /> : null}
         {/* Scrolls away with the rest: pinned, it only took room. */}
         <View style={styles.topHeader}>
           <View style={styles.header}>

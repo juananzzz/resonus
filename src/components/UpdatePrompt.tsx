@@ -28,7 +28,8 @@
  * The download has its own window rather than living in the dialog: 57 MB needs
  * a progress bar and a way out, and `Dialog` is built for a question.
  */
-import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -43,12 +44,14 @@ import { useAccent } from '@/hooks/useAccent';
 import { useT } from '@/i18n';
 import { clearDownloadedApk, currentVersion, RELEASES_PAGE } from '@/lib/appUpdate';
 import { summarize, type NoteKind, type ReleaseNotes } from '@/lib/releaseNotes';
+import { fetchWhatsNew, markAnnounced, versionToAnnounce } from '@/lib/whatsNew';
 import { useAuthStore } from '@/store/auth';
 import { useNetworkType } from '@/store/networkType';
 import { useSettings } from '@/store/settings';
 import { useUpdate } from '@/store/update';
 import { colors, fontSize, radius, spacing, themed } from '@/theme';
 import { Dialog } from './Dialog';
+import { WhatsNewSheet } from './WhatsNewSheet';
 
 /** Whether this launch has already cleaned up after the previous one. */
 let swept = false;
@@ -121,11 +124,29 @@ export function UpdatePrompt() {
 
   const version = release?.version;
   const megabytes = release?.size ? Math.round(release.size / 1_000_000) : 0;
+  // The release's own highlights, when it has some: then the question is the
+  // whole What's new screen rather than a dialog with four lines of it.
+  const { data: news, isPending: newsPending } = useQuery({
+    queryKey: ['whatsNew', version],
+    queryFn: () => fetchWhatsNew(version!),
+    enabled: phase === 'offered' && !!version,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const withCards = !!news && news.highlights.length > 0;
 
   return (
     <>
+      <WhatsNewSheet
+        visible={phase === 'offered' && withCards}
+        news={news}
+        mode="update"
+        megabytes={cellular && megabytes > 0 ? megabytes : undefined}
+        onUpdate={start}
+        onClose={close}
+      />
       <Dialog
-        visible={phase === 'offered' && !!version}
+        visible={phase === 'offered' && !!version && !newsPending && !withCards}
         title={t('Update available')}
         message={
           // The size only when it is somebody's data plan. On Wi-Fi it is a
@@ -208,6 +229,42 @@ export function UpdatePrompt() {
         </View>
       </Modal>
     </>
+  );
+}
+
+/**
+ * After an update, once: what came with the version now running. Mounted for
+ * every build, not only the ones that update themselves, since an update from
+ * a store or by hand brings news just the same.
+ */
+export function PostUpdateNews() {
+  const [version, setVersion] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => {
+    void versionToAnnounce().then(setVersion);
+  }, []);
+  const { data: news } = useQuery({
+    queryKey: ['whatsNew', version],
+    queryFn: () => fetchWhatsNew(version!),
+    enabled: !!version,
+    staleTime: Infinity,
+    retry: false,
+  });
+  useEffect(() => {
+    if (news === undefined || !version) return;
+    // A release with no cards has nothing to show here: done with it.
+    if (!news || news.highlights.length === 0) void markAnnounced(version);
+  }, [news, version]);
+  return (
+    <WhatsNewSheet
+      visible={!dismissed && !!news && news.highlights.length > 0}
+      news={news}
+      mode="updated"
+      onClose={() => {
+        setDismissed(true);
+        if (version) void markAnnounced(version);
+      }}
+    />
   );
 }
 
