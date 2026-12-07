@@ -1,6 +1,6 @@
 /**
  * A profile's round picture: its photo on this phone, else the server's
- * (Jellyfin), else its initial on the accent.
+ * (Jellyfin), else its initial on grey.
  */
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
@@ -29,14 +29,14 @@ export function ProfileAvatar({
   /** Draws the server's logo as a badge. */
   serverType?: string;
   size: number;
-  /** Offline: grey instead of the accent. */
+  /** Offline: the photo dimmed. */
   dim?: boolean;
   /** What is behind the badge, so its ring cuts it out. */
   ringColor?: string;
   /** The profile's account, for a picture its server keeps (Jellyfin). */
   auth?: SubsonicAuth | null;
 }) {
-  const { accent } = useTheme();
+  useTheme();
   const photo = useAvatars((s) => s.photos[photoKey]);
   const hydrate = useAvatars((s) => s.hydrate);
   const version = useAvatars((s) => s.serverVersion[photoKey]);
@@ -62,15 +62,15 @@ export function ProfileAvatar({
         <View
           style={[
             styles.fallback,
-            { width: size, height: size, backgroundColor: dim ? colors.surfaceHighlight : accent },
+            { width: size, height: size, backgroundColor: colors.surfaceHighlight },
           ]}
         >
           {name ? (
-            <Text style={{ color: dim ? colors.text : colors.onAccent, fontSize: size * 0.43, fontWeight: '700' }}>
+            <Text style={{ color: colors.text, fontSize: size * 0.43, fontWeight: '700' }}>
               {name.charAt(0).toUpperCase()}
             </Text>
           ) : (
-            <Icon name="phone-portrait-outline" size={size * 0.45} color={dim ? colors.text : colors.onAccent} />
+            <Icon name="phone-portrait-outline" size={size * 0.45} color={colors.text} />
           )}
         </View>
       )}
