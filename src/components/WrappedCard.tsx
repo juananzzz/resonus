@@ -1,15 +1,23 @@
 /**
  * The card at the top of Home, all year round, that opens the year's
- * Wrapped (`app/wrapped`). Loud on purpose: a band of colours that keeps
- * drifting, so it reads as something new and not as one more shelf. Closing
- * it hides it until the next year's; Settings keeps a row that opens it
- * (`WrappedSettingsRow`), which the toast on closing says.
+ * Wrapped (`app/wrapped`). Loud on purpose, in the stories' own look: purple,
+ * with a lime circle and a pink square drifting behind the words, so it reads
+ * as something new and not as one more shelf. Closing it hides it until the
+ * next year's; Settings keeps a row that opens it (`WrappedSettingsRow`),
+ * which the toast on closing says.
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, Text, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { Pressable, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 
 import Icon from '@/components/Icon';
 import { useT } from '@/i18n';
@@ -21,10 +29,6 @@ import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 const HIDDEN_KEY = 'resonus.wrappedHidden';
-/** One period of the band; the gradient is two of them side by side. */
-const BAND = ['#ff4d8d', '#8b5cf6', '#22d3ee', '#facc15', '#ff4d8d'] as const;
-const LOOP = [...BAND, ...BAND.slice(1)] as const;
-const DRIFT_MS = 7000;
 
 export function WrappedCard() {
   useTheme();
@@ -34,33 +38,34 @@ export function WrappedCard() {
   const online = useAuthStore((s) => !!s.auth && !s.offline);
   const year = wrappedYear();
   const [hidden, setHidden] = useState<boolean | null>(null);
-  const [width, setWidth] = useState(0);
-  const [drift] = useState(() => new Animated.Value(0));
+  const bob = useSharedValue(0);
+  const turn = useSharedValue(0);
 
   useEffect(() => {
     void getItem(HIDDEN_KEY).then((v) => setHidden(v === String(year)));
   }, [year]);
 
   useEffect(() => {
-    if (!width || reduced) return;
-    const loop = Animated.loop(
-      Animated.timing(drift, {
-        toValue: 1,
-        duration: DRIFT_MS,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
+    if (reduced) return;
+    bob.value = withRepeat(
+      withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
     );
-    loop.start();
-    return () => loop.stop();
-  }, [width, reduced, drift]);
+    turn.value = withRepeat(withTiming(360, { duration: 9000, easing: Easing.linear }), -1);
+  }, [reduced, bob, turn]);
+
+  const circle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: -24 * bob.value },
+      { translateY: 18 * bob.value },
+      { scale: 1 + 0.08 * bob.value },
+    ],
+  }));
+  const square = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
 
   if (!online || hidden !== false) return null;
 
-  const translateX = drift.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, -width],
-  });
   const hide = () => {
     haptic('light');
     setHidden(true);
@@ -82,35 +87,27 @@ export function WrappedCard() {
         router.push({ pathname: '/wrapped', params: { year: String(year) } });
       }}
       accessibilityRole="button"
-      accessibilityLabel={t('Your {year} Wrapped', { year })}
+      accessibilityLabel={t('Your {year} Wrapped is here', { year })}
     >
-      <View style={styles.card} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {width ? (
-          <Animated.View style={[styles.band, { width: width * 2, transform: [{ translateX }] }]}>
-            <LinearGradient
-              colors={LOOP}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={styles.fill}
-            />
-          </Animated.View>
-        ) : null}
-        {/* Darkens the band under the words so white reads on any of its colours. */}
+      <View style={styles.card}>
+        <Animated.View style={[styles.circle, circle]} />
+        <Animated.View style={[styles.square, square]} />
+        {/* Keeps the words readable over the shapes. */}
         <LinearGradient
-          colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0.05)'] as const}
+          colors={['rgba(30,10,60,0.6)', 'rgba(30,10,60,0)'] as const}
           start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
+          end={{ x: 0.85, y: 0 }}
           style={styles.shade}
         />
         {/* The year as type, stacked in a tile, the way these recaps are
             announced: no icon says "your year" as well as the number does. */}
         <YearTile year={year} />
         <View style={styles.info}>
-          <Text style={styles.title} numberOfLines={1}>
-            {t('Your {year} Wrapped', { year })}
+          <Text style={styles.title} numberOfLines={2}>
+            {t('Your {year} Wrapped is here', { year })}
           </Text>
-          <Text style={styles.subtitle} numberOfLines={2}>
-            {t('Your top artists and songs of the year, in one poster')}
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {t('See your year in music')}
           </Text>
         </View>
         <Pressable
@@ -192,9 +189,26 @@ const styles = themed((colors) => ({
     borderRadius: radius.lg,
     overflow: 'hidden',
     minHeight: 96,
+    backgroundColor: '#5b21b6',
   },
-  band: { position: 'absolute', top: 0, bottom: 0, left: 0 },
-  fill: { flex: 1 },
+  circle: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: '#c6f432',
+    right: -40,
+    top: -55,
+  },
+  square: {
+    position: 'absolute',
+    width: 96,
+    height: 96,
+    borderRadius: 22,
+    backgroundColor: '#ff4d8d',
+    right: 70,
+    bottom: -60,
+  },
   shade: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
   tile: {
     borderRadius: radius.sm,

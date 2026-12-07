@@ -11,7 +11,14 @@
  */
 import { File, Paths } from 'expo-file-system';
 
-import { coverArtUrl, getArtistInfo, getRandomSongs, playedSongsPage } from '@/api/data';
+import {
+  coverArtUrl,
+  getAlbumList,
+  getArtistInfo,
+  getRandomSongs,
+  getStarred,
+  playedSongsPage,
+} from '@/api/data';
 import type { Song } from '@/api/subsonic';
 
 const API = 'https://wrapped.devmatei.com/api/v1';
@@ -20,18 +27,64 @@ export const WRAPPED_REPO_URL = 'https://github.com/DevMatei/make-a-wrapped';
 const PAGE = 500;
 /** A plain Subsonic server is read whole; past this it stops. */
 const MAX_SONGS = 60_000;
-/** What the API takes per list. */
+/** What the poster takes per list. */
 const TOP = 5;
+/** Formats that keep every bit of the original. */
+const LOSSLESS = new Set(['flac', 'alac', 'wav', 'aiff', 'aif', 'ape', 'wv', 'dsf', 'dff']);
+
+/** A song played this year, with what the stories need to know about it. */
+export interface WrappedTrack {
+  id: string;
+  title: string;
+  artist?: string;
+  artistIds: string[];
+  album?: string;
+  albumId?: string;
+  coverArt?: string;
+  duration: number;
+  plays: number;
+  genre?: string;
+  year?: number;
+  suffix?: string;
+  bitDepth?: number;
+  samplingRate?: number;
+}
 
 export interface WrappedStats {
   year: number;
-  artists: { id?: string; name: string; plays: number }[];
-  tracks: { title: string; artist?: string; plays: number }[];
-  albums: { name: string; coverArt?: string; plays: number }[];
   minutes: number;
-  genre?: string;
   /** Songs played this year, distinct. */
   songs: number;
+  artistCount: number;
+  genreCount: number;
+  plays: number;
+  artists: { id?: string; name: string; plays: number; image?: string }[];
+  tracks: WrappedTrack[];
+  albums: {
+    id: string;
+    name: string;
+    artist?: string;
+    coverArt?: string;
+    plays: number;
+    tracksPlayed: number;
+  }[];
+  genre?: string;
+  genres: string[];
+  /** Plays by decade (1990 for the nineties), oldest first. */
+  decades: { decade: number; plays: number }[];
+  /** The average release year, weighted by plays. */
+  avgYear?: number;
+  /** Share of plays in a lossless format, 0 to 1; undefined when no format is known. */
+  lossless?: number;
+  /** The bit depth and sample rate most plays came at. */
+  bitDepth?: number;
+  sampleRate?: number;
+  /** Share of plays that went to the ten most played artists, 0 to 1. */
+  topTenShare: number;
+  /** What was added to the library this year, when the server can say. */
+  growth?: { albums: number; songs: number; hearted: number };
+  /** Every song played this year, most played first: the stories pick their music from it. */
+  played: WrappedTrack[];
 }
 
 /**
@@ -42,25 +95,197 @@ export function wrappedYear(now = new Date()): number {
   return now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
 }
 
-function playedAt(song: Song): number | null {
-  if (!song.played) return null;
-  const t = Date.parse(song.played);
+function stamp(value?: string): number | null {
+  if (!value) return null;
+  const t = Date.parse(value);
   return Number.isFinite(t) ? t : null;
 }
 
-function bump<T extends { plays: number }>(
-  map: Map<string, T>,
-  key: string,
-  plays: number,
-  init: () => Omit<T, 'plays'>,
-) {
-  const cur = map.get(key);
-  if (cur) cur.plays += plays;
-  else map.set(key, { ...init(), plays } as T);
+function toTrack(song: Song, plays: number): WrappedTrack {
+  const who = song.artists?.length
+    ? song.artists
+    : [{ id: song.artistId ?? '', name: song.artist ?? '' }];
+  return {
+    id: song.id,
+    title: song.title,
+    artist: song.artist,
+    artistIds: who.map((a) => a.id || a.name).filter(Boolean),
+    album: song.album,
+    albumId: song.albumId,
+    coverArt: song.coverArt || song.albumId,
+    duration: song.duration ?? 0,
+    plays,
+    genre: song.genre?.trim() || undefined,
+    year: song.year || undefined,
+    suffix: song.suffix?.toLowerCase(),
+    bitDepth: song.bitDepth,
+    samplingRate: song.samplingRate,
+  };
 }
 
-function top<T extends { plays: number }>(map: Map<string, T>, n = TOP): T[] {
-  return [...map.values()].sort((a, b) => b.plays - a.plays).slice(0, n);
+/** The value most plays came with. */
+function mostPlayed(entries: [number | undefined, number][]): number | undefined {
+  const by = new Map<number, number>();
+  for (const [v, plays] of entries) if (v) by.set(v, (by.get(v) ?? 0) + plays);
+  let best: number | undefined;
+  let bestPlays = 0;
+  for (const [v, p] of by) if (p > bestPlays) [best, bestPlays] = [v, p];
+  return best;
+}
+
+/** Turns this year's played songs into the numbers the stories and the poster show. */
+export function computeWrapped(
+  year: number,
+  songs: Song[],
+  playsOf: (song: Song) => number,
+  growth?: WrappedStats['growth'],
+): WrappedStats {
+  const played = songs
+    .map((s) => toTrack(s, playsOf(s)))
+    .filter((t) => t.plays > 0)
+    .sort((a, b) => b.plays - a.plays);
+  const artists = new Map<string, { id?: string; name: string; plays: number }>();
+  const albums = new Map<string, WrappedStats['albums'][number]>();
+  const genres = new Map<string, { name: string; plays: number }>();
+  const decades = new Map<number, number>();
+  let seconds = 0;
+  let plays = 0;
+  let yearSum = 0;
+  let yearPlays = 0;
+  let knownFormat = 0;
+  let lossless = 0;
+  for (const song of songs) {
+    const n = playsOf(song);
+    if (n <= 0) continue;
+    const tr = toTrack(song, n);
+    plays += n;
+    seconds += tr.duration * n;
+    const who = song.artists?.length
+      ? song.artists
+      : [{ id: song.artistId ?? '', name: song.artist ?? '' }];
+    for (const a of who) {
+      if (!a.name || a.name.toLowerCase() === 'various artists') continue;
+      const key = a.id || a.name;
+      const cur = artists.get(key);
+      if (cur) cur.plays += n;
+      else artists.set(key, { id: a.id || undefined, name: a.name, plays: n });
+    }
+    if (tr.albumId && tr.album) {
+      const cur = albums.get(tr.albumId);
+      if (cur) {
+        cur.plays += n;
+        cur.tracksPlayed += 1;
+      } else {
+        albums.set(tr.albumId, {
+          id: tr.albumId,
+          name: tr.album,
+          artist: song.artist,
+          coverArt: tr.coverArt,
+          plays: n,
+          tracksPlayed: 1,
+        });
+      }
+    }
+    if (tr.genre) {
+      const key = tr.genre.toLowerCase();
+      const cur = genres.get(key);
+      if (cur) cur.plays += n;
+      else genres.set(key, { name: tr.genre, plays: n });
+    }
+    if (tr.year && tr.year > 1900) {
+      yearSum += tr.year * n;
+      yearPlays += n;
+      const d = Math.floor(tr.year / 10) * 10;
+      decades.set(d, (decades.get(d) ?? 0) + n);
+    }
+    if (tr.suffix) {
+      knownFormat += n;
+      if (LOSSLESS.has(tr.suffix)) lossless += n;
+    }
+  }
+  const byPlays = <T extends { plays: number }>(m: Map<string, T>) =>
+    [...m.values()].sort((a, b) => b.plays - a.plays);
+  const topArtists = byPlays(artists);
+  const topTen = topArtists.slice(0, 10).reduce((sum, a) => sum + a.plays, 0);
+  const artistPlays = topArtists.reduce((sum, a) => sum + a.plays, 0);
+  const losslessTracks = played.filter((t) => t.suffix && LOSSLESS.has(t.suffix));
+  return {
+    year,
+    minutes: Math.round(seconds / 60),
+    songs: played.length,
+    artistCount: artists.size,
+    genreCount: genres.size,
+    plays,
+    artists: topArtists.slice(0, 10),
+    tracks: played.slice(0, TOP),
+    albums: byPlays(albums).slice(0, TOP),
+    genre: byPlays(genres)[0]?.name,
+    genres: byPlays(genres)
+      .slice(0, 5)
+      .map((g) => g.name),
+    decades: [...decades.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([decade, n]) => ({ decade, plays: n })),
+    avgYear: yearPlays ? Math.round(yearSum / yearPlays) : undefined,
+    lossless: knownFormat ? lossless / knownFormat : undefined,
+    bitDepth: mostPlayed(losslessTracks.map((t) => [t.bitDepth, t.plays])),
+    sampleRate: mostPlayed(losslessTracks.map((t) => [t.samplingRate, t.plays])),
+    topTenShare: artistPlays ? topTen / artistPlays : 0,
+    growth,
+    played,
+  };
+}
+
+/**
+ * What the library gained this year: albums the server added (it dates each
+ * one), the songs on them, and the songs given a heart. Best effort: a server
+ * that answers neither leaves the story out.
+ */
+async function libraryGrowth(year: number): Promise<WrappedStats['growth']> {
+  const from = new Date(year, 0, 1).getTime();
+  const to = new Date(year + 1, 0, 1).getTime();
+  let albums = 0;
+  let songs = 0;
+  // Servers date an album when they first scan it, so a library set up or
+  // rescanned this year looks brand new. Past this many it is an import,
+  // not a year of collecting, and the story says nothing true: left out.
+  const IMPORT = 3000;
+  for (let offset = 0; offset < IMPORT + PAGE; offset += PAGE) {
+    const page = await getAlbumList('newest', PAGE, offset);
+    let past = false;
+    for (const a of page) {
+      const at = stamp(a.created);
+      if (at == null) continue;
+      if (at < from) {
+        past = true;
+        break;
+      }
+      if (at >= to) continue;
+      albums += 1;
+      songs += a.songCount ?? 0;
+    }
+    if (past || page.length < PAGE) break;
+  }
+  if (albums >= IMPORT) {
+    albums = 0;
+    songs = 0;
+  }
+  const starred = await getStarred().catch(() => null);
+  const hearted = (starred?.songs ?? []).filter((s) => {
+    const at = stamp(s.starred);
+    return at != null && at >= from && at < to;
+  }).length;
+  if (!albums && !hearted) return undefined;
+  return { albums, songs, hearted };
+}
+
+/** The top artist's picture, for its story and the poster. */
+async function withArtistImage(stats: WrappedStats): Promise<WrappedStats> {
+  const first = stats.artists[0];
+  if (!first?.id) return stats;
+  const info = await getArtistInfo(first.id).catch(() => null);
+  if (!info?.imageUrl) return stats;
+  return { ...stats, artists: [{ ...first, image: info.imageUrl }, ...stats.artists.slice(1)] };
 }
 
 /** Reads the year's plays off the server. `onProgress` gets songs read so far. */
@@ -71,14 +296,8 @@ export async function collectWrapped(
 ): Promise<WrappedStats> {
   const from = new Date(year, 0, 1).getTime();
   const to = new Date(year + 1, 0, 1).getTime();
-  const artists = new Map<string, { id?: string; name: string; plays: number }>();
-  const tracks = new Map<string, { title: string; artist?: string; plays: number }>();
-  const albums = new Map<string, { name: string; coverArt?: string; plays: number }>();
-  const genres = new Map<string, { name: string; plays: number }>();
-  let seconds = 0;
-  let songs = 0;
+  const songs: Song[] = [];
   let read = 0;
-
   for (let offset = 0; offset < MAX_SONGS; offset += PAGE) {
     if (signal?.aborted) throw new Error('aborted');
     const { songs: page, ordered } = await playedSongsPage(PAGE, offset);
@@ -86,7 +305,7 @@ export async function collectWrapped(
     onProgress(read);
     let past = false;
     for (const song of page) {
-      const at = playedAt(song);
+      const at = stamp(song.played);
       if (at == null || at < from) {
         // Newest first: the first one from before the year ends it.
         if (ordered) {
@@ -95,46 +314,12 @@ export async function collectWrapped(
         }
         continue;
       }
-      if (at >= to) continue;
-      const plays = song.playCount ?? 0;
-      if (plays <= 0) continue;
-      songs += 1;
-      seconds += (song.duration ?? 0) * plays;
-      const who = song.artists?.length
-        ? song.artists
-        : [{ id: song.artistId ?? '', name: song.artist ?? '' }];
-      for (const a of who) {
-        if (!a.name || a.name.toLowerCase() === 'various artists') continue;
-        bump(artists, a.id || a.name, plays, () => ({
-          id: a.id || undefined,
-          name: a.name,
-        }));
-      }
-      bump(tracks, song.id, plays, () => ({
-        title: song.title,
-        artist: song.artist,
-      }));
-      if (song.albumId && song.album) {
-        bump(albums, song.albumId, plays, () => ({
-          name: song.album ?? '',
-          coverArt: song.coverArt || song.albumId,
-        }));
-      }
-      const genre = song.genre?.trim();
-      if (genre) bump(genres, genre.toLowerCase(), plays, () => ({ name: genre }));
+      if (at < to) songs.push(song);
     }
     if (past || page.length < PAGE) break;
   }
-
-  return {
-    year,
-    artists: top(artists),
-    tracks: top(tracks),
-    albums: top(albums),
-    minutes: Math.round(seconds / 60),
-    genre: top(genres, 1)[0]?.name,
-    songs,
-  };
+  const growth = await libraryGrowth(year).catch(() => undefined);
+  return withArtistImage(computeWrapped(year, songs, (s) => s.playCount ?? 0, growth));
 }
 
 /**
@@ -142,36 +327,15 @@ export async function collectWrapped(
  * feature without showing anyone's own year. Remove before release.
  */
 export async function sampleWrapped(year: number): Promise<WrappedStats> {
-  const songs = await getRandomSongs(150);
-  const artists = new Map<string, { id?: string; name: string; plays: number }>();
-  const tracks: WrappedStats['tracks'] = [];
-  const albums = new Map<string, { name: string; coverArt?: string; plays: number }>();
-  const genres = new Map<string, { name: string; plays: number }>();
-  for (const song of songs) {
-    const name = song.artists?.[0]?.name ?? song.artist;
-    if (name && name.toLowerCase() !== 'various artists' && !artists.has(name)) {
-      artists.set(name, { id: song.artists?.[0]?.id ?? song.artistId, name, plays: 0 });
-    }
-    if (tracks.length < TOP) tracks.push({ title: song.title, artist: song.artist, plays: 0 });
-    if (song.albumId && song.album && !albums.has(song.albumId)) {
-      albums.set(song.albumId, {
-        name: song.album,
-        coverArt: song.coverArt || song.albumId,
-        plays: 0,
-      });
-    }
-    const genre = song.genre?.trim();
-    if (genre) bump(genres, genre.toLowerCase(), 1, () => ({ name: genre }));
-  }
-  return {
-    year,
-    artists: [...artists.values()].slice(0, TOP),
-    tracks,
-    albums: [...albums.values()].slice(0, TOP),
-    minutes: 8000 + Math.floor(Math.random() * 50_000),
-    genre: top(genres, 1)[0]?.name,
-    songs: songs.length,
+  const songs = await getRandomSongs(300);
+  // Made-up play counts, steep at the top like real listening is.
+  const plays = new Map(songs.map((s, k) => [s.id, Math.max(1, Math.round(240 / (1 + k * 0.35)))]));
+  const growth = {
+    albums: 40 + Math.floor(Math.random() * 80),
+    songs: 600 + Math.floor(Math.random() * 900),
+    hearted: 60 + Math.floor(Math.random() * 120),
   };
+  return withArtistImage(computeWrapped(year, songs, (s) => plays.get(s.id) ?? 0, growth));
 }
 
 /** One of the poster designs the API offers. */
@@ -210,10 +374,7 @@ function imageType(b: Uint8Array): string | null {
 async function artwork(stats: WrappedStats): Promise<{ bytes: Uint8Array; type: string } | null> {
   const urls: string[] = [];
   const first = stats.artists[0];
-  if (first?.id) {
-    const info = await getArtistInfo(first.id).catch(() => null);
-    if (info?.imageUrl) urls.push(info.imageUrl);
-  }
+  if (first?.image) urls.push(first.image);
   const cover = coverArtUrl(stats.albums[0]?.coverArt, 1000);
   if (cover) urls.push(cover);
   for (const url of urls) {
@@ -259,7 +420,7 @@ export async function renderWrapped(stats: WrappedStats, template: string): Prom
   const payload = {
     template,
     data: {
-      artists: stats.artists.map((a) => a.name.slice(0, 120)),
+      artists: stats.artists.slice(0, TOP).map((a) => a.name.slice(0, 120)),
       tracks: stats.tracks.map((t) => t.title.slice(0, 120)),
       albums: stats.albums.map((a) => a.name.slice(0, 120)),
       minutes: stats.minutes.toLocaleString('en-US'),

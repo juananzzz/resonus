@@ -47,5 +47,5 @@
 "star":["star","f"],"star-outline":["star","r"],"stop":["stop","f"],
 "swap-horizontal":["arrows-left-right","r"],"swap-vertical":["arrows-down-up","r"],
 "text":["text-aa","r"],"time":["clock","f"],"time-outline":["clock","r"],
-"trash-outline":["trash","r"],"tv":["television-simple","f"],"tv-outline":["television-simple","r"],"volume-high-outline":["speaker-simple-high","r"],"volume-medium-outline":["speaker-hifi","r"]
+"trash-outline":["trash","r"],"tv":["television-simple","f"],"tv-outline":["television-simple","r"],"volume-high-outline":["speaker-simple-high","r"],"volume-mute-outline":["speaker-simple-slash","r"],"volume-medium-outline":["speaker-hifi","r"]
 }

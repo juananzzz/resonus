@@ -1,0 +1,884 @@
+/**
+ * The Wrapped's stories, one component each, and the list of which ones a
+ * year has: a story with nothing to say (no genres tagged, no formats known,
+ * a server that dates nothing) is left out rather than shown empty.
+ *
+ * Every story has its own way in (`enter`), its own song (`song`) and either
+ * a colour of its own or one taken from the music it is about.
+ */
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useState, type ReactNode } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  BounceInDown,
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeInLeft,
+  FadeInRight,
+  FlipInYRight,
+  LightSpeedInRight,
+  RollInRight,
+  SlideInLeft,
+  SlideInRight,
+  SlideInUp,
+  StretchInY,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withTiming,
+  ZoomIn,
+  ZoomInRotate,
+  type BaseAnimationBuilder,
+} from 'react-native-reanimated';
+
+import { COVER, coverArtUrl } from '@/api/data';
+import { useDominantColor } from '@/hooks/useDominantColor';
+import { useT } from '@/i18n';
+import type { WrappedStats, WrappedTrack } from '@/lib/wrapped';
+
+export const LIME = '#c6f432';
+const PINK = '#ff4d8d';
+const CYAN = '#22d3ee';
+
+export interface Story {
+  key: string;
+  /** What plays under it; the shell fades from one to the next. */
+  song?: WrappedTrack;
+  /** The last story stays put: it is where the poster is shared from. */
+  last?: boolean;
+  render: () => ReactNode;
+}
+
+const cover = (id?: string, size: number = COVER.card) => coverArtUrl(id, size);
+
+function fmt(n: number): string {
+  return n.toLocaleString();
+}
+
+/** A number that counts up from zero as its story comes in. */
+function useCountUp(target: number, delay = 450, duration = 1600): number {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const start = Date.now() + delay;
+    const tick = () => {
+      const p = Math.max(0, Math.min(1, (Date.now() - start) / duration));
+      setValue(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, delay, duration]);
+  return value;
+}
+
+function Count({
+  value,
+  style,
+  prefix = '',
+  suffix = '',
+}: {
+  value: number;
+  style: object;
+  prefix?: string;
+  suffix?: string;
+}) {
+  const n = useCountUp(value);
+  return (
+    <Text style={style} numberOfLines={1} adjustsFontSizeToFit>
+      {prefix}
+      {fmt(n)}
+      {suffix}
+    </Text>
+  );
+}
+
+/** A story's full-screen frame: its colour, or its music blurred behind it. */
+function Frame({
+  enter,
+  color,
+  blur,
+  children,
+}: {
+  enter: BaseAnimationBuilder | typeof FadeIn;
+  color?: string;
+  blur?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Animated.View
+      entering={enter as never}
+      style={[StyleSheet.absoluteFill, { backgroundColor: color ?? '#0b0b0b' }]}
+    >
+      {blur ? (
+        <>
+          <Image source={{ uri: blur }} style={styles.blur} blurRadius={60} contentFit="cover" />
+          <LinearGradient
+            colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0.72)'] as const}
+            style={StyleSheet.absoluteFill}
+          />
+        </>
+      ) : null}
+      {children}
+    </Animated.View>
+  );
+}
+
+function Kicker({ children, delay = 200 }: { children: string; delay?: number }) {
+  return (
+    <Animated.Text entering={FadeInDown.delay(delay).duration(600)} style={styles.kicker}>
+      {children}
+    </Animated.Text>
+  );
+}
+
+function Line({ children, delay = 600 }: { children: ReactNode; delay?: number }) {
+  return (
+    <Animated.Text entering={FadeInDown.delay(delay).duration(600)} style={styles.line}>
+      {children}
+    </Animated.Text>
+  );
+}
+
+/** Spins for as long as it is on screen. */
+function Spin({ children, ms, style }: { children: ReactNode; ms: number; style?: object }) {
+  const r = useSharedValue(0);
+  useEffect(() => {
+    r.value = withRepeat(withTiming(360, { duration: ms, easing: Easing.linear }), -1);
+  }, [r, ms]);
+  const a = useAnimatedStyle(() => ({ transform: [{ rotate: `${r.value}deg` }] }));
+  return <Animated.View style={[style, a]}>{children}</Animated.View>;
+}
+
+/** Bobs up and down, out of step with its neighbours. */
+function Float({ children, style, phase }: { children: ReactNode; style: object; phase: number }) {
+  const y = useSharedValue(0);
+  useEffect(() => {
+    y.value = withDelay(
+      phase,
+      withRepeat(withTiming(-16, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true),
+    );
+  }, [y, phase]);
+  const a = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <Animated.View style={[style, a]}>{children}</Animated.View>;
+}
+
+/** A row that scrolls sideways forever: its content twice, moved by one copy. */
+function Marquee({
+  children,
+  reverse,
+  ms = 14000,
+}: {
+  children: ReactNode;
+  reverse?: boolean;
+  ms?: number;
+}) {
+  const [w, setW] = useState(0);
+  const x = useSharedValue(0);
+  useEffect(() => {
+    if (!w) return;
+    x.value = reverse ? -w : 0;
+    x.value = withRepeat(withTiming(reverse ? 0 : -w, { duration: ms, easing: Easing.linear }), -1);
+  }, [w, reverse, ms, x]);
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  return (
+    <Animated.View style={[{ flexDirection: 'row' }, a]}>
+      <View style={{ flexDirection: 'row' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+        {children}
+      </View>
+      <View style={{ flexDirection: 'row' }}>{children}</View>
+    </Animated.View>
+  );
+}
+
+// ── The stories ─────────────────────────────────────────────────────────────
+
+function Intro({ stats }: { stats: WrappedStats }) {
+  const t = useT();
+  const { width } = useWindowDimensions();
+  const covers = [...new Set(stats.played.map((p) => p.coverArt).filter(Boolean))].slice(0, 6);
+  const spots = [
+    [0.08, 0.2, -8],
+    [0.38, 0.14, 6],
+    [0.68, 0.22, -5],
+    [0.18, 0.36, 7],
+    [0.56, 0.38, -7],
+    [0.76, 0.5, 5],
+  ];
+  return (
+    <Frame enter={ZoomIn.duration(700)} color="#1d0a4a">
+      {covers.map((c, k) => (
+        <Float
+          key={c}
+          phase={k * 400}
+          style={[
+            styles.floaty,
+            {
+              left: spots[k][0] * width,
+              top: `${spots[k][1] * 100}%`,
+              transform: [{ rotate: `${spots[k][2]}deg` }],
+            },
+          ]}
+        >
+          <Animated.View entering={ZoomIn.delay(200 + k * 90)}>
+            <Image source={{ uri: cover(c, COVER.thumb) }} style={styles.floatyImg} />
+          </Animated.View>
+        </Float>
+      ))}
+      <View style={[styles.bottomBlock, { bottom: '28%' }]}>
+        <Kicker>{t('Resonus Wrapped')}</Kicker>
+        <View style={{ flexDirection: 'row' }}>
+          {String(stats.year)
+            .split('')
+            .map((d, k) => (
+              <Animated.Text
+                key={k}
+                entering={BounceInDown.delay(350 + k * 130)}
+                style={[styles.giant, { fontSize: width * 0.34, color: LIME }]}
+              >
+                {d}
+              </Animated.Text>
+            ))}
+        </View>
+      </View>
+    </Frame>
+  );
+}
+
+function Minutes({ stats, song }: { stats: WrappedStats; song?: WrappedTrack }) {
+  const t = useT();
+  const { width } = useWindowDimensions();
+  const art = cover(song?.coverArt, COVER.thumb);
+  // The colour of the record on the turntable.
+  const tint = useDominantColor(art, true);
+  const size = width * 0.74;
+  return (
+    <Frame enter={ZoomInRotate.duration(800)} color={tint}>
+      <Animated.View
+        entering={ZoomIn.delay(150).duration(700)}
+        style={[styles.vinylWrap, { width: size, height: size, left: (width - size) / 2 }]}
+      >
+        <Spin
+          ms={2600}
+          style={[styles.vinyl, { width: size, height: size, borderRadius: size / 2 }]}
+        >
+          {[0.92, 0.8, 0.68, 0.56].map((f) => (
+            <View
+              key={f}
+              style={[
+                styles.groove,
+                { width: size * f, height: size * f, borderRadius: (size * f) / 2 },
+              ]}
+            />
+          ))}
+          <Image
+            source={{ uri: art }}
+            style={{ width: size * 0.34, height: size * 0.34, borderRadius: size * 0.17 }}
+          />
+        </Spin>
+      </Animated.View>
+      <View style={[styles.bottomBlock, { bottom: '16%' }]}>
+        <Kicker>{t('Minutes listened')}</Kicker>
+        <Count
+          value={stats.minutes}
+          style={[styles.giant, { fontSize: width * 0.25, color: LIME }]}
+        />
+      </View>
+    </Frame>
+  );
+}
+
+function Variety({ stats }: { stats: WrappedStats }) {
+  const t = useT();
+  const { width } = useWindowDimensions();
+  const covers = [...new Set(stats.played.map((p) => p.coverArt).filter(Boolean))].slice(
+    0,
+    24,
+  ) as string[];
+  const rows = [covers.slice(0, 8), covers.slice(8, 16), covers.slice(16, 24)].map((r) =>
+    r.length ? r : covers.slice(0, 8),
+  );
+  return (
+    <Frame enter={SlideInUp.duration(700)} color="#062a1e">
+      <View style={styles.wall}>
+        {rows.map((row, k) => (
+          <Marquee key={k} reverse={k % 2 === 1} ms={16000 + k * 2000}>
+            {row.map((c, j) => (
+              <Image
+                key={`${c}${j}`}
+                source={{ uri: cover(c, COVER.thumb) }}
+                style={styles.wallImg}
+              />
+            ))}
+          </Marquee>
+        ))}
+      </View>
+      <LinearGradient
+        colors={['rgba(6,42,30,0.95)', 'rgba(6,42,30,0)'] as const}
+        style={styles.topShade}
+      />
+      <View style={[styles.bottomBlock, { bottom: '14%' }]}>
+        <Kicker>{t('Songs played')}</Kicker>
+        <Count
+          value={stats.songs}
+          style={[styles.giant, { fontSize: width * 0.28, color: LIME }]}
+        />
+        <Line>{t('by {count} artists', { count: fmt(stats.artistCount) })}</Line>
+      </View>
+    </Frame>
+  );
+}
+
+function Genre({ stats }: { stats: WrappedStats }) {
+  const t = useT();
+  const word = (stats.genre ?? '').toUpperCase();
+  const text = `${word} ${word} ${word} `;
+  const tones = [{ outline: true }, { color: PINK }, { color: LIME }, { outline: true }];
+  return (
+    <Frame enter={LightSpeedInRight.duration(700)} color="#150231">
+      <View style={styles.bands}>
+        {tones.map((tone, k) => (
+          <Marquee key={k} reverse={k % 2 === 1} ms={k % 2 ? 9000 : 14000}>
+            <Text
+              style={[styles.band, { color: tone.outline ? 'rgba(198,244,50,0.28)' : tone.color }]}
+            >
+              {text}
+            </Text>
+          </Marquee>
+        ))}
+      </View>
+      <View style={[styles.bottomBlock, { bottom: '14%' }]}>
+        <Kicker>{t('Top genre')}</Kicker>
+        {stats.genres.length > 1 ? <Line>{stats.genres.slice(1, 4).join(' · ')}</Line> : null}
+      </View>
+    </Frame>
+  );
+}
+
+function Bar({ height, hot, delay }: { height: number; hot: boolean; delay: number }) {
+  const h = useSharedValue(0);
+  useEffect(() => {
+    h.value = withDelay(
+      delay,
+      withTiming(height, { duration: 900, easing: Easing.out(Easing.back(1.4)) }),
+    );
+  }, [h, height, delay]);
+  const a = useAnimatedStyle(() => ({ height: `${h.value}%` }));
+  return hot ? (
+    <Animated.View style={[styles.barShape, a, { overflow: 'hidden' }]}>
+      <LinearGradient colors={[LIME, CYAN] as const} style={StyleSheet.absoluteFill} />
+    </Animated.View>
+  ) : (
+    <Animated.View style={[styles.barShape, a, { backgroundColor: 'rgba(255,255,255,0.14)' }]} />
+  );
+}
+
+function Decades({ stats }: { stats: WrappedStats }) {
+  const t = useT();
+  const { width } = useWindowDimensions();
+  const top = stats.decades.reduce((a, b) => (b.plays > a.plays ? b : a));
+  const shown = stats.decades.slice(-7);
+  const max = Math.max(...shown.map((d) => d.plays));
+  const label = (d: number) => `${String(d).slice(2)}s`;
+  return (
+    <Frame enter={StretchInY.duration(700)} color="#071c26">
+      <View style={styles.bars}>
+        {shown.map((d, k) => (
+          <View key={d.decade} style={styles.barCol}>
+            <Bar
+              height={Math.max(6, (d.plays / max) * 100)}
+              hot={d.decade === top.decade}
+              delay={250 + k * 80}
+            />
+            <Text style={[styles.barLabel, d.decade === top.decade && { color: LIME, opacity: 1 }]}>
+              {label(d.decade)}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <View style={[styles.bottomBlock, { bottom: '14%' }]}>
+        <Kicker>{t('Your decade')}</Kicker>
+        <Animated.Text
+          entering={ZoomIn.delay(600)}
+          style={[styles.giant, { fontSize: width * 0.44, color: LIME }]}
+        >
+          {label(top.decade)}
+        </Animated.Text>
+      </View>
+    </Frame>
+  );
+}
+
+function Artist({ stats }: { stats: WrappedStats }) {
+  const t = useT();
+  const { width } = useWindowDimensions();
+  const a = stats.artists[0];
+  const fallback = cover(
+    stats.played.find((p) => a.id && p.artistIds.includes(a.id))?.coverArt,
+    COVER.full,
+  );
+  const photo = a.image ?? fallback;
+  const tint = useDominantColor(photo, true);
+  const pct = stats.plays ? Math.round((a.plays / stats.plays) * 100) : 0;
+  return (
+    <Frame enter={SlideInRight.duration(650)} color="#0b0b0b">
+      <Animated.View entering={FadeIn.duration(900)} style={StyleSheet.absoluteFill}>
+        <Image source={{ uri: photo }} style={styles.photo} contentFit="cover" />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: tint, opacity: 0.35 }]} />
+      </Animated.View>
+      <LinearGradient
+        colors={['rgba(0,0,0,0.6)', 'transparent'] as const}
+        style={styles.topShade}
+      />
+      <LinearGradient
+        colors={['transparent', 'rgba(0,0,0,0.9)'] as const}
+        style={styles.bottomShade}
+      />
+      <View style={[styles.bottomBlock, { bottom: '11%' }]}>
+        <Kicker>{t('Top artist')}</Kicker>
+        <Animated.Text
+          entering={FadeInLeft.delay(350).duration(700)}
+          style={[styles.giant, { fontSize: width * 0.2, color: '#fff' }]}
+          numberOfLines={2}
+          adjustsFontSizeToFit
+        >
+          {a.name}
+        </Animated.Text>
+        <Line>
+          <Text style={{ color: LIME, fontWeight: '800' }}>{fmt(a.plays)}</Text> {t('plays')} ·{' '}
+          {pct}%
+        </Line>
+      </View>
+    </Frame>
+  );
+}
+
+function Songs({ stats }: { stats: WrappedStats }) {
+  const t = useT();
+  const sizes = [64, 56, 50, 46, 42];
+  const fonts = [30, 28, 26, 24, 22];
+  return (
+    <Frame enter={RollInRight.duration(700)} blur={cover(stats.tracks[0]?.coverArt, COVER.thumb)}>
+      <View style={styles.list}>
+        <Kicker>{t('Top songs')}</Kicker>
+        {stats.tracks.map((tr, k) => (
+          <Animated.View
+            key={tr.id}
+            entering={(k % 2 ? FadeInRight : FadeInLeft).delay(300 + k * 140).duration(650)}
+            style={styles.songRow}
+          >
+            <Image
+              source={{ uri: cover(tr.coverArt, COVER.thumb) }}
+              style={{ width: sizes[k], height: sizes[k], borderRadius: 6 }}
+            />
+            <Text
+              style={[styles.songTitle, { fontSize: fonts[k] }, k === 0 && { color: LIME }]}
+              numberOfLines={2}
+            >
+              {tr.title.toUpperCase()}
+            </Text>
+          </Animated.View>
+        ))}
+      </View>
+    </Frame>
+  );
+}
+
+function Wave({ delay }: { delay: number }) {
+  const h = useSharedValue(12);
+  useEffect(() => {
+    h.value = withDelay(
+      delay,
+      withRepeat(withTiming(100, { duration: 900, easing: Easing.inOut(Easing.sin) }), -1, true),
+    );
+  }, [h, delay]);
+  const a = useAnimatedStyle(() => ({ height: `${h.value}%` }));
+  return <Animated.View style={[styles.wave, a]} />;
+}
+
+function Lossless({ stats }: { stats: WrappedStats }) {
+  const t = useT();
+  const { width } = useWindowDimensions();
+  const pct = Math.round((stats.lossless ?? 0) * 100);
+  const quality = [
+    stats.bitDepth ? `${stats.bitDepth}-bit` : null,
+    stats.sampleRate ? `${+(stats.sampleRate / 1000).toFixed(1)} kHz` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <Frame enter={FlipInYRight.duration(800)} color="#04172a">
+      <View style={styles.waves}>
+        {Array.from({ length: 24 }, (_, k) => (
+          <Wave key={k} delay={(k * 137) % 900} />
+        ))}
+      </View>
+      <View style={[styles.bottomBlock, { bottom: '14%' }]}>
+        <Kicker>{t('Lossless')}</Kicker>
+        <Count
+          value={pct}
+          suffix="%"
+          style={[styles.giant, { fontSize: width * 0.4, color: LIME }]}
+        />
+        <Line>
+          {quality ? t('of your plays, mostly at {quality}', { quality }) : t('of your plays')}
+        </Line>
+      </View>
+    </Frame>
+  );
+}
+
+function ListeningType({ stats }: { stats: WrappedStats }) {
+  const t = useT();
+  const { width } = useWindowDimensions();
+  const loyal = stats.topTenShare >= 0.5;
+  const faces = stats.artists
+    .slice(0, 10)
+    .map(
+      (a) =>
+        a.image ??
+        cover(stats.played.find((p) => a.id && p.artistIds.includes(a.id))?.coverArt, COVER.thumb),
+    );
+  const track = width - 56;
+  const knob = useSharedValue(0);
+  useEffect(() => {
+    knob.value = withDelay(
+      1100,
+      withTiming(stats.topTenShare * track - 14, {
+        duration: 1500,
+        easing: Easing.out(Easing.back(1.2)),
+      }),
+    );
+  }, [knob, stats.topTenShare, track]);
+  const knobStyle = useAnimatedStyle(() => ({ transform: [{ translateX: knob.value }] }));
+  const pct = Math.round(stats.topTenShare * 100);
+  return (
+    <Frame enter={SlideInLeft.duration(650)} color="#032b27">
+      <View style={[styles.topBlock]}>
+        <Kicker>{t('Listening type')}</Kicker>
+        <Animated.Text
+          entering={ZoomIn.delay(250).duration(700)}
+          style={[styles.giant, { fontSize: width * 0.17, color: LIME }]}
+        >
+          {loyal ? t('The Loyal Fan') : t('The Explorer')}
+        </Animated.Text>
+      </View>
+      <View style={styles.facesBlock}>
+        <View style={{ flexDirection: 'row' }}>
+          {faces.map((f, k) => (
+            <Animated.View
+              key={k}
+              entering={ZoomIn.delay(500 + k * 70)}
+              style={[styles.face, k > 0 && { marginLeft: -16 }]}
+            >
+              <Image source={{ uri: f }} style={styles.faceImg} />
+            </Animated.View>
+          ))}
+        </View>
+        <Line delay={1000}>
+          <Text style={{ color: LIME, fontWeight: '800' }}>{pct}%</Text>{' '}
+          {t('of your plays went to these ten artists')}
+        </Line>
+      </View>
+      <Animated.View entering={FadeIn.delay(1000)} style={styles.scale}>
+        <View style={{ height: 10, borderRadius: 5, overflow: 'hidden' }}>
+          <LinearGradient
+            colors={[CYAN, LIME] as const}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
+        <Animated.View style={[styles.knob, knobStyle]} />
+        <View style={styles.scaleLabels}>
+          <Text style={styles.scaleLabel}>{t('Explorer')}</Text>
+          <Text style={[styles.scaleLabel, { color: LIME }]}>{t('Loyal Fan')}</Text>
+        </View>
+      </Animated.View>
+    </Frame>
+  );
+}
+
+function Album({ stats }: { stats: WrappedStats }) {
+  const t = useT();
+  const { width } = useWindowDimensions();
+  const al = stats.albums[0];
+  const side = [stats.albums[1], stats.albums[2]];
+  const big = width * 0.6;
+  const small = width * 0.48;
+  return (
+    <Frame enter={ZoomIn.duration(700).springify()} blur={cover(al.coverArt, COVER.thumb)}>
+      <View style={[styles.fan, { height: big + 60 }]}>
+        {side[0] ? (
+          <Animated.View
+            entering={FadeInLeft.delay(250)}
+            style={[styles.fanSide, { left: 18, top: 50, transform: [{ rotate: '-12deg' }] }]}
+          >
+            <Image
+              source={{ uri: cover(side[0].coverArt) }}
+              style={{ width: small, height: small, borderRadius: 8 }}
+            />
+          </Animated.View>
+        ) : null}
+        {side[1] ? (
+          <Animated.View
+            entering={FadeInRight.delay(350)}
+            style={[styles.fanSide, { right: 18, top: 40, transform: [{ rotate: '10deg' }] }]}
+          >
+            <Image
+              source={{ uri: cover(side[1].coverArt) }}
+              style={{ width: small, height: small, borderRadius: 8 }}
+            />
+          </Animated.View>
+        ) : null}
+        <Animated.View
+          entering={ZoomIn.delay(450).springify()}
+          style={[styles.fanMain, { left: (width - big) / 2 }]}
+        >
+          <Image
+            source={{ uri: cover(al.coverArt) }}
+            style={{ width: big, height: big, borderRadius: 10 }}
+          />
+        </Animated.View>
+      </View>
+      <View style={[styles.bottomBlock, { bottom: '14%' }]}>
+        <Kicker>{t('Album of the year')}</Kicker>
+        <Animated.Text
+          entering={FadeInDown.delay(450)}
+          style={[styles.giant, { fontSize: width * 0.15, color: '#fff' }]}
+          numberOfLines={2}
+          adjustsFontSizeToFit
+        >
+          {al.name}
+        </Animated.Text>
+        <Line>
+          {al.artist ? `${al.artist} · ` : ''}
+          <Text style={{ color: LIME, fontWeight: '800' }}>{fmt(al.plays)}</Text> {t('plays')}
+        </Line>
+      </View>
+    </Frame>
+  );
+}
+
+function Library({ stats }: { stats: WrappedStats }) {
+  const t = useT();
+  const { width } = useWindowDimensions();
+  const g = stats.growth!;
+  return (
+    <Frame enter={SlideInUp.springify().damping(16)} color="#3d0628">
+      {g.songs > 0 ? (
+        <View style={[styles.topBlock, { top: '30%' }]}>
+          <Kicker>{t('New in your library')}</Kicker>
+          <Count
+            value={g.songs}
+            prefix="+"
+            style={[styles.giant, { fontSize: width * 0.26, color: LIME }]}
+          />
+          <Line>{t('songs, on {count} albums', { count: fmt(g.albums) })}</Line>
+        </View>
+      ) : null}
+      {g.hearted > 0 ? (
+        <View style={[styles.bottomBlock, { bottom: '16%' }]}>
+          <Kicker delay={700}>{t('Hearted')}</Kicker>
+          <Count value={g.hearted} style={[styles.giant, { fontSize: width * 0.2, color: PINK }]} />
+        </View>
+      ) : null}
+    </Frame>
+  );
+}
+
+// ── Which stories a year has ────────────────────────────────────────────────
+
+/** The year's stories in order, with the song each one plays. */
+export function buildStories(stats: WrappedStats, poster: () => ReactNode): Story[] {
+  const p = stats.played;
+  const pick = (find: (t: WrappedTrack) => boolean, fallback: number) =>
+    p.find(find) ?? p[fallback] ?? p[0];
+  const used = new Set<string>();
+  /** A song not yet heard in an earlier story, where there is one. */
+  const fresh = (find: (t: WrappedTrack) => boolean, fallback: number) => {
+    const s = p.find((t) => find(t) && !used.has(t.id)) ?? pick(find, fallback);
+    if (s) used.add(s.id);
+    return s;
+  };
+  const list: Story[] = [];
+  const add = (
+    key: string,
+    song: WrappedTrack | undefined,
+    render: (song?: WrappedTrack) => ReactNode,
+    last = false,
+  ) => list.push({ key, song, last, render: () => render(song) });
+
+  add(
+    'intro',
+    fresh(() => true, 0),
+    () => <Intro stats={stats} />,
+  );
+  add(
+    'minutes',
+    fresh(() => true, 1),
+    (s) => <Minutes stats={stats} song={s} />,
+  );
+  add(
+    'variety',
+    fresh(() => true, 2),
+    () => <Variety stats={stats} />,
+  );
+  if (stats.genre) {
+    const g = stats.genre.toLowerCase();
+    add(
+      'genre',
+      fresh((t) => t.genre?.toLowerCase() === g, 3),
+      () => <Genre stats={stats} />,
+    );
+  }
+  if (stats.decades.length >= 2) {
+    const top = stats.decades.reduce((a, b) => (b.plays > a.plays ? b : a)).decade;
+    add(
+      'decades',
+      fresh((t) => !!t.year && Math.floor(t.year / 10) * 10 === top, 4),
+      () => <Decades stats={stats} />,
+    );
+  }
+  const artist = stats.artists[0];
+  if (artist)
+    add(
+      'artist',
+      fresh((t) => !!artist.id && t.artistIds.includes(artist.id), 0),
+      () => <Artist stats={stats} />,
+    );
+  if (stats.tracks.length) add('songs', p[0], () => <Songs stats={stats} />);
+  if (stats.lossless) {
+    const best = [...p]
+      .filter((t) => t.bitDepth || t.samplingRate)
+      .sort(
+        (a, b) =>
+          (b.bitDepth ?? 0) * (b.samplingRate ?? 0) - (a.bitDepth ?? 0) * (a.samplingRate ?? 0),
+      )[0];
+    add('lossless', best ?? fresh(() => true, 5), () => <Lossless stats={stats} />);
+  }
+  if (stats.artists.length >= 3)
+    add(
+      'type',
+      fresh(() => true, 6),
+      () => <ListeningType stats={stats} />,
+    );
+  const album = stats.albums[0];
+  if (album)
+    add(
+      'album',
+      fresh((t) => t.albumId === album.id, 0),
+      () => <Album stats={stats} />,
+    );
+  if (stats.growth)
+    add(
+      'library',
+      fresh(() => true, 7),
+      () => <Library stats={stats} />,
+    );
+  add('poster', p[0], () => poster(), true);
+  return list;
+}
+
+const styles = StyleSheet.create({
+  blur: { position: 'absolute', left: '-25%', top: '-10%', width: '150%', height: '120%' },
+  kicker: {
+    color: LIME,
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  line: { color: '#fff', fontSize: 18, fontWeight: '600', marginTop: 4 },
+  giant: { fontWeight: '900', letterSpacing: -2, includeFontPadding: false },
+  bottomBlock: { position: 'absolute', left: 26, right: 26, gap: 6 },
+  topBlock: { position: 'absolute', left: 26, right: 26, top: '16%', gap: 6 },
+  floaty: { position: 'absolute' },
+  floatyImg: { width: 76, height: 76, borderRadius: 10 },
+  vinylWrap: { position: 'absolute', top: '17%' },
+  vinyl: { backgroundColor: '#111', alignItems: 'center', justifyContent: 'center', elevation: 12 },
+  groove: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
+  wall: {
+    position: 'absolute',
+    left: -60,
+    right: -60,
+    top: '14%',
+    gap: 12,
+    transform: [{ rotate: '-8deg' }],
+  },
+  wallImg: { width: 120, height: 120, borderRadius: 8, marginRight: 12 },
+  topShade: { position: 'absolute', left: 0, right: 0, top: 0, height: 130 },
+  bottomShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' },
+  bands: {
+    position: 'absolute',
+    left: -40,
+    right: -40,
+    top: '17%',
+    transform: [{ rotate: '-6deg' }],
+  },
+  band: { fontSize: 96, lineHeight: 102, fontWeight: '900', letterSpacing: -3 },
+  bars: {
+    position: 'absolute',
+    left: 32,
+    right: 32,
+    top: '17%',
+    height: '36%',
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'flex-end',
+  },
+  barCol: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
+  barShape: { width: '100%', borderRadius: 999 },
+  barLabel: { color: '#fff', opacity: 0.7, fontSize: 12, fontWeight: '700' },
+  photo: { position: 'absolute', left: 0, right: 0, top: 0, height: '78%' },
+  list: { position: 'absolute', left: 22, right: 22, top: '15%', gap: 16 },
+  songRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  songTitle: { flex: 1, color: '#fff', fontWeight: '900', letterSpacing: -0.5 },
+  waves: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    top: '20%',
+    height: '24%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  wave: { flex: 1, borderRadius: 4, backgroundColor: LIME },
+  facesBlock: { position: 'absolute', left: 22, right: 22, top: '45%', gap: 14 },
+  face: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 3,
+    borderColor: '#032b27',
+    overflow: 'hidden',
+  },
+  faceImg: { width: '100%', height: '100%' },
+  scale: { position: 'absolute', left: 28, right: 28, top: '66%' },
+  knob: {
+    position: 'absolute',
+    top: -9,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#fff',
+    borderWidth: 5,
+    borderColor: 'rgba(198,244,50,0.45)',
+  },
+  scaleLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
+  scaleLabel: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    opacity: 0.85,
+  },
+  fan: { position: 'absolute', left: 0, right: 0, top: '16%' },
+  fanSide: { position: 'absolute', elevation: 8 },
+  fanMain: { position: 'absolute', top: 0, elevation: 16 },
+});

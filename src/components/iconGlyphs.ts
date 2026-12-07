@@ -92,6 +92,7 @@ export const REGULAR: Record<string, number> = {
   "sparkle": 59042,
   "speaker-hifi": 59912,
   "speaker-simple-high": 58448,
+  "speaker-simple-slash": 58454,
   "squares-four": 58468,
   "star": 58474,
   "tag": 58488,

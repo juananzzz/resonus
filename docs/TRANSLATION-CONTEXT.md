@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 964 of them.
+Every string the app can show, under the screen it shows up on. 991 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -394,7 +394,9 @@ you are actually typing into, which is easier than reading it here.
 | `Saved queue` |  |
 | `Saved queues` |  |
 | `Scanning your music…` | Going through the phone's own files |
+| `See your year in music` |  |
 | `Your {year} Wrapped` | Card on Home and screen title: a poster of the year's top artists and songs. Keep 'Wrapped' as is, it is the name people know these recaps by |
+| `Your {year} Wrapped is here` | Card on Home announcing the year's Wrapped. Keep 'Wrapped' as is |
 | `Your top artists and songs of the year, in one poster` |  |
 
 ## Library
@@ -715,6 +717,7 @@ you are actually typing into, which is easier than reading it here.
 | `Scrobbling, Discord` |  |
 | `Search settings` |  |
 | `Sections` | Tab of Settings › Home & tabs: the rows of Home (Discover, Radios, Playlists…), their order, and the artist radios |
+| `See your year in music` |  |
 | `Settings` | The app's settings, and the button that opens them |
 | `songs` | Profile card stat under a number (8,214 songs). Lower case, plural. |
 | `Streaming, equalizer, autoplay` |  |
@@ -724,6 +727,7 @@ you are actually typing into, which is easier than reading it here.
 | `Theme, font, lists, album pages, gestures` |  |
 | `Version, help, updates, settings backup` |  |
 | `Your {year} Wrapped` | Card on Home and screen title: a poster of the year's top artists and songs. Keep 'Wrapped' as is, it is the name people know these recaps by |
+| `Your {year} Wrapped is here` | Card on Home announcing the year's Wrapped. Keep 'Wrapped' as is |
 | `Your top artists and songs of the year, in one poster` |  |
 
 ## Settings › About
@@ -1258,14 +1262,38 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
-| `Couldn't make the poster.` |  |
+| `{server} · self-hosted` | Footer of every story: the server software (Navidrome, Jellyfin...) and that it is the user's own server |
+| `Album of the year` |  |
+| `by {count} artists` |  |
 | `Couldn't read your plays from the server.` |  |
-| `Making your poster…` |  |
+| `Explorer` | The other end of the scale under the listening type |
+| `Hearted` | Label: songs marked as favourite (with the heart) this year |
+| `Listening type` |  |
+| `Lossless` |  |
+| `Loyal Fan` | One end of a scale (Explorer to Loyal Fan) under the listening type |
+| `Minutes listened` |  |
+| `Mute` |  |
+| `New in your library` |  |
+| `Next story` |  |
 | `No plays in {year} yet.` |  |
+| `of your plays` |  |
+| `of your plays went to these ten artists` |  |
+| `of your plays, mostly at {quality}` | After a big percentage of lossless plays; {quality} is like '24-bit · 96 kHz' |
+| `plays` | Count of times songs were played, after a number: '1,203 plays' |
 | `Poster made with make a wrapped, by DevMatei` | Credit under the poster. 'make a wrapped' is the name of DevMatei's project, lower case, not translated |
+| `Previous story` |  |
 | `Reading your plays…` |  |
 | `Reading your plays… {count} songs` |  |
-| `Your {year} Wrapped` | Card on Home and screen title: a poster of the year's top artists and songs. Keep 'Wrapped' as is, it is the name people know these recaps by |
+| `Resonus Wrapped` | Name of the feature, shown on its first story. Usually left as is |
+| `Songs played` |  |
+| `songs, on {count} albums` |  |
+| `The Explorer` | Listening type: plays spread over many artists. Title case, like a character name |
+| `The Loyal Fan` | Listening type: most plays went to a few artists. Title case, like a character name |
+| `Top artist` |  |
+| `Top genre` |  |
+| `Top songs` |  |
+| `Unmute` |  |
+| `Your decade` |  |
 
 ## Used all over the app
 
