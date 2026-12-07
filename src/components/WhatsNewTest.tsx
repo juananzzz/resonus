@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
 import Icon from '@/components/Icon';
-import { UpdatedDialog } from '@/components/UpdatePrompt';
+import { UpdatedScreen } from '@/components/UpdatedScreen';
 import { WhatsNewSheet } from '@/components/WhatsNewSheet';
 import { currentVersion } from '@/lib/appUpdate';
 import { sampleWhatsNew } from '@/lib/whatsNewSample';
@@ -44,7 +44,14 @@ export function WhatsNewTest() {
         }}
         onClose={() => setOpen(false)}
       />
-      <UpdatedDialog version={updated} onClose={() => setUpdated(null)} />
+      <UpdatedScreen
+        version={updated}
+        onWhatsNew={() => {
+          setUpdated(null);
+          setOpen(true);
+        }}
+        onClose={() => setUpdated(null)}
+      />
     </>
   );
 }

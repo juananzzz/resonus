@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 954 of them.
+Every string the app can show, under the screen it shows up on. 958 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -79,6 +79,7 @@ you are actually typing into, which is easier than reading it here.
 | `Duration` | Label of a field in the song information sheet: how long the song is |
 | `End of song` | Sleep timer button: pause when the current song ends. Short, fits a small button. |
 | `Episode information` |  |
+| `Everything is ready. Enjoy the music.` | Screen after an update, under its title. |
 | `Explicit` | A value of `Content`: the recording carries a parental advisory (strong language). Also read out for the E badge next to a title |
 | `Export “{name}”?` | Confirms getting the files of an album or playlist out of the app |
 | `Export as M3U` |  |
@@ -90,6 +91,8 @@ you are actually typing into, which is easier than reading it here.
 | `Go to artist` | Leave this sheet and open the artist |
 | `Go to artist radio` |  |
 | `Go to Podcast` | Song menu: open the show an episode belongs to. Not the act of broadcasting |
+| `Got it` | Screen after an update: the button that closes it. |
+| `Join the Discord` | Screen after an update: a link to the app's Discord server. |
 | `Less` | Sleep timer stepper: the minus button, one step fewer minutes or songs. |
 | `Library updated` | Toast after the phone finished going through its own files |
 | `Mark as played` |  |
@@ -141,6 +144,7 @@ you are actually typing into, which is easier than reading it here.
 | `Start mix` | Start an auto-generated radio mix from this song |
 | `Start timer` | Sleep timer: the button that starts it with the number just chosen. |
 | `Support Resonus` | The row for whoever wants to give something. The app needs nothing to work |
+| `Talk with other listeners, share ideas and report bugs.` | Screen after an update: what the Discord server is for. |
 | `The link expires in` | Heading over the choices below. They are spans from the moment the link is made, not times of day |
 | `This download is a {n} kbps copy, not the original file.` | Shown before exporting: the file on the phone was transcoded when it was downloaded. `{n}` is a bitrate |
 | `This song carries no information.` | Empty state: the file and the server had nothing to say |
@@ -368,10 +372,13 @@ you are actually typing into, which is easier than reading it here.
 | `Back online` | The toast shown when the server answers again and the app comes out of offline mode |
 | `Continue queue` |  |
 | `Couldn't reach the server. Check your connection.` | Error on Home when the server does not answer at all |
+| `Everything is ready. Enjoy the music.` | Screen after an update, under its title. |
 | `Good afternoon` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good evening` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good morning` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good night` | Home's greeting, for the small hours. Spanish uses the same words as for the evening, which is fine |
+| `Got it` | Screen after an update: the button that closes it. |
+| `Join the Discord` | Screen after an update: a link to the app's Discord server. |
 | `Left on {player}` | Same card, when that app is no longer playing but its queue is the last one saved: where the person left off. {player} is the app's name |
 | `Loading covers…` | Still pulling the pictures out of the phone's own files |
 | `Looking for music…` | Reading the phone's own files, before anything can be shown |
@@ -388,9 +395,14 @@ you are actually typing into, which is easier than reading it here.
 | `Random artists` | A section of Home: artists picked at random |
 | `Random songs` | A section of Home: songs picked at random from the library |
 | `Recent episodes` | A section of Home, and its switch in settings: the newest episodes of the shows you keep, by the date the publisher gave them. Not episodes you listened to |
+| `Resonus is free and has no ads. If you enjoy it, you can support its development on Ko-fi.` | The notice after an update: a gentle donation request. Ko-fi is a tip site; keep the name. |
 | `Saved queue` |  |
 | `Saved queues` |  |
 | `Scanning your music…` | Going through the phone's own files |
+| `Support Resonus` | The row for whoever wants to give something. The app needs nothing to work |
+| `Talk with other listeners, share ideas and report bugs.` | Screen after an update: what the Discord server is for. |
+| `Updated to Resonus {version}` | Title of the notice on the first run after an update. {version} is a number such as 0.9.0. |
+| `What's new` | Opens what changed in this version |
 
 ## Library
 

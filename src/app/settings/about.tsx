@@ -16,14 +16,12 @@ import {
   settingsStyles,
   SwitchList,
 } from '@/components/SettingsUI';
+import { useInstalledNews } from '@/hooks/useInstalledNews';
 import { useT } from '@/i18n';
 import { fullReport } from '@/lib/diagnosticsReport';
 import { SELF_UPDATES } from '@/lib/distribution';
-import { KOFI_URL } from '@/lib/links';
-import { queryClient } from '@/lib/query';
+import { DISCORD_URL, KOFI_URL } from '@/lib/links';
 import { pickSettingsFile, shareSettingsFile } from '@/lib/settingsFile';
-import { fetchWhatsNew, type WhatsNew } from '@/lib/whatsNew';
-import { sampleWhatsNew } from '@/lib/whatsNewSample';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { useUpdate } from '@/store/update';
@@ -55,7 +53,6 @@ function bugReportUrl(version: string | undefined): string {
  * the screen each question is about rather than only this one.
  */
 const FAQ_URL = `${REPO_URL}/blob/main/docs/FAQ.md`;
-const DISCORD_URL = 'https://discord.gg/pecE8MTPVr';
 
 export default function AboutSettings() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
@@ -70,21 +67,7 @@ export default function AboutSettings() {
   const screensOpen = useRootNavigationState()?.routes?.length;
   const version = Constants.expoConfig?.version;
   // This version's news, as the update prompt showed it before the download.
-  // Without any (no network, or a release with none) the releases page.
-  const [news, setNews] = useState<WhatsNew | null>(null);
-  const [loadingNews, setLoadingNews] = useState(false);
-  async function openNews() {
-    if (!version || loadingNews) return;
-    setLoadingNews(true);
-    const found = await queryClient
-      .fetchQuery({ queryKey: ['whatsNew', version], queryFn: () => fetchWhatsNew(version), staleTime: Infinity })
-      .catch(() => null);
-    setLoadingNews(false);
-    // A development build is not a release: the cards being written stand in.
-    const shown = found ?? (__DEV__ ? sampleWhatsNew() : null);
-    if (shown) setNews(shown);
-    else void Linking.openURL(`${REPO_URL}/releases`);
-  }
+  const installedNews = useInstalledNews();
   const diagnostics = useSettings((s) => s.diagnostics);
   const setDiagnostics = useSettings((s) => s.setDiagnostics);
   const updateCheck = useSettings((s) => s.updateCheck);
@@ -122,7 +105,7 @@ export default function AboutSettings() {
           <SettingRow
             icon="sparkles-outline"
             label={t("What's new")}
-            onPress={() => void openNews()}
+            onPress={() => void installedNews.open()}
           />
         </SettingsGroup>
         {/* Everything in Help leaves the app. Above the bug report because
@@ -272,7 +255,12 @@ export default function AboutSettings() {
           toast(t('Settings imported'));
         }}
       />
-      <WhatsNewSheet visible={!!news} news={news} mode="view" onClose={() => setNews(null)} />
+      <WhatsNewSheet
+        visible={!!installedNews.news}
+        news={installedNews.news}
+        mode="view"
+        onClose={installedNews.close}
+      />
     </SettingsPage>
   );
 }

@@ -41,10 +41,10 @@ import {
 } from 'react-native';
 
 import { useAccent } from '@/hooks/useAccent';
+import { useInstalledNews } from '@/hooks/useInstalledNews';
 import { useT } from '@/i18n';
 import { clearDownloadedApk, currentVersion, RELEASES_PAGE } from '@/lib/appUpdate';
 import { summarize, type NoteKind, type ReleaseNotes } from '@/lib/releaseNotes';
-import { KOFI_URL } from '@/lib/links';
 import { fetchWhatsNew, updatedFrom } from '@/lib/whatsNew';
 import { useAuthStore } from '@/store/auth';
 import { useNetworkType } from '@/store/networkType';
@@ -52,6 +52,7 @@ import { useSettings } from '@/store/settings';
 import { useUpdate } from '@/store/update';
 import { colors, fontSize, radius, spacing, themed } from '@/theme';
 import { Dialog } from './Dialog';
+import { UpdatedScreen } from './UpdatedScreen';
 import { WhatsNewSheet } from './WhatsNewSheet';
 
 /** Whether this launch has already cleaned up after the previous one. */
@@ -234,37 +235,36 @@ export function UpdatePrompt() {
 }
 
 /**
- * The first run after an update: says it worked, and, once per version and
- * never in the way, that the app is kept going by people who chip in. Not
- * the news again: that was read before the download (About keeps it).
- * Mounted for every build, since a store or a hand-installed APK updates too.
+ * The first run after an update: says it worked, with Ko-fi and the Discord
+ * (see `UpdatedScreen`). Not the news again, which was read before the
+ * download; it is a link away. Mounted for every build, since a store or a
+ * hand-installed APK updates too.
  */
 export function UpdatedNotice() {
   const [version, setVersion] = useState<string | null>(null);
+  const installedNews = useInstalledNews();
   useEffect(() => {
     void updatedFrom().then((from) => {
       if (from) setVersion(currentVersion());
     });
   }, []);
-  return <UpdatedDialog version={version} onClose={() => setVersion(null)} />;
-}
-
-/** The notice itself, also shown by the test button on Home. */
-export function UpdatedDialog({ version, onClose }: { version: string | null; onClose: () => void }) {
-  const t = useT();
   return (
-    <Dialog
-      visible={!!version}
-      title={t('Updated to Resonus {version}', { version: version ?? '' })}
-      message={t('Resonus is free and has no ads. If you enjoy it, you can support its development on Ko-fi.')}
-      confirmLabel={t('Support Resonus')}
-      cancelLabel={t('Close')}
-      onCancel={onClose}
-      onConfirm={() => {
-        onClose();
-        void Linking.openURL(KOFI_URL);
-      }}
-    />
+    <>
+      <UpdatedScreen
+        version={version}
+        onWhatsNew={() => {
+          setVersion(null);
+          void installedNews.open();
+        }}
+        onClose={() => setVersion(null)}
+      />
+      <WhatsNewSheet
+        visible={!!installedNews.news}
+        news={installedNews.news}
+        mode="view"
+        onClose={installedNews.close}
+      />
+    </>
   );
 }
 
