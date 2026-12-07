@@ -62,6 +62,8 @@ const PLURALS: Record<string, Partial<Record<Language, string[]>>> = {
   artist: { es: ['artista', 'artistas'], en: ['artist', 'artists'], ca: ['artista', 'artistes'], uk: ['виконавець', 'виконавці', 'виконавців'], pl: ['artysta', 'artyści', 'artystów'], sv: ['artist', 'artister'], 'pt-BR': ['artista', 'artistas'], tr: ['müzisyen', 'müzisyenler'], fr: ['artiste', 'artistes'], ro: ['artist', 'artiști', 'de artiști'] },
   episode: { es: ['episodio', 'episodios'], en: ['episode', 'episodes'], ca: ['episodi', 'episodis'], uk: ['епізод', 'епізоди', 'епізодів'], pl: ['odcinek', 'odcinki', 'odcinków'], sv: ['avsnitt', 'avsnitt'], 'pt-BR': ['episódio', 'episódios'], tr: ['bölüm', 'bölümler'], fr: ['épisode', 'épisodes'], ro: ['episod', 'episoade', 'de episoade'] },
   download: { es: ['descarga', 'descargas'], en: ['download', 'downloads'], ca: ['baixada', 'baixades'], ro: ['descărcare', 'descărcări', 'de descărcări'] },
+  second: { en: ['second', 'seconds'], es: ['segundo', 'segundos'], ca: ['segon', 'segons'], de: ['Sekunde', 'Sekunden'], fr: ['seconde', 'secondes'], it: ['secondo', 'secondi'], pl: ['s', 's', 's'], 'pt-BR': ['segundo', 'segundos'], ro: ['secundă', 'secunde', 'de secunde'], ru: ['сек.', 'сек.', 'сек.'], sv: ['sekund', 'sekunder'], tr: ['saniye', 'saniye'], uk: ['с', 'с', 'с'], 'zh-CN': ['秒', '秒'] },
+  minute: { en: ['minute', 'minutes'], es: ['minuto', 'minutos'], ca: ['minut', 'minuts'], de: ['Minute', 'Minuten'], fr: ['minute', 'minutes'], it: ['minuto', 'minuti'], pl: ['minuta', 'minuty', 'minut'], 'pt-BR': ['minuto', 'minutos'], ro: ['minut', 'minute', 'de minute'], ru: ['мин.', 'мин.', 'мин.'], sv: ['min', 'min'], tr: ['dakika', 'dakika'], uk: ['хв', 'хв', 'хв'], 'zh-CN': ['分钟', '分钟'] },
 };
 
 /**
@@ -123,6 +125,16 @@ function countLabel(kind: keyof typeof PLURALS, n: number, lang: Language): stri
 /** "N song/songs" (or equivalent) per language. */
 export function songsLabel(n: number, lang: Language): string {
   return countLabel('song', n, lang);
+}
+
+/** "N second/seconds" (or equivalent) per language. */
+export function secondsLabel(n: number, lang: Language): string {
+  return countLabel('second', n, lang);
+}
+
+/** "N minute/minutes" (or equivalent) per language. */
+export function minutesLabel(n: number, lang: Language): string {
+  return countLabel('minute', n, lang);
 }
 
 /** "N album/albums" (or equivalent) per language. */

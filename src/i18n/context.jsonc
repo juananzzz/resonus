@@ -480,8 +480,7 @@
     "Sleep timer": "Stop playing after a while, for falling asleep to",
     "Sleep timer off": "The toast that says it was turned off",
     "When the song ends": "A value of the sleep timer: stop when this song finishes, however long that is",
-    "{n} minutes": "A value of the sleep timer, in minutes from now",
-
+    
     // ── Sharing and exporting ────────────────────────────────────────────────
     "1 hour": "How long a shared link lasts, counted from the moment it is made. Not a time of day",
     "1 day": "How long a shared link lasts, counted from the moment it is made",
@@ -631,8 +630,8 @@
     // ── Player ───────────────────────────────────────────────────────────────
     "PLAYING FROM": "Small label above the cover, followed by the name of the album, playlist or mix it is playing from, or by `Queue` while the song is one that was added to the queue by hand. Written in capitals by the design, so it can be capitals in your language too, or not, whichever reads right",
     "NOW PLAYING": "Small label above the cover, in the same place and style as `PLAYING FROM`, when there is nothing to name",
-    "Back {n} seconds": "Read out by the screen reader for the seek button. `{n}` is how many seconds it is set to",
-    "Forward {n} seconds": "Read out by the screen reader for the seek button. `{n}` is how many seconds it is set to",
+    "Back {count}": "Read out by the screen reader for the seek button. `{count}` is the seconds it is set to, already with its word: '30 seconds'",
+    "Forward {count}": "Read out by the screen reader for the seek button. `{count}` is the seconds it is set to, already with its word: '30 seconds'",
     "View queue": "Read out by the screen reader for the button that opens the queue",
     "Server speakers (Jukebox)": "Playing out of the speakers attached to the server itself, rather than the phone. Subsonic calls this jukebox mode",
     "Searching for devices…": "In the output sheet: looking for speakers and TVs to cast to",
@@ -841,7 +840,6 @@
     "Less": "Sleep timer stepper: the minus button, one step fewer minutes or songs.",
     "Start timer": "Sleep timer: the button that starts it with the number just chosen.",
     "End of song": "Sleep timer button: pause when the current song ends. Short, fits a small button.",
-    "{n} songs": "Sleep timer button: pause after n songs (3, 5 or 10). Short, fits a small button.",
     "Incognito": "Switch: a temporary mode that records nothing (no scrobbles, Discord, history). Saved: stays on until turned off.",
     "Density": "List row height setting in Appearance \u203a Lists. Options: Comfortable / Compact.",
     "Comfortable": "List density option: the normal, roomier rows. Feminine in Spanish/Catalan agrees with 'densidad'.",
@@ -861,6 +859,8 @@
     "{pct}% of your plays": "Under the format name: the share of this year's plays in that format",
     "{pct}% lossless, mostly at {quality}": "Small line: share of plays in a lossless format; {quality} is like '24-bit · 96 kHz'",
     "{pct}% lossless": "Small line: share of plays in a lossless format (FLAC, ALAC, WAV...)",
+    "Will pause after {count}": "Toast after picking a sleep timer in songs. `{count}` comes with its word: '5 songs'",
+    "Reading your plays… {count}": "While the Wrapped loads. `{count}` comes with its word: '1,200 songs'",
     "Hearted": "Label: songs marked as favourite (with the heart) this year",
     "songs got a heart from you this year": "Under the big number of songs the user marked as favourite (heart) this year",
     "The latest: {title} · {artist}": "The most recent song given a heart this year: its title and artist",

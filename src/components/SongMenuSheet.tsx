@@ -47,7 +47,7 @@ import { usePlayerStore } from '@/store/player';
 import { useSongInfo } from '@/store/songInfo';
 import { useSongMenu } from '@/store/songMenu';
 import { showUndoToast, useToast } from '@/store/toast';
-import { useT } from '@/i18n';
+import { minutesLabel, songsLabel, useT } from '@/i18n';
 import { colors, fontSize, radius, spacing, themed } from '@/theme';
 import { Cover } from './Cover';
 import { Dialog } from './Dialog';
@@ -172,6 +172,7 @@ export function SongMenuSheet() {
   const sleepSongsLeft = usePlayerStore((s) => s.sleepSongsLeft);
   const toast = useToast((s) => s.show);
   const t = useT();
+  const lang = useSettings((s) => s.language);
   const downloaded = useDownloads((s) => !!(song && s.files[song.id]));
   // The downloaded file itself, and what it was made at: exporting copies what
   // is on the phone, and a transcode should not be handed over as if it were
@@ -433,7 +434,7 @@ export function SongMenuSheet() {
                         <Pressable
                           key={m}
                           accessibilityRole="button"
-                          accessibilityLabel={t('{n} minutes', { n: m })}
+                          accessibilityLabel={minutesLabel(m, lang)}
                           style={({ pressed }) => [styles.sleepChip, pressed && { opacity: 0.6 }]}
                           onPress={() => {
                             setSleepTimer(m);
@@ -474,11 +475,11 @@ export function SongMenuSheet() {
                           style={({ pressed }) => [styles.sleepChip, pressed && { opacity: 0.6 }]}
                           onPress={() => {
                             setSleepAtSongEnd(n);
-                            toast(t('Will pause after {n} songs', { n }));
+                            toast(t('Will pause after {count}', { count: songsLabel(n, lang) }));
                             close();
                           }}
                         >
-                          <Text style={styles.sleepChipText}>{t('{n} songs', { n })}</Text>
+                          <Text style={styles.sleepChipText}>{songsLabel(n, lang)}</Text>
                         </Pressable>
                       ))}
                       <CustomChip
@@ -514,7 +515,7 @@ export function SongMenuSheet() {
                         toast(t('Will pause in {n} min', { n }));
                       } else {
                         setSleepAtSongEnd(n);
-                        toast(t('Will pause after {n} songs', { n }));
+                        toast(t('Will pause after {count}', { count: songsLabel(n, lang) }));
                       }
                       close();
                     }}
@@ -890,6 +891,7 @@ function SleepCustom({
   onStart: (n: number) => void;
 }) {
   const t = useT();
+  const lang = useSettings((s) => s.language);
   const accent = useAccent();
   const range = SLEEP_RANGE[kind];
   const [n, setN] = useState(range.start);
@@ -943,7 +945,7 @@ function SleepCustom({
       <View style={styles.stepper}>
         {button(-1)}
         <Text style={styles.stepValue} accessibilityLiveRegion="polite">
-          {kind === 'minutes' ? t('{n} min', { n }) : t('{n} songs', { n })}
+          {kind === 'minutes' ? t('{n} min', { n }) : songsLabel(n, lang)}
         </Text>
         {button(1)}
       </View>

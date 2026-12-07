@@ -12,12 +12,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/Icon';
 import { prefetchPosters, WrappedPosters } from '@/components/wrapped/WrappedPosters';
 import { WrappedStories } from '@/components/wrapped/WrappedStories';
-import { useT } from '@/i18n';
+import { songsLabel, useT } from '@/i18n';
 import { collectWrapped, sampleWrapped, wrappedYear } from '@/lib/wrapped';
 import { profileScopeId } from '@/store/auth';
+import { useSettings } from '@/store/settings';
 
 export default function WrappedScreen() {
   const t = useT();
+  const lang = useSettings((s) => s.language);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ year?: string }>();
@@ -67,7 +69,9 @@ export default function WrappedScreen() {
   else if (empty) text = t('No plays in {year} yet.', { year });
   else
     text =
-      read > 0 ? t('Reading your plays… {count} songs', { count: read }) : t('Reading your plays…');
+      read > 0
+        ? t('Reading your plays… {count}', { count: songsLabel(read, lang) })
+        : t('Reading your plays…');
 
   return (
     <View style={[styles.root, styles.center]}>

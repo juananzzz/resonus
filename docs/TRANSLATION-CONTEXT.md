@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 995 of them.
+Every string the app can show, under the screen it shows up on. 993 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -40,9 +40,7 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `{artist} Radio` |  |
 | `{n} min` | Sleep timer button: pause after n minutes. Short, fits a small button. |
-| `{n} minutes` | A value of the sleep timer, in minutes from now |
 | `{n} more` | Under a heading of the update prompt: how many more lines of that kind the release notes have |
-| `{n} songs` | Sleep timer button: pause after n songs (3, 5 or 10). Short, fits a small button. |
 | `{n} songs, {size}, copied into a folder of their own.` | The line under that title |
 | `1 day` | How long a shared link lasts, counted from the moment it is made |
 | `1 hour` | How long a shared link lasts, counted from the moment it is made. Not a time of day |
@@ -155,7 +153,7 @@ you are actually typing into, which is easier than reading it here.
 | `View queue` | Read out by the screen reader for the button that opens the queue |
 | `What's new` | Opens what changed in this version |
 | `When the song ends` | A value of the sleep timer: stop when this song finishes, however long that is |
-| `Will pause after {n} songs` |  |
+| `Will pause after {count}` | Toast after picking a sleep timer in songs. `{count}` comes with its word: '5 songs' |
 | `Will pause in {n} min` | Toast when it is set |
 | `Will pause when the song ends` | Toast when it is set to the end of the song |
 | `Year` | Label of a field in the song information sheet: the year of the release |
@@ -502,7 +500,7 @@ you are actually typing into, which is easier than reading it here.
 | `{n} selected` | How many songs are ticked right now |
 | `Add to the group` | Read out by the screen reader, never shown: the + beside a Sonos room in the output sheet, which sets that room playing along with the one already playing. Sonos only, and `group` is a group of SPEAKERS in the sense Sonos itself uses — rooms playing the same thing together. Whatever word Sonos uses in your language is the one |
 | `AirPlay` |  |
-| `Back {n} seconds` | Read out by the screen reader for the seek button. `{n}` is how many seconds it is set to |
+| `Back {count}` | Read out by the screen reader for the seek button. `{count}` is the seconds it is set to, already with its word: '30 seconds' |
 | `Bluetooth` |  |
 | `BPM` | A property of the audio: beats per minute |
 | `Car` | Fallback label for the car stereo the phone is playing through, beside the devices button, when the system gives no name |
@@ -510,7 +508,7 @@ you are actually typing into, which is easier than reading it here.
 | `Devices` | The audio output devices to cast to |
 | `Explicit` | A value of `Content`: the recording carries a parental advisory (strong language). Also read out for the E badge next to a title |
 | `Faster` | Button that raises the playback speed by 0.01. Read by screen readers only |
-| `Forward {n} seconds` | Read out by the screen reader for the seek button. `{n}` is how many seconds it is set to |
+| `Forward {count}` | Read out by the screen reader for the seek button. `{count}` is the seconds it is set to, already with its word: '30 seconds' |
 | `Headphones` | Fallback label for wired headphones the phone is playing through, beside the devices button, when the system gives no name |
 | `History` | The listening history: what was played and when |
 | `Mix of “{name}”` | What the player calls the queue once it has grown past its album into songs the app picked itself. `{name}` is the song it was grown from |
@@ -1283,7 +1281,7 @@ you are actually typing into, which is easier than reading it here.
 | `Poster made with make a wrapped, by DevMatei` | Credit under the poster. 'make a wrapped' is the name of DevMatei's project, lower case, not translated |
 | `Previous story` |  |
 | `Reading your plays…` |  |
-| `Reading your plays… {count} songs` |  |
+| `Reading your plays… {count}` | While the Wrapped loads. `{count}` comes with its word: '1,200 songs' |
 | `Resonus Wrapped` | Name of the feature, shown on its first story. Usually left as is |
 | `songs got a heart from you this year` | Under the big number of songs the user marked as favourite (heart) this year |
 | `Songs played` |  |

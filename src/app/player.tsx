@@ -61,7 +61,7 @@ import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useLyrics } from '@/hooks/useLyrics';
 import { useScreenSize } from '@/hooks/useScreenSize';
-import { useT } from '@/i18n';
+import { secondsLabel, useT } from '@/i18n';
 import { playerOnTop, revealOffset } from '@/lib/playerReveal';
 import { artistTargets } from '@/lib/artistNav';
 import { routeLook } from '@/lib/audioRouteTypes';
@@ -320,6 +320,7 @@ export default function PlayerScreen() {
   const openMenu = useSongMenu((s) => s.open);
   const openArtistPicker = useArtistPicker((s) => s.open);
   const t = useT();
+  const lang = useSettings((s) => s.language);
   const showQualityBadge = useSettings((s) => s.showAudioQuality);
   const showRating = useSettings((s) => s.showRating);
   const showAlbumInfo = useSettings((s) => s.showAlbumInfo);
@@ -1667,7 +1668,7 @@ export default function PlayerScreen() {
               <Pressable
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel={t('Back {n} seconds', { n: seekButtonsSec })}
+                accessibilityLabel={t('Back {count}', { count: secondsLabel(seekButtonsSec, lang) })}
                 onPress={() =>
                   seekTo(
                     Math.max(0, usePlayerStore.getState().positionSec - seekButtonsSec),
@@ -1722,7 +1723,7 @@ export default function PlayerScreen() {
               <Pressable
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel={t('Forward {n} seconds', { n: seekButtonsSec })}
+                accessibilityLabel={t('Forward {count}', { count: secondsLabel(seekButtonsSec, lang) })}
                 onPress={() =>
                   // Cap before the end: skipping past didJustFinish manually
                   // would leave auto-advance without triggering.
