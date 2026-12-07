@@ -19,6 +19,7 @@ import {
 import { useT } from '@/i18n';
 import { fullReport } from '@/lib/diagnosticsReport';
 import { SELF_UPDATES } from '@/lib/distribution';
+import { KOFI_URL } from '@/lib/links';
 import { queryClient } from '@/lib/query';
 import { pickSettingsFile, shareSettingsFile } from '@/lib/settingsFile';
 import { fetchWhatsNew, type WhatsNew } from '@/lib/whatsNew';
@@ -55,7 +56,6 @@ function bugReportUrl(version: string | undefined): string {
  */
 const FAQ_URL = `${REPO_URL}/blob/main/docs/FAQ.md`;
 const DISCORD_URL = 'https://discord.gg/pecE8MTPVr';
-const KOFI_URL = 'https://ko-fi.com/juananzzz';
 
 export default function AboutSettings() {
   // Repaints on a change of appearance or accent: a stack keeps this screen

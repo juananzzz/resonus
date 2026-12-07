@@ -41,6 +41,8 @@ interface Props {
     icon?: keyof typeof Icon.glyphMap;
   };
   destructive?: boolean;
+  /** The way out, when "Cancel" is not what it does (a notice that only closes). */
+  cancelLabel?: string;
   onCancel: () => void;
   onConfirm: (value: string) => void;
 }
@@ -54,6 +56,7 @@ export function Dialog({
   confirmLabel,
   neutral,
   destructive,
+  cancelLabel,
   onCancel,
   onConfirm,
 }: Props) {
@@ -117,7 +120,7 @@ export function Dialog({
           ) : null}
           <View style={styles.actions}>
             <Pressable hitSlop={8} onPress={onCancel}>
-              <Text style={styles.cancel}>{t('Cancel')}</Text>
+              <Text style={styles.cancel}>{cancelLabel ?? t('Cancel')}</Text>
             </Pressable>
             <Pressable
               hitSlop={8}

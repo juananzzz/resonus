@@ -29,7 +29,7 @@
  * a progress bar and a way out, and `Dialog` is built for a question.
  */
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -44,7 +44,8 @@ import { useAccent } from '@/hooks/useAccent';
 import { useT } from '@/i18n';
 import { clearDownloadedApk, currentVersion, RELEASES_PAGE } from '@/lib/appUpdate';
 import { summarize, type NoteKind, type ReleaseNotes } from '@/lib/releaseNotes';
-import { fetchWhatsNew } from '@/lib/whatsNew';
+import { KOFI_URL } from '@/lib/links';
+import { fetchWhatsNew, updatedFrom } from '@/lib/whatsNew';
 import { useAuthStore } from '@/store/auth';
 import { useNetworkType } from '@/store/networkType';
 import { useSettings } from '@/store/settings';
@@ -229,6 +230,41 @@ export function UpdatePrompt() {
         </View>
       </Modal>
     </>
+  );
+}
+
+/**
+ * The first run after an update: says it worked, and, once per version and
+ * never in the way, that the app is kept going by people who chip in. Not
+ * the news again: that was read before the download (About keeps it).
+ * Mounted for every build, since a store or a hand-installed APK updates too.
+ */
+export function UpdatedNotice() {
+  const [version, setVersion] = useState<string | null>(null);
+  useEffect(() => {
+    void updatedFrom().then((from) => {
+      if (from) setVersion(currentVersion());
+    });
+  }, []);
+  return <UpdatedDialog version={version} onClose={() => setVersion(null)} />;
+}
+
+/** The notice itself, also shown by the test button on Home. */
+export function UpdatedDialog({ version, onClose }: { version: string | null; onClose: () => void }) {
+  const t = useT();
+  return (
+    <Dialog
+      visible={!!version}
+      title={t('Updated to Resonus {version}', { version: version ?? '' })}
+      message={t('Resonus is free and has no ads. If you enjoy it, you can support its development on Ko-fi.')}
+      confirmLabel={t('Support Resonus')}
+      cancelLabel={t('Close')}
+      onCancel={onClose}
+      onConfirm={() => {
+        onClose();
+        void Linking.openURL(KOFI_URL);
+      }}
+    />
   );
 }
 

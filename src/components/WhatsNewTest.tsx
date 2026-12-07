@@ -2,13 +2,16 @@
  * Development builds only: a button at the top of Home that walks through an
  * update as somebody would see it, with the news not released yet
  * (`release-notes/unreleased/`): the question as it comes when a new version
- * is out. Pressing Update stands in for the download.
+ * is out. Pressing Update stands in for the download and install, and then
+ * shows what the updated app says on its first run.
  */
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
 import Icon from '@/components/Icon';
+import { UpdatedDialog } from '@/components/UpdatePrompt';
 import { WhatsNewSheet } from '@/components/WhatsNewSheet';
+import { currentVersion } from '@/lib/appUpdate';
 import { sampleWhatsNew } from '@/lib/whatsNewSample';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
@@ -16,6 +19,7 @@ import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 export function WhatsNewTest() {
   useTheme();
   const [open, setOpen] = useState(false);
+  const [updated, setUpdated] = useState<string | null>(null);
   const [news] = useState(sampleWhatsNew);
   return (
     <>
@@ -34,10 +38,13 @@ export function WhatsNewTest() {
         megabytes={57}
         onUpdate={() => {
           setOpen(false);
-          useToast.getState().show('Test: the download would start now');
+          useToast.getState().show('Test: downloading and installing…');
+          // What the new version opens with, once the install is done.
+          setTimeout(() => setUpdated(currentVersion()), 1800);
         }}
         onClose={() => setOpen(false)}
       />
+      <UpdatedDialog version={updated} onClose={() => setUpdated(null)} />
     </>
   );
 }

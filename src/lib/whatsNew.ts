@@ -12,7 +12,9 @@
  * In English only, like the changelog: news written per release would never
  * be translated into every language in time.
  */
+import { currentVersion } from '@/lib/appUpdate';
 import { parseReleaseNotes, type ReleaseNotes } from '@/lib/releaseNotes';
+import { getItem, setItem } from '@/lib/storage';
 
 export interface Highlight {
   /** A URL, or a bundled image (the in-app test). */
@@ -52,4 +54,19 @@ export async function fetchWhatsNew(version: string): Promise<WhatsNew | null> {
   ]);
   if (!highlights.length && !notes) return null;
   return { version, highlights, notes, pageUrl: `https://github.com/${REPO}/releases/tag/${tag}` };
+}
+
+const LAST_RUN_KEY = 'lastRunVersion';
+
+/**
+ * The version this one replaced, on the first run after an update; null on
+ * any other run, and on a fresh install (nothing was updated). Each call
+ * notes the version running, so it answers once.
+ */
+export async function updatedFrom(): Promise<string | null> {
+  const now = currentVersion();
+  const last = await getItem(LAST_RUN_KEY);
+  if (last === now) return null;
+  await setItem(LAST_RUN_KEY, now);
+  return last;
 }
