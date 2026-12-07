@@ -16,7 +16,7 @@ import { ABSTRACT_ART, abstractArtAt } from '@/lib/abstractArt';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -93,11 +93,16 @@ type Art = string | number;
 const source = (art: Art) => (typeof art === 'number' ? art : { uri: art });
 
 /**
- * What the previews show: the song playing, else the last one listened to (the
- * newest saved queue), else one picked at random from the library on the first
- * visit. Real music, so the blurred and coloured backgrounds come from a real
- * cover; the abstract samples read as a template. Only with no library at all
- * is it a grey square and placeholder text.
+ * One visit to a Customize screen: every preview on it shares the song drawn
+ * for that visit, and the next visit draws another.
+ */
+export const PreviewVisit = createContext(0);
+
+/**
+ * What the previews show: a song picked at random from the library, a new one
+ * on each visit to the screen, so the settings are seen on more than one
+ * cover. Until it arrives (or with no library to ask), the song playing or
+ * the last one listened to. Only with nothing at all is it a grey square.
  */
 export function usePreviewSong() {
   const t = useT();
@@ -111,22 +116,28 @@ export function usePreviewSong() {
   });
   const last = lastQueue ? (lastQueue.queue[lastQueue.index] ?? lastQueue.queue[0] ?? null) : null;
   const scope = useAuthStore((s) => `${s.auth?.serverUrl ?? ''}|${s.auth?.username ?? ''}|${s.offline}`);
+  const canFetch = useAuthStore((s) => !!s.auth || s.offline);
+  const visit = useContext(PreviewVisit);
   const { data: random } = useQuery({
-    queryKey: ['previewSong', scope],
+    queryKey: ['previewSong', scope, visit],
     queryFn: async () => (await getRandomSongs(1))[0] ?? null,
-    enabled: !playing && !last,
+    enabled: canFetch,
     staleTime: Infinity,
+    gcTime: 60_000,
     retry: false,
   });
-  const song = playing ?? last ?? random ?? null;
-  // The list it sits in, from the song on: what a playlist preview draws.
-  const list = playing
-    ? queue.slice(index)
-    : last && lastQueue
-      ? lastQueue.queue.slice(Math.max(0, lastQueue.index))
-      : song
-        ? [song]
-        : [];
+  const song = random ?? playing ?? last ?? null;
+  // The list it sits in, from the song on: what a playlist preview draws. A
+  // song drawn at random has none (the previews fall back on its album).
+  const list = random
+    ? [random]
+    : playing
+      ? queue.slice(index)
+      : last && lastQueue
+        ? lastQueue.queue.slice(Math.max(0, lastQueue.index))
+        : song
+          ? [song]
+          : [];
   return {
     song,
     list,

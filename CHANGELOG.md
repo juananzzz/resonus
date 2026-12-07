@@ -36,7 +36,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Changed
 
-- The Settings previews show the song playing, else the last one you listened to, else a random one from your library, instead of sample art.
+- The Settings previews show a random song from your library, a new one each time you open the screen, instead of sample art.
 - The Home & tabs and mini player previews use random albums from your library on each visit, with their real names instead of grey lines.
 - The Settings previews drop the phone frame and zoom in on the part each chip changes, as a card.
 - Home & tabs splits Home into Home, Home chips and Quick grid, and Player splits Animated covers from Cover art.

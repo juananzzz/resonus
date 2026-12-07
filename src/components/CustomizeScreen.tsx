@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BackChevron } from '@/components/BackChevron';
+import { PreviewVisit } from '@/components/PlayerPreview';
 import Icon from '@/components/Icon';
 import { SettingsSafeArea, SettingsScroll, settingsStyles } from '@/components/SettingsUI';
 import { useAccent } from '@/hooks/useAccent';
@@ -55,15 +56,14 @@ export function CustomizeScreen<C extends string>({
   const { width } = useScreenSize();
   const bottomPad = useScreenBottomPadding();
   const [bodyH, setBodyH] = useState(0);
+  // This visit: the previews draw a new song for each one (see `usePreviewSong`).
+  const [visit] = useState(() => Date.now());
   const stageH = (bodyH - TITLE_ROW) * STAGE_SHARE;
   // As tall as its share allows, less a hairline of air, and never wider
   // than the screen.
   const scale =
     bodyH > 0
-      ? Math.min(
-          (stageH - spacing.xs * 2) / previewSize.height,
-          (width - spacing.lg * 2) / previewSize.width,
-        )
+      ? Math.min((stageH - spacing.xs * 2) / previewSize.height, (width - spacing.lg * 2) / previewSize.width)
       : 0;
   const side = centredPadding(width, spacing.lg);
   // Where each chip sits in its row, so the one a tap on the preview opens is
@@ -83,71 +83,73 @@ export function CustomizeScreen<C extends string>({
   }, [chip, side, width]);
 
   return (
-    <SettingsSafeArea>
-      <View style={{ flex: 1 }} onLayout={(e) => setBodyH(e.nativeEvent.layout.height)}>
-        <View style={styles.head}>
-          {/* The screen's name, between the way back and "Restore defaults". */}
-          <View style={styles.titleRow} pointerEvents="none">
-            <Text accessibilityRole="header" style={settingsStyles.headerTitle} numberOfLines={1}>
-              {title}
-            </Text>
-          </View>
-          <View style={[styles.stage, { height: stageH }]}>
+    <PreviewVisit.Provider value={visit}>
+      <SettingsSafeArea>
+        <View style={{ flex: 1 }} onLayout={(e) => setBodyH(e.nativeEvent.layout.height)}>
+          <View style={styles.head}>
+            {/* The screen's name, between the way back and "Restore defaults". */}
+            <View style={styles.titleRow} pointerEvents="none">
+              <Text accessibilityRole="header" style={settingsStyles.headerTitle} numberOfLines={1}>
+                {title}
+              </Text>
+            </View>
+            <View style={[styles.stage, { height: stageH }]}>
               {scale > 0
                 ? renderPreview(scale, {
                     width: width - spacing.lg * 2,
                     height: stageH - spacing.xs * 2,
                   })
                 : null}
+            </View>
+            <ScrollView
+              ref={chipRow}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              onScroll={(e) => {
+                rowX.current = e.nativeEvent.contentOffset.x;
+              }}
+              scrollEventThrottle={32}
+              style={styles.chipRow}
+              contentContainerStyle={[styles.chips, { paddingHorizontal: side }]}
+            >
+              {chips.map((c) => {
+                const on = c.key === chip;
+                return (
+                  <Pressable
+                    key={c.key}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    style={[styles.chip, on && { backgroundColor: accent }]}
+                    onLayout={(e) => {
+                      const { x, width: w } = e.nativeEvent.layout;
+                      chipAt.current[c.key] = { x, w };
+                    }}
+                    onPress={() => onChip(c.key)}
+                  >
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{t(c.label)}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
           </View>
-          <ScrollView
-            ref={chipRow}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            onScroll={(e) => {
-              rowX.current = e.nativeEvent.contentOffset.x;
-            }}
-            scrollEventThrottle={32}
-            style={styles.chipRow}
-            contentContainerStyle={[styles.chips, { paddingHorizontal: side }]}
+          <View style={styles.panel}>
+            <View key={chip} style={styles.flex}>
+              {renderPanel({ side, bottomPad })}
+            </View>
+          </View>
+          <BackChevron size={28} style={styles.back} />
+          <Pressable
+            hitSlop={12}
+            style={styles.restore}
+            accessibilityRole="button"
+            accessibilityLabel={t('Restore defaults')}
+            onPress={onRestore}
           >
-            {chips.map((c) => {
-              const on = c.key === chip;
-              return (
-                <Pressable
-                  key={c.key}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  style={[styles.chip, on && { backgroundColor: accent }]}
-                  onLayout={(e) => {
-                    const { x, width: w } = e.nativeEvent.layout;
-                    chipAt.current[c.key] = { x, w };
-                  }}
-                  onPress={() => onChip(c.key)}
-                >
-                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{t(c.label)}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+            <Icon name="refresh" size={24} color={colors.text} />
+          </Pressable>
         </View>
-        <View style={styles.panel}>
-          <View key={chip} style={styles.flex}>
-            {renderPanel({ side, bottomPad })}
-          </View>
-        </View>
-        <BackChevron size={28} style={styles.back} />
-        <Pressable
-          hitSlop={12}
-          style={styles.restore}
-          accessibilityRole="button"
-          accessibilityLabel={t('Restore defaults')}
-          onPress={onRestore}
-        >
-          <Icon name="refresh" size={24} color={colors.text} />
-        </Pressable>
-      </View>
-    </SettingsSafeArea>
+      </SettingsSafeArea>
+    </PreviewVisit.Provider>
   );
 }
 
