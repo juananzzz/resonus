@@ -716,6 +716,11 @@ const lastVersionSeen = new Map<string, string>();
  * server that sends no `serverVersion` at all it is the Subsonic API level,
  * where 1.16 has nothing to do with anybody's release.
  */
+/** The release the server last reported ("0.65.0"), if it has said. */
+export function serverVersion(auth: SubsonicAuth): string | undefined {
+  return /^\d+(\.\d+)+/.exec(lastVersionSeen.get(`${auth.username}|${auth.serverUrl}`) ?? '')?.[0];
+}
+
 export function serverAtLeast(
   auth: SubsonicAuth,
   major: number,

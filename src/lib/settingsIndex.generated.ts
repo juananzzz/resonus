@@ -580,16 +580,11 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Network",
-    "screen": "network",
-    "root": "network",
-    "path": []
-  },
-  {
     "label": "Automatic URL switching",
     "screen": "network",
-    "root": "network",
+    "root": "profile",
     "path": [
+      "Profile",
       "Network"
     ]
   },
@@ -1289,6 +1284,36 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "root": "player",
     "path": [
       "Player"
+    ]
+  },
+  {
+    "label": "Profile",
+    "screen": "profile",
+    "root": "profile",
+    "path": []
+  },
+  {
+    "label": "Addresses",
+    "screen": "profile",
+    "root": "profile",
+    "path": [
+      "Profile"
+    ]
+  },
+  {
+    "label": "Library",
+    "screen": "profile",
+    "root": "profile",
+    "path": [
+      "Profile"
+    ]
+  },
+  {
+    "label": "Remove profile",
+    "screen": "profile",
+    "root": "profile",
+    "path": [
+      "Profile"
     ]
   },
   {

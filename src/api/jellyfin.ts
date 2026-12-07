@@ -1422,6 +1422,31 @@ export async function reportPlayback(
   await request(auth, '/Sessions/Playing/Progress', {}, { method: 'POST', body });
 }
 
+/** The user's own picture (Jellyfin 10.9+). A 404 when they have none. */
+export function userImageUrl(auth: SubsonicAuth, size: number, version?: number): string | undefined {
+  if (!auth.jfUserId) return undefined;
+  return buildUrl(auth, '/UserImage', {
+    userId: auth.jfUserId,
+    fillWidth: size,
+    fillHeight: size,
+    quality: 90,
+    ApiKey: auth.jfToken,
+    v: version,
+  });
+}
+
+/** Sets or clears the user's picture. Jellyfin takes the image as base64 text. */
+export async function setUserImage(auth: SubsonicAuth, jpegBase64: string | null): Promise<void> {
+  if (!auth.jfUserId) return;
+  assertCanRequest();
+  const res = await fetch(buildUrl(auth, '/UserImage', { userId: auth.jfUserId }), {
+    method: jpegBase64 ? 'POST' : 'DELETE',
+    headers: { Authorization: authHeader(auth), ...(jpegBase64 ? { 'Content-Type': 'image/jpeg' } : {}) },
+    body: jpegBase64 ?? undefined,
+  });
+  if (!res.ok) throw new SubsonicRequestError(`Network error (${res.status})`, false, res.status);
+}
+
 /** Cover art URL. `id` can come from an album, song, or playlist. */
 export function coverArtUrl(
   auth: SubsonicAuth,

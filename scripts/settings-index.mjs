@@ -66,6 +66,8 @@ for (const file of readdirSync(DIR).filter((f) => f.endsWith('.tsx')).sort()) {
 
 // Who opens whom. The index builds its routes from a list of keys.
 const parent = new Map();
+// Opened from the profile card at the top of Settings, not from a row.
+parent.set('profile', 'index');
 for (const [name, src] of screens) {
   // A screen with no title of its own (Customize) is a second way into
   // screens the list already opens, not where the search should say they are.

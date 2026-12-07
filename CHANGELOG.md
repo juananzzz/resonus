@@ -11,6 +11,10 @@ Releases before 0.2.1 are only listed on the
 
 ### Added
 
+- Settings: a new profile card with the server version, a few numbers, and quick buttons to switch profile or go offline.
+- Settings: tapping the profile card opens its page, with its addresses, library and sign-in.
+- Profiles can have a photo, kept on the phone and, on Jellyfin, on the server too.
+- Albums, Artists, Songs, Genres, Podcasts and Stations can be added to the navigation bar as tabs.
 - Sign in with an API key instead of a password, on Navidrome 0.65 or newer.
 - Home: a "Next episode" row — a sideways carousel of at most ten cards. Per hearted podcast its two newest episodes lead, newest first, as long as they are not fully listened yet; behind them a random tail of that podcast's episodes started but not finished yet, at most two per podcast. Reorderable and hideable in Settings › Home sections.
 - Home: a Saved queues shelf of the queues that were listened to — the ten newest, and the ones kept by hand always among them. Tapping a card carries on where the listening stopped, paused; long-pressing it offers playing it from its first song or forgetting it.

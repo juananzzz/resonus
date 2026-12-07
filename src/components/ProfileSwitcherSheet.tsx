@@ -1,0 +1,119 @@
+/** The saved profiles in a sheet, so switching does not go through sign-in. */
+import { useRouter } from 'expo-router';
+import { type MutableRefObject } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import Icon from '@/components/Icon';
+import { ProfileAvatar } from '@/components/ProfileAvatar';
+import { SheetModal } from '@/components/SheetModal';
+import { useT } from '@/i18n';
+import { serverName } from '@/lib/serverLogo';
+import { type Profile, useAuthStore } from '@/store/auth';
+import { avatarKey } from '@/store/avatars';
+import { useToast } from '@/store/toast';
+import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+
+export function ProfileSwitcherSheet({ openRef }: { openRef: MutableRefObject<() => void> }) {
+  const t = useT();
+  const { accent } = useTheme();
+  const router = useRouter();
+  const profiles = useAuthStore((s) => s.profiles);
+  const auth = useAuthStore((s) => s.auth);
+  const offline = useAuthStore((s) => s.offline);
+  const switchProfile = useAuthStore((s) => s.switchProfile);
+  const logout = useAuthStore((s) => s.logout);
+  const toast = useToast((s) => s.show);
+
+  const isCurrent = (p: Profile) =>
+    p._type === 'server'
+      ? !!auth && auth.username === p.username && auth.serverUrl === p.serverUrl
+      : offline && !auth;
+
+  async function pick(p: Profile) {
+    try {
+      const mode = await switchProfile(p);
+      if (mode === 'offline' && p._type === 'server') toast(t('Offline'));
+      router.replace('/(tabs)');
+    } catch {
+      if (p._type === 'server') toast(t("Couldn't sign in; check the account"));
+    }
+  }
+
+  return (
+    <SheetModal openRef={openRef}>
+      {(close) => (
+        <>
+          <Text style={styles.title}>{t('Profiles')}</Text>
+          {profiles.map((p) => {
+            const current = isCurrent(p);
+            const key = p._type === 'server' ? `${p.username}@${p.serverUrl}` : `local:${p.name}`;
+            return (
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: current }}
+                style={({ pressed }) => [styles.row, current && styles.rowCurrent, pressed && { opacity: 0.6 }]}
+                onPress={() => close(current ? undefined : () => void pick(p))}
+              >
+                <ProfileAvatar
+                  photoKey={avatarKey(p._type === 'server' ? p : null)}
+                  name={p._type === 'server' ? p.username : undefined}
+                  serverType={p._type === 'server' ? p.serverType : undefined}
+                  size={44}
+                  ringColor={current ? colors.surfaceHighlight : colors.surface}
+                  auth={p._type === 'server' ? p : null}
+                />
+                <View style={styles.flex}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {p._type === 'server' ? p.username : t('Local profile')}
+                  </Text>
+                  <Text style={styles.sub} numberOfLines={1}>
+                    {p._type === 'server'
+                      ? `${serverName(p.serverType)} · ${p.serverUrl.replace(/^https?:\/\//, '')}`
+                      : t('Music on your device')}
+                  </Text>
+                </View>
+                {current ? <Icon name="checkmark" size={22} color={accent} /> : null}
+              </Pressable>
+            );
+          })}
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.row, styles.add, pressed && { opacity: 0.6 }]}
+            onPress={() => close(() => void logout())}
+          >
+            <View style={styles.avatar}>
+              <Icon name="add" size={22} color={colors.text} />
+            </View>
+            <Text style={styles.name}>{t('Add profile')}</Text>
+          </Pressable>
+        </>
+      )}
+    </SheetModal>
+  );
+}
+
+const styles = themed((colors) => ({
+  title: { color: colors.text, fontSize: fontSize.lg, fontWeight: '700', marginBottom: spacing.sm, paddingHorizontal: spacing.xs },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 64,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+  },
+  rowCurrent: { backgroundColor: colors.surfaceHighlight },
+  add: { marginTop: spacing.xs, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceHighlight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flex: { flex: 1 },
+  name: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
+  sub: { color: colors.textSecondary, fontSize: fontSize.sm, marginTop: 2 },
+}));

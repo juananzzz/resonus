@@ -1,13 +1,11 @@
 /**
- * Spotify-style Settings: the account at the top as a card (avatar, name and
- * server, the offline switch and signing out), then the categories as flat
- * rows. Restoring every setting is in About: sitting here it looked like
- * one more category and was a tap away from the button that goes offline.
+ * Settings: the profile card at the top (see `ProfileCard`), then the
+ * categories as flat rows. Restoring every setting is in About.
  */
 import Icon from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Animated, Keyboard, Pressable, Switch, Text, View } from 'react-native';
+import { Animated, Keyboard, Pressable, Text, View } from 'react-native';
 
 import { SettingsScroll, ScreenHeader, SettingsSafeArea, settingsStyles } from '@/components/SettingsUI';
 import { SearchBox } from '@/components/SearchBox';
@@ -15,10 +13,9 @@ import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { searchSettings } from '@/lib/settingsSearch';
 import { useAuthStore } from '@/store/auth';
-import { anyDownloads, useDownloads } from '@/store/downloads';
+import { ProfileCard } from '@/components/ProfileCard';
 import { LANGUAGE_NAMES, useSettings } from '@/store/settings';
-import { useToast } from '@/store/toast';
-import { colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
+import { colors, fontSize, spacing, themed, useTheme } from '@/theme';
 import { motion } from '@/theme/motion';
 
 /** The search box and the gap under it. */
@@ -32,33 +29,9 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
   const router = useRouter();
   const t = useT();
   const auth = useAuthStore((s) => s.auth);
-  const { accent: accentColor } = useTheme();
   useSettings((s) => s.appFont); // re-render when font changes
-  const logout = useAuthStore((s) => s.logout);
-  const goOnline = useAuthStore((s) => s.goOnline);
-  const goOffline = useAuthStore((s) => s.goOffline);
   const offline = useAuthStore((s) => s.offline);
-  // Only offer "go offline" manually if there's something downloaded to listen to.
-  // Until the catalog has been read, an empty map means "not known yet", not
-  // "nothing downloaded". Hiding the switch on that basis is what made it
-  // disappear for the first seconds on a large library, which is exactly the
-  // library that needs it.
-  const hasDownloads = useDownloads((s) => !s.hydrated || anyDownloads(s));
-  const toast = useToast((s) => s.show);
 
-  // Server account in offline mode (auth intact) vs local profile (no auth).
-  const serverOffline = offline && !!auth;
-  const initial = serverOffline
-    ? (auth?.username ?? '?').charAt(0).toUpperCase()
-    : offline
-      ? 'O'
-      : (auth?.username ?? '?').charAt(0).toUpperCase();
-  const name = offline && !auth ? t('Local profile') : auth?.username ?? '—';
-  const detail = serverOffline
-    ? t('Offline · your downloads')
-    : offline
-      ? t('Music on your device')
-      : auth?.serverUrl.replace(/^https?:\/\//, '') ?? '';
 
   // Offline, the categories are the same categories: each screen greys out what
   // needs a server rather than taking it away, so nothing here has to disappear
@@ -112,27 +85,15 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
     // from here without one is already in "Downloads & offline" above. The row
     // dims like any other disabled control, arrow included, which is a thing
     // people already know how to read.
-    {
-      key: 'library',
-      title: offline && !auth ? 'Local music' : 'Library',
-      hint: offline && !auth ? t('Music folders, scan') : t('Scan, libraries'),
-      icon: offline && !auth ? ('phone-portrait-outline' as const) : ('server-outline' as const),
-      disabled: serverOffline,
-    },
-    // Network: the addresses of the server and the switching between them. It
-    // is the one thing here that must work offline and not merely be visible:
-    // an address that is wrong, or a server that moved, is exactly why you
-    // ended up offline, and hiding this screen left no way back in short of
-    // deleting the profile and signing in again (#113). Checking an address is
-    // a ping, which is one of the two requests offline mode lets through. A
-    // local profile has no server, so there is nothing for it here.
-    ...(auth
+    // A server's library and addresses are the profile's: they open from the
+    // card. The local profile has no card page, so its music stays here.
+    ...(offline && !auth
       ? [
           {
-            key: 'network',
-            title: 'Network',
-            hint: t('Server addresses'),
-            icon: 'git-network-outline' as const,
+            key: 'library',
+            title: 'Local music',
+            hint: t('Music folders, scan'),
+            icon: 'phone-portrait-outline' as const,
           },
         ]
       : []),
@@ -182,7 +143,10 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
 
   const [query, setQuery] = useState('');
   // Only what this profile's index leads to.
-  const roots = sections.filter((s) => !s.disabled).map((s) => s.key).join(',');
+  const roots = [
+    ...sections.map((s) => s.key),
+    ...(auth ? ['profile', 'network', ...(offline ? [] : ['library'])] : []),
+  ].join(',');
   const hits = useMemo(
     () => searchSettings(query, t, new Set(roots.split(','))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -250,60 +214,7 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
           )
         ) : (
           <>
-        <View style={[settingsStyles.cardBox, styles.accountCard]}>
-          <View style={[settingsStyles.row, styles.profileRow]}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initial}</Text>
-            </View>
-            <View style={settingsStyles.rowLabelBox}>
-              <Text style={styles.profileName}>{name}</Text>
-              <Text style={settingsStyles.rowDescription} numberOfLines={1}>
-                {detail}
-              </Text>
-            </View>
-          </View>
-          {/* A mode, so a switch: it says whether it is on as well as turning
-              it on. Only with something to go offline to, or while offline
-              already, to come back. Either way the library reloads, so Home. */}
-          {auth && (serverOffline || hasDownloads) ? (
-            <View style={[settingsStyles.row, settingsStyles.rowBorder]}>
-              <Icon name="cloud-offline-outline" size={22} color={colors.textSecondary} />
-              <Text style={[settingsStyles.rowLabel, styles.flex]}>{t('Offline mode')}</Text>
-              <Switch
-                value={serverOffline}
-                onValueChange={(on) => {
-                  if (on) {
-                    void goOffline(false);
-                    toast(t('Offline'));
-                  } else {
-                    void goOnline();
-                  }
-                  router.replace('/(tabs)');
-                }}
-                trackColor={{ false: colors.control, true: accentColor }}
-                thumbColor={colors.knob}
-              />
-            </View>
-          ) : null}
-          {/* "Change profile" and not "Sign out": the profile and its password
-              are kept, and this leads to the list of them. Not red, since
-              nothing is lost. In the local profile it's "Exit local mode".
-              logout() doesn't need network, so it works offline. */}
-          <Pressable
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              settingsStyles.row,
-              settingsStyles.rowBorder,
-              pressed && { opacity: 0.6 },
-            ]}
-            onPress={() => logout()}
-          >
-            <Icon name="people-outline" size={22} color={colors.textSecondary} />
-            <Text style={settingsStyles.rowLabel}>
-              {offline && !auth ? t('Exit local mode') : t('Change profile')}
-            </Text>
-          </Pressable>
-        </View>
+        <ProfileCard />
 
         {sections.map((s) => (
           <Pressable
@@ -338,19 +249,6 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
 
 const styles = themed((colors) => ({
   noHits: { color: colors.textMuted, fontSize: fontSize.sm, textAlign: 'center', marginTop: spacing.xl },
-  accountCard: { marginBottom: spacing.md },
-  profileRow: { paddingVertical: spacing.lg },
-  // No ring: the card is what sets the account apart now.
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
-  profileName: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
   flex: { flex: 1 },
   sectionRow: {
     flexDirection: 'row',

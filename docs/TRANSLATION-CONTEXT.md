@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 928 of them.
+Every string the app can show, under the screen it shows up on. 944 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -86,7 +86,6 @@ you are actually typing into, which is easier than reading it here.
 | `Go to artist` | Leave this sheet and open the artist |
 | `Go to artist radio` |  |
 | `Go to Podcast` | Song menu: open the show an episode belongs to. Not the act of broadcasting |
-| `Library` | The settings section, and a folder in the car |
 | `Library updated` | Toast after the phone finished going through its own files |
 | `Mark as played` |  |
 | `Mark as unplayed` |  |
@@ -241,7 +240,6 @@ you are actually typing into, which is easier than reading it here.
 | `A-Z` | Sort option: the order of a list |
 | `Album artist` |  |
 | `Find an album` | The search box's placeholder on that screen |
-| `Library` | The settings section, and a folder in the car |
 | `New releases` | Home shelf and album sort: albums by the year they came out, newest first. Not "Recently added", which is when the server got hold of them |
 | `No albums yet` | Empty state heading |
 | `Nothing played yet` | Empty state: this phone has not played anything yet |
@@ -441,7 +439,6 @@ you are actually typing into, which is easier than reading it here.
 | `Music on your device` | Signing in to nothing at all and playing the phone's own files |
 | `No server? Play the music on your phone` |  |
 | `Only the music in the folder you choose.` | The line under `Choose a folder (recommended)` |
-| `Password` | The password field, on the login screen and wherever the server asks again |
 | `Plain-text password authentication` |  |
 | `Remove profile?` | Dialog title: take a saved account off this phone |
 | `Saved profiles` | The accounts already signed in to, to pick one |
@@ -546,7 +543,6 @@ you are actually typing into, which is easier than reading it here.
 | `Description` | The playlist's own description: what whoever made it wrote about it |
 | `Edit playlist` | Menu action, and the title of the sheet it opens |
 | `Name` | The Name field when editing a playlist or a station |
-| `Password` | The password field, on the login screen and wherever the server asks again |
 | `Playlist deleted` | Toast, with an undo button |
 | `Playlist updated` | Toast after saving a change |
 | `Playlists are not available in offline mode.` | Shown instead of a playlist when there is no connection |
@@ -634,7 +630,6 @@ you are actually typing into, which is easier than reading it here.
 | `In Jellyfin, add your stations as an M3U tuner under Live TV and they will show up here.` |  |
 | `Name` | The Name field when editing a playlist or a station |
 | `No radio stations` | Empty state heading |
-| `Password` | The password field, on the login screen and wherever the server asks again |
 | `Pin to top` | Keep this at the top of its list, above everything else. `Unpin` undoes it |
 | `Remove “{name}” from your server?` | Dialog title: stations live on the server, so this deletes it for everybody |
 | `Remove cover` | Screen reader label for the small x on a chosen picture |
@@ -670,17 +665,22 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `Add profile` | Add another account, keeping the ones already saved |
 | `Album pages` |  |
 | `Background, mini player, cover, buttons, lyrics` |  |
 | `Buttons` | Which player buttons to show |
-| `Change profile` | Go back to the list of saved profiles. The password is kept, so nothing has to be typed again |
+| `Connected` | Profile card status next to a dot: the server is answering. |
 | `Corners` |  |
+| `Couldn't sign in; check the account` | Error when the server answered and refused the credentials |
 | `Crossfade, volume, equalizer` |  |
 | `Download quality, song cache, storage used` |  |
+| `downloaded` | Profile card stat under a number: songs downloaded on this phone. Lower case. |
 | `Elements` | Which player elements to show |
 | `Exit local mode` | Leave the profile that plays the phone's own files |
 | `Font` |  |
 | `Gestures` |  |
+| `Go offline` | Profile card button: enter offline mode (only downloads). |
+| `Go online` | Profile card button while offline: reconnect to the server. |
 | `Home, navigation bar, Explore, Your library` |  |
 | `Lists` |  |
 | `Local profile` | The on-device profile, with no server account. Its library screen is `Local music` |
@@ -689,15 +689,15 @@ you are actually typing into, which is easier than reading it here.
 | `Music on your device` | Signing in to nothing at all and playing the phone's own files |
 | `Navigation bar` | Settings screen: which tabs are on the bar at the bottom, and in what order |
 | `Offline · your downloads` | Settings subtitle shown in offline mode |
-| `Offline mode` | The app working with no server: downloads only |
 | `Opening screen, vibration, screen, battery` |  |
-| `Scan, libraries` |  |
+| `Profiles` | Title of the sheet listing saved profiles. |
 | `Scrobbling, Discord` |  |
 | `Search settings` |  |
 | `Sections` | Tab of Settings › Home & tabs: the rows of Home (Discover, Radios, Playlists…), their order, and the artist radios |
-| `Server addresses` | Section header: a profile can have several addresses for the same account, one at home and one from outside |
 | `Settings` | The app's settings, and the button that opens them |
+| `songs` | Profile card stat under a number (8,214 songs). Lower case, plural. |
 | `Streaming, equalizer, autoplay, scrobbling` |  |
+| `Switch profile` | Profile card button that opens the list of saved profiles. |
 | `Theme` | The screen where the appearance and the accent colour are chosen, and the name of the row that opens it |
 | `Theme, font, lists, album pages, gestures` |  |
 | `Version, help, updates, settings backup` |  |
@@ -928,7 +928,6 @@ you are actually typing into, which is easier than reading it here.
 | `Keep at least one library on` | Toast: at least one of the server's libraries has to stay ticked |
 | `Last scan` |  |
 | `Libraries` | Section header over the server's libraries, when it has more than one |
-| `Library` | The settings section, and a folder in the car |
 | `Library updated` | Toast after the phone finished going through its own files |
 | `Local music` | Music stored on the phone itself |
 | `Music folders` | Settings > Local music: the list of phone folders the local profile reads its music from |
@@ -1188,6 +1187,28 @@ you are actually typing into, which is easier than reading it here.
 | `These lines stand in for the lyrics` |  |
 | `Where animated covers play` |  |
 
+## Settings › Profile
+
+| String | What it is |
+| --- | --- |
+| `Account` | Section title on the Profile page. |
+| `Add a photo` | Profile page: pick a profile photo from the gallery. Kept on this phone only. |
+| `Addresses` | Profile page row: the server addresses (opens Network). |
+| `API key` | Login field placeholder when signing in with an OpenSubsonic API key instead of a password. Keep 'API' as is. |
+| `Change photo` | Accessibility label of the profile photo when one is set. |
+| `Connected` | Profile card status next to a dot: the server is answering. |
+| `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
+| `Profile` | Section header over what kind of server the profile is. Not a user profile |
+| `Remove photo` | Profile page link under the photo: go back to the initial. |
+| `Remove profile` | Profile page button that deletes this saved profile and its downloads. |
+| `Remove profile?` | Dialog title: take a saved account off this phone |
+| `Saved on this phone; the server didn't take it` | Toast after picking a profile photo on Jellyfin when the upload failed: the photo is still used on this phone. |
+| `Scan, libraries` | The line under “Library”, explaining it |
+| `Server` | Section title on the Profile page: the server this profile signs in to. |
+| `Session` | Profile page, Signs in with: a Jellyfin session token. |
+| `Signs in with` | Profile page field label; value is Password, API key or Session. |
+| `Username` | The username field |
+
 ## Settings › Scrobbling
 
 | String | What it is |
@@ -1293,6 +1314,7 @@ you are actually typing into, which is easier than reading it here.
 | `Find in playlist` | Placeholder of the search box hidden above a tracklist, for finding a song within it |
 | `Hold to go back to {tab}` | The hint on holding the back arrow. `{tab}` is Home, Search or Library |
 | `Home` | The first tab, and a folder in the car |
+| `Library` | The settings section, and a folder in the car |
 | `List` | An option in that menu: one row per item, instead of cards |
 | `Lost the connection to {name}` | Toast: the speaker or TV stopped answering while casting, so playback came back to the phone, paused. `{name}` is the device |
 | `Lyrics` | The words of the song. Also a line of the storage bar, where it is their size on the phone |
@@ -1310,6 +1332,7 @@ you are actually typing into, which is easier than reading it here.
 | `Nothing to shuffle yet` | Empty state: there is nothing here to play in random order |
 | `Now playing` | Heading on the queue screen over the song sounding right now. The player's own label is `NOW PLAYING`, a different string |
 | `Offline` | The toast shown when the app falls into offline mode by itself, and the badge that says it is in it |
+| `Password` | The password field, on the login screen and wherever the server asks again |
 | `Pause` | Read out by the screen reader for the pause button. A verb |
 | `Play` | Read out by the screen reader for the play button. A verb |
 | `Play next` | Action: put this song right after the one playing, without clearing the rest |

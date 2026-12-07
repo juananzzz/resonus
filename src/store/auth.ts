@@ -21,6 +21,7 @@ import { primaryUrl } from '@/lib/serverUrls';
 import { bump, timed } from '@/lib/perfLog';
 import { clearLocalCatalog, folderSetKey } from '@/lib/localLibrary';
 import { deleteProfileData } from '@/lib/profileData';
+import { avatarKey, useAvatars } from './avatars';
 import { setOfflineMode } from '@/api/netGate';
 import { clearProfileCache, queryClient } from '@/lib/query';
 import { deleteItem, getItem, setItem } from '@/lib/storage';
@@ -391,6 +392,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Its downloads and its offline library go with it. The local profile owns
     // none of that: it is the phone's own music.
     if (profile._type === 'server') await deleteProfileData(profile);
+    await useAvatars.getState().remove(avatarKey(profile._type === 'server' ? profile : null));
   },
 
   setActiveUrl: async (url) => {
