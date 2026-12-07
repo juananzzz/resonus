@@ -47,7 +47,9 @@ export default function GeneralSettings() {
   const setIncognito = useSettings((s) => s.setIncognito);
   const recentCount = useRecentSearches((s) => s.items.length);
   const clearRecent = useRecentSearches((s) => s.clear);
-  const [confirmClear, setConfirmClear] = useState(false);
+  // What the confirmation is for: the clear button, or the switch turned off
+  // (which clears too, so it asks the same).
+  const [confirmClear, setConfirmClear] = useState<false | 'clear' | 'off'>(false);
 
   return (
     <SettingsPage title={t('General')}>
@@ -98,8 +100,10 @@ export default function GeneralSettings() {
                 description: t('Turning it off also clears it.'),
                 value: saveSearchHistory,
                 onChange: (v: boolean) => {
-                  setSaveSearchHistory(v);
-                  if (!v) clearRecent();
+                  // Turning it off deletes what is saved: asked first, unless
+                  // there is nothing to lose.
+                  if (!v && recentCount > 0) setConfirmClear('off');
+                  else setSaveSearchHistory(v);
                 },
               },
             ]}
@@ -108,19 +112,20 @@ export default function GeneralSettings() {
             label={t('Clear search history')}
             icon="trash-outline"
             disabled={recentCount === 0}
-            onPress={() => setConfirmClear(true)}
+            onPress={() => setConfirmClear('clear')}
           />
         </SettingsGroup>
       </SettingsScroll>
 
       <Dialog
-        visible={confirmClear}
+        visible={!!confirmClear}
         title={t('Clear search history?')}
         message={t('Your recent searches will be removed.')}
-        confirmLabel={t('Clear')}
+        confirmLabel={confirmClear === 'off' ? t('Turn off') : t('Clear')}
         destructive
         onCancel={() => setConfirmClear(false)}
         onConfirm={() => {
+          if (confirmClear === 'off') setSaveSearchHistory(false);
           setConfirmClear(false);
           clearRecent();
           useToast.getState().show(t('Search history cleared'));

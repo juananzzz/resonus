@@ -37,6 +37,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Changed
 
+- Turning off Save search history asks before it deletes the searches already saved.
 - A profile without a photo shows its initial on grey again instead of the accent colour.
 - The Settings previews show a random song from your library, a new one each time you open the screen, instead of sample art.
 - The Home & tabs and mini player previews use random albums from your library on each visit, with their real names instead of grey lines.
