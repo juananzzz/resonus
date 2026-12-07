@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 957 of them.
+Every string the app can show, under the screen it shows up on. 955 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -90,8 +90,7 @@ you are actually typing into, which is easier than reading it here.
 | `Go to artist` | Leave this sheet and open the artist |
 | `Go to artist radio` |  |
 | `Go to Podcast` | Song menu: open the show an episode belongs to. Not the act of broadcasting |
-| `Got it` | Screen after an update: the button that closes it. |
-| `Ideas or bugs? Come by the Discord` | Screen after an update: a small link to the app's Discord server, where people suggest ideas and report bugs. |
+| `Got it` | Sheet shown after an update: the button that closes it. |
 | `Less` | Sleep timer stepper: the minus button, one step fewer minutes or songs. |
 | `Library updated` | Toast after the phone finished going through its own files |
 | `Mark as played` |  |
@@ -123,7 +122,6 @@ you are actually typing into, which is easier than reading it here.
 | `Resonus {new} is out. You have {old}.` |  |
 | `Resonus {new} is out. You have {old}. The download is about {mb} MB.` |  |
 | `Resonus {version}` | What's new screen, under its title: the version the news is about. {version} is a number such as 0.9.0. |
-| `Resonus {version} · before {old}` | Screen after an update, under its title: the version now installed and the one it replaced. Both are numbers such as 0.9.0. |
 | `Resonus is free and has no ads. If you enjoy it, you can support its development on Ko-fi.` | The notice after an update: a gentle donation request. Ko-fi is a tip site; keep the name. |
 | `Sample rate` | A property of the audio, in kHz |
 | `Save as playlist` |  |
@@ -144,7 +142,6 @@ you are actually typing into, which is easier than reading it here.
 | `Song information` | The menu action and the sheet's title: what is known about the track |
 | `Start mix` | Start an auto-generated radio mix from this song |
 | `Start timer` | Sleep timer: the button that starts it with the number just chosen. |
-| `Support Resonus` | The row for whoever wants to give something. The app needs nothing to work |
 | `The link expires in` | Heading over the choices below. They are spans from the moment the link is made, not times of day |
 | `This download is a {n} kbps copy, not the original file.` | Shown before exporting: the file on the phone was transcoded when it was downloaded. `{n}` is a bitrate |
 | `This song carries no information.` | Empty state: the file and the server had nothing to say |
@@ -154,6 +151,7 @@ you are actually typing into, which is easier than reading it here.
 | `Unpin` | Stop keeping it at the top of its list |
 | `Update` | The button that installs a newer version of Resonus. A verb, not a noun: `Update it`, not `An update` |
 | `Update available` |  |
+| `Updated from {old}` | Sheet shown after an update, under the version now installed: the version it replaced. {old} is a number such as 0.8.8. |
 | `View queue` | Read out by the screen reader for the button that opens the queue |
 | `What's new` | Opens what changed in this version |
 | `When the song ends` | A value of the sleep timer: stop when this song finishes, however long that is |
@@ -162,7 +160,6 @@ you are actually typing into, which is easier than reading it here.
 | `Will pause when the song ends` | Toast when it is set to the end of the song |
 | `Year` | Label of a field in the song information sheet: the year of the release |
 | `You can pin up to {n} items.` | Toast: there is no room for another pinned thing. `{n}` is the limit |
-| `You have the new version` | Title of the screen on the first run after an update. |
 
 ## Artist
 
@@ -376,8 +373,7 @@ you are actually typing into, which is easier than reading it here.
 | `Good evening` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good morning` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good night` | Home's greeting, for the small hours. Spanish uses the same words as for the evening, which is fine |
-| `Got it` | Screen after an update: the button that closes it. |
-| `Ideas or bugs? Come by the Discord` | Screen after an update: a small link to the app's Discord server, where people suggest ideas and report bugs. |
+| `Got it` | Sheet shown after an update: the button that closes it. |
 | `Left on {player}` | Same card, when that app is no longer playing but its queue is the last one saved: where the person left off. {player} is the app's name |
 | `Loading covers…` | Still pulling the pictures out of the phone's own files |
 | `Looking for music…` | Reading the phone's own files, before anything can be shown |
@@ -395,14 +391,12 @@ you are actually typing into, which is easier than reading it here.
 | `Random songs` | A section of Home: songs picked at random from the library |
 | `Recent episodes` | A section of Home, and its switch in settings: the newest episodes of the shows you keep, by the date the publisher gave them. Not episodes you listened to |
 | `Resonus {version}` | What's new screen, under its title: the version the news is about. {version} is a number such as 0.9.0. |
-| `Resonus {version} · before {old}` | Screen after an update, under its title: the version now installed and the one it replaced. Both are numbers such as 0.9.0. |
 | `Resonus is free and has no ads. If you enjoy it, you can support its development on Ko-fi.` | The notice after an update: a gentle donation request. Ko-fi is a tip site; keep the name. |
 | `Saved queue` |  |
 | `Saved queues` |  |
 | `Scanning your music…` | Going through the phone's own files |
-| `Support Resonus` | The row for whoever wants to give something. The app needs nothing to work |
+| `Updated from {old}` | Sheet shown after an update, under the version now installed: the version it replaced. {old} is a number such as 0.8.8. |
 | `What's new` | Opens what changed in this version |
-| `You have the new version` | Title of the screen on the first run after an update. |
 
 ## Library
 
@@ -744,6 +738,7 @@ you are actually typing into, which is easier than reading it here.
 | `Couldn't open the installer` |  |
 | `Couldn't read this settings file` |  |
 | `Diagnostics` | The screen's title, and the row in About that opens it |
+| `Downloading` | Section header over the download settings. A heading, not something happening right now |
 | `Every setting back to how a new install has it. Your language and accounts stay.` | The line under “Restore default settings”, explaining it |
 | `Export settings` |  |
 | `FAQ` | Opens the page of frequently asked questions on GitHub. Spell it out if that reads better in your language than the initials |

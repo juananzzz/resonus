@@ -31,6 +31,7 @@ export function WhatsNewSheet({
   news,
   mode,
   megabytes,
+  progress,
   onUpdate,
   onClose,
 }: {
@@ -39,6 +40,9 @@ export function WhatsNewSheet({
   mode: 'update' | 'view';
   /** The download, said only on mobile data (as the prompt did). */
   megabytes?: number;
+  /** While the update downloads, how far (0–1): the button turns into its
+   *  progress, on this same screen, and Not now into Cancel. */
+  progress?: number | null;
   onUpdate?: () => void;
   onClose: () => void;
 }) {
@@ -167,19 +171,36 @@ export function WhatsNewSheet({
         <View style={styles.footer}>
           {mode === 'update' ? (
             <>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.primary, { backgroundColor: accent }, pressed && { opacity: 0.8 }]}
-                onPress={onUpdate}
-              >
-                <Text style={styles.primaryText}>{megabytes ? `${t('Update')} · ${megabytes} MB` : t('Update')}</Text>
-              </Pressable>
+              {progress != null ? (
+                // The button fills as the download goes: the same place the
+                // tap was, so there is nothing new to find.
+                <View
+                  accessibilityRole="progressbar"
+                  accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
+                  style={[styles.primary, styles.progressTrack]}
+                >
+                  <View
+                    style={[styles.progressFill, { width: `${Math.round(progress * 100)}%`, backgroundColor: accent }]}
+                  />
+                  <Text style={styles.progressText}>
+                    {progress > 0 ? `${t('Downloading…')} ${Math.round(progress * 100)}%` : t('Downloading…')}
+                  </Text>
+                </View>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.primary, { backgroundColor: accent }, pressed && { opacity: 0.8 }]}
+                  onPress={onUpdate}
+                >
+                  <Text style={styles.primaryText}>{megabytes ? `${t('Update')} · ${megabytes} MB` : t('Update')}</Text>
+                </Pressable>
+              )}
               <Pressable
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.secondary, pressed && { opacity: 0.6 }]}
                 onPress={onClose}
               >
-                <Text style={styles.secondaryText}>{t('Not now')}</Text>
+                <Text style={styles.secondaryText}>{progress != null ? t('Cancel') : t('Not now')}</Text>
               </Pressable>
             </>
           ) : (
@@ -260,6 +281,9 @@ const styles = themed((colors) => ({
   linkText: { color: colors.textSecondary, fontSize: fontSize.md },
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.xs },
   primary: { height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  progressTrack: { backgroundColor: colors.surfaceHighlight, overflow: 'hidden' },
+  progressFill: { position: 'absolute', left: 0, top: 0, bottom: 0 },
+  progressText: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
   primaryText: { color: colors.onAccent, fontSize: fontSize.md, fontWeight: '600' },
   secondary: { height: 44, alignItems: 'center', justifyContent: 'center' },
   secondaryText: { color: colors.textSecondary, fontSize: fontSize.md, fontWeight: '500' },

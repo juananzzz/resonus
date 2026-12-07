@@ -5,7 +5,7 @@
  * is out. Pressing Update stands in for the download and install, and then
  * shows what the updated app says on its first run.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
 import Icon from '@/components/Icon';
@@ -20,6 +20,13 @@ export function WhatsNewTest() {
   useTheme();
   const [open, setOpen] = useState(false);
   const [updated, setUpdated] = useState<string | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stop = () => {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+    setProgress(null);
+  };
   const [news] = useState(sampleWhatsNew);
   return (
     <>
@@ -36,21 +43,31 @@ export function WhatsNewTest() {
         news={news}
         mode="update"
         megabytes={57}
+        progress={progress}
         onUpdate={() => {
-          setOpen(false);
-          useToast.getState().show('Test: downloading and installing…');
-          // What the new version opens with, once the install is done.
-          setTimeout(() => setUpdated(currentVersion()), 1800);
+          // A pretend download, filling the button as the real one does.
+          let p = 0;
+          setProgress(0);
+          timer.current = setInterval(() => {
+            p = Math.min(1, p + 0.04);
+            setProgress(p);
+            if (p < 1) return;
+            stop();
+            setOpen(false);
+            useToast.getState().show('Test: installing…');
+            // What the new version opens with, once the install is done.
+            setTimeout(() => setUpdated(currentVersion()), 1500);
+          }, 100);
         }}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          stop();
+          setOpen(false);
+        }}
       />
       <UpdatedScreen
         version={updated}
         from="0.8.7"
-        onWhatsNew={() => {
-          setUpdated(null);
-          setOpen(true);
-        }}
+        onWhatsNew={() => setOpen(true)}
         onClose={() => setUpdated(null)}
       />
     </>

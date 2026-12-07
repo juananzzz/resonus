@@ -139,11 +139,15 @@ export function UpdatePrompt() {
 
   return (
     <>
+      {/* With cards, one screen from the question to the installer: the
+          download shows in its button (see `progress`), and a trip to the
+          permission screen comes back to it. */}
       <WhatsNewSheet
-        visible={phase === 'offered' && withCards}
+        visible={(phase === 'offered' || phase === 'downloading' || phase === 'permission') && withCards}
         news={news}
         mode="update"
         megabytes={cellular && megabytes > 0 ? megabytes : undefined}
+        progress={phase === 'downloading' ? progress : null}
         onUpdate={start}
         onClose={close}
       />
@@ -193,7 +197,7 @@ export function UpdatePrompt() {
       {/* Nothing to say while the system screen is open: it is on top of us and
           the prompt underneath would only be in the way when it closes. */}
       <Modal
-        visible={phase === 'downloading'}
+        visible={phase === 'downloading' && !withCards}
         transparent
         animationType="fade"
         onRequestClose={close}
@@ -256,10 +260,7 @@ export function UpdatedNotice() {
       <UpdatedScreen
         version={version}
         from={from}
-        onWhatsNew={() => {
-          setVersion(null);
-          void installedNews.open();
-        }}
+        onWhatsNew={() => void installedNews.open()}
         onClose={() => setVersion(null)}
       />
       <WhatsNewSheet

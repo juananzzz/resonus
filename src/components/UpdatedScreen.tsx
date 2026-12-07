@@ -1,23 +1,18 @@
 /**
- * The first run after an update, over the whole screen: that it worked, and
- * a word about Ko-fi and the Discord. The news itself is a button away rather
- * than shown again: it was read before the download.
- *
- * It sits on the cover of the song last played, blurred as the player draws
- * it, so it reads as this app coming back rather than a system notice; with
- * nothing played yet, on the page's own colour.
+ * The first run after an update: a sheet like the app's other ones (the song
+ * menu, the profiles), not a screen of its own. Which version is now
+ * installed, a line about Ko-fi, and the same round buttons the song menu
+ * opens with: Ko-fi, the Discord, and the news (read before the download, so
+ * a tap away rather than shown again).
  */
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
-import { Animated, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
-import { COVER, songCoverUrl } from '@/api/data';
 import Icon from '@/components/Icon';
+import { SheetModal } from '@/components/SheetModal';
 import { useAccent } from '@/hooks/useAccent';
-import { useInsets } from '@/hooks/useInsets';
 import { useT } from '@/i18n';
 import { DISCORD_URL, KOFI_URL } from '@/lib/links';
-import { currentSong, usePlayerStore } from '@/store/player';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 const APP_ICON = require('../../assets/images/icon.png');
@@ -28,7 +23,7 @@ export function UpdatedScreen({
   onWhatsNew,
   onClose,
 }: {
-  /** The version now running; none hides the screen. */
+  /** The version now running; none hides the sheet. */
   version: string | null;
   /** The one it replaced. */
   from?: string | null;
@@ -39,147 +34,88 @@ export function UpdatedScreen({
   useTheme();
   const t = useT();
   const accent = useAccent();
-  const insets = useInsets();
-  const song = usePlayerStore(currentSong);
-  const cover = song ? songCoverUrl(song, COVER.card) : undefined;
 
-  // The icon settles in, a small spring rather than a fade: the one moment of
-  // this screen that is about the app itself.
-  const [pop] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (!version) return;
-    pop.setValue(0);
-    Animated.spring(pop, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }).start();
-  }, [version, pop]);
+  const button = (icon: keyof typeof Icon.glyphMap, label: string, onPress: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.quick, pressed && { opacity: 0.6 }]}
+      onPress={onPress}
+    >
+      <View style={styles.quickIcon}>
+        <Icon name={icon} size={22} color={colors.text} />
+      </View>
+      <Text style={styles.quickText} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
 
   return (
-    <Modal visible={!!version} animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <View style={styles.root}>
-        {cover ? (
-          <>
-            <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} />
-            <View style={styles.wash} />
-          </>
-        ) : null}
-        <View style={[styles.flex, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-          <ScrollView contentContainerStyle={styles.content}>
-            <Animated.Image
-              source={APP_ICON}
-              style={[
-                styles.icon,
-                {
-                  opacity: pop,
-                  transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
-                },
-              ]}
-            />
-            <Text style={styles.title}>{t('You have the new version')}</Text>
-            <Text style={styles.version}>
-              {from
-                ? t('Resonus {version} · before {old}', { version: version ?? '', old: from })
-                : t('Resonus {version}', { version: version ?? '' })}
-            </Text>
-
-            <View style={styles.support}>
-              <Text style={styles.supportText}>
-                {t('Resonus is free and has no ads. If you enjoy it, you can support its development on Ko-fi.')}
-              </Text>
-              <Pressable
-                accessibilityRole="link"
-                style={({ pressed }) => [styles.kofi, pressed && { opacity: 0.7 }]}
-                onPress={() => void Linking.openURL(KOFI_URL)}
-              >
-                <Icon name="cafe-outline" size={20} color={colors.text} />
-                <Text style={styles.kofiText}>{t('Support Resonus')}</Text>
-              </Pressable>
+    <SheetModal visible={!!version} onClosed={onClose}>
+      {(close) => (
+        <View>
+          <View style={styles.header}>
+            <Image source={APP_ICON} style={styles.icon} />
+            <View style={styles.flex}>
+              <Text style={styles.title}>{t('Resonus {version}', { version: version ?? '' })}</Text>
+              {from ? <Text style={styles.subtitle}>{t('Updated from {old}', { old: from })}</Text> : null}
             </View>
-
-            <Pressable
-              accessibilityRole="link"
-              style={({ pressed }) => [styles.discord, pressed && { opacity: 0.6 }]}
-              onPress={() => void Linking.openURL(DISCORD_URL)}
-            >
-              <Icon name="logo-discord" size={18} color={colors.textSecondary} />
-              <Text style={styles.discordText}>{t('Ideas or bugs? Come by the Discord')}</Text>
-            </Pressable>
-          </ScrollView>
-
-          <View style={styles.footer}>
-            {onWhatsNew ? (
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.secondary, pressed && { opacity: 0.7 }]}
-                onPress={onWhatsNew}
-              >
-                <Text style={styles.secondaryText}>{t("What's new")}</Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.primary, { backgroundColor: accent }, pressed && { opacity: 0.8 }]}
-              onPress={onClose}
-            >
-              <Text style={styles.primaryText}>{t('Got it')}</Text>
-            </Pressable>
           </View>
+          <Text style={styles.message}>
+            {t('Resonus is free and has no ads. If you enjoy it, you can support its development on Ko-fi.')}
+          </Text>
+          <View style={styles.quickRow}>
+            {button('cafe-outline', 'Ko-fi', () => void Linking.openURL(KOFI_URL))}
+            {button('logo-discord', 'Discord', () => void Linking.openURL(DISCORD_URL))}
+            {onWhatsNew ? button('sparkles-outline', t("What's new"), () => close(onWhatsNew)) : null}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.primary, { backgroundColor: accent }, pressed && { opacity: 0.8 }]}
+            onPress={() => close()}
+          >
+            <Text style={styles.primaryText}>{t('Got it')}</Text>
+          </Pressable>
         </View>
-      </View>
-    </Modal>
+      )}
+    </SheetModal>
   );
 }
 
 const styles = themed((colors) => ({
-  root: { flex: 1, backgroundColor: colors.background },
-  // The player's own wash over a blurred cover, so the words keep their contrast.
-  wash: { ...StyleSheet.absoluteFill, backgroundColor: colors.coverWash },
   flex: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.xl, paddingVertical: spacing.xl },
-  icon: { width: 96, height: 96, borderRadius: 24, alignSelf: 'center', marginBottom: spacing.xl },
-  title: { color: colors.text, fontSize: 28, fontWeight: '700', textAlign: 'center' },
-  version: { color: colors.textSecondary, fontSize: fontSize.sm, textAlign: 'center', marginTop: spacing.sm },
-  support: {
-    marginTop: spacing.xxl,
-    padding: spacing.lg,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface + 'CC',
-    gap: spacing.lg,
-  },
-  supportText: { color: colors.text, fontSize: fontSize.md, lineHeight: 23, textAlign: 'center' },
-  kofi: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    height: 46,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
-  },
-  kofiText: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
-  discord: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.xl,
-    paddingVertical: spacing.sm,
-  },
-  discordText: { color: colors.textSecondary, fontSize: fontSize.sm },
-  footer: {
-    flexDirection: 'row',
     gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
     paddingBottom: spacing.md,
+    marginBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
-  secondary: {
-    flex: 1,
-    height: 52,
+  icon: { width: 48, height: 48, borderRadius: radius.md },
+  title: { color: colors.text, fontSize: fontSize.lg, fontWeight: '700' },
+  subtitle: { color: colors.textSecondary, fontSize: fontSize.sm, marginTop: 2 },
+  message: { color: colors.textSecondary, fontSize: fontSize.md, lineHeight: 22 },
+  // The song menu's round buttons, so this reads as one more of the app's sheets.
+  quickRow: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: spacing.lg },
+  quick: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  quickIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.surfaceHighlight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickText: { color: colors.textSecondary, fontSize: fontSize.xs },
+  primary: {
+    height: 48,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceHighlight,
+    marginBottom: spacing.sm,
   },
-  secondaryText: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
-  primary: { flex: 1, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: colors.onAccent, fontSize: fontSize.md, fontWeight: '600' },
 }));
