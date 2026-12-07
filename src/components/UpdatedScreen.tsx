@@ -1,25 +1,37 @@
 /**
- * The first run after an update, over the whole screen like What's new: that
- * it worked, and in the middle the two ways to be part of the app beyond
- * using it (chipping in on Ko-fi, the Discord), then Got it. The news itself
- * is a link away rather than shown again: it was read before the download.
+ * The first run after an update, over the whole screen: that it worked, and
+ * a word about Ko-fi and the Discord. The news itself is a button away rather
+ * than shown again: it was read before the download.
+ *
+ * It sits on the cover of the song last played, blurred as the player draws
+ * it, so it reads as this app coming back rather than a system notice; with
+ * nothing played yet, on the page's own colour.
  */
-import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useEffect, useState } from 'react';
+import { Animated, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { COVER, songCoverUrl } from '@/api/data';
 import Icon from '@/components/Icon';
 import { useAccent } from '@/hooks/useAccent';
 import { useInsets } from '@/hooks/useInsets';
 import { useT } from '@/i18n';
 import { DISCORD_URL, KOFI_URL } from '@/lib/links';
+import { currentSong, usePlayerStore } from '@/store/player';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+
+const APP_ICON = require('../../assets/images/icon.png');
 
 export function UpdatedScreen({
   version,
+  from,
   onWhatsNew,
   onClose,
 }: {
   /** The version now running; none hides the screen. */
   version: string | null;
+  /** The one it replaced. */
+  from?: string | null;
   /** Opens this version's news (Settings › About has the same). */
   onWhatsNew?: () => void;
   onClose: () => void;
@@ -28,77 +40,88 @@ export function UpdatedScreen({
   const t = useT();
   const accent = useAccent();
   const insets = useInsets();
+  const song = usePlayerStore(currentSong);
+  const cover = song ? songCoverUrl(song, COVER.card) : undefined;
 
-  const row = (
-    icon: keyof typeof Icon.glyphMap,
-    title: string,
-    body: string,
-    url: string,
-  ) => (
-    <Pressable
-      accessibilityRole="link"
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
-      onPress={() => void Linking.openURL(url)}
-    >
-      <View style={[styles.rowIcon, { backgroundColor: accent + '26' }]}>
-        <Icon name={icon} size={24} color={accent} />
-      </View>
-      <View style={styles.flex}>
-        <Text style={styles.rowTitle}>{title}</Text>
-        <Text style={styles.rowBody}>{body}</Text>
-      </View>
-      <Icon name="open-outline" size={18} color={colors.textMuted} />
-    </Pressable>
-  );
+  // The icon settles in, a small spring rather than a fade: the one moment of
+  // this screen that is about the app itself.
+  const [pop] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!version) return;
+    pop.setValue(0);
+    Animated.spring(pop, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }).start();
+  }, [version, pop]);
 
   return (
-    <Modal visible={!!version} animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.hero}>
-            <View style={[styles.badge, { backgroundColor: accent }]}>
-              <Icon name="checkmark" size={44} color={colors.onAccent} />
+    <Modal visible={!!version} animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <View style={styles.root}>
+        {cover ? (
+          <>
+            <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} />
+            <View style={styles.wash} />
+          </>
+        ) : null}
+        <View style={[styles.flex, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+          <ScrollView contentContainerStyle={styles.content}>
+            <Animated.Image
+              source={APP_ICON}
+              style={[
+                styles.icon,
+                {
+                  opacity: pop,
+                  transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+                },
+              ]}
+            />
+            <Text style={styles.title}>{t('You have the new version')}</Text>
+            <Text style={styles.version}>
+              {from
+                ? t('Resonus {version} · before {old}', { version: version ?? '', old: from })
+                : t('Resonus {version}', { version: version ?? '' })}
+            </Text>
+
+            <View style={styles.support}>
+              <Text style={styles.supportText}>
+                {t('Resonus is free and has no ads. If you enjoy it, you can support its development on Ko-fi.')}
+              </Text>
+              <Pressable
+                accessibilityRole="link"
+                style={({ pressed }) => [styles.kofi, pressed && { opacity: 0.7 }]}
+                onPress={() => void Linking.openURL(KOFI_URL)}
+              >
+                <Icon name="cafe-outline" size={20} color={colors.text} />
+                <Text style={styles.kofiText}>{t('Support Resonus')}</Text>
+              </Pressable>
             </View>
-            <Text style={styles.title}>{t('Updated to Resonus {version}', { version: version ?? '' })}</Text>
-            <Text style={styles.subtitle}>{t('Everything is ready. Enjoy the music.')}</Text>
-          </View>
 
-          <View style={styles.card}>
-            {row(
-              'cafe-outline',
-              t('Support Resonus'),
-              t('Resonus is free and has no ads. If you enjoy it, you can support its development on Ko-fi.'),
-              KOFI_URL,
-            )}
-            <View style={styles.divider} />
-            {row(
-              'logo-discord',
-              t('Join the Discord'),
-              t('Talk with other listeners, share ideas and report bugs.'),
-              DISCORD_URL,
-            )}
-          </View>
+            <Pressable
+              accessibilityRole="link"
+              style={({ pressed }) => [styles.discord, pressed && { opacity: 0.6 }]}
+              onPress={() => void Linking.openURL(DISCORD_URL)}
+            >
+              <Icon name="logo-discord" size={18} color={colors.textSecondary} />
+              <Text style={styles.discordText}>{t('Ideas or bugs? Come by the Discord')}</Text>
+            </Pressable>
+          </ScrollView>
 
-          {onWhatsNew ? (
+          <View style={styles.footer}>
+            {onWhatsNew ? (
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.secondary, pressed && { opacity: 0.7 }]}
+                onPress={onWhatsNew}
+              >
+                <Text style={styles.secondaryText}>{t("What's new")}</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole="button"
-              style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
-              onPress={onWhatsNew}
+              style={({ pressed }) => [styles.primary, { backgroundColor: accent }, pressed && { opacity: 0.8 }]}
+              onPress={onClose}
             >
-              <Icon name="sparkles-outline" size={18} color={colors.textSecondary} />
-              <Text style={styles.linkText}>{t("What's new")}</Text>
+              <Text style={styles.primaryText}>{t('Got it')}</Text>
             </Pressable>
-          ) : null}
-        </ScrollView>
-
-        <View style={styles.footer}>
-          <Pressable
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.primary, { backgroundColor: accent }, pressed && { opacity: 0.8 }]}
-            onPress={onClose}
-          >
-            <Text style={styles.primaryText}>{t('Got it')}</Text>
-          </Pressable>
+          </View>
         </View>
       </View>
     </Modal>
@@ -107,26 +130,32 @@ export function UpdatedScreen({
 
 const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.background },
+  // The player's own wash over a blurred cover, so the words keep their contrast.
+  wash: { ...StyleSheet.absoluteFill, backgroundColor: colors.coverWash },
   flex: { flex: 1 },
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.xl, paddingVertical: spacing.xl },
-  hero: { alignItems: 'center', marginBottom: spacing.xxl },
-  badge: {
-    width: 88,
-    height: 88,
-    borderRadius: radius.pill,
+  icon: { width: 96, height: 96, borderRadius: 24, alignSelf: 'center', marginBottom: spacing.xl },
+  title: { color: colors.text, fontSize: 28, fontWeight: '700', textAlign: 'center' },
+  version: { color: colors.textSecondary, fontSize: fontSize.sm, textAlign: 'center', marginTop: spacing.sm },
+  support: {
+    marginTop: spacing.xxl,
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface + 'CC',
+    gap: spacing.lg,
+  },
+  supportText: { color: colors.text, fontSize: fontSize.md, lineHeight: 23, textAlign: 'center' },
+  kofi: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xl,
+    gap: spacing.sm,
+    height: 46,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceHighlight,
   },
-  title: { color: colors.text, fontSize: fontSize.xxl, fontWeight: '700', textAlign: 'center' },
-  subtitle: { color: colors.textSecondary, fontSize: fontSize.md, textAlign: 'center', marginTop: spacing.sm },
-  card: { backgroundColor: colors.surface, borderRadius: radius.xl, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
-  rowIcon: { width: 48, height: 48, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
-  rowBody: { color: colors.textSecondary, fontSize: fontSize.sm, lineHeight: 19, marginTop: 2 },
-  divider: { height: 1, backgroundColor: colors.surfaceHighlight, marginLeft: spacing.lg + 48 + spacing.md },
-  link: {
+  kofiText: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
+  discord: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -134,8 +163,23 @@ const styles = themed((colors) => ({
     marginTop: spacing.xl,
     paddingVertical: spacing.sm,
   },
-  linkText: { color: colors.textSecondary, fontSize: fontSize.md },
-  footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.md },
-  primary: { height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  discordText: { color: colors.textSecondary, fontSize: fontSize.sm },
+  footer: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
+  secondary: {
+    flex: 1,
+    height: 52,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceHighlight,
+  },
+  secondaryText: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
+  primary: { flex: 1, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: colors.onAccent, fontSize: fontSize.md, fontWeight: '600' },
 }));

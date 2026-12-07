@@ -242,16 +242,20 @@ export function UpdatePrompt() {
  */
 export function UpdatedNotice() {
   const [version, setVersion] = useState<string | null>(null);
+  const [from, setFrom] = useState<string | null>(null);
   const installedNews = useInstalledNews();
   useEffect(() => {
     void updatedFrom().then((from) => {
-      if (from) setVersion(currentVersion());
+      if (!from) return;
+      setFrom(from);
+      setVersion(currentVersion());
     });
   }, []);
   return (
     <>
       <UpdatedScreen
         version={version}
+        from={from}
         onWhatsNew={() => {
           setVersion(null);
           void installedNews.open();
