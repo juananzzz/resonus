@@ -3,36 +3,29 @@
  * poster from make a wrapped, by DevMatei, which the screen credits under it.
  * Each template is drawn once and kept, so going back to one is instant.
  */
-import { useQuery } from "@tanstack/react-query";
-import { Image } from "expo-image";
-import { useLocalSearchParams } from "expo-router";
-import * as Sharing from "expo-sharing";
-import { useState } from "react";
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { useQuery } from '@tanstack/react-query';
+import { Image } from 'expo-image';
+import { useLocalSearchParams } from 'expo-router';
+import * as Sharing from 'expo-sharing';
+import { useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
-import Icon from "@/components/Icon";
-import { ScreenHeader, SettingsSafeArea } from "@/components/SettingsUI";
-import { useAccent } from "@/hooks/useAccent";
-import { useScreenBottomPadding } from "@/hooks/useScreenBottomPadding";
-import { useT } from "@/i18n";
-import { profileScopeId } from "@/store/auth";
+import Icon from '@/components/Icon';
+import { ScreenHeader, SettingsSafeArea } from '@/components/SettingsUI';
+import { useAccent } from '@/hooks/useAccent';
+import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
+import { useT } from '@/i18n';
+import { profileScopeId } from '@/store/auth';
 import {
   collectWrapped,
   renderWrapped,
   WRAPPED_REPO_URL,
   wrappedTemplates,
   wrappedYear,
-} from "@/lib/wrapped";
-import { colors, fontSize, radius, spacing, themed, useTheme } from "@/theme";
+} from '@/lib/wrapped';
+import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
-const DEFAULT_TEMPLATE = "holo-2026";
+const DEFAULT_TEMPLATE = 'holo-2026';
 const THUMB_W = 72;
 
 export default function WrappedScreen() {
@@ -46,16 +39,15 @@ export default function WrappedScreen() {
   const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
 
   const stats = useQuery({
-    queryKey: ["wrappedStats", profileScopeId(), year],
+    queryKey: ['wrappedStats', profileScopeId(), year],
     queryFn: ({ signal }) => collectWrapped(year, setRead, signal),
     staleTime: Infinity,
     gcTime: 30 * 60_000,
     retry: false,
   });
-  const empty =
-    !!stats.data && !stats.data.artists.length && !stats.data.tracks.length;
+  const empty = !!stats.data && !stats.data.artists.length && !stats.data.tracks.length;
   const poster = useQuery({
-    queryKey: ["wrappedPoster", profileScopeId(), year, template],
+    queryKey: ['wrappedPoster', profileScopeId(), year, template],
     queryFn: () => renderWrapped(stats.data!, template),
     enabled: !!stats.data && !empty,
     staleTime: Infinity,
@@ -63,7 +55,7 @@ export default function WrappedScreen() {
     retry: 1,
   });
   const templates = useQuery({
-    queryKey: ["wrappedTemplates"],
+    queryKey: ['wrappedTemplates'],
     queryFn: wrappedTemplates,
     staleTime: 60 * 60_000,
   });
@@ -71,8 +63,8 @@ export default function WrappedScreen() {
   const share = async () => {
     if (!poster.data || !(await Sharing.isAvailableAsync())) return;
     await Sharing.shareAsync(poster.data, {
-      mimeType: "image/png",
-      UTI: "public.png",
+      mimeType: 'image/png',
+      UTI: 'public.png',
     });
   };
 
@@ -82,8 +74,8 @@ export default function WrappedScreen() {
       <Status
         text={
           read > 0
-            ? t("Reading your plays… {count} songs", { count: read })
-            : t("Reading your plays…")
+            ? t('Reading your plays… {count} songs', { count: read })
+            : t('Reading your plays…')
         }
       />
     );
@@ -95,7 +87,7 @@ export default function WrappedScreen() {
       />
     );
   } else if (empty) {
-    body = <Status text={t("No plays in {year} yet.", { year })} />;
+    body = <Status text={t('No plays in {year} yet.', { year })} />;
   } else {
     body = (
       <>
@@ -108,12 +100,9 @@ export default function WrappedScreen() {
               transition={200}
             />
           ) : poster.isError ? (
-            <Status
-              text={t("Couldn't make the poster.")}
-              onRetry={() => void poster.refetch()}
-            />
+            <Status text={t("Couldn't make the poster.")} onRetry={() => void poster.refetch()} />
           ) : (
-            <Status text={t("Making your poster…")} />
+            <Status text={t('Making your poster…')} />
           )}
         </View>
         {templates.data?.length ? (
@@ -125,9 +114,7 @@ export default function WrappedScreen() {
             {/* The default first, where it is seen picked. */}
             {[...templates.data]
               .sort(
-                (a, b) =>
-                  Number(b.slug === DEFAULT_TEMPLATE) -
-                  Number(a.slug === DEFAULT_TEMPLATE),
+                (a, b) => Number(b.slug === DEFAULT_TEMPLATE) - Number(a.slug === DEFAULT_TEMPLATE),
               )
               .map((tpl) => {
                 const on = tpl.slug === template;
@@ -167,7 +154,7 @@ export default function WrappedScreen() {
           accessibilityRole="button"
         >
           <Icon name="share-social-outline" size={22} color={colors.onAccent} />
-          <Text style={styles.shareText}>{t("Share")}</Text>
+          <Text style={styles.shareText}>{t('Share')}</Text>
         </Pressable>
       </>
     );
@@ -175,21 +162,11 @@ export default function WrappedScreen() {
 
   return (
     <SettingsSafeArea>
-      <ScreenHeader title={t("Your {year} Wrapped", { year })} />
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: bottom + spacing.xl },
-        ]}
-      >
+      <ScreenHeader title={t('Your {year} Wrapped', { year })} />
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottom + spacing.xl }]}>
         {body}
-        <Pressable
-          onPress={() => void Linking.openURL(WRAPPED_REPO_URL)}
-          accessibilityRole="link"
-        >
-          <Text style={styles.credit}>
-            {t("Poster made with make a wrapped, by DevMatei")}
-          </Text>
+        <Pressable onPress={() => void Linking.openURL(WRAPPED_REPO_URL)} accessibilityRole="link">
+          <Text style={styles.credit}>{t('Poster made with make a wrapped, by DevMatei')}</Text>
         </Pressable>
       </ScrollView>
     </SettingsSafeArea>
@@ -203,12 +180,8 @@ function Status({ text, onRetry }: { text: string; onRetry?: () => void }) {
       {onRetry ? null : <ActivityIndicator color={colors.textSecondary} />}
       <Text style={styles.statusText}>{text}</Text>
       {onRetry ? (
-        <Pressable
-          onPress={onRetry}
-          style={styles.retry}
-          accessibilityRole="button"
-        >
-          <Text style={styles.retryText}>{t("Retry")}</Text>
+        <Pressable onPress={onRetry} style={styles.retry} accessibilityRole="button">
+          <Text style={styles.retryText}>{t('Retry')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -218,16 +191,16 @@ function Status({ text, onRetry }: { text: string; onRetry?: () => void }) {
 const styles = themed((colors) => ({
   content: { paddingHorizontal: spacing.lg, gap: spacing.lg },
   poster: {
-    width: "100%",
+    width: '100%',
     maxWidth: 420,
-    alignSelf: "center",
+    alignSelf: 'center',
     aspectRatio: 1080 / 1920,
     borderRadius: radius.lg,
-    overflow: "hidden",
+    overflow: 'hidden',
     backgroundColor: colors.surface,
-    justifyContent: "center",
+    justifyContent: 'center',
   },
-  posterImage: { width: "100%", height: "100%" },
+  posterImage: { width: '100%', height: '100%' },
   templates: { gap: spacing.md, paddingVertical: spacing.xs },
   template: { width: THUMB_W, gap: spacing.xs },
   thumb: {
@@ -235,18 +208,18 @@ const styles = themed((colors) => ({
     height: (THUMB_W * 16) / 9,
     borderRadius: radius.sm,
     borderWidth: 2,
-    borderColor: "transparent",
+    borderColor: 'transparent',
     backgroundColor: colors.surface,
   },
   thumbName: {
     color: colors.textSecondary,
     fontSize: fontSize.xs,
-    textAlign: "center",
+    textAlign: 'center',
   },
   share: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: spacing.sm,
     height: 56,
     borderRadius: radius.pill,
@@ -254,32 +227,32 @@ const styles = themed((colors) => ({
   shareText: {
     color: colors.onAccent,
     fontSize: fontSize.md,
-    fontWeight: "700",
+    fontWeight: '700',
   },
   credit: {
     color: colors.textSecondary,
     fontSize: fontSize.xs,
-    textAlign: "center",
-    textDecorationLine: "underline",
+    textAlign: 'center',
+    textDecorationLine: 'underline',
   },
   status: {
-    alignItems: "center",
+    alignItems: 'center',
     gap: spacing.md,
     padding: spacing.xl,
     minHeight: 240,
-    justifyContent: "center",
+    justifyContent: 'center',
   },
   statusText: {
     color: colors.textSecondary,
     fontSize: fontSize.md,
-    textAlign: "center",
+    textAlign: 'center',
   },
   retry: {
     paddingHorizontal: spacing.xl,
     height: 40,
     borderRadius: radius.pill,
-    justifyContent: "center",
+    justifyContent: 'center',
     backgroundColor: colors.surfaceHighlight,
   },
-  retryText: { color: colors.text, fontSize: fontSize.sm, fontWeight: "600" },
+  retryText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '600' },
 }));

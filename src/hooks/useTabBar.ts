@@ -29,7 +29,13 @@ export const NO_MINI_PLAYER = ['player', 'queue', 'lyrics', 'favorites-add'];
  * that keep both. Player draws a player and a mini player of its own,
  * and the real ones over its switches only took the room they need.
  */
-const BARE_PATHS = ['settings/player', 'settings/personalization', 'settings/home-navigation'];
+const BARE_PATHS = [
+  'settings/player',
+  'settings/personalization',
+  'settings/home-navigation',
+  // The Wrapped: the poster alone, nothing over it.
+  'wrapped',
+];
 
 /** Whether this route is one of `BARE_PATHS`. */
 export function isBareScreen(segments: readonly string[]): boolean {

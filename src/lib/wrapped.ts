@@ -9,13 +9,13 @@
  * that is as close as any of them can get. Only the finished numbers and one
  * picture leave the phone; the server's address and password never do.
  */
-import { File, Paths } from "expo-file-system";
+import { File, Paths } from 'expo-file-system';
 
-import { coverArtUrl, getArtistInfo, playedSongsPage } from "@/api/data";
-import type { Song } from "@/api/subsonic";
+import { coverArtUrl, getArtistInfo, playedSongsPage } from '@/api/data';
+import type { Song } from '@/api/subsonic';
 
-const API = "https://wrapped.devmatei.com/api/v1";
-export const WRAPPED_REPO_URL = "https://github.com/DevMatei/make-a-wrapped";
+const API = 'https://wrapped.devmatei.com/api/v1';
+export const WRAPPED_REPO_URL = 'https://github.com/DevMatei/make-a-wrapped';
 /** How many songs each request reads. */
 const PAGE = 500;
 /** A plain Subsonic server is read whole; past this it stops. */
@@ -52,7 +52,7 @@ function bump<T extends { plays: number }>(
   map: Map<string, T>,
   key: string,
   plays: number,
-  init: () => Omit<T, "plays">,
+  init: () => Omit<T, 'plays'>,
 ) {
   const cur = map.get(key);
   if (cur) cur.plays += plays;
@@ -71,25 +71,16 @@ export async function collectWrapped(
 ): Promise<WrappedStats> {
   const from = new Date(year, 0, 1).getTime();
   const to = new Date(year + 1, 0, 1).getTime();
-  const artists = new Map<
-    string,
-    { id?: string; name: string; plays: number }
-  >();
-  const tracks = new Map<
-    string,
-    { title: string; artist?: string; plays: number }
-  >();
-  const albums = new Map<
-    string,
-    { name: string; coverArt?: string; plays: number }
-  >();
+  const artists = new Map<string, { id?: string; name: string; plays: number }>();
+  const tracks = new Map<string, { title: string; artist?: string; plays: number }>();
+  const albums = new Map<string, { name: string; coverArt?: string; plays: number }>();
   const genres = new Map<string, { name: string; plays: number }>();
   let seconds = 0;
   let songs = 0;
   let read = 0;
 
   for (let offset = 0; offset < MAX_SONGS; offset += PAGE) {
-    if (signal?.aborted) throw new Error("aborted");
+    if (signal?.aborted) throw new Error('aborted');
     const { songs: page, ordered } = await playedSongsPage(PAGE, offset);
     read += page.length;
     onProgress(read);
@@ -111,9 +102,9 @@ export async function collectWrapped(
       seconds += (song.duration ?? 0) * plays;
       const who = song.artists?.length
         ? song.artists
-        : [{ id: song.artistId ?? "", name: song.artist ?? "" }];
+        : [{ id: song.artistId ?? '', name: song.artist ?? '' }];
       for (const a of who) {
-        if (!a.name || a.name.toLowerCase() === "various artists") continue;
+        if (!a.name || a.name.toLowerCase() === 'various artists') continue;
         bump(artists, a.id || a.name, plays, () => ({
           id: a.id || undefined,
           name: a.name,
@@ -125,13 +116,12 @@ export async function collectWrapped(
       }));
       if (song.albumId && song.album) {
         bump(albums, song.albumId, plays, () => ({
-          name: song.album ?? "",
+          name: song.album ?? '',
           coverArt: song.coverArt || song.albumId,
         }));
       }
       const genre = song.genre?.trim();
-      if (genre)
-        bump(genres, genre.toLowerCase(), plays, () => ({ name: genre }));
+      if (genre) bump(genres, genre.toLowerCase(), plays, () => ({ name: genre }));
     }
     if (past || page.length < PAGE) break;
   }
@@ -164,28 +154,23 @@ export async function wrappedTemplates(): Promise<WrappedTemplate[]> {
   return (body.templates ?? []).map((t) => ({
     slug: t.slug,
     name: t.name,
-    preview:
-      `${t.links?.preview ?? `${API}/templates/${t.slug}/preview.png`}&size=sm`.replace(
-        /^([^?]*)&/,
-        "$1?",
-      ),
+    preview: `${t.links?.preview ?? `${API}/templates/${t.slug}/preview.png`}&size=sm`.replace(
+      /^([^?]*)&/,
+      '$1?',
+    ),
   }));
 }
 
 /** What the API takes as artwork, by the file's first bytes; null for anything else. */
 function imageType(b: Uint8Array): string | null {
-  if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg";
-  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47)
-    return "image/png";
-  if (b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 && b[9] === 0x45)
-    return "image/webp";
+  if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg';
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 && b[9] === 0x45) return 'image/webp';
   return null;
 }
 
 /** The picture for the poster's artwork slot: the top artist, else the top album. */
-async function artwork(
-  stats: WrappedStats,
-): Promise<{ bytes: Uint8Array; type: string } | null> {
+async function artwork(stats: WrappedStats): Promise<{ bytes: Uint8Array; type: string } | null> {
   const urls: string[] = [];
   const first = stats.artists[0];
   if (first?.id) {
@@ -208,17 +193,13 @@ async function artwork(
   return null;
 }
 
-const BOUNDARY = "resonus-wrapped-boundary";
+const BOUNDARY = 'resonus-wrapped-boundary';
 
 /**
  * The stats and the picture as one multipart body, by hand: the fetch Expo
  * installs takes no file by uri in a FormData, and bytes go up as they are.
  */
-function multipart(
-  payload: string,
-  image: Uint8Array,
-  type: string,
-): Uint8Array {
+function multipart(payload: string, image: Uint8Array, type: string): Uint8Array {
   const enc = new TextEncoder();
   const head = enc.encode(
     `--${BOUNDARY}\r\nContent-Disposition: form-data; name="payload"\r\n\r\n${payload}\r\n` +
@@ -237,37 +218,33 @@ function multipart(
 export class WrappedError extends Error {}
 
 /** Draws the poster and returns the PNG file's uri. */
-export async function renderWrapped(
-  stats: WrappedStats,
-  template: string,
-): Promise<string> {
+export async function renderWrapped(stats: WrappedStats, template: string): Promise<string> {
   const payload = {
     template,
     data: {
       artists: stats.artists.map((a) => a.name.slice(0, 120)),
       tracks: stats.tracks.map((t) => t.title.slice(0, 120)),
       albums: stats.albums.map((a) => a.name.slice(0, 120)),
-      minutes: stats.minutes.toLocaleString("en-US"),
+      minutes: stats.minutes.toLocaleString('en-US'),
       ...(stats.genre ? { genre: stats.genre.slice(0, 120) } : {}),
       period: { label: String(stats.year) },
     },
-    format: "png",
+    format: 'png',
   };
   const art = await artwork(stats).catch(() => null);
-  const headers = { "X-Wrapped-Client": "resonus" };
+  const headers = { 'X-Wrapped-Client': 'resonus' };
   const res = art
     ? await fetch(`${API}/wrapped`, {
-        method: "POST",
+        method: 'POST',
         headers: {
           ...headers,
-          "Content-Type": `multipart/form-data; boundary=${BOUNDARY}`,
+          'Content-Type': `multipart/form-data; boundary=${BOUNDARY}`,
         },
-        body: multipart(JSON.stringify(payload), art.bytes, art.type)
-          .buffer as ArrayBuffer,
+        body: multipart(JSON.stringify(payload), art.bytes, art.type).buffer as ArrayBuffer,
       })
     : await fetch(`${API}/wrapped`, {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
   if (!res.ok) {
@@ -277,10 +254,7 @@ export async function renderWrapped(
     throw new WrappedError(body?.error?.message ?? `HTTP ${res.status}`);
   }
   const bytes = new Uint8Array(await res.arrayBuffer());
-  const out = new File(
-    Paths.cache,
-    `resonus-wrapped-${stats.year}-${template}.png`,
-  );
+  const out = new File(Paths.cache, `resonus-wrapped-${stats.year}-${template}.png`);
   if (out.exists) out.delete();
   out.create();
   out.write(bytes);
