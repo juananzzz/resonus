@@ -56,12 +56,12 @@ export function useT(): TFunction {
  * languages like Russian (one/few/many).
  */
 const PLURALS: Record<string, Partial<Record<Language, string[]>>> = {
-  song: { es: ['canción', 'canciones'], en: ['song', 'songs'], de: ['Titel', 'Titel'], ca: ['cançó', 'cançons'], ru: ['композиция', 'композиции', 'композиций'], it: ['canzone', 'canzoni'], uk: ['пісня', 'пісні', 'пісень'], pl: ['utwór', 'utwory', 'utworów'], sv: ['låt', 'låtar'], 'pt-BR': ['música', 'músicas'], tr: ['şarkı', 'şarkılar'], fr: ['morceau', 'morceaux'] },
-  album: { es: ['álbum', 'álbumes'], en: ['album', 'albums'], de: ['Album', 'Alben'], ca: ['àlbum', 'àlbums'], ru: ['альбом', 'альбома', 'альбомов'], it: ['album', 'album'], uk: ['альбом', 'альбоми', 'альбомів'], pl: ['album', 'albumy', 'albumów'], sv: ['album', 'album'], 'pt-BR': ['álbum', 'álbuns'], tr: ['albüm', 'albümler'], fr: ['album', 'albums'] },
-  playlist: { es: ['lista', 'listas'], en: ['playlist', 'playlists'], de: ['Playlist', 'Playlists'], ca: ['llista', 'llistes'], ru: ['плейлист', 'плейлиста', 'плейлистов'], it: ['playlist', 'playlist'], uk: ['плейлист', 'плейлисти', 'плейлистів'], pl: ['playlista', 'playlisty', 'playlist'], sv: ['spellista', 'spellistor'], 'pt-BR': ['playlist', 'playlists'], tr: ['çalma listesi', 'çalma listeleri'], fr: ['playlist', 'playlists'] },
-  artist: { es: ['artista', 'artistas'], en: ['artist', 'artists'], ca: ['artista', 'artistes'], uk: ['виконавець', 'виконавці', 'виконавців'], pl: ['artysta', 'artyści', 'artystów'], sv: ['artist', 'artister'], 'pt-BR': ['artista', 'artistas'], tr: ['müzisyen', 'müzisyenler'], fr: ['artiste', 'artistes'] },
-  episode: { es: ['episodio', 'episodios'], en: ['episode', 'episodes'], ca: ['episodi', 'episodis'], uk: ['епізод', 'епізоди', 'епізодів'], pl: ['odcinek', 'odcinki', 'odcinków'], sv: ['avsnitt', 'avsnitt'], 'pt-BR': ['episódio', 'episódios'], tr: ['bölüm', 'bölümler'], fr: ['épisode', 'épisodes'] },
-  download: { es: ['descarga', 'descargas'], en: ['download', 'downloads'], ca: ['baixada', 'baixades'] },
+  song: { es: ['canción', 'canciones'], en: ['song', 'songs'], de: ['Titel', 'Titel'], ca: ['cançó', 'cançons'], ru: ['композиция', 'композиции', 'композиций'], it: ['canzone', 'canzoni'], uk: ['пісня', 'пісні', 'пісень'], pl: ['utwór', 'utwory', 'utworów'], sv: ['låt', 'låtar'], 'pt-BR': ['música', 'músicas'], tr: ['şarkı', 'şarkılar'], fr: ['morceau', 'morceaux'], ro: ['melodie', 'melodii', 'de melodii'] },
+  album: { es: ['álbum', 'álbumes'], en: ['album', 'albums'], de: ['Album', 'Alben'], ca: ['àlbum', 'àlbums'], ru: ['альбом', 'альбома', 'альбомов'], it: ['album', 'album'], uk: ['альбом', 'альбоми', 'альбомів'], pl: ['album', 'albumy', 'albumów'], sv: ['album', 'album'], 'pt-BR': ['álbum', 'álbuns'], tr: ['albüm', 'albümler'], fr: ['album', 'albums'], ro: ['album', 'albume', 'de albume'] },
+  playlist: { es: ['lista', 'listas'], en: ['playlist', 'playlists'], de: ['Playlist', 'Playlists'], ca: ['llista', 'llistes'], ru: ['плейлист', 'плейлиста', 'плейлистов'], it: ['playlist', 'playlist'], uk: ['плейлист', 'плейлисти', 'плейлистів'], pl: ['playlista', 'playlisty', 'playlist'], sv: ['spellista', 'spellistor'], 'pt-BR': ['playlist', 'playlists'], tr: ['çalma listesi', 'çalma listeleri'], fr: ['playlist', 'playlists'], ro: ['playlist', 'playlisturi', 'de playlisturi'] },
+  artist: { es: ['artista', 'artistas'], en: ['artist', 'artists'], ca: ['artista', 'artistes'], uk: ['виконавець', 'виконавці', 'виконавців'], pl: ['artysta', 'artyści', 'artystów'], sv: ['artist', 'artister'], 'pt-BR': ['artista', 'artistas'], tr: ['müzisyen', 'müzisyenler'], fr: ['artiste', 'artistes'], ro: ['artist', 'artiști', 'de artiști'] },
+  episode: { es: ['episodio', 'episodios'], en: ['episode', 'episodes'], ca: ['episodi', 'episodis'], uk: ['епізод', 'епізоди', 'епізодів'], pl: ['odcinek', 'odcinki', 'odcinków'], sv: ['avsnitt', 'avsnitt'], 'pt-BR': ['episódio', 'episódios'], tr: ['bölüm', 'bölümler'], fr: ['épisode', 'épisodes'], ro: ['episod', 'episoade', 'de episoade'] },
+  download: { es: ['descarga', 'descargas'], en: ['download', 'downloads'], ca: ['baixada', 'baixades'], ro: ['descărcare', 'descărcări', 'de descărcări'] },
 };
 
 /**
@@ -94,6 +94,16 @@ const PLURAL_RULE: Partial<Record<Language, (n: number) => number>> = {
     const c = n % 100;
     if (d === 1 && c !== 11) return 0;
     if (d >= 2 && d <= 4 && (c < 12 || c > 14)) return 1;
+    return 2;
+  },
+  // Romanian (CLDR): 3 forms [one, few, other]. one 1 · few 0, 2 to 19 and
+  // 101 to 119 · other 20 to 100, 120 and up. The "other" form carries the
+  // "de" Romanian puts between a number from 20 up and its noun ("20 de
+  // melodii"), since the count is written as `${n} ${form}`.
+  ro: (n) => {
+    const c = n % 100;
+    if (n === 1) return 0;
+    if (n === 0 || (c >= 1 && c <= 19)) return 1;
     return 2;
   },
 };

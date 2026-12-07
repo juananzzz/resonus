@@ -227,3 +227,4 @@ missing, so it is much better said early than translated around.
 | Português (Brasil) | [Victor Santos](https://github.com/vicsantus) |
 | Türkçe | [Section](https://github.com/sectns) |
 | Français | [Willyflam](https://github.com/Willyflam) |
+| Română | [DevMatei](https://github.com/DevMatei) |
