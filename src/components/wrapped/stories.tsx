@@ -448,8 +448,8 @@ function Intro({ stats }: { stats: WrappedStats }) {
       <View style={[styles.bottomBlock, { top: cy + R + size / 2 + 36 }]}>
         <Line delay={900} center>
           {t('{songs} and {artists}. Here we go.', {
-            songs: songsLabel(stats.songs, lang),
-            artists: artistsLabel(stats.artistCount, lang),
+            songs: songsLabel(stats.songs, lang, fmt(stats.songs)),
+            artists: artistsLabel(stats.artistCount, lang, fmt(stats.artistCount)),
           })}
         </Line>
       </View>

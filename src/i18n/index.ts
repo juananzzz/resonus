@@ -115,16 +115,22 @@ function pluralIndex(lang: Language, n: number): number {
   return rule ? rule(n) : n === 1 ? 0 : 1;
 }
 
-function countLabel(kind: keyof typeof PLURALS, n: number, lang: Language): string {
+function countLabel(
+  kind: keyof typeof PLURALS,
+  n: number,
+  lang: Language,
+  shown = String(n),
+): string {
   const forms = PLURALS[kind][lang] ?? PLURALS[kind].en!;
   // Clamp in case the rule asks for an index that language didn't fill in.
   const idx = Math.min(pluralIndex(lang, n), forms.length - 1);
-  return `${n} ${forms[idx]}`;
+  return `${shown} ${forms[idx]}`;
 }
 
 /** "N song/songs" (or equivalent) per language. */
-export function songsLabel(n: number, lang: Language): string {
-  return countLabel('song', n, lang);
+/** `shown` is the number as written, when the caller formats it (thousands). */
+export function songsLabel(n: number, lang: Language, shown?: string): string {
+  return countLabel('song', n, lang, shown);
 }
 
 /** "N second/seconds" (or equivalent) per language. */
@@ -148,8 +154,9 @@ export function playlistsLabel(n: number, lang: Language): string {
 }
 
 /** "N artist/artists" (or equivalent) per language. */
-export function artistsLabel(n: number, lang: Language): string {
-  return countLabel('artist', n, lang);
+/** `shown` is the number as written, when the caller formats it (thousands). */
+export function artistsLabel(n: number, lang: Language, shown?: string): string {
+  return countLabel('artist', n, lang, shown);
 }
 
 /** "N download/downloads" (or equivalent) per language. */
