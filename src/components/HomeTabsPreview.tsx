@@ -4,14 +4,18 @@
  * the real screens read, with the navigation bar under them. Its parts answer
  * a tap with the chip that changes them (`Zone`).
  *
- * The covers are the previews' sample (`sampleCover`, a few of them): what is checked here
- * is the layout, which is the same whatever the library holds.
+ * The covers are real ones from the library, drawn at random on each visit,
+ * so the page looks like the listener's own Home and not a template.
  */
+import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
+import { createContext, useContext, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { COVER, coverArtUrl, getAlbumList } from '@/api/data';
 import Icon from '@/components/Icon';
+import { ZoomStage } from '@/components/PreviewZoom';
 import {
   EXPLORE_LABEL,
   HOME_BUTTON_LABEL,
@@ -24,7 +28,8 @@ import {
   Flash,
   PHONE_H,
   PHONE_W,
-  sampleCover,
+  PreviewCover,
+  usePreviewSong,
   Scaled,
   useChangedRegion,
   Zone,
@@ -42,10 +47,36 @@ export type HomeTabsZone = 'top' | 'sections' | 'bar' | 'explore' | 'library';
 /** Which screen is drawn above the bar. */
 export type HomeTabsPage = 'home' | 'explore' | 'library';
 
+/** Covers from the library, a new handful each time the screen is opened. */
+const CoversContext = createContext<string[]>([]);
 
-/** A sample cover; `n` picks which, so a row of them is not one picture repeated. */
+function useRandomCovers(): string[] {
+  const canFetch = useAuthStore((s) => !!s.auth || s.offline);
+  // One draw per visit: the key changes with each opening of the screen.
+  const [visit] = useState(() => Date.now());
+  const { data } = useQuery({
+    queryKey: ['previewCovers', visit],
+    queryFn: async () => {
+      const albums = await getAlbumList('random', 30);
+      return albums.map((a) => coverArtUrl(a.coverArt, COVER.card)).filter((u): u is string => !!u);
+    },
+    enabled: canFetch,
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
+  return data ?? [];
+}
+
+/** A cover from the library; `n` picks which, so a row of them is not one picture repeated. */
 function Art({ size, round = radius.sm, n = 0 }: { size: number; round?: number; n?: number }) {
-  return <Image source={sampleCover(n)} style={{ width: size, height: size, borderRadius: round }} contentFit="cover" />;
+  const covers = useContext(CoversContext);
+  const uri = covers.length ? covers[n % covers.length] : undefined;
+  return uri ? (
+    <Image source={{ uri }} style={{ width: size, height: size, borderRadius: round }} contentFit="cover" />
+  ) : (
+    <View style={{ width: size, height: size, borderRadius: round, backgroundColor: colors.surfaceHighlight }} />
+  );
 }
 
 /** The bar at the bottom, as the settings draw it. */
@@ -76,7 +107,7 @@ function NavBar({ active, zones }: { active: string; zones: ZoneProps<HomeTabsZo
         return (
           <View key={tb.key} style={styles.tab}>
             <Icon
-              name={on ? def?.icon ?? 'home' : (`${def?.icon ?? 'home'}-outline` as keyof typeof Icon.glyphMap)}
+              name={on ? (def?.icon ?? 'home') : (`${def?.icon ?? 'home'}-outline` as keyof typeof Icon.glyphMap)}
               size={24}
               color={on ? colors.text : colors.textSecondary}
             />
@@ -94,13 +125,17 @@ function NavBar({ active, zones }: { active: string; zones: ZoneProps<HomeTabsZo
 
 /** The mini player over the bar: it is on every tab, and the bar is measured from it. */
 function Mini() {
-  const t = useT();
+  const { title, artist, cover } = usePreviewSong();
   return (
     <View style={styles.mini}>
-      <Art size={40} />
+      <PreviewCover uri={cover} size={40} round={radius.sm} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.miniTitle}>{t('Song')}</Text>
-        <Text style={styles.miniArtist}>{t('Artist')}</Text>
+        <Text style={styles.miniTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={styles.miniArtist} numberOfLines={1}>
+          {artist}
+        </Text>
       </View>
       <Icon name="play" size={22} color={colors.text} />
     </View>
@@ -239,13 +274,20 @@ function LibraryPage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
 
 export function HomeTabsPreview({
   scale,
+  stage,
   page,
   ...zones
-}: { scale?: number; page: HomeTabsPage } & ZoneProps<HomeTabsZone>) {
+}: {
+  scale?: number;
+  /** Given, the preview comes up close to the zone open instead of scaling the whole phone. */
+  stage?: { width: number; height: number };
+  page: HomeTabsPage;
+} & ZoneProps<HomeTabsZone>) {
   useTheme();
   const active = page === 'home' ? 'index' : page;
-  return (
-    <Scaled scale={scale}>
+  const covers = useRandomCovers();
+  const phone = (
+    <CoversContext.Provider value={covers}>
       <View style={styles.phone}>
         <View style={{ flex: 1, overflow: 'hidden' }}>
           {page === 'home' ? (
@@ -261,8 +303,17 @@ export function HomeTabsPreview({
           <NavBar active={active} zones={zones} />
         </View>
       </View>
-    </Scaled>
+    </CoversContext.Provider>
   );
+  if (stage) {
+    const focus = Array.isArray(zones.zone) ? zones.zone[0] : (zones.zone as HomeTabsZone | undefined);
+    return (
+      <ZoomStage stage={stage} phone={{ width: PHONE_W, height: PHONE_H }} focus={focus}>
+        {phone}
+      </ZoomStage>
+    );
+  }
+  return <Scaled scale={scale}>{phone}</Scaled>;
 }
 
 const styles = themed((colors) => ({

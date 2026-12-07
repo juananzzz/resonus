@@ -35,6 +35,9 @@ Releases before 0.2.1 are only listed on the
 
 ### Changed
 
+- The Settings previews show the song playing, else the last one you listened to, else a random one from your library, instead of sample art; the selected part has a thin solid outline.
+- The Home & tabs preview uses random covers from your library on each visit.
+- The Home & tabs and Appearance previews zoom in on the part each chip changes.
 - An album's page takes the same colour as the player when its songs play.
 - The list or grid button sits in the sort row in Explore too, as in Your library.
 - The profile sheet shows which servers answer, removes a profile with a long press, and Add profile goes straight to the server list.

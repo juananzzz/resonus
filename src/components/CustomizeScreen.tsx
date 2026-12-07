@@ -22,6 +22,8 @@ import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 /** The preview's share of the screen; the chips and their rows get the rest. */
 const STAGE_SHARE = 0.45;
+/** The room the corner buttons take, beside the stage. */
+const CORNER_BUTTON = 40;
 
 export function CustomizeScreen<C extends string>({
   title,
@@ -41,7 +43,9 @@ export function CustomizeScreen<C extends string>({
   onChip: (chip: C) => void;
   /** The preview's own size, in points, before it is scaled to fit. */
   previewSize: { width: number; height: number };
-  renderPreview: (scale: number) => React.ReactNode;
+  /** `stage` is the whole room the preview has, for one that fills it
+   *  rather than scaling a phone into it (see `ZoomStage`). */
+  renderPreview: (scale: number, stage: { width: number; height: number }) => React.ReactNode;
   /** The rows of the open chip, as a scroll (see `CustomizePanel`). */
   renderPanel: (layout: { side: number; bottomPad: number }) => React.ReactNode;
   onRestore: () => void;
@@ -95,7 +99,13 @@ export function CustomizeScreen<C extends string>({
           <Icon name="refresh" size={24} color={colors.text} />
         </Pressable>
         <View style={[styles.stage, { height: bodyH * STAGE_SHARE }]}>
-          {scale > 0 ? renderPreview(scale) : null}
+          {scale > 0
+            ? renderPreview(scale, {
+                // Clear of the back and restore buttons in the corners.
+                width: width - (spacing.lg + CORNER_BUTTON) * 2,
+                height: bodyH * STAGE_SHARE - spacing.xs * 2,
+              })
+            : null}
         </View>
         <View style={styles.panel}>
           <ScrollView

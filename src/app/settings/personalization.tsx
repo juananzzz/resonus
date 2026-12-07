@@ -70,9 +70,10 @@ export default function AppearanceSettings() {
       onChip={setChip}
       previewSize={{ width: PHONE_W, height: PHONE_H }}
       onRestore={restore}
-      renderPreview={(scale) => (
+      renderPreview={(scale, stage) => (
         <AlbumPagePreview
           scale={scale}
+          stage={stage}
           // The swipes show on the first two rows, pulled aside, while their
           // chip is open.
           swipes={chip === 'gestures'}

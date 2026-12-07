@@ -19,6 +19,7 @@ import type { Song } from '@/api/subsonic';
 import { Cover, useCoverRadius } from '@/components/Cover';
 import { ExplicitBadge } from '@/components/ExplicitBadge';
 import Icon from '@/components/Icon';
+import { ZoomStage } from '@/components/PreviewZoom';
 import {
   Bar,
   Flash,
@@ -40,7 +41,6 @@ import { albumGenres, discHeadersFor } from '@/lib/albumHeader';
 import { guestsLine } from '@/lib/artistSeparators';
 import { formatDuration, formatTotalDuration } from '@/lib/format';
 import { useAuthStore } from '@/store/auth';
-import { usePlayerStore } from '@/store/player';
 import { type SwipeAction, useSettings } from '@/store/settings';
 import { colors, fontSize, radius, spacing, themed, tracking, useTheme } from '@/theme';
 
@@ -98,16 +98,22 @@ const SWIPE_ICON: Record<Exclude<SwipeAction, 'off'>, keyof typeof Icon.glyphMap
  */
 export function AlbumPagePreview({
   scale,
+  stage,
   swipes = false,
   kind = 'album',
   ...zones
-}: { scale?: number; swipes?: boolean; kind?: 'album' | 'playlist' } & ZoneProps<AlbumZone>) {
+}: {
+  scale?: number;
+  /** Given, the preview comes up close to the zone open (see `ZoomStage`). */
+  stage?: { width: number; height: number };
+  swipes?: boolean;
+  kind?: 'album' | 'playlist';
+} & ZoneProps<AlbumZone>) {
   useTheme();
   const t = useT();
   const accent = useAccent();
   const lang = useSettings((s) => s.language);
-  const { song } = usePreviewSong();
-  const queue = usePlayerStore((s) => s.queue);
+  const { song, list } = usePreviewSong();
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const albumId = song?.albumId;
   const { data } = useQuery({
@@ -133,15 +139,18 @@ export function AlbumPagePreview({
 
   const album = kind === 'album';
   // The album's own tracks, or failing that the queue around the song; a
-  // playlist is the queue itself, from the song playing on.
+  // playlist is the queue the song is in, from it on (its album when the
+  // song came on its own, picked at random).
   // With nothing playing, the sample's songs and cover, so every switch still
   // has something to show itself on.
   const sample = !song;
   const songs: Song[] = sample
     ? sampleSongs(t)
     : album
-      ? data?.songs ?? queue.filter((s) => s.albumId === song.albumId)
-      : queue.slice(Math.max(0, queue.findIndex((s) => s.id === song.id)));
+      ? data?.songs ?? list.filter((s) => s.albumId === song.albumId)
+      : list.length > 1
+        ? list
+        : data?.songs ?? list;
   const albumName = album ? data?.album.name ?? song?.album ?? t('Album') : t('Playlist');
   const albumArtist = data?.album.artist ?? song?.artist ?? t('Artist');
   const artistId = data?.album.artistId ?? song?.artistId;
@@ -224,104 +233,111 @@ export function AlbumPagePreview({
     );
   };
 
-  return (
-    <Scaled scale={scale}>
-      <View style={[styles.phone, { backgroundColor: colors.background }]}>
-        {/* The page's colour from the cover, fading into the page, as the
-            album page draws it behind its header. */}
-        <LinearGradient
-          colors={[dominant, colors.background]}
-          locations={[0, 0.55]}
-          style={[StyleSheet.absoluteFill, { height: PHONE_H * 0.6 }]}
-        />
+  const phone = (
+    <View style={[styles.phone, { backgroundColor: colors.background }]}>
+      {/* The page's colour from the cover, fading into the page, as the
+          album page draws it behind its header. */}
+      <LinearGradient
+        colors={[dominant, colors.background]}
+        locations={[0, 0.55]}
+        style={[StyleSheet.absoluteFill, { height: PHONE_H * 0.6 }]}
+      />
+      {album && fullBleed && cover ? (
+        <Zone id="cover" zones={zones} style={styles.bleedBox}>
+          <Image source={typeof cover === 'number' ? cover : { uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <LinearGradient
+            colors={[colors.background + '00', colors.background]}
+            locations={[0.55, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          <Flash on={region === 'cover'} nonce={nonce} />
+        </Zone>
+      ) : null}
+      <View style={styles.page}>
+        <View style={styles.topBar}>
+          <Icon name="chevron-back" size={28} color={colors.text} />
+        </View>
         {album && fullBleed && cover ? (
-          <Zone id="cover" zones={zones} style={styles.bleedBox}>
-            <Image source={typeof cover === 'number' ? cover : { uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
-            <LinearGradient
-              colors={[colors.background + '00', colors.background]}
-              locations={[0.55, 1]}
-              style={StyleSheet.absoluteFill}
-            />
+          <View style={{ height: PHONE_W - STATUS_H - 48 - 40 }} />
+        ) : (
+          <Zone id="cover" zones={zones} style={styles.coverCenter}>
+            <View style={Platform.OS === 'android' ? styles.coverShadow : null}>
+              <Art art={cover} size={ALBUM_COVER} />
+            </View>
             <Flash on={region === 'cover'} nonce={nonce} />
           </Zone>
-        ) : null}
-        <View style={styles.page}>
-          <View style={styles.topBar}>
-            <Icon name="chevron-back" size={28} color={colors.text} />
+        )}
+
+        <Zone id="header" zones={zones} style={styles.header}>
+          <Flash on={region === 'header'} nonce={nonce} />
+          <Text style={styles.title} numberOfLines={2}>{albumName}</Text>
+          {album ? (
+          <View style={styles.subtitleRow}>
+            {showArtistPhoto && (artistId || sample) ? (
+              <View style={styles.artistPhoto}>
+                <Image
+                  source={artistId ? { uri: coverArtUrl(artistId, COVER.thumb) } : sampleCover(4)}
+                  style={StyleSheet.absoluteFill}
+                />
+              </View>
+            ) : null}
+            <Text style={[styles.subtitle, styles.subtitleLink]} numberOfLines={1}>{albumArtist}</Text>
           </View>
-          {album && fullBleed && cover ? (
-            <View style={{ height: PHONE_W - STATUS_H - 48 - 40 }} />
-          ) : (
-            <Zone id="cover" zones={zones} style={styles.coverCenter}>
-              <View style={Platform.OS === 'android' ? styles.coverShadow : null}>
-                <Art art={cover} size={ALBUM_COVER} />
+          ) : null}
+          {showDescription ? (
+            description ? (
+              <Text style={styles.description} numberOfLines={2}>{description}</Text>
+            ) : (
+              <View style={styles.descriptionStandIn}>
+                <Bar width="95%" height={9} opacity={0.3} />
+                <Bar width="70%" height={9} opacity={0.3} />
               </View>
-              <Flash on={region === 'cover'} nonce={nonce} />
-            </Zone>
-          )}
+            )
+          ) : null}
+          <View style={styles.metaRow}>
+            <ExplicitBadge status={explicit ? 'explicit' : undefined} />
+            <Text style={styles.meta} numberOfLines={1}>{meta}</Text>
+          </View>
+          {album && showGenres ? (
+            <View style={styles.genres}>
+              {(genres.length > 0 ? genres.slice(0, 3) : [null, null]).map((g, i) => (
+                <View key={i} style={styles.genreChip}>
+                  {g ? <Text style={styles.genreText}>{g}</Text> : <Bar width={48} height={8} opacity={0.4} />}
+                </View>
+              ))}
+            </View>
+          ) : null}
+          <View style={styles.actions}>
+            <View style={styles.actionsLeft}>
+              <Icon name="heart-outline" size={28} color={colors.text} />
+              <Icon name="arrow-down-circle-outline" size={28} color={colors.text} />
+              <Icon name="ellipsis-horizontal" size={24} color={colors.text} />
+            </View>
+            <View style={styles.actionsRight}>
+              <Icon name="shuffle" size={28} color={colors.text} />
+              <View style={[styles.playButton, { backgroundColor: accent }]}>
+                <Icon name="play" size={26} color={colors.onAccent} />
+              </View>
+            </View>
+          </View>
+        </Zone>
 
-          <Zone id="header" zones={zones} style={styles.header}>
-            <Flash on={region === 'header'} nonce={nonce} />
-            <Text style={styles.title} numberOfLines={2}>{albumName}</Text>
-            {album ? (
-            <View style={styles.subtitleRow}>
-              {showArtistPhoto && (artistId || sample) ? (
-                <View style={styles.artistPhoto}>
-                  <Image
-                    source={artistId ? { uri: coverArtUrl(artistId, COVER.thumb) } : sampleCover(4)}
-                    style={StyleSheet.absoluteFill}
-                  />
-                </View>
-              ) : null}
-              <Text style={[styles.subtitle, styles.subtitleLink]} numberOfLines={1}>{albumArtist}</Text>
-            </View>
-            ) : null}
-            {showDescription ? (
-              description ? (
-                <Text style={styles.description} numberOfLines={2}>{description}</Text>
-              ) : (
-                <View style={styles.descriptionStandIn}>
-                  <Bar width="95%" height={9} opacity={0.3} />
-                  <Bar width="70%" height={9} opacity={0.3} />
-                </View>
-              )
-            ) : null}
-            <View style={styles.metaRow}>
-              <ExplicitBadge status={explicit ? 'explicit' : undefined} />
-              <Text style={styles.meta} numberOfLines={1}>{meta}</Text>
-            </View>
-            {album && showGenres ? (
-              <View style={styles.genres}>
-                {(genres.length > 0 ? genres.slice(0, 3) : [null, null]).map((g, i) => (
-                  <View key={i} style={styles.genreChip}>
-                    {g ? <Text style={styles.genreText}>{g}</Text> : <Bar width={48} height={8} opacity={0.4} />}
-                  </View>
-                ))}
-              </View>
-            ) : null}
-            <View style={styles.actions}>
-              <View style={styles.actionsLeft}>
-                <Icon name="heart-outline" size={28} color={colors.text} />
-                <Icon name="arrow-down-circle-outline" size={28} color={colors.text} />
-                <Icon name="ellipsis-horizontal" size={24} color={colors.text} />
-              </View>
-              <View style={styles.actionsRight}>
-                <Icon name="shuffle" size={28} color={colors.text} />
-                <View style={[styles.playButton, { backgroundColor: accent }]}>
-                  <Icon name="play" size={26} color={colors.onAccent} />
-                </View>
-              </View>
-            </View>
-          </Zone>
-
-          <Zone id="rows" zones={zones}>
-            <Flash on={region === 'rows'} nonce={nonce} />
-            {(songs.length > 0 ? songs : []).slice(0, ROWS).map(row)}
-          </Zone>
-        </View>
+        <Zone id="rows" zones={zones}>
+          <Flash on={region === 'rows'} nonce={nonce} />
+          {(songs.length > 0 ? songs : []).slice(0, ROWS).map(row)}
+        </Zone>
       </View>
-    </Scaled>
+    </View>
   );
+  if (stage) {
+    const focus = Array.isArray(zones.zone) ? zones.zone[0] : (zones.zone as AlbumZone | undefined);
+    return (
+      <ZoomStage stage={stage} phone={{ width: PHONE_W, height: PHONE_H }} focus={focus}>
+        {phone}
+      </ZoomStage>
+    );
+  }
+  return <Scaled scale={scale}>{phone}</Scaled>;
 }
 
 const styles = themed((colors) => ({

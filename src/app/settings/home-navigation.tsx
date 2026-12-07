@@ -82,9 +82,10 @@ export default function HomeNavigationSettings() {
       onChip={setChip}
       previewSize={{ width: PHONE_W, height: PHONE_H }}
       onRestore={restore}
-      renderPreview={(scale) => (
+      renderPreview={(scale, stage) => (
         <HomeTabsPreview
           scale={scale}
+          stage={stage}
           page={CHIP_PAGE[chip]}
           zone={CHIP_ZONE[chip]}
           onZone={(z) => setChip(ZONE_CHIP[z])}

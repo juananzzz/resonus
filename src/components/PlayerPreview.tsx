@@ -29,8 +29,9 @@ import Animated, {
 
 import { useQuery } from '@tanstack/react-query';
 
-import { CACHED_COVER, COVER, coverArtUrl, getArtistInfo, songCoverUrl } from '@/api/data';
+import { CACHED_COVER, COVER, coverArtUrl, getArtistInfo, getRandomSongs, songCoverUrl } from '@/api/data';
 import { useLyricsLineStyle } from '@/components/LyricsCard';
+import { useZoneReport } from '@/components/PreviewZoom';
 import { MarqueeText } from '@/components/MarqueeText';
 import { useBarBlur } from '@/components/BarBlur';
 import Icon from '@/components/Icon';
@@ -41,6 +42,7 @@ import { AudioQualityBadge } from '@/components/AudioQualityBadge';
 import { formatDuration } from '@/lib/format';
 import { useAuthStore } from '@/store/auth';
 import { currentSong, usePlayerStore } from '@/store/player';
+import { useSavedQueues } from '@/store/savedQueues';
 import { type PlayerButtonKey, useSettings } from '@/store/settings';
 import { colors, fontSize, PILL_RADIUS, radius, spacing, themed, useTheme } from '@/theme';
 import { useAccent } from '@/hooks/useAccent';
@@ -90,16 +92,48 @@ const SAMPLE_DURATION = 214;
 type Art = string | number;
 const source = (art: Art) => (typeof art === 'number' ? art : { uri: art });
 
-/** What both previews show: the song playing, else a stand-in for every part. */
+/**
+ * What the previews show: the song playing, else the last one listened to (the
+ * newest saved queue), else one picked at random from the library on the first
+ * visit. Real music, so the blurred and coloured backgrounds come from a real
+ * cover; the abstract samples read as a template. Only with no library at all
+ * is it a grey square and placeholder text.
+ */
 export function usePreviewSong() {
   const t = useT();
-  const song = usePlayerStore(currentSong);
+  const playing = usePlayerStore(currentSong);
+  const queue = usePlayerStore((s) => s.queue);
+  const index = usePlayerStore((s) => s.index);
+  const lastQueue = useSavedQueues((s) => {
+    let newest: (typeof s.entries)[number] | undefined;
+    for (const e of s.entries) if (!newest || e.updatedAt > newest.updatedAt) newest = e;
+    return newest;
+  });
+  const last = lastQueue ? (lastQueue.queue[lastQueue.index] ?? lastQueue.queue[0] ?? null) : null;
+  const scope = useAuthStore((s) => `${s.auth?.serverUrl ?? ''}|${s.auth?.username ?? ''}|${s.offline}`);
+  const { data: random } = useQuery({
+    queryKey: ['previewSong', scope],
+    queryFn: async () => (await getRandomSongs(1))[0] ?? null,
+    enabled: !playing && !last,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const song = playing ?? last ?? random ?? null;
+  // The list it sits in, from the song on: what a playlist preview draws.
+  const list = playing
+    ? queue.slice(index)
+    : last && lastQueue
+      ? lastQueue.queue.slice(Math.max(0, lastQueue.index))
+      : song
+        ? [song]
+        : [];
   return {
     song,
+    list,
     title: song?.title ?? t('Song'),
     artist: song?.artist ?? t('Artist'),
-    cover: (song ? songCoverUrl(song, COVER.card) : SAMPLE_COVER) as Art | undefined,
-    album: song ? [song.album, song.year].filter(Boolean).join(' · ') : `${t('Album')} · 2024`,
+    cover: (song ? songCoverUrl(song, COVER.card) : undefined) as Art | undefined,
+    album: song ? [song.album, song.year].filter(Boolean).join(' · ') : t('Album'),
     duration: song ? song.duration ?? 0 : SAMPLE_DURATION,
   };
 }
@@ -219,10 +253,19 @@ export function Zone<Z extends string>({
   children: React.ReactNode;
 }) {
   const accent = useAccent();
-  if (!zones.onZone) return <View style={style}>{children}</View>;
+  // Inside a `ZoomStage`, it says where it is so the stage can come up close.
+  const { ref, onLayout } = useZoneReport(id);
+  if (!zones.onZone)
+    return (
+      <View ref={ref} onLayout={onLayout} style={style}>
+        {children}
+      </View>
+    );
   const on = Array.isArray(zones.zone) ? zones.zone.includes(id) : zones.zone === id;
   return (
     <Pressable
+      ref={ref}
+      onLayout={onLayout}
       style={style}
       accessibilityRole="button"
       accessibilityLabel={zones.zoneLabel?.(id)}
@@ -841,8 +884,8 @@ const styles = themed((colors) => ({
   },
   // A step outside what it marks, so it frames the part rather than cutting it.
   flash: { ...StyleSheet.absoluteFill, margin: -8, borderWidth: 3 },
-  // The part whose settings are open: the same frame, held and fainter.
-  selected: { borderRadius: 12, opacity: 0.6, borderStyle: 'dashed' },
+  // The part whose settings are open: a thin line, held and fainter.
+  selected: { borderRadius: 12, borderWidth: 1.5, borderStyle: 'solid', opacity: 0.7 },
   selectedInside: { margin: 6, borderRadius: 36 },
   home: { backgroundColor: colors.background, paddingHorizontal: spacing.lg, gap: spacing.md },
   homeTitle: { color: colors.text, fontSize: fontSize.xxl, marginTop: spacing.lg, marginBottom: spacing.sm },
