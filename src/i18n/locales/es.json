@@ -935,6 +935,8 @@
   "With more than five tabs, only the icons are shown.": "Con más de cinco pestañas solo se ven los iconos.",
   "Minutes": "Minutos",
   "{n} min": "{n} min",
+  "Less": "Menos",
+  "Start timer": "Iniciar temporizador",
   "End of song": "Al acabar",
   "{n} songs": "{n} canciones",
   "Not reachable": "No responde",

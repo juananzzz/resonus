@@ -831,6 +831,8 @@
     "With more than five tabs, only the icons are shown.": "Description under Show tab names in Home & tabs: tab names are hidden when the bar has six or more tabs.",
     "Minutes": "Sleep timer: heading over the 15/30/45/60 min buttons.",
     "{n} min": "Sleep timer button: pause after n minutes. Short, fits a small button.",
+    "Less": "Sleep timer stepper: the minus button, one step fewer minutes or songs.",
+    "Start timer": "Sleep timer: the button that starts it with the number just chosen.",
     "End of song": "Sleep timer button: pause when the current song ends. Short, fits a small button.",
     "{n} songs": "Sleep timer button: pause after n songs (3, 5 or 10). Short, fits a small button.",
     "Not reachable": "Accessibility label of the grey dot beside a saved profile whose server does not answer.",

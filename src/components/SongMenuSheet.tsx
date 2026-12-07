@@ -2,7 +2,7 @@
 import Icon from '@/components/Icon';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSegments } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -191,9 +191,11 @@ export function SongMenuSheet() {
   const favorited = song ? heartedSong(song, podcastFav, favIds) : false;
   const played = usePodcastPlayedIds(song?.podcastChannelId).has(song?.id ?? '');
 
-  const [mode, setMode] = useState<'actions' | 'sleep' | 'rating' | 'export'>(
+  const [mode, setMode] = useState<'actions' | 'sleep' | 'sleepCustom' | 'rating' | 'export'>(
     'actions',
   );
+  // The sleep timer's own number, minutes or songs, when none of the chips is it.
+  const [customKind, setCustomKind] = useState<SleepKind>('minutes');
   // The action list is scrolled to the top: only then does a downward drag
   // belong to the sheet (see the `pan` below).
   const [atTop, setAtTop] = useState(true);
@@ -442,6 +444,12 @@ export function SongMenuSheet() {
                           <Text style={styles.sleepChipText}>{t('{n} min', { n: m })}</Text>
                         </Pressable>
                       ))}
+                      <CustomChip
+                        onPress={() => {
+                          setCustomKind('minutes');
+                          setMode('sleepCustom');
+                        }}
+                      />
                     </View>
                     <Text style={styles.sleepGroup}>{t('Songs')}</Text>
                     <View style={styles.sleepRow}>
@@ -473,6 +481,12 @@ export function SongMenuSheet() {
                           <Text style={styles.sleepChipText}>{t('{n} songs', { n })}</Text>
                         </Pressable>
                       ))}
+                      <CustomChip
+                        onPress={() => {
+                          setCustomKind('songs');
+                          setMode('sleepCustom');
+                        }}
+                      />
                     </View>
                     {sleepEndsAt || sleepAtSongEnd || sleepSongsLeft > 0 ? (
                       <Pressable
@@ -490,6 +504,21 @@ export function SongMenuSheet() {
                       </Pressable>
                     ) : null}
                   </View>
+                ) : mode === 'sleepCustom' ? (
+                  <SleepCustom
+                    kind={customKind}
+                    onBack={() => setMode('sleep')}
+                    onStart={(n) => {
+                      if (customKind === 'minutes') {
+                        setSleepTimer(n);
+                        toast(t('Will pause in {n} min', { n }));
+                      } else {
+                        setSleepAtSongEnd(n);
+                        toast(t('Will pause after {n} songs', { n }));
+                      }
+                      close();
+                    }}
+                  />
                 ) : mode === 'export' ? (
                   <View>
                     <Pressable style={styles.action} onPress={() => setMode('actions')}>
@@ -818,6 +847,117 @@ export function SongMenuSheet() {
   );
 }
 
+type SleepKind = 'minutes' | 'songs';
+
+/** The last chip of a sleep row: any other number of the same thing. */
+function CustomChip({ onPress }: { onPress: () => void }) {
+  const t = useT();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('Custom')}
+      style={({ pressed }) => [styles.sleepChip, pressed && { opacity: 0.6 }]}
+      onPress={onPress}
+    >
+      <Icon name="create-outline" size={20} color={colors.text} />
+    </Pressable>
+  );
+}
+
+/** One by one, both; songs from two (one is "End of song"). */
+const SLEEP_RANGE: Record<SleepKind, { min: number; max: number; start: number }> = {
+  minutes: { min: 1, max: 600, start: 20 },
+  songs: { min: 2, max: 100, start: 7 },
+};
+/** A held button: the first repeat waits this long, each next one a little
+ *  less, down to the floor, so a long way is quick and a short one exact. */
+const HOLD_FIRST_MS = 220;
+const HOLD_FLOOR_MS = 16;
+const HOLD_SPEEDUP = 0.88;
+
+/**
+ * Any number of minutes or songs: a stepper rather than a keyboard, which
+ * would cover half the sheet for two digits. Held, a button keeps counting,
+ * faster the longer it is held.
+ */
+function SleepCustom({
+  kind,
+  onBack,
+  onStart,
+}: {
+  kind: SleepKind;
+  onBack: () => void;
+  onStart: (n: number) => void;
+}) {
+  const t = useT();
+  const accent = useAccent();
+  const range = SLEEP_RANGE[kind];
+  const [n, setN] = useState(range.start);
+  const repeat = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stop = () => {
+    if (repeat.current) clearTimeout(repeat.current);
+    repeat.current = null;
+  };
+  useEffect(() => stop, []);
+  // A held button that reaches the end stops counting: greyed out, it may
+  // never hear the finger lift.
+  useEffect(() => {
+    if (n <= range.min || n >= range.max) stop();
+  }, [n, range.min, range.max]);
+  const step = (dir: 1 | -1) => setN((v) => Math.min(range.max, Math.max(range.min, v + dir)));
+  const hold = (dir: 1 | -1) => {
+    stop();
+    const tick = (delay: number) => {
+      repeat.current = setTimeout(() => {
+        step(dir);
+        tick(Math.max(HOLD_FLOOR_MS, delay * HOLD_SPEEDUP));
+      }, delay);
+    };
+    step(dir);
+    tick(HOLD_FIRST_MS);
+  };
+  const button = (dir: 1 | -1) => {
+    const atEnd = dir < 0 ? n <= range.min : n >= range.max;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={dir < 0 ? t('Less') : t('More')}
+        disabled={atEnd}
+        hitSlop={8}
+        style={({ pressed }) => [styles.stepButton, (pressed || atEnd) && { opacity: 0.4 }]}
+        onPress={() => step(dir)}
+        onLongPress={() => hold(dir)}
+        delayLongPress={350}
+        onPressOut={stop}
+      >
+        <Icon name={dir < 0 ? 'remove' : 'add'} size={28} color={colors.text} />
+      </Pressable>
+    );
+  };
+  return (
+    <View>
+      <Pressable style={styles.action} onPress={onBack}>
+        <Icon name="chevron-back" size={24} color={colors.text} />
+        <Text style={styles.actionText}>{t('Sleep timer')}</Text>
+      </Pressable>
+      <View style={styles.stepper}>
+        {button(-1)}
+        <Text style={styles.stepValue} accessibilityLiveRegion="polite">
+          {kind === 'minutes' ? t('{n} min', { n }) : t('{n} songs', { n })}
+        </Text>
+        {button(1)}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.stepStart, { backgroundColor: accent }, pressed && { opacity: 0.7 }]}
+        onPress={() => onStart(n)}
+      >
+        <Text style={styles.stepStartText}>{t('Start timer')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = themed((colors) => ({
   // The sheet's frame (backdrop, sheet, grabber) is not re-declared here: the
   // sheet takes the shared one (see `SheetModal`), and its grab-cue is drawn as
@@ -858,6 +998,31 @@ const styles = themed((colors) => ({
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
   },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.md,
+  },
+  stepButton: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceHighlight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepValue: { color: colors.text, fontSize: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  stepStart: {
+    height: 48,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  stepStartText: { color: colors.onAccent, fontSize: fontSize.md, fontWeight: '600' },
   sleepChipText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500', textAlign: 'center' },
   quickRow: {
     flexDirection: 'row',
