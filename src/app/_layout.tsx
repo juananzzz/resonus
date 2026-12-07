@@ -190,7 +190,12 @@ export default function RootLayout() {
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
   const offlineSource = useAuthStore((s) => s.offlineSource);
-  const hydrating = useAuthStore((s) => s.hydrating);
+  // The saved settings too, the first time: drawn before them, Home showed the
+  // factory layout for a moment and then jumped to the saved one (its
+  // buttons, the tabs, the quick grid each popping in).
+  const authHydrating = useAuthStore((s) => s.hydrating);
+  const settingsLoaded = useSettings((s) => s.loadedOnce);
+  const hydrating = authHydrating || !settingsLoaded;
   const hydrate = useAuthStore((s) => s.hydrate);
   // With downloads, the local profile works without having chosen a music source.
   const hasDownloads = useDownloads(anyDownloads);

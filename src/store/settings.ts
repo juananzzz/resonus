@@ -1441,6 +1441,10 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** The saved settings have been read from disk. Until then everything is at
    *  its default, so anything that acts ON a setting must wait for this. */
   hydrated: boolean;
+  /** Some profile's settings have been read once this run. Unlike `hydrated`
+   *  it does not go back on a profile switch: it is what the first screen
+   *  waits for, so it opens on the saved layout instead of the factory one. */
+  loadedOnce: boolean;
   hydrate: () => Promise<void>;
 }
 
@@ -2157,6 +2161,7 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
 export const useSettings = create<SettingsState>((set, get) => ({
   ...DEFAULTS,
   hydrated: false,
+  loadedOnce: false,
   ...autoSetters(set, get),
 
   setLanguage: (language) => {
@@ -2432,7 +2437,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
       // battery warning asked again after «Don't remind me» (#238).
       if (!scope.current(token)) return;
       // Read or failed, what's in memory is now what this profile gets.
-      set({ hydrated: true });
+      set({ hydrated: true, loadedOnce: true });
       // Here rather than where the value is read, so it is also settled for a
       // profile that saved nothing about it: the measuring starts on, to catch
       // the startup it would otherwise miss, and this is where it is told
