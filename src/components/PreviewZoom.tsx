@@ -148,15 +148,21 @@ export function ZoomStage({
   // Where the card's edge cuts through the page (a cover's lower rim, half a
   // button), that edge fades into the page instead: what is cut reads as the
   // page going on, not as a part sliced in two.
-  const cutTop = useSharedValue(oy > 0.5 ? 1 : 0);
-  const cutBottom = useSharedValue(oy + vh < phone.height - 0.5 ? 1 : 0);
+  // Only over what lies outside the zone: the room between the card's edge
+  // and the zone, never the zone itself (a title under a fade read as
+  // greyed out). With the page's own edge there, nothing is cut: no fade.
+  const topRoom = oy > 0.5 ? (rect ? Math.max(0, (rect.y - oy) * s) : EDGE_FADE) : 0;
+  const bottomRoom =
+    oy + vh < phone.height - 0.5 ? (rect ? Math.max(0, (oy + vh - (rect.y + rect.height)) * s) : EDGE_FADE) : 0;
+  const topH = useSharedValue(Math.min(EDGE_FADE, topRoom));
+  const bottomH = useSharedValue(Math.min(EDGE_FADE, bottomRoom));
   useEffect(() => {
     const go = (v: number) => (reduce ? v : withTiming(v, { duration: ZOOM_MS }));
-    cutTop.value = go(oy > 0.5 ? 1 : 0);
-    cutBottom.value = go(oy + vh < phone.height - 0.5 ? 1 : 0);
-  }, [oy, vh, phone.height, reduce, cutTop, cutBottom]);
-  const topFade = useAnimatedStyle(() => ({ opacity: cutTop.value }));
-  const bottomFade = useAnimatedStyle(() => ({ opacity: cutBottom.value }));
+    topH.value = go(Math.min(EDGE_FADE, topRoom));
+    bottomH.value = go(Math.min(EDGE_FADE, bottomRoom));
+  }, [topRoom, bottomRoom, reduce, topH, bottomH]);
+  const topFade = useAnimatedStyle(() => ({ height: topH.value }));
+  const bottomFade = useAnimatedStyle(() => ({ height: bottomH.value }));
   const box = useAnimatedStyle(() => ({ width: w.value, height: h.value }));
   const moved = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
@@ -181,15 +187,15 @@ export function ZoomStage({
         </Animated.View>
       </ZoomContext.Provider>
       <Animated.View pointerEvents="none" style={[styles.fade, { top: 0 }, topFade]}>
-        <LinearGradient colors={[edge, edge + '00']} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[edge, edge, edge + '00']} locations={[0, 0.35, 1]} style={StyleSheet.absoluteFill} />
       </Animated.View>
       <Animated.View pointerEvents="none" style={[styles.fade, { bottom: 0 }, bottomFade]}>
-        <LinearGradient colors={[edge + '00', edge]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[edge + '00', edge, edge]} locations={[0, 0.65, 1]} style={StyleSheet.absoluteFill} />
       </Animated.View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  fade: { position: 'absolute', left: 0, right: 0, height: EDGE_FADE },
+  fade: { position: 'absolute', left: 0, right: 0 },
 });

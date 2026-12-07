@@ -52,7 +52,9 @@ const CHIP_ZONE: Partial<Record<Chip, readonly PreviewZone[]>> = {
   background: ['screen'],
   cover: ['cover'],
   animated: ['cover'],
-  elements: ['info'],
+  // Down to the row under the controls, so the card ends below the play
+  // button instead of through it.
+  elements: ['info', 'bottom'],
   controls: ['controls', 'bottom'],
 };
 
