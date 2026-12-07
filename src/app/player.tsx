@@ -497,7 +497,11 @@ export default function PlayerScreen() {
   const animatedBg = useRedrawOnReturn(animatedBgRef, isAnimatedCover ? cover : undefined);
   // The full-screen animated cover needs the colour too, whatever the
   // background setting says: the gradient under it fades into that colour.
-  const dominant = useDominantColor(colorBackground || isAnimatedCover || !!animatedVideoBackground ? cover : undefined);
+  // And under the blurred cover: it paints the frames before the picture has
+  // decoded, so the screen opens on the cover's colour rather than on grey.
+  const dominant = useDominantColor(
+    colorBackground || background === 'cover' || isAnimatedCover || !!animatedVideoBackground ? cover : undefined,
+  );
   const lightMode = useThemeMode() === 'light';
   // Play, the played part of the bar and, on light, the controls: pale with a
   // deep icon on dark, deep with a pale icon on light. Neutral whatever
@@ -506,10 +510,9 @@ export default function PlayerScreen() {
   const playFill = lightMode ? toneOf(tintBase, 0.22, 0.2) : toneOf(tintBase, 0.9, 0.3);
   const playInk = lightMode ? toneOf(tintBase, 0.97, 0.2) : toneOf(tintBase, 0.14, 0.3);
   const ink = lightMode ? toneOf(tintBase, 0.2, 0.2) : colors.text;
-  // Under the blurred artwork the flat colour is irrelevant, but it still
-  // paints the frame before the image decodes, so it stays dark rather than
-  // flashing the old grey.
-  const targetBg = fullBleed ? bottomEdge : colorBackground ? dominant : background === 'cover' ? colors.background : colors.playerPlain;
+  // Under the blurred artwork the flat colour is only seen until the image
+  // decodes: the cover's own colour, so the blur fades in over its own hue.
+  const targetBg = fullBleed ? bottomEdge : colorBackground || background === 'cover' ? dominant : colors.playerPlain;
   const bgColor = useSharedValue(targetBg);
   useEffect(() => {
     // reduceMotion Never: the color fade is part of the look and some devices
