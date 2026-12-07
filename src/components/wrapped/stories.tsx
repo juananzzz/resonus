@@ -11,7 +11,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
-  BounceInDown,
   Easing,
   FadeIn,
   FadeInDown,
@@ -28,7 +27,9 @@ import Animated, {
 import { COVER, coverArtUrl } from '@/api/data';
 import Icon from '@/components/Icon';
 import { useDominantColor } from '@/hooks/useDominantColor';
-import { useT } from '@/i18n';
+import { YearTile } from '@/components/WrappedCard';
+import { artistsLabel, songsLabel, useT } from '@/i18n';
+import { useSettings } from '@/store/settings';
 import type { WrappedStats, WrappedTrack } from '@/lib/wrapped';
 
 export const LIME = '#c6f432';
@@ -323,19 +324,6 @@ function Spin({ children, ms, style }: { children: ReactNode; ms: number; style?
   return <Animated.View style={[style, a]}>{children}</Animated.View>;
 }
 
-/** Bobs up and down, out of step with its neighbours. */
-function Float({ children, style, phase }: { children: ReactNode; style: object; phase: number }) {
-  const y = useSharedValue(0);
-  useEffect(() => {
-    y.value = withDelay(
-      phase,
-      withRepeat(withTiming(-16, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true),
-    );
-  }, [y, phase]);
-  const a = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  return <Animated.View style={[style, a]}>{children}</Animated.View>;
-}
-
 /** A row that scrolls sideways forever: its content twice, moved by one copy. */
 function Marquee({
   children,
@@ -366,21 +354,44 @@ function Marquee({
 
 // ── The stories ─────────────────────────────────────────────────────────────
 
+/**
+ * The way in: the year in the middle with the year's covers turning slowly
+ * round it, picking up where the loading screen left off (its tile grows into
+ * the year), and the size of the year in one line under it.
+ */
 function Intro({ stats }: { stats: WrappedStats }) {
   const t = useT();
-  const { width } = useWindowDimensions();
-  const covers = [...new Set(stats.played.map((p) => p.coverArt).filter(Boolean))].slice(0, 6);
-  const spots = [
-    [0.08, 0.2, -8],
-    [0.38, 0.14, 6],
-    [0.68, 0.22, -5],
-    [0.18, 0.36, 7],
-    [0.56, 0.38, -7],
-    [0.76, 0.5, 5],
-  ];
+  const lang = useSettings((s) => s.language);
+  const { width, height } = useWindowDimensions();
+  const covers = [...new Set(stats.played.map((p) => p.coverArt).filter(Boolean))].slice(
+    0,
+    10,
+  ) as string[];
+  const R = width * 0.4;
+  const size = Math.min(64, width * 0.16);
+  const cy = height * 0.42;
+
+  const turn = useSharedValue(0);
+  const grow = useSharedValue(0);
+  useEffect(() => {
+    turn.value = withRepeat(withTiming(360, { duration: 40000, easing: Easing.linear }), -1);
+    grow.value = withTiming(1, { duration: 650, easing: EASE });
+  }, [turn, grow]);
+  const ring = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
+  const upright = useAnimatedStyle(() => ({ transform: [{ rotate: `${-turn.value}deg` }] }));
+  // The loading screen's tile, growing and fading into the year.
+  const tile = useAnimatedStyle(() => ({
+    opacity: 1 - grow.value,
+    transform: [{ scale: 1 + grow.value * 1.6 }, { rotate: `${-6 + grow.value * 6}deg` }],
+  }));
+  const year = useAnimatedStyle(() => ({
+    opacity: grow.value,
+    transform: [{ scale: 0.6 + grow.value * 0.4 }],
+  }));
+
   return (
     <Frame
-      enter="zoom"
+      enter="fade"
       color="#1d0a4a"
       glows={[
         ['rgba(124,58,237,0.75)', 0.15, 0.2, 1.3],
@@ -388,39 +399,59 @@ function Intro({ stats }: { stats: WrappedStats }) {
         ['rgba(198,244,50,0.18)', 0.5, 0.45, 0.9],
       ]}
     >
-      {covers.map((c, k) => (
-        <Float
-          key={c}
-          phase={k * 400}
-          style={[
-            styles.floaty,
-            {
-              left: spots[k][0] * width,
-              top: `${spots[k][1] * 100}%`,
-              transform: [{ rotate: `${spots[k][2]}deg` }],
-            },
-          ]}
-        >
-          <Animated.View entering={ZoomIn.delay(200 + k * 90)}>
-            <Image source={{ uri: cover(c, COVER.thumb) }} style={styles.floatyImg} />
-          </Animated.View>
-        </Float>
-      ))}
-      <View style={[styles.bottomBlock, { bottom: '28%' }]}>
-        <Kicker>{t('Resonus Wrapped')}</Kicker>
-        <View style={{ flexDirection: 'row' }}>
-          {String(stats.year)
-            .split('')
-            .map((d, k) => (
-              <Animated.Text
-                key={k}
-                entering={BounceInDown.delay(350 + k * 130)}
-                style={[styles.giant, { fontSize: width * 0.34, color: LIME }]}
+      <Animated.View
+        style={[
+          styles.introRing,
+          { width: R * 2, height: R * 2, left: width / 2 - R, top: cy - R },
+          ring,
+        ]}
+      >
+        {covers.map((c, k) => {
+          const a = (k / covers.length) * Math.PI * 2 - Math.PI / 2;
+          return (
+            <Animated.View
+              key={c}
+              style={[
+                styles.introCover,
+                {
+                  width: size,
+                  height: size,
+                  left: R + Math.cos(a) * R - size / 2,
+                  top: R + Math.sin(a) * R - size / 2,
+                },
+                upright,
+              ]}
+            >
+              <Animated.View
+                entering={ZoomIn.delay(300 + k * 70)
+                  .duration(400)
+                  .easing(EASE_OUT)}
               >
-                {d}
-              </Animated.Text>
-            ))}
-        </View>
+                <Image
+                  source={{ uri: cover(c, COVER.thumb) }}
+                  style={{ width: size, height: size, borderRadius: 10 }}
+                />
+              </Animated.View>
+            </Animated.View>
+          );
+        })}
+      </Animated.View>
+      <View style={[styles.introCenter, { top: cy - 120, height: 240 }]}>
+        <Animated.View style={[styles.introTile, tile]}>
+          <YearTile year={stats.year} size={110} />
+        </Animated.View>
+        <Animated.View style={[{ alignItems: 'center' }, year]}>
+          <Text style={styles.kicker}>{t('Resonus Wrapped')}</Text>
+          <Text style={[styles.giant, { fontSize: width * 0.22, color: LIME }]}>{stats.year}</Text>
+        </Animated.View>
+      </View>
+      <View style={[styles.bottomBlock, { top: cy + R + size / 2 + 36 }]}>
+        <Line delay={900} center>
+          {t('{songs} and {artists}. Here we go.', {
+            songs: songsLabel(stats.songs, lang),
+            artists: artistsLabel(stats.artistCount, lang),
+          })}
+        </Line>
       </View>
     </Frame>
   );
@@ -1350,7 +1381,6 @@ const styles = StyleSheet.create({
   giant: { fontWeight: '900', letterSpacing: -2, includeFontPadding: false },
   bottomBlock: { position: 'absolute', left: 26, right: 26, gap: 6 },
   topBlock: { position: 'absolute', left: 26, right: 26, top: '16%', gap: 6 },
-  floaty: { position: 'absolute' },
   rise: { position: 'absolute', bottom: '6%' },
   stack: { position: 'absolute', left: 0, right: 0, top: '15%' },
   stackCard: {
@@ -1370,7 +1400,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   small: { color: 'rgba(255,255,255,0.8)', fontSize: 14, fontWeight: '600', marginTop: 2 },
-  floatyImg: { width: 76, height: 76, borderRadius: 10 },
   vinylWrap: { position: 'absolute', top: '17%' },
   vinyl: { backgroundColor: '#111', alignItems: 'center', justifyContent: 'center', elevation: 12 },
   groove: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
@@ -1396,6 +1425,22 @@ const styles = StyleSheet.create({
   photo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   songRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   // Soft, like light through a prism; Android 12 and up blur it, older ones show it sharp.
+  introRing: { position: 'absolute' },
+  introCover: {
+    position: 'absolute',
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  introCenter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  introTile: { position: 'absolute' },
   rings: {
     position: 'absolute',
     alignItems: 'center',

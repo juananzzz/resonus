@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 998 of them.
+Every string the app can show, under the screen it shows up on. 999 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1261,6 +1261,7 @@ you are actually typing into, which is easier than reading it here.
 | `{pct}% lossless` | Small line: share of plays in a lossless format (FLAC, ALAC, WAV...) |
 | `{pct}% lossless, mostly at {quality}` | Small line: share of plays in a lossless format; {quality} is like '24-bit · 96 kHz' |
 | `{pct}% of your plays` | Under the format name: the share of this year's plays in that format |
+| `{songs} and {artists}. Here we go.` | Under the year on the first Wrapped story. {songs} and {artists} come with their word: '1,137 songs', '308 artists' |
 | `Album of the year` |  |
 | `Almost there, warming up the speakers…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `And {count} new songs in your library` | Small line: how many songs were added to the user's library this year; {count} comes with a plus sign, like +1,234 |
