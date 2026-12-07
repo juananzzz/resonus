@@ -87,7 +87,7 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 - **Themes**: dark, light, the phone's own or on a schedule, with a palette of accent colors or one of your own
 - **Make it yours**: reorder and show/hide Home sections, chips and tabs, app fonts, lyrics size, mini player buttons, swipe actions and more
 - **Landscape and tablet layouts**
-- **In 13 languages**: English, Spanish, German, Catalan, Russian, Italian, Simplified Chinese, Ukrainian, Polish, Swedish, Brazilian Portuguese, Turkish, French
+- **In 14 languages**: English, Spanish, German, Catalan, Russian, Italian, Simplified Chinese, Ukrainian, Polish, Swedish, Brazilian Portuguese, Turkish, French, Romanian
 
 ## FAQ
 
