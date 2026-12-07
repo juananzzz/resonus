@@ -400,22 +400,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Artist radios",
-    "screen": "home-navigation",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Radios on Home",
-    "screen": "home-navigation",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
     "label": "Home sections",
     "screen": "home-navigation",
     "root": "home-navigation",

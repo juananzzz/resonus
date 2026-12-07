@@ -21,7 +21,7 @@ export const HOME_TABS_CHIPS: { key: HomeTabsChip; label: string; settings: stri
     label: 'Quick grid',
     settings: ['Show quick grid', 'Pin favorites', 'Recent albums', 'Playlists', 'Podcasts', 'Size'],
   },
-  { key: 'sections', label: 'Sections', settings: ['Home sections', 'Artist radios', 'Radios on Home'] },
+  { key: 'sections', label: 'Sections', settings: ['Home sections'] },
   {
     key: 'bar',
     label: 'Navigation bar',

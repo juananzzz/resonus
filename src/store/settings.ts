@@ -101,9 +101,6 @@ export const DOWNLOAD_CONCURRENCY_OPTIONS = [1, 2, 3];
  */
 export const ANIMATED_ARTWORK_FPS_OPTIONS = [30, 60] as const;
 
-/** How many radios Home offers. */
-export const RADIO_COUNT_OPTIONS = [3, 6, 9] as const;
-
 /**
  * Codec to request for transcoding (Subsonic `format` parameter).
  * '' = the server's default transcoder (MP3 on Navidrome). Only relevant
@@ -1060,7 +1057,7 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
    * Home, no radio in the menus, no round added at the end of one.
    */
   radiosEnabled: boolean;
-  /** How many radios Home offers (`RADIO_COUNT_OPTIONS`). */
+  /** How many radios Home offers: nine, with no setting for it for now. */
   radioCount: number;
   /** A radio draws another round when its songs run out. */
   radioEndless: boolean;
@@ -1514,7 +1511,7 @@ const DEFAULTS = {
   showExplicitTag: true,
   autoplaySimilar: true,
   radiosEnabled: true,
-  radioCount: 6,
+  radioCount: 9,
   radioEndless: true,
   // Off: measuring is for somebody who is being asked to measure. Everyone
   // else was paying for a report they will never send.
@@ -1806,9 +1803,10 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
       set({ animatedArtworkEndpoint: endpoint.startsWith('http') ? endpoint : '' });
     }
   }
-  if ((RADIO_COUNT_OPTIONS as readonly number[]).includes(parsed.radioCount as number)) {
-    set({ radioCount: parsed.radioCount as number });
-  }
+  // Artist radios have no switch or count of their own any more: Home's
+  // Radios row is what hides them, and there are always nine. A switch turned
+  // off before, with no way left to turn it back on, would hide them for good.
+  set({ radiosEnabled: true, radioCount: DEFAULTS.radioCount });
   if (TRANSCODE_FORMATS.includes(parsed.streamFormat as TranscodeFormat)) {
     set({ streamFormat: parsed.streamFormat as TranscodeFormat });
   }

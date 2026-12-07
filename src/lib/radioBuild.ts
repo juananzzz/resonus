@@ -29,7 +29,7 @@ import {
 } from '@/api/data';
 import type { Artist, Song } from '@/api/subsonic';
 import { coverColorOf, isPlainTint } from '@/hooks/useDominantColor';
-import { useRadios, radiosStale, type RadioArtist, type RadioDef } from '@/store/radios';
+import { radioScope, useRadios, radiosStale, type RadioArtist, type RadioDef } from '@/store/radios';
 import { useSettings } from '@/store/settings';
 import { themeMode } from '@/theme';
 
@@ -383,7 +383,11 @@ async function seedSongs(seed: RadioArtist): Promise<Song[]> {
   }
 }
 
-let inflight: Promise<RadioDef[]> | null = null;
+/** Profiles whose short set was made again this run (see `refreshRadios`). */
+const refilled = new Set<string>();
+
+/** The build under way and the profile it is for: another profile's is not shared. */
+let inflight: { scope: string; run: Promise<RadioDef[]> } | null = null;
 
 /**
  * Rebuilds the Home radios when they are missing or stale, and otherwise
@@ -394,17 +398,27 @@ let inflight: Promise<RadioDef[]> | null = null;
 export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[]> {
   // A forced one (pulling Home) waits for whatever is under way and then
   // builds anyway: sharing a quiet check's answer would make the pull a no-op.
-  if (inflight) return opts.force ? inflight.then(() => refreshRadios(opts)) : inflight;
-  inflight = (async () => {
+  const scope = radioScope();
+  if (inflight) {
+    // Another profile's build: wait it out (it will not land here) and start this one's.
+    if (inflight.scope !== scope) return inflight.run.catch(() => []).then(() => refreshRadios(opts));
+    return opts.force ? inflight.run.then(() => refreshRadios(opts)) : inflight.run;
+  }
+  const run = (async () => {
     const { radiosEnabled, radioCount } = useSettings.getState();
     // Turned off: nothing is built and nothing is asked of the server.
     if (!radiosEnabled) return [];
     const store = useRadios.getState();
     await store.hydrate();
     const count = radioCount || RADIO_SEEDS;
-    if (!opts.force && !radiosStale(useRadios.getState().defs)) {
+    // Fewer than Home asks for (the count went up): made again, but once per
+    // profile and run, so a library that cannot fill them all is not asked
+    // on every visit.
+    const short = useRadios.getState().defs.length < count && !refilled.has(scope);
+    if (short) refilled.add(scope);
+    if (!opts.force && !short && !radiosStale(useRadios.getState().defs)) {
       const recolored = await recolor(useRadios.getState().defs);
-      if (recolored) await useRadios.getState().recolor(recolored);
+      if (recolored) await useRadios.getState().recolor(recolored, scope);
       return useRadios.getState().defs;
     }
     // More candidates than radios: the ones with too few songs of their own
@@ -437,13 +451,14 @@ export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[
       (d): d is RadioDef => d !== null,
     );
     // All at once, so the shelf swaps whole rather than one card at a time.
-    await useRadios.getState().setDefs(defs);
+    await useRadios.getState().setDefs(defs, scope);
     return useRadios.getState().defs;
   })().finally(() => {
-    inflight = null;
+    if (inflight?.run === run) inflight = null;
     useRadios.getState().setBuilding(false);
   });
-  return inflight;
+  inflight = { scope, run };
+  return run;
 }
 
 /**

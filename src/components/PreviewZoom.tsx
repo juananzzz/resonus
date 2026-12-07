@@ -57,8 +57,6 @@ export function useZoneReport(id: string) {
 
 /** Room left around the zone, in the screen's points. */
 const MARGIN = 16;
-/** The least of the room a card keeps in height, for a slim part. */
-const MIN_HEIGHT = 0.55;
 export const ZOOM_MS = 320;
 
 export function ZoomStage({
@@ -116,14 +114,10 @@ export function ZoomStage({
   const s = rect
     ? Math.max(fit, Math.min(stage.width / (rect.width + MARGIN * 2), stage.height / (rect.height + MARGIN * 2)))
     : fit;
-  // The card is as big as what it shows, never more than the room: a part
-  // as wide as the screen cannot be brought closer, so it is cut down to
-  // its own height instead, and the card is only that part.
-  const boxW = Math.min(stage.width, phone.width * s, rect ? (rect.width + MARGIN * 2) * s : Infinity);
-  // Never thinner than half the room, though: a slim part (a row of chips,
-  // the greeting) keeps some of the page around it to be read in.
-  const roomH = Math.min(stage.height, phone.height * s);
-  const boxH = rect ? Math.min(roomH, Math.max((rect.height + MARGIN * 2) * s, roomH * MIN_HEIGHT)) : roomH;
+  // The card fills the room: around a small part, more of the page shows
+  // rather than empty space, and the card keeps one size from chip to chip.
+  const boxW = Math.min(stage.width, phone.width * s);
+  const boxH = Math.min(stage.height, phone.height * s);
   const vw = boxW / s;
   const vh = boxH / s;
   // Centred on the zone, but never past the screen's edges.

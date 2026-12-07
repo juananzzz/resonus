@@ -30,7 +30,8 @@ const CHIPS = APPEARANCE_CHIPS;
 const ZONE_CHIP: Record<AlbumZone, Chip> = { cover: 'corners', header: 'album', rows: 'lists' };
 // Album pages and Corners change the cover and the header both, so both show.
 const CHIP_ZONE: Partial<Record<Chip, AlbumZone | readonly AlbumZone[]>> = {
-  lists: 'rows',
+  // Its description switch is in the header, over the rows.
+  lists: ['header', 'rows'],
   album: ['cover', 'header'],
   corners: ['cover', 'header'],
   gestures: 'rows',

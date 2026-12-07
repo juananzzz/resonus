@@ -9,7 +9,6 @@
  * them, and a list that drags has to know the scroll it sits in to tell a
  * drag from a scroll.
  */
-import { useQueryClient } from '@tanstack/react-query';
 import { Pressable, Switch, Text, View } from 'react-native';
 import {
   NestedReorderableList,
@@ -24,7 +23,6 @@ import { useAccent } from '@/hooks/useAccent';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { refreshRadios } from '@/lib/radioBuild';
 import { timeGreeting } from '@/lib/greeting';
 import { TABS } from '@/lib/tabOrigin';
 import { useAuthStore } from '@/store/auth';
@@ -35,7 +33,6 @@ import {
   type HomeChipKey,
   type HomeSectionKey,
   type LibraryChipKey,
-  RADIO_COUNT_OPTIONS,
   useSettings,
 } from '@/store/settings';
 import { useToast } from '@/store/toast';
@@ -327,46 +324,15 @@ export function QuickGridSettings() {
   );
 }
 
-/** Sections chip: the artist radios, and the rows of Home in their order. */
+/** Sections chip: the rows of Home in their order; the radios are one of them. */
 export function HomeSectionsSettings() {
   const t = useT();
-  const queryClient = useQueryClient();
   const offline = useAuthStore((s) => s.offline);
   const st = useSettings();
-  // Rows Home would never draw: the server-only ones offline, and the radios
-  // while they are off.
-  const hidden = (key: HomeSectionKey) =>
-    (offline && SERVER_ONLY_SECTIONS.includes(key)) || (!st.radiosEnabled && key === 'radios');
+  // Rows Home would never draw: the server-only ones offline.
+  const hidden = (key: HomeSectionKey) => offline && SERVER_ONLY_SECTIONS.includes(key);
   return (
     <>
-      <SettingsGroup>
-        <SwitchList
-          options={[
-            {
-              label: t('Artist radios'),
-              description: t(
-                'Radios built from the artists you play most. Off, there are none on Home or in the menus, and nothing is fetched for them.',
-              ),
-              value: st.radiosEnabled,
-              onChange: st.setRadiosEnabled,
-            },
-          ]}
-        />
-        {st.radiosEnabled ? (
-          <SelectList<number>
-            label={t('Radios on Home')}
-            options={RADIO_COUNT_OPTIONS.map((n) => ({ value: n, label: String(n) }))}
-            value={st.radioCount}
-            onChange={(n) => {
-              st.setRadioCount(n);
-              // A new set of that size, built in the background.
-              void refreshRadios({ force: true })
-                .then(() => queryClient.invalidateQueries({ queryKey: ['radios'] }))
-                .catch(() => {});
-            }}
-          />
-        ) : null}
-      </SettingsGroup>
       <ListTitle label={t('Home sections')} />
       <DragList
         all={st.homeSections}

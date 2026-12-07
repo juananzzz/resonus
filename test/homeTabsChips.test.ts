@@ -16,7 +16,7 @@ describe('home and tabs chips', () => {
     const es: Record<string, string> = { 'Show tab names': 'Mostrar nombres de pestañas' };
     const tr = (s: string) => es[s] ?? s;
     assert.equal(homeTabsChipForSetting('Mostrar nombres de pestañas', tr), 'bar');
-    assert.equal(homeTabsChipForSetting('Radios on Home', tr), 'sections');
+    assert.equal(homeTabsChipForSetting('Home sections', tr), 'sections');
     assert.equal(homeTabsChipForSetting('Explore', tr), 'explore');
     assert.equal(homeTabsChipForSetting(undefined, tr), undefined);
   });

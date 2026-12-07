@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 951 of them.
+Every string the app can show, under the screen it shows up on. 949 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -866,7 +866,6 @@ you are actually typing into, which is easier than reading it here.
 | `Always shown` | Said where a switch would be, on the Home tab, which cannot be taken off the bar |
 | `and the rest wait their turn` |  |
 | `are the ones you choose below` |  |
-| `Artist radios` |  |
 | `At the top of Home, what is playing in your other apps and devices, ready to carry on here.` |  |
 | `Blur` | One of the values of “Navigation bar style” |
 | `Custom greeting` | A greeting of your own, replacing Home's "Good morning" line |
@@ -891,8 +890,6 @@ you are actually typing into, which is easier than reading it here.
 | `Playing on other devices` |  |
 | `Podcasts` | Shows kept on this phone, played from the address the publisher gives. Not something the music server stores |
 | `Quick grid` | The grid of shortcut tiles on Home |
-| `Radios built from the artists you play most. Off, there are none on Home or in the menus, and nothing is fetched for them.` |  |
-| `Radios on Home` |  |
 | `Random albums` | A section of Home: albums picked at random, to happen upon something |
 | `Recent albums` | A source the quick grid can draw its tiles from |
 | `Sections` | Tab of Settings › Home & tabs: the rows of Home (Discover, Radios, Playlists…), their order, and the artist radios |
@@ -992,6 +989,7 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `A few words about this playlist.` | Settings › Appearance preview: sample text standing in for a playlist's description. |
 | `Accent color` | The colour the app uses for buttons, links and anything it wants you to notice |
 | `Active` | Label showing which custom font is currently applied |
 | `Album pages` |  |

@@ -20,7 +20,7 @@ import { useT } from '@/i18n';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 /** The preview's share of the screen; the chips and their rows get the rest. */
-const STAGE_SHARE = 0.45;
+const STAGE_SHARE = 0.38;
 /** The row the name sits in, with the way back and "Restore defaults" at its ends. */
 const TITLE_ROW = 52;
 
@@ -163,7 +163,8 @@ export function CustomizePanel({ children }: { side?: number; bottomPad?: number
 const styles = themed((colors) => ({
   flex: { flex: 1 },
   head: { backgroundColor: colors.background },
-  stage: { alignItems: 'center', justifyContent: 'center' },
+  // Against the chips, so the card reads as theirs; any room left over is above.
+  stage: { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: spacing.xs },
   titleRow: { height: TITLE_ROW, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 72 },
   back: { position: 'absolute', top: (TITLE_ROW - 28) / 2, left: spacing.lg, zIndex: 1 },
   restore: { position: 'absolute', top: (TITLE_ROW - 24) / 2, right: spacing.lg, zIndex: 1 },

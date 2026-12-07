@@ -39,6 +39,8 @@ Releases before 0.2.1 are only listed on the
 - The Home & tabs and mini player previews use random albums from your library on each visit, with their real names instead of grey lines.
 - The Settings previews drop the phone frame and zoom in on the part each chip changes, as a card.
 - Home & tabs splits Home into Home, Home chips and Quick grid, and Player splits Animated covers from Cover art.
+- Artist radios lose their own switch and count: Home's Radios row shows or hides them, and there are nine.
+- The Settings previews zoom into the part each chip changes without cutting the card, sitting just above the chips.
 - The Settings screens show their name between the back and restore buttons, and the main Settings page has no title.
 - The Appearance preview shows the album's real description and genres, and nothing when it has none.
 - An album's page takes the same colour as the player when its songs play.
@@ -60,6 +62,8 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Switching profile while radios are being made no longer gives them to the other profile.
+- The Lists preview shows a playlist description when that switch is on.
 - Artist radios belong to their profile: switching no longer shows the other profile's radios, and switching back keeps yours.
 - Saved queues no longer show the same album twice when it was started from another song.
 - The Home preview in Settings greets you the way Home does.

@@ -161,7 +161,9 @@ export function AlbumPagePreview({
   const meta = [album ? t('Album') : t('Playlist'), album && year ? String(year) : null, songsLabel(songs.length || 1, lang), totalSec > 0 ? formatTotalDuration(totalSec) : null]
     .filter(Boolean)
     .join(' · ');
-  const description = data?.album.comment?.trim();
+  // An album's own words; a playlist's are a stand-in sentence, so the switch
+  // always has something to show without quoting someone's playlist.
+  const description = album ? data?.album.comment?.trim() : t('A few words about this playlist.');
   const genres = data ? albumGenres(data.album, data.songs) : [];
   const realDiscs = discHeadersFor(songs, data?.album.discTitles, true, (n) => t('Disc {n}', { n }));
   const discs = album && showDiscs ? realDiscs ?? { 0: t('Disc {n}', { n: 1 }) } : undefined;

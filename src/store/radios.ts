@@ -45,6 +45,11 @@ export const RADIO_DIR = FileSystem.documentDirectory + 'radios/';
 /** Where every profile's radios used to share one file; read once to keep them. */
 const LEGACY_INDEX_PATH = RADIO_DIR + 'index.json';
 
+/** The profile radios are kept for right now (hashed), what a build is stamped with. */
+export function radioScope(): string {
+  return scopeHash();
+}
+
 function scopeHash(): string {
   return hashKey(profileScopeId());
 }
@@ -111,10 +116,11 @@ interface RadiosState {
   building: boolean;
   setBuilding: (building: boolean) => void;
   hydrate: () => Promise<void>;
-  setDefs: (defs: RadioDef[]) => Promise<void>;
+  /** `scope`: the profile the set was built for; another one's is dropped. */
+  setDefs: (defs: RadioDef[], scope?: string) => Promise<void>;
   setIcon: (id: string, uri: string) => void;
   /** The same radios in new colours: their icons go, to be drawn again. */
-  recolor: (defs: RadioDef[]) => Promise<void>;
+  recolor: (defs: RadioDef[], scope?: string) => Promise<void>;
 }
 
 // One write at a time: the icons for six radios finish in parallel, and
@@ -187,7 +193,10 @@ export const useRadios = create<RadiosState>((set, get) => ({
     if (scopeHash() === scope) set({ hydrated: true });
   },
 
-  setDefs: async (defs) => {
+  setDefs: async (defs, scope) => {
+    // Built for a profile that is no longer the one on screen: a switch
+    // happened while it was being made, and it is not this profile's.
+    if (scope !== undefined && (scope !== get().scope || scope !== scopeHash())) return;
     // Icons of radios that no longer exist would sit on the disk unread: the
     // ids are the seed artists, so anything not in the new set is stale.
     const keep = new Set(defs.map((d) => d.seed.id));
@@ -201,7 +210,8 @@ export const useRadios = create<RadiosState>((set, get) => ({
     await enqueue();
   },
 
-  recolor: async (defs) => {
+  recolor: async (defs, scope) => {
+    if (scope !== undefined && (scope !== get().scope || scope !== scopeHash())) return;
     const before = new Map(get().defs.map((d) => [d.seed.id, d.color]));
     const icons = { ...get().icons };
     for (const d of defs) {
