@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 951 of them.
+Every string the app can show, under the screen it shows up on. 950 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -893,7 +893,6 @@ you are actually typing into, which is easier than reading it here.
 | `Random albums` | A section of Home: albums picked at random, to happen upon something |
 | `Recent albums` | A source the quick grid can draw its tiles from |
 | `Sections` | Tab of Settings › Home & tabs: the rows of Home (Discover, Radios, Playlists…), their order, and the artist radios |
-| `Show chips` | A switch over the Home chips list: turns every chip on or off at once |
 | `Show greeting` | Whether Home says "Good morning" at the top |
 | `Show icons` |  |
 | `Show quick grid` | Whether the grid of shortcut tiles shows on Home |

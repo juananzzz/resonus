@@ -336,14 +336,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Show chips",
-    "screen": "home-navigation",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
     "label": "Show icons",
     "screen": "home-navigation",
     "root": "home-navigation",
@@ -1302,6 +1294,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Remove profile",
+    "screen": "profile",
+    "root": "profile",
+    "path": [
+      "Profile"
+    ]
+  },
+  {
+    "label": "Remove photo",
     "screen": "profile",
     "root": "profile",
     "path": [

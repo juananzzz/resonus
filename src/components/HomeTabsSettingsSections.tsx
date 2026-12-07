@@ -251,26 +251,16 @@ export function HomeTopSettings() {
   );
 }
 
-/** Home chips chip: whether Home shows its chips, with icons or not, and which, in what order. */
+/** Home chips chip: with icons or not, and which chips, in what order (none on, none shown). */
 export function HomeChipsSettings() {
   const t = useT();
   const offline = useAuthStore((s) => s.offline);
   const local = useLocalProfile();
   const st = useSettings();
   const chips = local ? st.homeChips.filter((c) => !SERVER_ONLY_CHIPS.includes(c.key)) : st.homeChips;
-  const anyChip = chips.some((c) => c.enabled);
   return (
     <>
-      <SwitchList
-        options={[
-          {
-            label: t('Show chips'),
-            value: anyChip,
-            onChange: (v) => st.setHomeChips(st.homeChips.map((c) => ({ ...c, enabled: v }))),
-          },
-          { label: t('Show icons'), value: st.homeChipIcons, onChange: st.setHomeChipIcons },
-        ]}
-      />
+      <SwitchList options={[{ label: t('Show icons'), value: st.homeChipIcons, onChange: st.setHomeChipIcons }]} />
       <View style={styles.listGap} />
       <DragList
         all={st.homeChips}
