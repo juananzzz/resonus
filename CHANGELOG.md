@@ -15,7 +15,7 @@ Releases before 0.2.1 are only listed on the
 - Settings › About › What's new shows the installed version's news again, with a link to its release on GitHub.
 - The update downloads from the What's new screen itself, its button filling as it goes.
 - After an update, a sheet says which version is now installed, with a button to support Resonus on Ko-fi.
-- Your year's Wrapped: a card on Home makes a poster of the year's top artists, songs, minutes and genre, from your server's plays, to share. The poster is drawn by [make a wrapped](https://github.com/DevMatei/make-a-wrapped), by DevMatei, and shared in a card signed with Resonus. Closing the card hides it; Settings keeps a way in.
+- Your year's Wrapped: stories of your top artists, songs, genre, albums and more, each over a song from your library, ending on a poster to share drawn by [make a wrapped](https://github.com/DevMatei/make-a-wrapped), by DevMatei. A card on Home opens it until closed; Settings keeps a way in.
 - Album pages can show the cover, blurred, behind the whole page, as the player does.
 - Settings: a new profile card with the server version, a few numbers, and quick buttons to switch profile or go offline.
 - Settings: tapping the profile card opens its page, with its addresses, library and sign-in.
@@ -24,8 +24,8 @@ Releases before 0.2.1 are only listed on the
 - Tapping a profile photo offers to change it or remove it.
 - Albums, Artists, Songs, Genres, Podcasts and Stations can be added to the navigation bar as tabs.
 - Sign in with an API key instead of a password, on Navidrome 0.65 or newer.
-- Home: a "Next episode" row — a sideways carousel of at most ten cards. Per hearted podcast its two newest episodes lead, newest first, as long as they are not fully listened yet; behind them a random tail of that podcast's episodes started but not finished yet, at most two per podcast. Reorderable and hideable in Settings › Home sections.
-- Home: a Saved queues shelf of the queues that were listened to — the ten newest, and the ones kept by hand always among them. Tapping a card carries on where the listening stopped, paused; long-pressing it offers playing it from its first song or forgetting it.
+- Home: a Next episode row with the newest unfinished episodes of your hearted podcasts, reorderable and hideable in Settings › Home sections.
+- Home: a Saved queues shelf of recent queues, each carrying on where it stopped; hold a card to start it over or forget it.
 - The queue's ⋯ menu: Save queue keeps the queue that is playing out of the reach of the cap, and Delete queue forgets it (both undo with one tap).
 - Lyrics: hold a line to pick it, then share the picked lines (#315).
 - Sleep timer: pause after 3, 5 or 10 songs, or any number of minutes or songs you set (#383).

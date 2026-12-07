@@ -1,6 +1,11 @@
 {
   "highlights": [
     {
+      "image": "wrapped.webp",
+      "title": "Your 2026 Wrapped",
+      "body": "Your year as stories, each over a song from your library: top artists, songs, genre, the age of your taste and more. It ends on a poster to share, made with make a wrapped by DevMatei."
+    },
+    {
       "image": "previews.webp",
       "title": "See a setting before you set it",
       "body": "Player, Appearance and Home & tabs show a live preview with a song from your library. Each chip zooms in on the part it changes."
