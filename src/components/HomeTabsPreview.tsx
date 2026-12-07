@@ -13,7 +13,7 @@ import { createContext, useContext } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { getStarred } from '@/api/data';
+import { COVER, coverArtUrl, getPlaylists, getStarred } from '@/api/data';
 import { FavoritesArt } from '@/components/FavoritesArt';
 import Icon from '@/components/Icon';
 import { FRAMELESS } from '@/components/PreviewZoom';
@@ -87,6 +87,26 @@ function Art({ size, round = radius.sm, n = 0 }: { size: number; round?: number;
   );
 }
 
+/** The library's own playlists, for the places the real screens show them. */
+function usePreviewPlaylists(): { cover?: string; name: string; count: number }[] {
+  const canFetch = useAuthStore((s) => !!s.auth || s.offline);
+  const { data } = useQuery({ queryKey: ['playlists'], queryFn: () => getPlaylists(), enabled: canFetch });
+  return (data ?? []).map((p) => ({
+    cover: coverArtUrl(p.coverArt ?? p.id, COVER.card),
+    name: p.name,
+    count: p.songCount ?? 0,
+  }));
+}
+
+/** A cover by its address, or the grey square while there is none. */
+function Cover({ uri, size, round = radius.sm }: { uri?: string; size: number; round?: number }) {
+  return uri ? (
+    <Image source={{ uri }} style={{ width: size, height: size, borderRadius: round }} contentFit="cover" />
+  ) : (
+    <View style={{ width: size, height: size, borderRadius: round, backgroundColor: colors.surfaceHighlight }} />
+  );
+}
+
 /** The bar at the bottom, as the settings draw it. */
 function NavBar({ active, zones }: { active: string; zones: ZoneProps<HomeTabsZone> }) {
   const t = useT();
@@ -95,12 +115,23 @@ function NavBar({ active, zones }: { active: string; zones: ZoneProps<HomeTabsZo
   const pills = useSettings((s) => s.navbarPills);
   const style = useSettings((s) => s.navBarStyle);
   const blur = useSettings((s) => s.blurBars);
+  const blurred = blur && style !== 'gradient';
+  const under = useAlbumAt(3)?.cover;
   const fill =
-    style === 'gradient'
-      ? null
-      : { backgroundColor: blur ? colors.surface + 'B3' : pills ? colors.surfaceHighlight : colors.surface };
+    style === 'gradient' || blurred ? null : { backgroundColor: pills ? colors.surfaceHighlight : colors.surface };
   return (
     <Zone id="bar" zones={zones} style={[styles.nav, pills && styles.navPill, fill]}>
+      {/* A view cannot blur the one under it here, so what scrolls under the
+          bar is drawn into it already blurred, under the same veil the real
+          bar lays over its blur (see `BarBlur`). */}
+      {blurred ? (
+        <>
+          {under ? (
+            <Image source={{ uri: under }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={40} />
+          ) : null}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.6 }]} />
+        </>
+      ) : null}
       {style === 'gradient' ? (
         <LinearGradient
           colors={[colors.background + '00', colors.background]}
@@ -157,13 +188,16 @@ function HomePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
   const greeting = st.customGreeting.trim() || timeGreeting(t, st.language);
   const buttons = st.homeButtons.filter((b) => b.enabled);
   const chips = st.homeChips.filter((c) => c.enabled);
+  const chipsOpen = zones.zone === 'chips' || (Array.isArray(zones.zone) && zones.zone.includes('chips'));
+  const playlists = usePreviewPlaylists();
   const sections = st.homeSections
     .filter((s) => s.enabled && (s.key !== 'radios' || st.radiosEnabled) && !(offline && s.key === 'discover'))
-    .slice(0, 4);
+    // Three are enough to see the order, and a fourth ran under the mini player.
+    .slice(0, 3);
   const { region, nonce } = useChangedRegion({
     top: `${st.showGreeting}|${st.customGreeting}|${JSON.stringify(st.homeButtons)}`,
     chips: `${JSON.stringify(st.homeChips)}|${st.homeChipIcons}`,
-    grid: `${st.showQuickGrid}|${st.quickGridSize}`,
+    grid: `${st.showQuickGrid}|${st.quickGridSize}|${st.quickGridFavorites}|${st.quickGridAlbums}|${st.quickGridPlaylists}`,
     sections: `${JSON.stringify(st.homeSections)}|${st.radiosEnabled}|${st.radioCount}`,
   });
   return (
@@ -173,7 +207,7 @@ function HomePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
         <Zone id="top" zones={zones} style={styles.headerRow}>
           <Flash on={region === 'top'} nonce={nonce} />
           <Text style={styles.greeting} numberOfLines={1}>
-            {st.showGreeting ? greeting : ''}
+            {st.showGreeting ? greeting : t('Home')}
           </Text>
           <View style={styles.buttons}>
             {buttons.map((b) => (
@@ -183,10 +217,12 @@ function HomePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
         </Zone>
         {/* Kept when empty, so its chip still has a place to come up close to,
             without the gap an empty row would add. */}
-        <Zone id="chips" zones={zones} style={chips.length > 0 ? styles.chips : styles.emptyPart}>
+        <Zone id="chips" zones={zones} style={chips.length > 0 || chipsOpen ? styles.chips : styles.emptyPart}>
           <Flash on={region === 'chips'} nonce={nonce} />
-          {chips.slice(0, 4).map((c) => (
-            <View key={c.key} style={styles.chip}>
+          {/* All off, with their chip open: the row they would make, faded,
+              so turning one on is seen to come into it. */}
+          {(chips.length > 0 ? chips : chipsOpen ? st.homeChips : []).slice(0, 4).map((c) => (
+            <View key={c.key} style={[styles.chip, chips.length === 0 && styles.chipOff]}>
               {st.homeChipIcons ? <Icon name={HOME_CHIP_LABEL[c.key].icon} size={14} color={colors.text} /> : null}
               <Text style={styles.chipText}>{t(HOME_CHIP_LABEL[c.key].label)}</Text>
             </View>
@@ -194,14 +230,7 @@ function HomePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
         </Zone>
         <Zone id="grid" zones={zones} style={st.showQuickGrid ? styles.grid : styles.emptyPart}>
           <Flash on={region === 'grid'} nonce={nonce} />
-          {st.showQuickGrid
-            ? Array.from({ length: st.quickGridSize }, (_, i) => (
-                <View key={i} style={styles.tile}>
-                  <Art size={44} round={0} n={i + 1} />
-                  <Name n={i + 1} style={styles.tileText} />
-                </View>
-              ))
-            : null}
+          {st.showQuickGrid ? <GridTiles playlists={playlists} /> : null}
         </Zone>
       </View>
       <Zone id="sections" zones={zones} style={styles.sections}>
@@ -217,6 +246,47 @@ function HomePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
           </View>
         ))}
       </Zone>
+    </>
+  );
+}
+
+/**
+ * The quick grid as Home fills it: Favorites first when pinned, then recent
+ * albums and playlists, each only while its switch is on.
+ */
+function GridTiles({ playlists }: { playlists: { cover?: string; name: string }[] }) {
+  const t = useT();
+  const st = useSettings();
+  const albums = useContext(AlbumsContext);
+  const pool: { key: string; cover?: string; name: string }[] = [];
+  const from = (list: { cover?: string; name: string }[], tag: string) =>
+    list.map((x, i) => ({ key: `${tag}${i}`, cover: x.cover, name: x.name }));
+  const a = st.quickGridAlbums ? from(albums.slice(1), 'a') : [];
+  const p = st.quickGridPlaylists ? from(playlists, 'p') : [];
+  // One of each in turn, as the grid mixes what was last played.
+  for (let i = 0; i < Math.max(a.length, p.length); i++) {
+    if (a[i]) pool.push(a[i]);
+    if (p[i]) pool.push(p[i]);
+  }
+  const tiles = pool.slice(0, st.quickGridSize - (st.quickGridFavorites ? 1 : 0));
+  return (
+    <>
+      {st.quickGridFavorites ? (
+        <View style={styles.tile}>
+          <FavoritesArt size={44} />
+          <Text style={styles.tileText} numberOfLines={1}>
+            {t('Favorites')}
+          </Text>
+        </View>
+      ) : null}
+      {tiles.map((x) => (
+        <View key={x.key} style={styles.tile}>
+          <Cover uri={x.cover} size={44} round={0} />
+          <Text style={styles.tileText} numberOfLines={1}>
+            {x.name}
+          </Text>
+        </View>
+      ))}
     </>
   );
 }
@@ -252,6 +322,7 @@ function LibraryPage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
   const t = useT();
   const chips = useSettings((s) => s.libraryChips).filter((c) => c.enabled);
   const playlistsFirst = useSettings((s) => s.libraryShowsPlaylists);
+  const playlists = usePreviewPlaylists();
   const lang = useSettings((s) => s.language);
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const { data: starred } = useQuery({ queryKey: ['starred'], queryFn: () => getStarred(), enabled: canFetch });
@@ -278,7 +349,20 @@ function LibraryPage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
           </View>
         </View>
       ) : null}
-      {Array.from({ length: playlistsFirst ? 6 : 7 }, (_, i) => (
+      {playlistsFirst
+        ? playlists.slice(0, 4).map((pl, i) => (
+            <View key={`pl${i}`} style={styles.libRow}>
+              <Cover uri={pl.cover} size={56} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.rowTitle} numberOfLines={1}>
+                  {pl.name}
+                </Text>
+                <Text style={styles.rowArtist}>{songsLabel(pl.count, lang)}</Text>
+              </View>
+            </View>
+          ))
+        : null}
+      {Array.from({ length: playlistsFirst ? Math.max(0, 4 - playlists.length) : 5 }, (_, i) => (
         <View key={i} style={styles.libRow}>
           <Art size={56} n={i * 3 + 1} round={i % 3 === 1 && !playlistsFirst ? 28 : radius.sm} />
           <View style={{ flex: 1, gap: 6 }}>
@@ -350,6 +434,7 @@ const styles = themed((colors) => ({
   greeting: { color: colors.text, fontSize: fontSize.xl, fontWeight: '700', flex: 1 },
   buttons: { flexDirection: 'row', gap: spacing.lg },
   chips: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'nowrap', overflow: 'hidden' },
+  chipOff: { opacity: 0.35 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -376,7 +461,9 @@ const styles = themed((colors) => ({
   sections: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.lg },
   sectionTitle: { color: colors.text, fontSize: fontSize.lg, fontWeight: '600' },
   cards: { flexDirection: 'row', gap: spacing.md },
-  page: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md },
+  // As tall as what it holds, not the screen: the zone is the page, and the
+  // preview comes up close to it.
+  page: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md },
   pageTitle: { color: colors.text, fontSize: fontSize.xl, fontWeight: '700' },
   exploreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   libRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

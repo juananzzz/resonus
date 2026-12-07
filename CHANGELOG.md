@@ -66,6 +66,10 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Settings previews match the real screens: the Home title without a greeting, Favorites pinned in the quick grid, and playlists first in Your library.
+- Settings previews come up close to the queue, Explore and Your library, and fade where they cut through the page.
+- The Appearance preview picks an album with several songs, and the Queue preview shows a full queue.
+- The settings search finds the blurred cover background option.
 - On the album, playlist or Favorites page that is playing, the big button pauses and resumes instead of starting over.
 - Home opens on its own layout instead of the default one for a moment, so its buttons, tabs and quick grid no longer pop in.
 - The player opens on the cover's colour instead of grey before its blurred background appears.

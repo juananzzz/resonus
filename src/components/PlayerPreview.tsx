@@ -31,7 +31,7 @@ import Animated, {
 
 import { useQuery } from '@tanstack/react-query';
 
-import { CACHED_COVER, COVER, coverArtUrl, getAlbumList, getArtistInfo, getRandomSongs, songCoverUrl } from '@/api/data';
+import { CACHED_COVER, COVER, coverArtUrl, getAlbum, getAlbumList, getArtistInfo, getRandomSongs, songCoverUrl } from '@/api/data';
 import { useLyricsLineStyle } from '@/components/LyricsCard';
 import { FRAMELESS, useFrameless, useInZoom, useZoneReport, ZoomStage } from '@/components/PreviewZoom';
 import { MarqueeText } from '@/components/MarqueeText';
@@ -114,16 +114,36 @@ function previewScope(): string {
   return `${auth?.serverUrl ?? ''}|${auth?.username ?? ''}|${offline}`;
 }
 
-/** The query for one visit's song: one shape for the hook and the prefetch. */
+/** An album page preview wants a few rows to show its settings on. */
+const PREVIEW_ALBUM_MIN = 5;
+/** Albums asked before settling for a short one. */
+const PREVIEW_ALBUM_TRIES = 3;
+
+/** The query for one visit's songs: one shape for the hook and the prefetch. */
 export function previewSongQuery(scope: string, visit: number) {
   return {
-    queryKey: ['previewSong', scope, visit],
-    queryFn: async (): Promise<Song | null> => {
-      const song = (await getRandomSongs(1))[0] ?? null;
+    queryKey: ['previewSongs', scope, visit],
+    queryFn: async (): Promise<{ song: Song; list: Song[] } | null> => {
+      // A handful, not one: the queue and a playlist are a list of songs, and
+      // one alone left them a single row.
+      const songs = await getRandomSongs(15);
+      if (!songs.length) return null;
+      // The lead is one from an album with a few tracks, so the album page's
+      // rows (and a swipe each way) have something to show. Its album goes
+      // into the cache the album preview reads, so it opens already full.
+      let lead = songs[0];
+      for (const s of songs.slice(0, PREVIEW_ALBUM_TRIES)) {
+        if (!s.albumId) continue;
+        const album = await getAlbum(s.albumId).catch(() => null);
+        if (!album) continue;
+        queryClient.setQueryData(['album', s.albumId], album);
+        lead = s;
+        if (album.songs.length >= PREVIEW_ALBUM_MIN) break;
+      }
       // Its cover too, so the preview opens on a picture already there.
-      const uri = song ? songCoverUrl(song, COVER.card) : undefined;
+      const uri = songCoverUrl(lead, COVER.card);
       if (uri) await Image.prefetch(uri).catch(() => false);
-      return song;
+      return { song: lead, list: [lead, ...songs.filter((s) => s.id !== lead.id)] };
     },
     staleTime: Infinity,
     gcTime: 10 * 60_000,
@@ -161,12 +181,13 @@ export function usePreviewSong() {
   const scope = useAuthStore((s) => `${s.auth?.serverUrl ?? ''}|${s.auth?.username ?? ''}|${s.offline}`);
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const visit = useContext(PreviewVisit);
-  const { data: random } = useQuery({ ...previewSongQuery(scope, visit), enabled: canFetch && visit > 0 });
+  const { data: drawn } = useQuery({ ...previewSongQuery(scope, visit), enabled: canFetch && visit > 0 });
+  const random = drawn?.list ? drawn.song : undefined;
   const song = random ?? playing ?? last ?? null;
-  // The list it sits in, from the song on: what a playlist preview draws. A
-  // song drawn at random has none (the previews fall back on its album).
-  const list = random
-    ? [random]
+  // The list it sits in, from the song on: what a playlist or the queue
+  // preview draws. Drawn at random, the rest of that draw.
+  const list = drawn?.list
+    ? drawn.list
     : playing
       ? queue.slice(index)
       : last && lastQueue
@@ -674,16 +695,25 @@ export function MiniHomePreview({ scale, stage }: { scale?: number; stage?: { wi
             </View>
           ))}
         </View>
-        <Text style={styles.homeSection}>{t('Recently played')}</Text>
-        <View style={styles.homeRow}>
-          {[6, 7].map((i) => (
+        {/* Two shelves, the second running on under the mini player as a page
+            does: with one, the space over the bar was a bare patch. */}
+        {[
+          { title: t('Recently played'), covers: [6, 7] },
+          { title: t('Discover'), covers: [8, 9] },
+        ].map((shelf) => (
+          <View key={shelf.title} style={{ gap: spacing.md }}>
+            <Text style={styles.homeSection}>{shelf.title}</Text>
+            <View style={styles.homeRow}>
+              {shelf.covers.map((i) => (
             <View key={i} style={styles.homeCard}>
               {at(i)?.cover ? (
                 <Image source={{ uri: at(i)!.cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
               ) : null}
             </View>
-          ))}
-        </View>
+              ))}
+            </View>
+          </View>
+        ))}
         {/* What scrolls under the bar, blurred as the real bar blurs it, so
             the see-through tint has something to show through. */}
         {blur && cover ? (
@@ -818,13 +848,10 @@ export function QueuePreview({ scale, stage }: { scale?: number; stage?: { width
   const frameless = stage ? FRAMELESS : null;
   useTheme();
   const t = useT();
-  const playing = usePlayerStore((s) => s.queue);
-  const playingIndex = usePlayerStore((s) => s.index);
-  const source = usePlayerStore((s) => s.source);
-  // Nothing playing: the queue the preview's song comes from (see `usePreviewSong`).
-  const { list } = usePreviewSong();
-  const queue = playing.length > 0 ? playing : list;
-  const index = playing.length > 0 ? playingIndex : 0;
+  // The preview's song and the rest of its draw, as the player preview beside
+  // it shows that song rather than the one playing (see `usePreviewSong`).
+  const { list: queue } = usePreviewSong();
+  const index = 0;
   const showPrevious = useSettings((s) => s.showPlayedInQueue);
   const { region, nonce } = useChangedRegion({
     screen: showPrevious,
@@ -838,7 +865,9 @@ export function QueuePreview({ scale, stage }: { scale?: number; stage?: { width
   });
   const previous = showPrevious ? queue.slice(Math.max(0, index - 3), index) : [];
   const current = queue[index];
-  const next = queue.slice(index + 1, index + 1 + 8);
+  // A few, enough to read as a queue: more only made the screen too tall to
+  // come up close to.
+  const next = queue.slice(index + 1, index + 1 + 4);
   const row = (s: (typeof queue)[number], key: string, state: 'previous' | 'current' | 'next') => (
     <View key={key} style={[styles.qRow, state === 'previous' && { opacity: 0.55 }]}>
       <PreviewCover uri={songCoverUrl(s, COVER.thumb)} size={44} round={radius.sm} />
@@ -852,8 +881,9 @@ export function QueuePreview({ scale, stage }: { scale?: number; stage?: { width
     </View>
   );
   return (
-    <Scaled scale={scale} stage={stage}>
+    <Scaled scale={scale} stage={stage} focus="queue">
       <View style={[styles.phone, { backgroundColor: colors.background }, frameless]}>
+        <Zone id="queue" zones={{}}>
         <View style={styles.qHeader}>
           <Icon name="chevron-down" size={28} color={colors.text} />
           <Text style={styles.qHeaderTitle}>{t('Queue')}</Text>
@@ -883,12 +913,13 @@ export function QueuePreview({ scale, stage }: { scale?: number; stage?: { width
           {next.length > 0 ? (
             <>
               <Text style={[styles.qSection, { marginTop: spacing.lg }]}>
-                {source ? t('Next from {name}', { name: source }) : t('Next in queue')}
+                {t('Next in queue')}
               </Text>
               {next.map((s, i) => row(s, `n${i}`, 'next'))}
             </>
           ) : null}
         </View>
+        </Zone>
       </View>
     </Scaled>
   );

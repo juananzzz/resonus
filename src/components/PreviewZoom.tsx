@@ -7,7 +7,8 @@
  * next. With no zone (or one as big as the page) the whole page is the card.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { colors, radius, spacing } from '@/theme';
@@ -57,14 +58,19 @@ export function useZoneReport(id: string) {
 
 /** Room left around the zone, in the screen's points. */
 const MARGIN = 16;
+/** How far the card's edge fades where it cuts through the page, in points. */
+const EDGE_FADE = 48;
 export const ZOOM_MS = 320;
 
 export function ZoomStage({
   stage,
   phone,
   focus,
+  edge = colors.background,
   children,
 }: {
+  /** The page's own colour, which a cut edge fades into (a hex colour). */
+  edge?: string;
   /** The room the preview has, in points. */
   stage: { width: number; height: number };
   /** The screen's own size, in points. */
@@ -139,6 +145,18 @@ export function ZoomStage({
     w.value = go(boxW);
     h.value = go(boxH);
   }, [s, ox, oy, boxW, boxH, reduce, scale, tx, ty, w, h]);
+  // Where the card's edge cuts through the page (a cover's lower rim, half a
+  // button), that edge fades into the page instead: what is cut reads as the
+  // page going on, not as a part sliced in two.
+  const cutTop = useSharedValue(oy > 0.5 ? 1 : 0);
+  const cutBottom = useSharedValue(oy + vh < phone.height - 0.5 ? 1 : 0);
+  useEffect(() => {
+    const go = (v: number) => (reduce ? v : withTiming(v, { duration: ZOOM_MS }));
+    cutTop.value = go(oy > 0.5 ? 1 : 0);
+    cutBottom.value = go(oy + vh < phone.height - 0.5 ? 1 : 0);
+  }, [oy, vh, phone.height, reduce, cutTop, cutBottom]);
+  const topFade = useAnimatedStyle(() => ({ opacity: cutTop.value }));
+  const bottomFade = useAnimatedStyle(() => ({ opacity: cutBottom.value }));
   const box = useAnimatedStyle(() => ({ width: w.value, height: h.value }));
   const moved = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
@@ -162,6 +180,16 @@ export function ZoomStage({
           {children}
         </Animated.View>
       </ZoomContext.Provider>
+      <Animated.View pointerEvents="none" style={[styles.fade, { top: 0 }, topFade]}>
+        <LinearGradient colors={[edge, edge + '00']} style={StyleSheet.absoluteFill} />
+      </Animated.View>
+      <Animated.View pointerEvents="none" style={[styles.fade, { bottom: 0 }, bottomFade]}>
+        <LinearGradient colors={[edge + '00', edge]} style={StyleSheet.absoluteFill} />
+      </Animated.View>
     </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({
+  fade: { position: 'absolute', left: 0, right: 0, height: EDGE_FADE },
+});

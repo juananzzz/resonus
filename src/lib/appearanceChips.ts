@@ -19,7 +19,7 @@ export const APPEARANCE_CHIPS: { key: AppearanceChip; label: string; settings: s
   {
     key: 'album',
     label: 'Album pages',
-    settings: ['Show artist photo', 'Show disc titles', 'Show genres', 'Full-bleed album artwork'],
+    settings: ['Show artist photo', 'Show disc titles', 'Show genres', 'Full-bleed album artwork', 'Blurred cover background'],
   },
   { key: 'corners', label: 'Corners', settings: ['Covers', 'Rest of the app'] },
   { key: 'gestures', label: 'Gestures', settings: ['Swipe right', 'Swipe left'] },
