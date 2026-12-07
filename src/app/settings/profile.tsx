@@ -27,9 +27,12 @@ export default function ProfileScreen() {
   const profiles = useAuthStore((s) => s.profiles);
   const removeProfile = useAuthStore((s) => s.removeProfile);
   const [removing, setRemoving] = useState(false);
+  // With a photo, a tap on it asks whether to change it or take it off.
+  const [photoMenu, setPhotoMenu] = useState(false);
   const key = avatarKey(auth);
   const photo = useAvatars((s) => s.photos[key]);
   const pick = useAvatars((s) => s.pick);
+  const removePhoto = useAvatars((s) => s.remove);
   const toast = useToast((s) => s.show);
   async function choose() {
     if ((await pick(key, auth)) === 'local') toast(t("Saved on this phone; the server didn't take it"));
@@ -48,7 +51,7 @@ export default function ProfileScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={photo ? t('Change photo') : t('Add a photo')}
-            onPress={() => void choose()}
+            onPress={() => (photo ? setPhotoMenu(true) : void choose())}
           >
             <ProfileAvatar
               photoKey={key}
@@ -97,6 +100,24 @@ export default function ProfileScreen() {
         </SettingsGroup>
       </SettingsScroll>
 
+      <Dialog
+        visible={photoMenu}
+        title={t('Profile photo')}
+        confirmLabel={t('Change photo')}
+        neutral={{
+          label: t('Remove photo'),
+          align: 'end',
+          onPress: () => {
+            setPhotoMenu(false);
+            void removePhoto(key, auth);
+          },
+        }}
+        onCancel={() => setPhotoMenu(false)}
+        onConfirm={() => {
+          setPhotoMenu(false);
+          void choose();
+        }}
+      />
       <Dialog
         visible={removing}
         title={t('Remove profile?')}

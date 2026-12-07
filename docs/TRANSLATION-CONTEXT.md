@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 949 of them.
+Every string the app can show, under the screen it shows up on. 951 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1207,6 +1207,8 @@ you are actually typing into, which is easier than reading it here.
 | `Change photo` | Accessibility label of the profile photo when one is set. |
 | `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
 | `Profile` | Section header over what kind of server the profile is. Not a user profile |
+| `Profile photo` | Title of the dialog a tap on the profile picture opens when it has one: change it or remove it. |
+| `Remove photo` | Takes the profile picture off (on this phone, and on the server for Jellyfin). |
 | `Remove profile` | Profile page button that deletes this saved profile and its downloads. |
 | `Remove profile?` | Dialog title: take a saved account off this phone |
 | `Saved on this phone; the server didn't take it` | Toast after picking a profile photo on Jellyfin when the upload failed: the photo is still used on this phone. |

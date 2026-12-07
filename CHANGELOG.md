@@ -15,6 +15,7 @@ Releases before 0.2.1 are only listed on the
 - Settings: tapping the profile card opens its page, with its addresses, library and sign-in.
 - Settings: the categories are grouped under Listening, Look and App, each icon in a small tile.
 - Profiles can have a photo, kept on the phone and, on Jellyfin, on the server too.
+- Tapping a profile photo offers to change it or remove it.
 - Albums, Artists, Songs, Genres, Podcasts and Stations can be added to the navigation bar as tabs.
 - Sign in with an API key instead of a password, on Navidrome 0.65 or newer.
 - Home: a "Next episode" row — a sideways carousel of at most ten cards. Per hearted podcast its two newest episodes lead, newest first, as long as they are not fully listened yet; behind them a random tail of that podcast's episodes started but not finished yet, at most two per podcast. Reorderable and hideable in Settings › Home sections.

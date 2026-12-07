@@ -811,6 +811,8 @@
     "Account": "Section title on the Profile page.",
     "Signs in with": "Profile page field label; value is Password, API key or Session.",
     "A few words about this playlist.": "Settings › Appearance preview: sample text standing in for a playlist's description.",
+    "Profile photo": "Title of the dialog a tap on the profile picture opens when it has one: change it or remove it.",
+    "Remove photo": "Takes the profile picture off (on this phone, and on the server for Jellyfin).",
     "Animated covers": "Settings › Player: name of the chip with the settings for covers that move (video artwork).",
     "Listening": "Settings home: heading over the group of categories about playback, downloads and services.",
     "Look": "Settings home: heading over the group of categories about how the app looks (Appearance, Home & tabs). A noun: the look of the app.",
