@@ -30,6 +30,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Icon from '@/components/Icon';
+import { YearTile } from '@/components/WrappedCard';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import {
@@ -50,6 +51,7 @@ const GAP = 12;
 /** How many templates either side of the one in view are drawn ahead. */
 const NEAR = 2;
 const RATIO = 1920 / 1080;
+const CURTAIN_EASE = Easing.bezier(0.7, 0, 0.2, 1);
 
 const posterKey = (stats: WrappedStats, sample: number, slug: string) => [
   'wrappedPoster',
@@ -122,91 +124,110 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
     await Sharing.shareAsync(poster.data, { mimeType: 'image/png', UTI: 'public.png' });
   };
 
-  // A lime curtain says what comes, then lifts off the poster.
+  // A lime curtain rises over the last story, says what comes, holds a
+  // moment and lifts off the poster, its words going up a little faster.
+  const rise = useSharedValue(0);
   const lift = useSharedValue(0);
   useEffect(() => {
-    lift.value = withDelay(
-      1500,
-      withTiming(1, { duration: 650, easing: Easing.bezier(0.7, 0, 0.2, 1) }),
-    );
-  }, [lift]);
-  const curtain = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.value * height }] }));
+    rise.value = withTiming(1, { duration: 550, easing: CURTAIN_EASE });
+    lift.value = withDelay(2400, withTiming(1, { duration: 700, easing: CURTAIN_EASE }));
+  }, [rise, lift]);
+  const curtain = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - rise.value) * height - lift.value * height }],
+  }));
+  const words = useAnimatedStyle(() => ({
+    transform: [{ translateY: -lift.value * height * 0.35 }],
+  }));
+  // The poster side shows only once the curtain covers the story under it.
+  const behind = useAnimatedStyle(() => ({ opacity: rise.value > 0.98 ? 1 : 0 }));
 
   return (
-    <View style={[StyleSheet.absoluteFill, styles.root]}>
-      <View style={{ height: insets.top + 104 }} />
-      {templates.length ? (
-        <Animated.View entering={ZoomIn.delay(1650).duration(600)}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            snapToInterval={step}
-            decelerationRate="fast"
-            disableIntervalMomentum
-            contentContainerStyle={{ paddingHorizontal: side, gap: GAP, alignItems: 'center' }}
-            onMomentumScrollEnd={(e) => {
-              const i = Math.max(
-                0,
-                Math.min(templates.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)),
-              );
-              if (i === index) return;
-              setIndex(i);
-              haptic('light');
-            }}
-          >
+    <View style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.root, behind]}>
+        <View style={{ height: insets.top + 104 }} />
+        {templates.length ? (
+          <Animated.View entering={ZoomIn.delay(2500).duration(600)}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={step}
+              decelerationRate="fast"
+              disableIntervalMomentum
+              contentContainerStyle={{ paddingHorizontal: side, gap: GAP, alignItems: 'center' }}
+              onMomentumScrollEnd={(e) => {
+                const i = Math.max(
+                  0,
+                  Math.min(templates.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)),
+                );
+                if (i === index) return;
+                setIndex(i);
+                haptic('light');
+              }}
+            >
+              {templates.map((tpl, i) => (
+                <Page
+                  key={tpl.slug}
+                  stats={stats}
+                  sample={sample}
+                  slug={tpl.slug}
+                  preview={tpl.preview}
+                  active={Math.abs(i - index) <= NEAR}
+                  width={posterW}
+                  height={posterH}
+                />
+              ))}
+            </ScrollView>
+          </Animated.View>
+        ) : (
+          <View style={[styles.loading, { height: posterH }]}>
+            <ActivityIndicator color="#fff" />
+          </View>
+        )}
+        <View style={styles.under}>
+          <Text style={styles.name} numberOfLines={1}>
+            {current?.name ?? ' '}
+          </Text>
+          <View style={styles.dots}>
             {templates.map((tpl, i) => (
-              <Page
-                key={tpl.slug}
-                stats={stats}
-                sample={sample}
-                slug={tpl.slug}
-                preview={tpl.preview}
-                active={Math.abs(i - index) <= NEAR}
-                width={posterW}
-                height={posterH}
-              />
+              <View key={tpl.slug} style={[styles.dot, i === index && styles.dotOn]} />
             ))}
-          </ScrollView>
-        </Animated.View>
-      ) : (
-        <View style={[styles.loading, { height: posterH }]}>
-          <ActivityIndicator color="#fff" />
+          </View>
         </View>
-      )}
-      <View style={styles.under}>
-        <Text style={styles.name} numberOfLines={1}>
-          {current?.name ?? ' '}
-        </Text>
-        <View style={styles.dots}>
-          {templates.map((tpl, i) => (
-            <View key={tpl.slug} style={[styles.dot, i === index && styles.dotOn]} />
-          ))}
+        <View style={[styles.actions, { bottom: insets.bottom + 46 }]}>
+          <Pressable
+            disabled={!poster.data}
+            onPress={() => void share()}
+            style={({ pressed }) => [styles.share, (!poster.data || pressed) && { opacity: 0.6 }]}
+            accessibilityRole="button"
+          >
+            <Icon name="share-social-outline" size={22} color="#0b0b0b" />
+            <Text style={styles.shareText}>{t('Share')}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => void Linking.openURL(WRAPPED_REPO_URL)}
+            accessibilityRole="link"
+          >
+            <Text style={styles.credit}>{t('Poster made with make a wrapped, by DevMatei')}</Text>
+          </Pressable>
         </View>
-      </View>
-      <View style={[styles.actions, { bottom: insets.bottom + 46 }]}>
-        <Pressable
-          disabled={!poster.data}
-          onPress={() => void share()}
-          style={({ pressed }) => [styles.share, (!poster.data || pressed) && { opacity: 0.6 }]}
-          accessibilityRole="button"
-        >
-          <Icon name="share-social-outline" size={22} color="#0b0b0b" />
-          <Text style={styles.shareText}>{t('Share')}</Text>
-        </Pressable>
-        <Pressable onPress={() => void Linking.openURL(WRAPPED_REPO_URL)} accessibilityRole="link">
-          <Text style={styles.credit}>{t('Poster made with make a wrapped, by DevMatei')}</Text>
-        </Pressable>
-      </View>
+      </Animated.View>
       <Animated.View
         style={[StyleSheet.absoluteFill, styles.curtain, curtain]}
         pointerEvents="none"
       >
-        <Animated.Text entering={FadeInDown.delay(150).duration(500)} style={styles.curtainSmall}>
-          {t('Resonus Wrapped')}
-        </Animated.Text>
-        <Animated.Text entering={ZoomIn.delay(300).duration(500)} style={styles.curtainText}>
-          {t('Here is your {year} Wrapped', { year: stats.year })}
-        </Animated.Text>
+        <Animated.View style={[styles.curtainWords, words]}>
+          <Animated.View entering={ZoomIn.delay(500).duration(450)}>
+            <View style={{ transform: [{ rotate: '-6deg' }] }}>
+              <YearTile year={stats.year} size={84} />
+            </View>
+          </Animated.View>
+          <Animated.Text entering={FadeInDown.delay(800).duration(450)} style={styles.curtainSmall}>
+            {t('Resonus Wrapped')}
+          </Animated.Text>
+          <Animated.Text entering={FadeInDown.delay(950).duration(500)} style={styles.curtainText}>
+            {t('Here is your {year} Wrapped', { year: stats.year })}
+          </Animated.Text>
+        </Animated.View>
       </Animated.View>
     </View>
   );
@@ -276,6 +297,7 @@ const styles = StyleSheet.create({
     padding: 32,
     gap: 10,
   },
+  curtainWords: { alignItems: 'center', gap: 12 },
   curtainSmall: {
     color: '#0b0b0b',
     fontSize: 14,
