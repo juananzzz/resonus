@@ -64,12 +64,7 @@ export function WhatsNewTest() {
           setOpen(false);
         }}
       />
-      <UpdatedScreen
-        version={updated}
-        from="0.8.7"
-        onWhatsNew={() => setOpen(true)}
-        onClose={() => setUpdated(null)}
-      />
+      <UpdatedScreen version={updated} onClose={() => setUpdated(null)} />
     </>
   );
 }

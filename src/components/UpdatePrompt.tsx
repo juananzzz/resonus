@@ -41,7 +41,6 @@ import {
 } from 'react-native';
 
 import { useAccent } from '@/hooks/useAccent';
-import { useInstalledNews } from '@/hooks/useInstalledNews';
 import { useT } from '@/i18n';
 import { clearDownloadedApk, currentVersion, RELEASES_PAGE } from '@/lib/appUpdate';
 import { summarize, type NoteKind, type ReleaseNotes } from '@/lib/releaseNotes';
@@ -246,31 +245,12 @@ export function UpdatePrompt() {
  */
 export function UpdatedNotice() {
   const [version, setVersion] = useState<string | null>(null);
-  const [from, setFrom] = useState<string | null>(null);
-  const installedNews = useInstalledNews();
   useEffect(() => {
     void updatedFrom().then((from) => {
-      if (!from) return;
-      setFrom(from);
-      setVersion(currentVersion());
+      if (from) setVersion(currentVersion());
     });
   }, []);
-  return (
-    <>
-      <UpdatedScreen
-        version={version}
-        from={from}
-        onWhatsNew={() => void installedNews.open()}
-        onClose={() => setVersion(null)}
-      />
-      <WhatsNewSheet
-        visible={!!installedNews.news}
-        news={installedNews.news}
-        mode="view"
-        onClose={installedNews.close}
-      />
-    </>
-  );
+  return <UpdatedScreen version={version} onClose={() => setVersion(null)} />;
 }
 
 /** How many lines of the notes the prompt shows, all sections together. */
