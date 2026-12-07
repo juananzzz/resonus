@@ -79,6 +79,11 @@ export interface SubsonicAuth {
    */
   ndPassword?: string;
   /**
+   * OpenSubsonic API key (`apiKeyAuthentication`). Replaces `u` and the
+   * token/salt, which stay empty.
+   */
+  apiKey?: string;
+  /**
    * Jellyfin (own API, see `jellyfin.ts`): session token, user id and device
    * id. In these profiles `token`/`salt` are empty.
    */
@@ -419,6 +424,25 @@ export async function makeAuth(
   };
 }
 
+/** Signs in with an OpenSubsonic API key; the server says whose it is. */
+export async function makeApiKeyAuth(
+  serverUrl: string,
+  apiKey: string,
+  serverType?: string,
+): Promise<SubsonicAuth> {
+  const auth: SubsonicAuth = {
+    serverUrl: normalizeUrl(serverUrl),
+    username: '',
+    token: '',
+    salt: '',
+    serverType,
+    apiKey: apiKey.trim(),
+  };
+  const res = await request<{ tokenInfo?: { username?: string } }>(auth, 'tokenInfo.view', {}, true);
+  auth.username = res.tokenInfo?.username ?? '';
+  return auth;
+}
+
 /** Strips trailing slash and ensures the http(s) scheme. */
 export function normalizeUrl(url: string): string {
   let u = url.trim().replace(/\/+$/, '');
@@ -427,6 +451,10 @@ export function normalizeUrl(url: string): string {
 }
 
 function authParams(auth: SubsonicAuth): URLSearchParams {
+  // The spec treats `u` next to `apiKey` as an error.
+  if (auth.apiKey) {
+    return new URLSearchParams({ apiKey: auth.apiKey, v: API_VERSION, c: CLIENT_NAME, f: 'json' });
+  }
   const base = { u: auth.username, v: API_VERSION, c: CLIENT_NAME, f: 'json' };
   // Classic auth for Ampache; token + salt for the rest.
   if (auth.password !== undefined) {

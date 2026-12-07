@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 924 of them.
+Every string the app can show, under the screen it shows up on. 928 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -425,12 +425,14 @@ you are actually typing into, which is easier than reading it here.
 | `Add profile` | Add another account, keeping the ones already saved |
 | `Advanced` | The link that expands the advanced connection options |
 | `All the music on your device.` | The line under `Scan the whole phone` |
+| `API key` | Login field placeholder when signing in with an OpenSubsonic API key instead of a password. Keep 'API' as is. |
 | `Can't reach the server. Check the address and the port and, if the server is at home, that you're on the same network.` |  |
 | `Choose a folder (recommended)` | One of the two ways to find the phone's own music: point at a folder |
 | `Choose the server type` | The line above the list of server kinds |
 | `Couldn't sign in` | Error when we do not know why it failed |
 | `Couldn't sign in; check the account` | Error when the server answered and refused the credentials |
 | `Hide password` |  |
+| `Instead of your password, a key you create on the server and can revoke at any time. Needs Navidrome 0.65 or newer.` | Description under 'Sign in with an API key'. Keep 'Navidrome 0.65' as is. |
 | `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
 | `Language` |  |
 | `Listen to music stored on your device, without a server. Choose where from:` | The line under `Music on your device`, before the two ways of finding it |
@@ -447,10 +449,12 @@ you are actually typing into, which is easier than reading it here.
 | `Sends the password directly instead of a salted token. Only enable it if your server sits behind a reverse proxy or SSO that requires it.` |  |
 | `Show password` |  |
 | `Sign in` | The button that signs in. A verb |
+| `Sign in with an API key` | Login › Advanced switch: use a server-issued API key instead of username and password. |
 | `Subsonic server` | The type subtitle under Navidrome's logo, the same kind of line as `Media server` |
 | `Subsonic-compatible` | The subtitle under OpenSubsonic / Ampache |
 | `That address doesn't answer like a music server. Check it, and the port.` |  |
 | `The music on your device is not touched.` | The rest of that warning: only the account's own downloads go |
+| `The server didn't accept that API key. Check it, or create a new one in your server's settings.` | Login error when the server rejects the API key or doesn't support API keys. |
 | `This server doesn't take the usual sign in. Turn on plain-text password authentication under Advanced.` |  |
 | `Username` | The username field |
 | `We need permission to read your device music.` | Android has not granted access to the phone's files yet |

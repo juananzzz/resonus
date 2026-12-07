@@ -922,5 +922,9 @@
   "Comfortable": "Comfortable",
   "Compact": "Compact",
   "Clear search history?": "Clear search history?",
-  "Your recent searches will be removed.": "Your recent searches will be removed."
+  "Your recent searches will be removed.": "Your recent searches will be removed.",
+  "API key": "API key",
+  "Sign in with an API key": "Sign in with an API key",
+  "Instead of your password, a key you create on the server and can revoke at any time. Needs Navidrome 0.65 or newer.": "Instead of your password, a key you create on the server and can revoke at any time. Needs Navidrome 0.65 or newer.",
+  "The server didn't accept that API key. Check it, or create a new one in your server's settings.": "The server didn't accept that API key. Check it, or create a new one in your server's settings."
 }

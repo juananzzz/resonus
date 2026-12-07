@@ -49,7 +49,9 @@ export function makeAuth(
   password: string,
   serverType?: string,
   plainAuth?: boolean,
+  apiKey?: boolean,
 ): Promise<SubsonicAuth> {
+  if (apiKey) return Subsonic.makeApiKeyAuth(serverUrl, password, serverType);
   if (serverType === 'jellyfin') return Jellyfin.makeAuth(serverUrl, username, password);
   return Subsonic.makeAuth(serverUrl, username, password, serverType, plainAuth);
 }

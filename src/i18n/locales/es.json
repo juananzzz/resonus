@@ -923,5 +923,9 @@
   "Comfortable": "Cómoda",
   "Compact": "Compacta",
   "Clear search history?": "¿Borrar el historial de búsqueda?",
-  "Your recent searches will be removed.": "Se quitarán tus búsquedas recientes."
+  "Your recent searches will be removed.": "Se quitarán tus búsquedas recientes.",
+  "API key": "Clave de API",
+  "Sign in with an API key": "Entrar con una clave de API",
+  "Instead of your password, a key you create on the server and can revoke at any time. Needs Navidrome 0.65 or newer.": "En lugar de tu contraseña, una clave que creas en el servidor y puedes revocar cuando quieras. Necesita Navidrome 0.65 o posterior.",
+  "The server didn't accept that API key. Check it, or create a new one in your server's settings.": "El servidor no ha aceptado esa clave de API. Revísala o crea una nueva en los ajustes de tu servidor."
 }

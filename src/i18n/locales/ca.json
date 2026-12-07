@@ -923,5 +923,9 @@
   "Comfortable": "Còmoda",
   "Compact": "Compacta",
   "Clear search history?": "Vols esborrar l'historial de cerca?",
-  "Your recent searches will be removed.": "Es trauran les teves cerques recents."
+  "Your recent searches will be removed.": "Es trauran les teves cerques recents.",
+  "API key": "Clau d'API",
+  "Sign in with an API key": "Entra amb una clau d'API",
+  "Instead of your password, a key you create on the server and can revoke at any time. Needs Navidrome 0.65 or newer.": "En lloc de la teva contrasenya, una clau que crees al servidor i pots revocar quan vulguis. Necessita Navidrome 0.65 o posterior.",
+  "The server didn't accept that API key. Check it, or create a new one in your server's settings.": "El servidor no ha acceptat aquesta clau d'API. Revisa-la o crea'n una de nova als ajustos del teu servidor."
 }

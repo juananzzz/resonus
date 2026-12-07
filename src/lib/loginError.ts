@@ -9,18 +9,21 @@
  * `translate` turns an English message into the one the API layer threw: they
  * translate at throw time, so a Spanish phone gets the Spanish text.
  */
-export type LoginProblem = 'unreachable' | 'credentials' | 'tokenUnsupported' | 'notMusicServer';
+export type LoginProblem = 'unreachable' | 'credentials' | 'tokenUnsupported' | 'notMusicServer' | 'apiKey';
 
 /** Subsonic's "wrong username or password". */
 const ERR_CREDENTIALS = 40;
 /** Subsonic's "token authentication not supported for LDAP users". */
 const ERR_TOKEN_UNSUPPORTED = 41;
+/** OpenSubsonic: API keys not supported (42) or this one is invalid (44). */
+const ERR_API_KEY = new Set([42, 44]);
 
 export function loginProblem(e: unknown, translate: (english: string) => string): LoginProblem | null {
   if (!(e instanceof Error)) return null;
   const { code, network } = e as Error & { code?: unknown; network?: unknown };
   const is = (english: string) => e.message === translate(english) || e.message === english;
   if (code === ERR_TOKEN_UNSUPPORTED) return 'tokenUnsupported';
+  if (typeof code === 'number' && ERR_API_KEY.has(code)) return 'apiKey';
   if (code === ERR_CREDENTIALS || is('Wrong username or password')) return 'credentials';
   if (network === true || is('Could not connect to the server') || is('Server took too long to respond')) {
     return 'unreachable';
@@ -40,4 +43,5 @@ export const LOGIN_PROBLEM_TEXT: Record<LoginProblem, string> = {
   tokenUnsupported:
     "This server doesn't take the usual sign in. Turn on plain-text password authentication under Advanced.",
   notMusicServer: "That address doesn't answer like a music server. Check it, and the port.",
+  apiKey: "The server didn't accept that API key. Check it, or create a new one in your server's settings.",
 };

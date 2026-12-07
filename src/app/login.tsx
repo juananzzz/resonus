@@ -139,6 +139,8 @@ export default function LoginScreen() {
   // Plain-text auth (`p=enc:`) for proxy/SSO setups that don't validate the
   // salted hash; off by default (token+salt is standard and secure).
   const [plainAuth, setPlainAuth] = useState(false);
+  // OpenSubsonic API key in place of username and password.
+  const [apiKey, setApiKey] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -161,7 +163,8 @@ export default function LoginScreen() {
   const supportsPlainAuth = server === 'navidrome' || server === 'opensubsonic';
   // Password not enforced: some servers have accounts without passwords (e.g.
   // Jellyfin public demo).
-  const canSubmit = serverUrl.trim() && username.trim() && !loading;
+  const usingApiKey = supportsPlainAuth && apiKey;
+  const canSubmit = serverUrl.trim() && (usingApiKey ? password.trim() : username.trim()) && !loading;
   const visible = profiles.slice(0, MAX_VISIBLE);
   const overflow = profiles.length > MAX_VISIBLE;
 
@@ -184,6 +187,7 @@ export default function LoginScreen() {
     setServer(key);
     setError(null);
     setPlainAuth(false);
+    setApiKey(false);
     setShowAdvanced(false);
     setStep('form');
   }
@@ -210,7 +214,7 @@ export default function LoginScreen() {
     setError(null);
     setLoading(true);
     try {
-      await login(serverUrl, username, password, server, supportsPlainAuth && plainAuth);
+      await login(serverUrl, username, password, server, !usingApiKey && supportsPlainAuth && plainAuth, usingApiKey);
     } catch (e) {
       const problem = loginProblem(e, t);
       setError(problem ? t(LOGIN_PROBLEM_TEXT[problem]) : e instanceof Error ? e.message : t("Couldn't sign in"));
@@ -426,35 +430,37 @@ export default function LoginScreen() {
                       textContentType="URL"
                       returnKeyType="next"
                       submitBehavior="submit"
-                      onSubmitEditing={() => userInput.current?.focus()}
+                      onSubmitEditing={() => (usingApiKey ? passwordInput : userInput).current?.focus()}
                       value={serverUrl}
                       onChangeText={setServerUrl}
                     />
                   </View>
+                  {usingApiKey ? null : (
+                    <View style={styles.inputRow}>
+                      <Icon name="person-outline" size={20} color={colors.textMuted} />
+                      <TextInput
+                        ref={userInput}
+                        style={styles.inputFlex}
+                        placeholder={t('Username')}
+                        placeholderTextColor={colors.textMuted}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="username"
+                        textContentType="username"
+                        returnKeyType="next"
+                        submitBehavior="submit"
+                        onSubmitEditing={() => passwordInput.current?.focus()}
+                        value={username}
+                        onChangeText={setUsername}
+                      />
+                    </View>
+                  )}
                   <View style={styles.inputRow}>
-                    <Icon name="person-outline" size={20} color={colors.textMuted} />
-                    <TextInput
-                      ref={userInput}
-                      style={styles.inputFlex}
-                      placeholder={t('Username')}
-                      placeholderTextColor={colors.textMuted}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      autoComplete="username"
-                      textContentType="username"
-                      returnKeyType="next"
-                      submitBehavior="submit"
-                      onSubmitEditing={() => passwordInput.current?.focus()}
-                      value={username}
-                      onChangeText={setUsername}
-                    />
-                  </View>
-                  <View style={styles.inputRow}>
-                    <Icon name="lock-closed-outline" size={20} color={colors.textMuted} />
+                    <Icon name={usingApiKey ? 'key' : 'lock-closed-outline'} size={20} color={colors.textMuted} />
                     <TextInput
                       ref={passwordInput}
                       style={styles.inputFlex}
-                      placeholder={t('Password')}
+                      placeholder={usingApiKey ? t('API key') : t('Password')}
                       placeholderTextColor={colors.textMuted}
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
@@ -496,6 +502,22 @@ export default function LoginScreen() {
                         />
                       </Pressable>
                       {showAdvanced ? (
+                        <View style={styles.switchRow}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.switchLabel}>{t('Sign in with an API key')}</Text>
+                            <Text style={styles.switchDesc}>
+                              {t('Instead of your password, a key you create on the server and can revoke at any time. Needs Navidrome 0.65 or newer.')}
+                            </Text>
+                          </View>
+                          <Switch
+                            value={apiKey}
+                            onValueChange={setApiKey}
+                            trackColor={{ false: colors.control, true: colors.accent }}
+                            thumbColor={colors.knob}
+                          />
+                        </View>
+                      ) : null}
+                      {showAdvanced && !apiKey ? (
                         <View style={styles.switchRow}>
                           <View style={{ flex: 1 }}>
                             <Text style={styles.switchLabel}>
