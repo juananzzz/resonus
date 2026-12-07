@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 948 of them.
+Every string the app can show, under the screen it shows up on. 950 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -671,6 +671,7 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `Add profile` | Add another account, keeping the ones already saved |
 | `Album pages` |  |
+| `App` | Settings home: heading over the group of general categories (General, Language, About). Short, like the other two headings. |
 | `Background, mini player, cover, buttons, lyrics` |  |
 | `Buttons` | Which player buttons to show |
 | `Connected` | Profile card status next to a dot: the server is answering. |
@@ -686,15 +687,16 @@ you are actually typing into, which is easier than reading it here.
 | `Go online` | Profile card button while offline: reconnect to the server. |
 | `Home, navigation bar, Explore, Your library` |  |
 | `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
+| `Listening` | Settings home: heading over the group of categories about playback, downloads and services. |
 | `Lists` |  |
 | `Local profile` | The on-device profile, with no server account. Its library screen is `Local music` |
+| `Look` | Settings home: heading over the group of categories about how the app looks (Appearance, Home & tabs). A noun: the look of the app. |
 | `Mini player` |  |
 | `Music folders, scan` |  |
 | `Music on your device` | Signing in to nothing at all and playing the phone's own files |
 | `Navigation bar` | Settings screen: which tabs are on the bar at the bottom, and in what order |
 | `Not reachable` | Accessibility label of the grey dot beside a saved profile whose server does not answer. |
 | `Opening screen, vibration, screen, battery` |  |
-| `Profile` | Section header over what kind of server the profile is. Not a user profile |
 | `Profiles` | Title of the sheet listing saved profiles. |
 | `Remove profile?` | Dialog title: take a saved account off this phone |
 | `Scrobbling, Discord` |  |
@@ -1205,7 +1207,6 @@ you are actually typing into, which is easier than reading it here.
 | `Connected` | Profile card status next to a dot: the server is answering. |
 | `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
 | `Profile` | Section header over what kind of server the profile is. Not a user profile |
-| `Remove photo` | Profile page link under the photo: go back to the initial. |
 | `Remove profile` | Profile page button that deletes this saved profile and its downloads. |
 | `Remove profile?` | Dialog title: take a saved account off this phone |
 | `Saved on this phone; the server didn't take it` | Toast after picking a profile photo on Jellyfin when the upload failed: the photo is still used on this phone. |

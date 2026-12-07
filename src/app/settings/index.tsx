@@ -1,11 +1,11 @@
 /**
  * Settings: the profile card at the top (see `ProfileCard`), then the
- * categories as flat rows. Restoring every setting is in About.
+ * categories in three headed groups. Restoring every setting is in About.
  */
 import Icon from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Animated, Keyboard, Pressable, Text, View } from 'react-native';
+import { Animated, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SettingsScroll, ScreenHeader, SettingsSafeArea, settingsStyles } from '@/components/SettingsUI';
 import { SearchBox } from '@/components/SearchBox';
@@ -15,8 +15,15 @@ import { searchSettings } from '@/lib/settingsSearch';
 import { useAuthStore } from '@/store/auth';
 import { ProfileCard } from '@/components/ProfileCard';
 import { LANGUAGE_NAMES, useSettings } from '@/store/settings';
-import { colors, fontSize, spacing, themed, useTheme } from '@/theme';
+import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 import { motion } from '@/theme/motion';
+
+type Group = 'listening' | 'look' | 'app';
+const GROUPS: { key: Group; title: string }[] = [
+  { key: 'listening', title: 'Listening' },
+  { key: 'look', title: 'Look' },
+  { key: 'app', title: 'App' },
+];
 
 /** The search box and the gap under it. */
 const SEARCH_H = 44 + spacing.md;
@@ -45,10 +52,13 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
     /** What is inside, so a name alone does not have to say it. */
     hint: string;
     icon: keyof typeof Icon.glyphMap;
+    /** The heading it sits under. */
+    group: Group;
     disabled?: boolean;
   }[] = [
     {
       key: 'playback',
+      group: 'listening' as const,
       title: 'Quality & playback',
       hint:
         offline && !auth
@@ -58,6 +68,7 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
     },
     {
       key: 'player',
+      group: 'listening' as const,
       title: 'Player',
       hint: t('Background, mini player, cover, buttons, lyrics'),
       icon: 'play-circle-outline' as const,
@@ -70,6 +81,7 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
       : [
           {
             key: 'downloads',
+            group: 'listening' as const,
             // Named for both halves of what is in there: what gets downloaded,
             // and what the app does when there is no connection. The switch
             // that turns the mode on by itself lived here with no sign of it
@@ -91,6 +103,7 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
       ? [
           {
             key: 'library',
+            group: 'listening' as const,
             title: 'Local music',
             hint: t('Music folders, scan'),
             icon: 'phone-portrait-outline' as const,
@@ -100,6 +113,7 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
     // Where what you play is told to someone else.
     {
       key: 'services',
+      group: 'listening' as const,
       title: 'Connected services',
       hint: t('Scrobbling, Discord'),
       icon: 'share-social-outline' as const,
@@ -107,12 +121,14 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
     // Theme and font are chips of Appearance, beside an album page.
     {
       key: 'personalization',
+      group: 'look' as const,
       title: 'Appearance',
       hint: t('Theme, font, lists, album pages, gestures'),
       icon: 'color-palette-outline' as const,
     },
     {
       key: 'home-navigation',
+      group: 'look' as const,
       title: 'Home & tabs',
       hint: t('Home, navigation bar, Explore, Your library'),
       icon: 'grid-outline' as const,
@@ -120,6 +136,7 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
     // How the app behaves as an app, whatever is playing.
     {
       key: 'general',
+      group: 'app' as const,
       title: 'General',
       hint: t('Opening screen, vibration, screen, battery'),
       icon: 'phone-portrait-outline' as const,
@@ -129,12 +146,14 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
     // for by its globe.
     {
       key: 'language',
+      group: 'app' as const,
       title: 'Language',
       hint: LANGUAGE_NAMES[language],
       icon: 'globe-outline' as const,
     },
     {
       key: 'about',
+      group: 'app' as const,
       title: 'About::app',
       hint: t('Version, help, updates, settings backup'),
       icon: 'information-circle-outline' as const,
@@ -216,29 +235,45 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
           <>
         <ProfileCard />
 
-        {sections.map((s) => (
-          <Pressable
-            key={s.key}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !!s.disabled }}
-            disabled={s.disabled}
-            style={({ pressed }) => [
-              styles.sectionRow,
-              s.disabled && { opacity: 0.5 },
-              pressed && !s.disabled && { opacity: 0.6 },
-            ]}
-            onPress={() => router.push(`/settings/${s.key}`)}
-          >
-            <Icon name={s.icon} size={24} color={colors.text} />
-            <View style={styles.flex}>
-              <Text style={styles.sectionRowTitle}>{t(s.title)}</Text>
-              <Text style={settingsStyles.rowDescription} numberOfLines={1}>
-                {s.hint}
-              </Text>
+        {GROUPS.map((g) => {
+          const rows = sections.filter((s) => s.group === g.key);
+          if (rows.length === 0) return null;
+          return (
+            <View key={g.key}>
+              <Text style={settingsStyles.sectionTitle}>{t(g.title)}</Text>
+              <View style={settingsStyles.cardBox}>
+                {rows.map((s, i) => (
+                  <View key={s.key}>
+                    {i > 0 ? <View style={styles.divider} /> : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: !!s.disabled }}
+                      disabled={s.disabled}
+                      style={({ pressed }) => [
+                        styles.sectionRow,
+                        styles.groupRow,
+                        s.disabled && { opacity: 0.5 },
+                        pressed && !s.disabled && { backgroundColor: colors.surfaceHighlight },
+                      ]}
+                      onPress={() => router.push(`/settings/${s.key}`)}
+                    >
+                      <View style={styles.iconTile}>
+                        <Icon name={s.icon} size={20} color={colors.text} />
+                      </View>
+                      <View style={styles.flex}>
+                        <Text style={styles.sectionRowTitle}>{t(s.title)}</Text>
+                        <Text style={settingsStyles.rowDescription} numberOfLines={1}>
+                          {s.hint}
+                        </Text>
+                      </View>
+                      <Icon name="chevron-forward" size={20} color={colors.textMuted} />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
             </View>
-            <Icon name="chevron-forward" size={20} color={colors.textMuted} />
-          </Pressable>
-        ))}
+          );
+        })}
           </>
         )}
       </SettingsScroll>
@@ -257,4 +292,15 @@ const styles = themed((colors) => ({
     paddingVertical: spacing.md,
   },
   sectionRowTitle: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
+  groupRow: { paddingHorizontal: spacing.lg },
+  // Inside a group the row pads itself, so the search hits keep their own look.
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.highlight, marginLeft: spacing.lg + 36 + spacing.md },
+  iconTile: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceHighlight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 }));

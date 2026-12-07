@@ -939,7 +939,6 @@
   "Profiles": "Perfiles",
   "Add a photo": "Añadir una foto",
   "Change photo": "Cambiar la foto",
-  "Remove photo": "Quitar la foto",
   "Saved on this phone; the server didn't take it": "Guardada en el móvil; el servidor no la ha aceptado",
   "Streaming, equalizer, autoplay": "Streaming, ecualizador, reproducción automática",
   "With more than five tabs, only the icons are shown.": "Con más de cinco pestañas solo se ven los iconos.",
@@ -947,5 +946,8 @@
   "{n} min": "{n} min",
   "End of song": "Al acabar",
   "{n} songs": "{n} canciones",
-  "Not reachable": "No responde"
+  "Not reachable": "No responde",
+  "Listening": "Escucha",
+  "Look": "Aspecto",
+  "App": "App"
 }

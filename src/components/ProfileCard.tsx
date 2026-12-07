@@ -1,38 +1,33 @@
 /**
- * The account at the top of Settings, drawn like the head of an album page:
- * the picture, the name, one line of where and one of how much, on a wash of
- * the picture's own colour. The name opens the other profiles; the rest of
- * the card opens this profile's page.
+ * The account at the top of Settings: who and where, a few numbers, and the
+ * two things done to a profile from here (switch it, take it offline).
+ * Tapping the head opens the profile page with its addresses and library.
  */
-import { useQuery } from '@tanstack/react-query';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import { useRef } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import { useRef } from "react";
+import { Pressable, Text, View } from "react-native";
 
-import { localInfo } from '@/api/data';
-import { getScanStatus } from '@/api/backend';
-import { userImageUrl } from '@/api/jellyfin';
-import { serverVersion } from '@/api/subsonic';
-import Icon from '@/components/Icon';
-import { ProfileAvatar } from '@/components/ProfileAvatar';
-import { ProfileSwitcherSheet } from '@/components/ProfileSwitcherSheet';
-import { tintForMode, useCoverTint } from '@/hooks/useDominantColor';
-import { useT } from '@/i18n';
-import { formatCount } from '@/lib/format';
-import { serverName } from '@/lib/serverLogo';
-import { useAuthStore } from '@/store/auth';
-import { avatarKey, useAvatars } from '@/store/avatars';
-import { anyDownloads, useDownloads } from '@/store/downloads';
-import { useSettings } from '@/store/settings';
-import { useToast } from '@/store/toast';
-import { colors, fontSize, radius, spacing, themed, useTheme, useThemeMode } from '@/theme';
+import { localInfo } from "@/api/data";
+import { getScanStatus } from "@/api/backend";
+import { serverVersion } from "@/api/subsonic";
+import Icon from "@/components/Icon";
+import { ProfileAvatar } from "@/components/ProfileAvatar";
+import { ProfileSwitcherSheet } from "@/components/ProfileSwitcherSheet";
+import { useT } from "@/i18n";
+import { formatCount } from "@/lib/format";
+import { serverName } from "@/lib/serverLogo";
+import { useAuthStore } from "@/store/auth";
+import { avatarKey } from "@/store/avatars";
+import { anyDownloads, useDownloads } from "@/store/downloads";
+import { useSettings } from "@/store/settings";
+import { useToast } from "@/store/toast";
+import { colors, fontSize, radius, spacing, themed, useTheme } from "@/theme";
 
 export function ProfileCard() {
   const t = useT();
   const router = useRouter();
   const { accent } = useTheme();
-  const mode = useThemeMode();
   const language = useSettings((s) => s.language);
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
@@ -49,148 +44,181 @@ export function ProfileCard() {
   const downloaded = useDownloads((s) => Object.keys(s.files).length);
 
   const { data: scan } = useQuery({
-    queryKey: ['scanStatus'],
+    queryKey: ["scanStatus"],
     queryFn: () => getScanStatus(auth!),
     enabled: !!auth && !offline,
   });
-  const { data: info } = useQuery({ queryKey: ['localInfo'], queryFn: () => localInfo(), enabled: local });
+  const { data: info } = useQuery({
+    queryKey: ["localInfo"],
+    queryFn: () => localInfo(),
+    enabled: local,
+  });
   const songs = local ? info?.songs : scan?.count;
 
-  // The wash: the photo's colour, the server's picture on Jellyfin, else the
-  // accent the initial sits on. Offline it goes grey with the avatar.
-  const key = avatarKey(auth);
-  const photo = useAvatars((s) => s.photos[key]);
-  const picture = photo ?? (auth?.serverType === 'jellyfin' ? userImageUrl(auth, 96) : undefined);
-  const read = useCoverTint(picture);
-  const wash = serverOffline
-    ? colors.surfaceHighlight
-    : picture && read.known && read.color !== colors.surfaceHighlight
-      ? read.color
-      : tintForMode(accent, mode);
+  const name = local ? t("Local profile") : (auth?.username ?? "—");
+  const version =
+    auth && auth.serverType === "navidrome" ? serverVersion(auth) : undefined;
+  const status = local
+    ? t("Music on your device")
+    : serverOffline
+      ? t("Offline")
+      : t("Connected");
 
-  const name = local ? t('Local profile') : auth?.username ?? '—';
-  const version = auth && auth.serverType === 'navidrome' ? serverVersion(auth) : undefined;
-  const where = auth ? (version ? `${serverName(auth.serverType)} ${version}` : serverName(auth.serverType)) : null;
-  const status = local ? t('Music on your device') : serverOffline ? t('Offline') : t('Connected');
-  // Offline the server's count is only a memory: what can be played is what is downloaded.
-  const counts = [
-    songs && !serverOffline ? `${formatCount(songs, language)} ${t('songs')}` : null,
-    !local ? `${formatCount(downloaded, language)} ${t('downloaded')}` : null,
-  ]
-    .filter(Boolean)
-    .join('  ·  ');
+  const stats = [
+    // Offline the server's count is only a memory: what can be played is what is downloaded.
+    songs && !serverOffline
+      ? { value: formatCount(songs, language), label: t("songs") }
+      : null,
+    !local
+      ? { value: formatCount(downloaded, language), label: t("downloaded") }
+      : null,
+  ].filter((s): s is { value: string; label: string } => !!s);
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={auth ? t('Profile') : undefined}
-      disabled={!auth}
-      onPress={() => router.push('/settings/profile')}
-      style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
-    >
-      <LinearGradient
-        colors={[wash, colors.surface]}
-        locations={[0, 0.9]}
-        style={StyleAbsolute}
-        pointerEvents="none"
-      />
-      <View style={styles.head}>
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        disabled={!auth}
+        style={({ pressed }) => [styles.head, pressed && { opacity: 0.6 }]}
+        onPress={() => router.push("/settings/profile")}
+      >
         <ProfileAvatar
-          photoKey={key}
+          photoKey={avatarKey(auth)}
           name={local ? undefined : auth?.username}
           serverType={auth?.serverType}
           size={60}
           dim={serverOffline}
           auth={auth}
-          ringColor={wash}
         />
         <View style={styles.flex}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('Switch profile')}
-            hitSlop={8}
-            style={({ pressed }) => [styles.nameRow, pressed && { opacity: 0.6 }]}
-            onPress={() => switcher.current()}
-          >
-            <Text style={styles.name} numberOfLines={1}>
-              {name}
-            </Text>
-            <Icon name="chevron-down" size={18} color={colors.text} />
-          </Pressable>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
+          </Text>
           <View style={styles.statusLine}>
-            {where ? (
+            {auth ? (
               <Text style={styles.status} numberOfLines={1}>
-                {where}
-                {'  ·  '}
+                {version
+                  ? `${serverName(auth.serverType)} ${version}`
+                  : serverName(auth.serverType)}
+                {"  ·  "}
               </Text>
             ) : null}
             {auth ? (
-              <View style={[styles.dot, { backgroundColor: serverOffline ? colors.textMuted : accent }]} />
+              <View
+                style={[
+                  styles.dot,
+                  {
+                    backgroundColor: serverOffline ? colors.textMuted : accent,
+                  },
+                ]}
+              />
             ) : null}
             <Text style={styles.status} numberOfLines={1}>
               {status}
             </Text>
           </View>
         </View>
-      </View>
+        {auth ? (
+          <Icon name="chevron-forward" size={20} color={colors.textMuted} />
+        ) : null}
+      </Pressable>
 
-      {counts ? <Text style={styles.counts}>{counts}</Text> : null}
-
-      {auth ? (
-        <View style={styles.actions}>
-          {serverOffline || hasDownloads ? (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={10}
-              style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
-              onPress={() => {
-                if (serverOffline) {
-                  void goOnline();
-                } else {
-                  void goOffline(false);
-                  toast(t('Offline'));
-                }
-                router.replace('/(tabs)');
-              }}
-            >
-              <Icon
-                name={serverOffline ? 'cloud-outline' : 'cloud-offline-outline'}
-                size={20}
-                color={colors.text}
-              />
-              <Text style={styles.actionText}>{serverOffline ? t('Go online') : t('Go offline')}</Text>
-            </Pressable>
-          ) : null}
-          <View style={styles.flex} />
-          <Icon name="chevron-forward" size={20} color={colors.textSecondary} />
+      {stats.length ? (
+        <View style={styles.stats}>
+          {stats.map((s) => (
+            <View key={s.label} style={styles.stat}>
+              <Text style={styles.statValue} numberOfLines={1}>
+                {s.value}
+              </Text>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                {s.label}
+              </Text>
+            </View>
+          ))}
         </View>
       ) : null}
 
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+          onPress={() => switcher.current()}
+        >
+          <Icon name="swap-horizontal" size={18} color={colors.text} />
+          <Text style={styles.actionText}>{t("Switch profile")}</Text>
+        </Pressable>
+        {auth && (serverOffline || hasDownloads) ? (
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.action,
+              pressed && { opacity: 0.6 },
+            ]}
+            onPress={() => {
+              if (serverOffline) {
+                void goOnline();
+              } else {
+                void goOffline(false);
+                toast(t("Offline"));
+              }
+              router.replace("/(tabs)");
+            }}
+          >
+            <Icon
+              name={serverOffline ? "cloud-outline" : "cloud-offline-outline"}
+              size={18}
+              color={colors.text}
+            />
+            <Text style={styles.actionText}>
+              {serverOffline ? t("Go online") : t("Go offline")}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+
       <ProfileSwitcherSheet openRef={switcher} />
-    </Pressable>
+    </View>
   );
 }
-
-const StyleAbsolute = { position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0 };
 
 const styles = themed((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
-    overflow: 'hidden',
     padding: spacing.lg,
-    gap: spacing.md,
+    gap: spacing.lg,
     marginBottom: spacing.lg,
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  head: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   flex: { flex: 1 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
-  name: { color: colors.text, fontSize: fontSize.lg, fontWeight: '700', flexShrink: 1 },
-  statusLine: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  name: { color: colors.text, fontSize: fontSize.lg, fontWeight: "700" },
+  statusLine: { flexDirection: "row", alignItems: "center", marginTop: 4 },
   status: { color: colors.textSecondary, fontSize: fontSize.sm, flexShrink: 1 },
   dot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
-  counts: { color: colors.textSecondary, fontSize: fontSize.sm },
-  actions: { flexDirection: 'row', alignItems: 'center' },
-  action: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 32 },
-  actionText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
+  stats: { flexDirection: "row", gap: spacing.sm },
+  stat: {
+    flex: 1,
+    backgroundColor: colors.surfaceHighlight,
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
+  statValue: { color: colors.text, fontSize: 18, fontWeight: "700" },
+  statLabel: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xs,
+    marginTop: 2,
+  },
+  actions: { flexDirection: "row", gap: spacing.sm },
+  action: {
+    flex: 1,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceHighlight,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+  },
+  actionText: { color: colors.text, fontSize: fontSize.sm, fontWeight: "500" },
 }));

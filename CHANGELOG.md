@@ -13,6 +13,7 @@ Releases before 0.2.1 are only listed on the
 
 - Settings: a new profile card with the server version, a few numbers, and quick buttons to switch profile or go offline.
 - Settings: tapping the profile card opens its page, with its addresses, library and sign-in.
+- Settings: the categories are grouped under Listening, Look and App, each icon in a small tile.
 - Profiles can have a photo, kept on the phone and, on Jellyfin, on the server too.
 - Albums, Artists, Songs, Genres, Podcasts and Stations can be added to the navigation bar as tabs.
 - Sign in with an API key instead of a password, on Navidrome 0.65 or newer.
@@ -35,7 +36,6 @@ Releases before 0.2.1 are only listed on the
 ### Changed
 
 - An album's page takes the same colour as the player when its songs play.
-- The profile card is tinted with the profile's photo, shows its numbers in one line, and switches profile from the name.
 - The list or grid button sits in the sort row in Explore too, as in Your library.
 - The profile sheet shows which servers answer, removes a profile with a long press, and Add profile goes straight to the server list.
 - The sleep timer offers its times and song counts as two rows of buttons.
