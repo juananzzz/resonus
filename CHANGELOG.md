@@ -11,7 +11,8 @@ Releases before 0.2.1 are only listed on the
 
 ### Added
 
-- What's new: an update now shows its highlights as cards to swipe through, each with a screenshot and a short explanation, and the new version shows them once after updating.
+- What's new: an update now shows its highlights as cards to swipe through, each with a screenshot and a short explanation, above the full list of changes.
+- Settings › About › What's new shows the installed version's news again, with a link to its release on GitHub.
 - Album pages can show the cover, blurred, behind the whole page, as the player does.
 - Settings: a new profile card with the server version, a few numbers, and quick buttons to switch profile or go offline.
 - Settings: tapping the profile card opens its page, with its addresses, library and sign-in.

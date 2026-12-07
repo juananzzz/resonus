@@ -24,5 +24,6 @@ export function sampleWhatsNew(): WhatsNew {
     version: currentVersion(),
     highlights: data.highlights.map((h) => ({ ...h, image: IMAGES[h.image] }) as Highlight),
     notes: parseReleaseNotes(CHANGELOG),
+    pageUrl: 'https://github.com/juananzzz/resonus/releases',
   };
 }

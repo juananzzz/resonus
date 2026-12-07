@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { Linking, Pressable, Share, Text, View } from 'react-native';
 
 import { Dialog } from '@/components/Dialog';
+import { WhatsNewSheet } from '@/components/WhatsNewSheet';
 import {
   Field,
   SettingRow,
@@ -18,7 +19,10 @@ import {
 import { useT } from '@/i18n';
 import { fullReport } from '@/lib/diagnosticsReport';
 import { SELF_UPDATES } from '@/lib/distribution';
+import { queryClient } from '@/lib/query';
 import { pickSettingsFile, shareSettingsFile } from '@/lib/settingsFile';
+import { fetchWhatsNew, type WhatsNew } from '@/lib/whatsNew';
+import { sampleWhatsNew } from '@/lib/whatsNewSample';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { useUpdate } from '@/store/update';
@@ -65,6 +69,22 @@ export default function AboutSettings() {
   const taps = useRef(0);
   const screensOpen = useRootNavigationState()?.routes?.length;
   const version = Constants.expoConfig?.version;
+  // This version's news, as the update prompt showed it before the download.
+  // Without any (no network, or a release with none) the releases page.
+  const [news, setNews] = useState<WhatsNew | null>(null);
+  const [loadingNews, setLoadingNews] = useState(false);
+  async function openNews() {
+    if (!version || loadingNews) return;
+    setLoadingNews(true);
+    const found = await queryClient
+      .fetchQuery({ queryKey: ['whatsNew', version], queryFn: () => fetchWhatsNew(version), staleTime: Infinity })
+      .catch(() => null);
+    setLoadingNews(false);
+    // A development build is not a release: the cards being written stand in.
+    const shown = found ?? (__DEV__ ? sampleWhatsNew() : null);
+    if (shown) setNews(shown);
+    else void Linking.openURL(`${REPO_URL}/releases`);
+  }
   const diagnostics = useSettings((s) => s.diagnostics);
   const setDiagnostics = useSettings((s) => s.setDiagnostics);
   const updateCheck = useSettings((s) => s.updateCheck);
@@ -102,7 +122,7 @@ export default function AboutSettings() {
           <SettingRow
             icon="sparkles-outline"
             label={t("What's new")}
-            onPress={() => Linking.openURL(`${REPO_URL}/releases`)}
+            onPress={() => void openNews()}
           />
         </SettingsGroup>
         {/* Everything in Help leaves the app. Above the bug report because
@@ -252,6 +272,7 @@ export default function AboutSettings() {
           toast(t('Settings imported'));
         }}
       />
+      <WhatsNewSheet visible={!!news} news={news} mode="view" onClose={() => setNews(null)} />
     </SettingsPage>
   );
 }

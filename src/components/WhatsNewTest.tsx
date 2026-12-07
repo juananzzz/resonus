@@ -1,9 +1,8 @@
 /**
  * Development builds only: a button at the top of Home that walks through an
  * update as somebody would see it, with the news not released yet
- * (`release-notes/unreleased/`). First the question, as when a new version is
- * out; pressing Update then stands in for the download and shows the screen
- * the new version opens with.
+ * (`release-notes/unreleased/`): the question as it comes when a new version
+ * is out. Pressing Update stands in for the download.
  */
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
@@ -16,31 +15,29 @@ import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 export function WhatsNewTest() {
   useTheme();
-  const [mode, setMode] = useState<'update' | 'updated' | null>(null);
+  const [open, setOpen] = useState(false);
   const [news] = useState(sampleWhatsNew);
   return (
     <>
       <Pressable
         accessibilityRole="button"
         style={({ pressed }) => [styles.button, pressed && { opacity: 0.6 }]}
-        onPress={() => setMode('update')}
+        onPress={() => setOpen(true)}
       >
         <Icon name="sparkles-outline" size={18} color={colors.text} />
         <Text style={styles.text}>Test: update available</Text>
       </Pressable>
       <WhatsNewSheet
-        visible={mode === 'update'}
+        visible={open}
         news={news}
         mode="update"
         megabytes={57}
         onUpdate={() => {
-          setMode(null);
-          useToast.getState().show('Test: downloading and installing…');
-          setTimeout(() => setMode('updated'), 1800);
+          setOpen(false);
+          useToast.getState().show('Test: the download would start now');
         }}
-        onClose={() => setMode(null)}
+        onClose={() => setOpen(false)}
       />
-      <WhatsNewSheet visible={mode === 'updated'} news={news} mode="updated" onClose={() => setMode(null)} />
     </>
   );
 }

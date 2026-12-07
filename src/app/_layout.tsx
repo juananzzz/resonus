@@ -32,7 +32,7 @@ import { GlobalShareSheet } from '@/components/ShareSheet';
 import { SongInfoSheet } from '@/components/SongInfoSheet';
 import { SongMenuSheet } from '@/components/SongMenuSheet';
 import { Toast } from '@/components/Toast';
-import { PostUpdateNews, UpdatePrompt } from '@/components/UpdatePrompt';
+import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { SELF_UPDATES } from '@/lib/distribution';
 import { installAppFont, setAppFont } from '@/lib/appFont';
 import { initAppLocale } from '@/lib/appLocale';
@@ -505,7 +505,6 @@ export default function RootLayout() {
                 GitHub, not the music server, and somebody stuck on the login
                 screen because a two-release-old bug is exactly who needs it. */}
             {SELF_UPDATES ? <UpdatePrompt /> : null}
-            <PostUpdateNews />
             <Toast />
           </View>
           </ErrorBoundary>

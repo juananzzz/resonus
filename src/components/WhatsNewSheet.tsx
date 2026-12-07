@@ -4,13 +4,15 @@
  * every line of its changelog, folded away.
  *
  * Two ways in. Before updating (`mode="update"`) it is the question the update
- * prompt asks, with Update at the bottom. After updating (`mode="updated"`)
- * it is shown once, on the first run of the new version, to say what came
- * with it (see `versionToAnnounce`).
+ * prompt asks, with Update at the bottom. Afterwards it is not shown again on
+ * its own (it was read before the download): Settings › About › What's new
+ * opens it (`mode="view"`) for the version installed.
+ *
+ * The cards and the lines are the release's own words, in English.
  */
 import { Image } from 'expo-image';
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import Icon from '@/components/Icon';
 import { useAccent } from '@/hooks/useAccent';
@@ -18,8 +20,7 @@ import { useInsets } from '@/hooks/useInsets';
 import { useScreenSize } from '@/hooks/useScreenSize';
 import { useT } from '@/i18n';
 import type { NoteKind } from '@/lib/releaseNotes';
-import { localized, type WhatsNew } from '@/lib/whatsNew';
-import { useSettings } from '@/store/settings';
+import type { WhatsNew } from '@/lib/whatsNew';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 /** The screenshots' own shape (they are cut to it, see the release notes). */
@@ -35,7 +36,7 @@ export function WhatsNewSheet({
 }: {
   visible: boolean;
   news: WhatsNew | null | undefined;
-  mode: 'update' | 'updated';
+  mode: 'update' | 'view';
   /** The download, said only on mobile data (as the prompt did). */
   megabytes?: number;
   onUpdate?: () => void;
@@ -45,10 +46,13 @@ export function WhatsNewSheet({
   const t = useT();
   const accent = useAccent();
   const insets = useInsets();
-  const language = useSettings((s) => s.language);
   const { width, height } = useScreenSize();
   const [page, setPage] = useState(0);
   const [allOpen, setAllOpen] = useState(false);
+  // Opening the list brings it into view: unfolded below the fold, it looked
+  // as if the button did nothing.
+  const scroll = useRef<ScrollView>(null);
+  const allY = useRef(0);
   if (!news) return null;
 
   const highlights = news.highlights;
@@ -77,7 +81,7 @@ export function WhatsNewSheet({
           </Pressable>
         </View>
 
-        <ScrollView style={styles.flex} contentContainerStyle={{ paddingBottom: spacing.xl }}>
+        <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={{ paddingBottom: spacing.xl }}>
           {highlights.length > 0 ? (
             <>
               <ScrollView
@@ -96,8 +100,8 @@ export function WhatsNewSheet({
                         transition={150}
                       />
                     </View>
-                    <Text style={styles.cardTitle}>{localized(h.title, language)}</Text>
-                    <Text style={styles.cardBody}>{localized(h.body, language)}</Text>
+                    <Text style={styles.cardTitle}>{h.title}</Text>
+                    <Text style={styles.cardBody}>{h.body}</Text>
                   </View>
                 ))}
               </ScrollView>
@@ -112,7 +116,7 @@ export function WhatsNewSheet({
           ) : null}
 
           {kinds.length > 0 ? (
-            <View style={styles.all}>
+            <View style={styles.all} onLayout={(e) => (allY.current = e.nativeEvent.layout.y)}>
               {/* Every line, for whoever wants them, but folded: the cards are
                   what most people will read, and a wall of bullets under them
                   made the page look like the list it replaced. Open from the
@@ -122,9 +126,13 @@ export function WhatsNewSheet({
                   accessibilityRole="button"
                   accessibilityState={{ expanded: allOpen }}
                   style={({ pressed }) => [styles.allToggle, pressed && { opacity: 0.6 }]}
-                  onPress={() => setAllOpen((v) => !v)}
+                  onPress={() => {
+                    const opening = !allOpen;
+                    setAllOpen(opening);
+                    if (opening) setTimeout(() => scroll.current?.scrollTo({ y: allY.current, animated: true }), 60);
+                  }}
                 >
-                  <Text style={styles.allToggleText}>{t('See all changes')}</Text>
+                  <Text style={styles.allToggleText}>{allOpen ? t('Hide all changes') : t('See all changes')}</Text>
                   <Icon name={allOpen ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textSecondary} />
                 </Pressable>
               ) : null}
@@ -143,6 +151,17 @@ export function WhatsNewSheet({
                 : null}
             </View>
           ) : null}
+
+          {/* The release itself, for its downloads and the whole text. */}
+          <Pressable
+            accessibilityRole="link"
+            style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+            onPress={() => void Linking.openURL(news.pageUrl)}
+          >
+            <Icon name="logo-github" size={20} color={colors.textSecondary} />
+            <Text style={styles.linkText}>{t('View on GitHub')}</Text>
+            <Icon name="open-outline" size={16} color={colors.textSecondary} />
+          </Pressable>
         </ScrollView>
 
         <View style={styles.footer}>
@@ -169,7 +188,7 @@ export function WhatsNewSheet({
               style={({ pressed }) => [styles.primary, { backgroundColor: accent }, pressed && { opacity: 0.8 }]}
               onPress={onClose}
             >
-              <Text style={styles.primaryText}>{t('Got it')}</Text>
+              <Text style={styles.primaryText}>{t('Close')}</Text>
             </Pressable>
           )}
         </View>
@@ -230,6 +249,15 @@ const styles = themed((colors) => ({
   item: { flexDirection: 'row', gap: spacing.sm },
   bullet: { color: colors.textSecondary, fontSize: fontSize.sm, lineHeight: 20 },
   itemText: { flex: 1, color: colors.textSecondary, fontSize: fontSize.sm, lineHeight: 20 },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: spacing.xl,
+    marginTop: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  linkText: { color: colors.textSecondary, fontSize: fontSize.md },
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.xs },
   primary: { height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: colors.onAccent, fontSize: fontSize.md, fontWeight: '600' },

@@ -29,7 +29,7 @@
  * a progress bar and a way out, and `Dialog` is built for a question.
  */
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -44,7 +44,7 @@ import { useAccent } from '@/hooks/useAccent';
 import { useT } from '@/i18n';
 import { clearDownloadedApk, currentVersion, RELEASES_PAGE } from '@/lib/appUpdate';
 import { summarize, type NoteKind, type ReleaseNotes } from '@/lib/releaseNotes';
-import { fetchWhatsNew, markAnnounced, versionToAnnounce } from '@/lib/whatsNew';
+import { fetchWhatsNew } from '@/lib/whatsNew';
 import { useAuthStore } from '@/store/auth';
 import { useNetworkType } from '@/store/networkType';
 import { useSettings } from '@/store/settings';
@@ -229,42 +229,6 @@ export function UpdatePrompt() {
         </View>
       </Modal>
     </>
-  );
-}
-
-/**
- * After an update, once: what came with the version now running. Mounted for
- * every build, not only the ones that update themselves, since an update from
- * a store or by hand brings news just the same.
- */
-export function PostUpdateNews() {
-  const [version, setVersion] = useState<string | null>(null);
-  const [dismissed, setDismissed] = useState(false);
-  useEffect(() => {
-    void versionToAnnounce().then(setVersion);
-  }, []);
-  const { data: news } = useQuery({
-    queryKey: ['whatsNew', version],
-    queryFn: () => fetchWhatsNew(version!),
-    enabled: !!version,
-    staleTime: Infinity,
-    retry: false,
-  });
-  useEffect(() => {
-    if (news === undefined || !version) return;
-    // A release with no cards has nothing to show here: done with it.
-    if (!news || news.highlights.length === 0) void markAnnounced(version);
-  }, [news, version]);
-  return (
-    <WhatsNewSheet
-      visible={!dismissed && !!news && news.highlights.length > 0}
-      news={news}
-      mode="updated"
-      onClose={() => {
-        setDismissed(true);
-        if (version) void markAnnounced(version);
-      }}
-    />
   );
 }
 

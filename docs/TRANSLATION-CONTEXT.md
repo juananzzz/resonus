@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 951 of them.
+Every string the app can show, under the screen it shows up on. 952 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -90,7 +90,6 @@ you are actually typing into, which is easier than reading it here.
 | `Go to artist` | Leave this sheet and open the artist |
 | `Go to artist radio` |  |
 | `Go to Podcast` | Song menu: open the show an episode belongs to. Not the act of broadcasting |
-| `Got it` | What's new screen after an update: closes it. |
 | `Less` | Sleep timer stepper: the minus button, one step fewer minutes or songs. |
 | `Library updated` | Toast after the phone finished going through its own files |
 | `Mark as played` |  |
@@ -100,7 +99,6 @@ you are actually typing into, which is easier than reading it here.
 | `Mix started` | The toast that says the app is now picking the songs |
 | `Moods` | Mood tags the server has on the song: mellow, energetic… |
 | `New features` | Heading in the update prompt over the new things a release brings. The lines under it stay in English |
-| `Not now` | What's new screen before an update: closes it without updating. |
 | `Open settings` | Its confirm button: goes to Android's own settings, not the app's |
 | `Paused` |  |
 | `Pick a date…` | Opens the calendar to choose the day the link stops working |
@@ -122,12 +120,10 @@ you are actually typing into, which is easier than reading it here.
 | `Removed from playlist` | Toast, with an undo button next to it |
 | `Resonus {new} is out. You have {old}.` |  |
 | `Resonus {new} is out. You have {old}. The download is about {mb} MB.` |  |
-| `Resonus {version}` | What's new screen, under its title: the version the news is about. {version} is a number such as 0.9.0. |
 | `Sample rate` | A property of the audio, in kHz |
 | `Save as playlist` |  |
 | `Save to a folder` | A value of `Export`: write the file somewhere on the phone |
 | `Saved as “{name}”` | Where the exported file ended up. `{name}` is the file's name |
-| `See all changes` | What's new screen: unfolds every line of the release's changelog under the highlight cards. |
 | `Send to another app` | A value of `Export`: hand the file to another app |
 | `Sending to another app isn't available on this device` | Toast: this phone has nothing that takes a shared file |
 | `Server didn't allow downloads` | Warning after sharing: the link was made and works, but the call that turns downloading on did not go through |
@@ -367,25 +363,20 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `another device` |  |
 | `Back online` | The toast shown when the server answers again and the app comes out of offline mode |
-| `Changes` | Heading in the update prompt over what a release changes |
 | `Continue queue` |  |
 | `Couldn't reach the server. Check your connection.` | Error on Home when the server does not answer at all |
-| `Fixes` | Heading in the update prompt over the bugs a release fixes |
 | `Good afternoon` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good evening` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good morning` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good night` | Home's greeting, for the small hours. Spanish uses the same words as for the evening, which is fine |
-| `Got it` | What's new screen after an update: closes it. |
 | `Left on {player}` | Same card, when that app is no longer playing but its queue is the last one saved: where the person left off. {player} is the app's name |
 | `Loading covers…` | Still pulling the pictures out of the phone's own files |
 | `Looking for music…` | Reading the phone's own files, before anything can be shown |
 | `Most played albums` | A section of Home: the records played most |
 | `Most played songs` | A section of Home: the songs played most, as songs |
-| `New features` | Heading in the update prompt over the new things a release brings. The lines under it stay in English |
 | `New radios` |  |
 | `New releases` | Home shelf and album sort: albums by the year they came out, newest first. Not "Recently added", which is when the server got hold of them |
 | `Next episode` | A section of Home, and its switch in settings: a sideways carousel of the shows you hearted — per show its two newest episodes, not fully listened yet, and behind them its episodes started but not finished. Not the track up next in the queue |
-| `Not now` | What's new screen before an update: closes it without updating. |
 | `Paused on {player}` |  |
 | `Play here` |  |
 | `Playing on {player}` | Heading of the card at the top of Home: a song playing right now in another app or on another device of the same account. {player} is that app's name, like Feishin |
@@ -394,13 +385,9 @@ you are actually typing into, which is easier than reading it here.
 | `Random artists` | A section of Home: artists picked at random |
 | `Random songs` | A section of Home: songs picked at random from the library |
 | `Recent episodes` | A section of Home, and its switch in settings: the newest episodes of the shows you keep, by the date the publisher gave them. Not episodes you listened to |
-| `Resonus {version}` | What's new screen, under its title: the version the news is about. {version} is a number such as 0.9.0. |
 | `Saved queue` |  |
 | `Saved queues` |  |
 | `Scanning your music…` | Going through the phone's own files |
-| `See all changes` | What's new screen: unfolds every line of the release's changelog under the highlight cards. |
-| `Update` | The button that installs a newer version of Resonus. A verb, not a noun: `Update it`, not `An update` |
-| `What's new` | Opens what changed in this version |
 
 ## Library
 
@@ -733,6 +720,7 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `Changes` | Heading in the update prompt over what a release changes |
 | `Check for updates` | Ask GitHub now whether a newer Resonus is out |
 | `Check for updates automatically` |  |
 | `Couldn't check for updates` |  |
@@ -744,19 +732,27 @@ you are actually typing into, which is easier than reading it here.
 | `Every setting back to how a new install has it. Your language and accounts stay.` | The line under “Restore default settings”, explaining it |
 | `Export settings` |  |
 | `FAQ` | Opens the page of frequently asked questions on GitHub. Spell it out if that reads better in your language than the initials |
+| `Fixes` | Heading in the update prompt over the bugs a release fixes |
 | `Help` |  |
+| `Hide all changes` | What's new screen: folds the release's changelog lines away again. |
 | `Import` |  |
 | `Import settings` |  |
 | `Installing updates needs permission` | Shown when the user came back from Android's «install unknown apps» screen without granting it |
 | `Measure performance` | Timing, not analytics: how long the app takes to do things on this phone, kept on the phone. Nothing is sent anywhere. It is turned on when somebody is being walked through a slowdown |
+| `New features` | Heading in the update prompt over the new things a release brings. The lines under it stay in English |
+| `Not now` | What's new screen before an update: closes it without updating. |
 | `Report a bug` | Opens a new issue on GitHub |
+| `Resonus {version}` | What's new screen, under its title: the version the news is about. {version} is a number such as 0.9.0. |
 | `Restore` | Restore settings to their defaults |
 | `Restore default settings` | Put every setting back the way it came |
+| `See all changes` | What's new screen: unfolds every line of the release's changelog under the highlight cards. |
 | `Settings imported` |  |
 | `Share diagnostic report` | Settings › About, under “Report a bug”: hands over a plain-text report (setup and recent playback errors) through the share sheet |
 | `Support Resonus` | The row for whoever wants to give something. The app needs nothing to work |
+| `Update` | The button that installs a newer version of Resonus. A verb, not a noun: `Update it`, not `An update` |
 | `Updates` |  |
 | `Version` | Which version of Resonus this is. Tapping it five times opens Diagnostics |
+| `View on GitHub` | What's new screen: opens the release's page on GitHub, in the browser. |
 | `What's new` | Opens what changed in this version |
 | `You're on the latest version` | Answer when that check finds nothing newer |
 | `Your preferences will be replaced by the ones in the file. Your language and accounts stay.` |  |
