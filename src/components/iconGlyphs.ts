@@ -125,6 +125,7 @@ export const FILL: Record<string, number> = {
   "house": 58050,
   "image": 58058,
   "images": 59446,
+  "microphone": 58150,
   "music-notes": 58176,
   "navigation-arrow": 60126,
   "pause": 58270,
@@ -138,7 +139,9 @@ export const FILL: Record<string, number> = {
   "squares-four": 58468,
   "star": 58474,
   "stop": 58476,
+  "tag": 58488,
   "television-simple": 60134,
+  "user": 58562,
   "vinyl-record": 60588,
   "warning-circle": 58594,
   "x-circle": 58616

@@ -37,13 +37,6 @@ import { rememberTab, reselectTab, tabOrigin, TABS } from '@/lib/tabOrigin';
 import { useSettings } from '@/store/settings';
 import { colors, MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, themed, useThemeMode } from '@/theme';
 
-const ICONS: Record<string, 'home' | 'search' | 'library' | 'albums' | 'settings'> = {
-  index: 'home',
-  search: 'search',
-  library: 'library',
-  explore: 'albums',
-  options: 'settings',
-};
 
 /**
  * The gradient fill (Settings › Navigation › Navigation bar style: Gradient).
@@ -214,7 +207,7 @@ export function GlobalTabBar() {
           >
             <View style={styles.iconBox}>
               <Icon
-                name={here || from ? ICONS[tab.segment] : `${ICONS[tab.segment]}-outline`}
+                name={here || from ? tab.icon : `${tab.icon}-outline`}
                 size={25}
                 color={color}
               />

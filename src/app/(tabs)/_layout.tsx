@@ -11,26 +11,11 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/i18n';
-import { type TabSegment } from '@/lib/tabOrigin';
+import { TABS } from '@/lib/tabOrigin';
 import { useSettings } from '@/store/settings';
 import { useTabBarHeight } from '@/hooks/useTabBar';
 import { colors, useTheme } from '@/theme';
 
-/**
- * The icon each tab wears, beside the name it goes by (`TABS`). Two halves of
- * the same answer, kept apart because the name is also what the other bar and
- * the back arrow read, and neither of those draws an icon.
- */
-const TAB_OPTIONS: Record<
-  TabSegment,
-  { label: string; icon: 'home' | 'search' | 'library' | 'albums' | 'settings' }
-> = {
-  index: { label: 'Home', icon: 'home' },
-  search: { label: 'Search', icon: 'search' },
-  library: { label: 'Your library', icon: 'library' },
-  explore: { label: 'Explore', icon: 'albums' },
-  options: { label: 'Settings', icon: 'settings' },
-};
 
 export default function TabsLayout() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
@@ -82,7 +67,7 @@ export default function TabsLayout() {
             what hides one. A tab that is off keeps its route: anything already
             pointing at it still opens it. */}
         {bottomTabs.map(({ key, enabled }) => {
-          const tab = TAB_OPTIONS[key];
+          const tab = TABS.find((x) => x.segment === key)!;
           return (
             <Tabs.Screen
               key={key}

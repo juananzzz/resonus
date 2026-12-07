@@ -667,7 +667,19 @@ export interface BottomTab {
   enabled: boolean;
 }
 
-const BOTTOM_TAB_KEYS: TabSegment[] = ['index', 'search', 'library', 'explore', 'options'];
+const BOTTOM_TAB_KEYS: TabSegment[] = [
+  'index',
+  'search',
+  'library',
+  'explore',
+  'options',
+  'browse-albums',
+  'browse-artists',
+  'browse-songs',
+  'browse-genres',
+  'browse-podcasts',
+  'browse-radio',
+];
 
 /**
  * The order they start in, all of them on.
@@ -685,6 +697,13 @@ export const DEFAULT_BOTTOM_TABS: BottomTab[] = [
   // Settings, for whoever goes there often enough to want it one tap away. Off:
   // the gear on Home already leads there.
   { key: 'options', enabled: false },
+  // Explore's sections, for whoever wants one a tap away. Off: Explore has them all.
+  { key: 'browse-albums', enabled: false },
+  { key: 'browse-artists', enabled: false },
+  { key: 'browse-songs', enabled: false },
+  { key: 'browse-genres', enabled: false },
+  { key: 'browse-podcasts', enabled: false },
+  { key: 'browse-radio', enabled: false },
 ];
 
 /** The same sanitising the chips get, plus Home's exemption. */

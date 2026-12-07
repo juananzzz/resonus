@@ -41,13 +41,6 @@ export type HomeTabsZone = 'top' | 'sections' | 'bar' | 'explore' | 'library';
 /** Which screen is drawn above the bar. */
 export type HomeTabsPage = 'home' | 'explore' | 'library';
 
-const TAB_ICON: Record<string, keyof typeof Icon.glyphMap> = {
-  index: 'home',
-  search: 'search',
-  library: 'library',
-  explore: 'albums',
-  options: 'settings',
-};
 
 /** A sample cover; `n` picks which, so a row of them is not one picture repeated. */
 function Art({ size, round = radius.sm, n = 0 }: { size: number; round?: number; n?: number }) {
@@ -77,11 +70,12 @@ function NavBar({ active, zones }: { active: string; zones: ZoneProps<HomeTabsZo
       ) : null}
       {tabs.map((tb) => {
         const on = tb.key === active;
-        const label = TABS.find((x) => x.segment === tb.key)?.label ?? tb.key;
+        const def = TABS.find((x) => x.segment === tb.key);
+        const label = def?.label ?? tb.key;
         return (
           <View key={tb.key} style={styles.tab}>
             <Icon
-              name={on ? TAB_ICON[tb.key] : (`${TAB_ICON[tb.key]}-outline` as keyof typeof Icon.glyphMap)}
+              name={on ? def?.icon ?? 'home' : (`${def?.icon ?? 'home'}-outline` as keyof typeof Icon.glyphMap)}
               size={24}
               color={on ? colors.text : colors.textSecondary}
             />
