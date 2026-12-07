@@ -28,6 +28,8 @@ interface Voice {
 
 export class WrappedAudio {
   private voices: Voice[] = [];
+  /** Songs loaded ahead, silent and paused at their start, keyed by id. */
+  private ready = new Map<string, Voice>();
   private current: Voice | null = null;
   private currentId: string | null = null;
   private muted = false;
@@ -35,26 +37,54 @@ export class WrappedAudio {
 
   constructor(private auth: SubsonicAuth) {}
 
+  /** A player for this song, silent, paused where the story starts it. */
+  private load(id: string, duration: number): Voice | null {
+    const url = streamUrl(this.auth, id);
+    if (!url) return null;
+    try {
+      const player = createAudioPlayer({ uri: url, preferPreciseTiming: false });
+      player.volume = 0;
+      const from = startAt(duration);
+      if (from > 0) void player.seekTo(from);
+      return { player, timer: null, level: 0 };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Starts loading a song the next story will play, so it sounds at once when
+   * that story comes in instead of after the stream has buffered. Anything
+   * loaded before and not played is let go.
+   */
+  preload(id: string, duration: number): void {
+    if (id === this.currentId || this.ready.has(id)) return;
+    for (const [key, v] of this.ready) {
+      this.ready.delete(key);
+      this.drop(v);
+    }
+    const voice = this.load(id, duration);
+    if (!voice) return;
+    this.ready.set(id, voice);
+    this.voices.push(voice);
+  }
+
   /** Moves the music to this song, fading across. The same song keeps playing. */
   play(id: string, duration: number): void {
     if (id === this.currentId) return;
     this.currentId = id;
-    const url = streamUrl(this.auth, id);
-    if (!url) return;
-    let player: AudioPlayer;
-    try {
-      player = createAudioPlayer({ uri: url, preferPreciseTiming: false });
-    } catch {
-      return;
+    let voice = this.ready.get(id) ?? null;
+    this.ready.delete(id);
+    if (!voice) {
+      voice = this.load(id, duration);
+      if (!voice) return;
+      this.voices.push(voice);
     }
-    player.volume = 0;
-    const from = startAt(duration);
-    if (!this.paused) player.play();
-    if (from > 0) player.seekTo(from);
-    const voice: Voice = { player, timer: null, level: 0 };
+    try {
+      if (!this.paused) voice.player.play();
+    } catch {}
     const previous = this.current;
     this.current = voice;
-    this.voices.push(voice);
     this.fade(voice, 1);
     if (previous) this.fade(previous, 0, () => this.drop(previous));
   }
@@ -77,6 +107,7 @@ export class WrappedAudio {
   /** Stops everything, at once or fading out. */
   stop(fade = false): void {
     this.currentId = null;
+    this.ready.clear();
     const all = [...this.voices];
     this.current = null;
     for (const v of all) {

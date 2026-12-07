@@ -989,5 +989,7 @@
   "of your plays, mostly at {quality}": "of your plays, mostly at {quality}",
   "plays": "plays",
   "songs, on {count} albums": "songs, on {count} albums",
-  "{server} · self-hosted": "{server} · self-hosted"
+  "songs got a heart from you this year": "songs got a heart from you this year",
+  "The latest: {title} · {artist}": "The latest: {title} · {artist}",
+  "And {count} new songs in your library": "And {count} new songs in your library"
 }

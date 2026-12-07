@@ -857,8 +857,10 @@
     "Loyal Fan": "One end of a scale (Explorer to Loyal Fan) under the listening type",
     "Explorer": "The other end of the scale under the listening type",
     "Hearted": "Label: songs marked as favourite (with the heart) this year",
+    "songs got a heart from you this year": "Under the big number of songs the user marked as favourite (heart) this year",
+    "The latest: {title} · {artist}": "The most recent song given a heart this year: its title and artist",
+    "And {count} new songs in your library": "Small line: how many songs were added to the user's library this year; {count} comes with a plus sign, like +1,234",
     "plays": "Count of times songs were played, after a number: '1,203 plays'",
-    "{server} · self-hosted": "Footer of every story: the server software (Navidrome, Jellyfin...) and that it is the user's own server",
     "of your plays, mostly at {quality}": "After a big percentage of lossless plays; {quality} is like '24-bit · 96 kHz'"
   },
 

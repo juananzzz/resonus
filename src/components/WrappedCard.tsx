@@ -28,7 +28,7 @@ import { useAuthStore } from '@/store/auth';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
-const HIDDEN_KEY = 'resonus.wrappedHidden';
+const HIDDEN_KEY = 'resonus.wrappedClosed';
 
 export function WrappedCard() {
   useTheme();
@@ -42,7 +42,10 @@ export function WrappedCard() {
   const turn = useSharedValue(0);
 
   useEffect(() => {
-    void getItem(HIDDEN_KEY).then((v) => setHidden(v === String(year)));
+    // A storage that fails to read shows the card: hiding it is what needs saying.
+    getItem(HIDDEN_KEY)
+      .then((v) => setHidden(v === String(year)))
+      .catch(() => setHidden(false));
   }, [year]);
 
   useEffect(() => {
@@ -57,8 +60,8 @@ export function WrappedCard() {
 
   const circle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: -24 * bob.value },
-      { translateY: 18 * bob.value },
+      { translateX: -10 * bob.value },
+      { translateY: 14 * bob.value },
       { scale: 1 + 0.08 * bob.value },
     ],
   }));
@@ -185,7 +188,8 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.lg,
-    paddingRight: spacing.xl + spacing.md,
+    // The shapes live in this strip, clear of the words.
+    paddingRight: 92,
     borderRadius: radius.lg,
     overflow: 'hidden',
     minHeight: 96,
@@ -193,21 +197,21 @@ const styles = themed((colors) => ({
   },
   circle: {
     position: 'absolute',
-    width: 150,
-    height: 150,
-    borderRadius: 75,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
     backgroundColor: '#c6f432',
-    right: -40,
-    top: -55,
+    right: -38,
+    top: -46,
   },
   square: {
     position: 'absolute',
-    width: 96,
-    height: 96,
-    borderRadius: 22,
+    width: 78,
+    height: 78,
+    borderRadius: 18,
     backgroundColor: '#ff4d8d',
-    right: 70,
-    bottom: -60,
+    right: 18,
+    bottom: -44,
   },
   shade: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
   tile: {

@@ -990,5 +990,7 @@
   "of your plays, mostly at {quality}": "de tus escuchas, casi todo a {quality}",
   "plays": "escuchas",
   "songs, on {count} albums": "canciones, en {count} álbumes",
-  "{server} · self-hosted": "{server} · servidor propio"
+  "songs got a heart from you this year": "canciones a las que diste corazón este año",
+  "The latest: {title} · {artist}": "La última: {title} · {artist}",
+  "And {count} new songs in your library": "Y {count} canciones nuevas en tu biblioteca"
 }

@@ -28,6 +28,7 @@ import Animated, {
   useSharedValue,
   withDelay,
   withRepeat,
+  withSequence,
   withTiming,
   ZoomIn,
   ZoomInRotate,
@@ -35,6 +36,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { COVER, coverArtUrl } from '@/api/data';
+import Icon from '@/components/Icon';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { useT } from '@/i18n';
 import type { WrappedStats, WrappedTrack } from '@/lib/wrapped';
@@ -663,29 +665,168 @@ function Album({ stats }: { stats: WrappedStats }) {
   );
 }
 
+/** A heart that rises from the bottom and fades, over and over. */
+function Rise({
+  x,
+  size,
+  delay,
+  color,
+}: {
+  x: number;
+  size: number;
+  delay: number;
+  color: string;
+}) {
+  const { height } = useWindowDimensions();
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.value = withDelay(
+      delay,
+      withRepeat(withTiming(1, { duration: 5200, easing: Easing.out(Easing.quad) }), -1),
+    );
+  }, [p, delay]);
+  const a = useAnimatedStyle(() => ({
+    opacity: p.value < 0.15 ? p.value / 0.15 : 1 - (p.value - 0.15) / 0.85,
+    transform: [
+      { translateY: -p.value * height * 0.8 },
+      { translateX: Math.sin(p.value * 9 + x) * 14 },
+      { scale: 0.6 + p.value * 0.6 },
+    ],
+  }));
+  return (
+    <Animated.View style={[styles.rise, { left: `${x}%` }, a]}>
+      <Icon name="heart" size={size} color={color} />
+    </Animated.View>
+  );
+}
+
+/** Beats like a heart while it is on screen. */
+function Beat({ children, style }: { children: ReactNode; style: object }) {
+  const s = useSharedValue(1);
+  useEffect(() => {
+    s.value = withDelay(
+      900,
+      withRepeat(
+        withSequence(
+          withTiming(1.22, { duration: 160 }),
+          withTiming(1, { duration: 160 }),
+          withTiming(1.12, { duration: 140 }),
+          withTiming(1, { duration: 640 }),
+        ),
+        -1,
+      ),
+    );
+  }, [s]);
+  const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  return <Animated.View style={[style, a]}>{children}</Animated.View>;
+}
+
+const RISERS = [
+  [6, 26, 0],
+  [18, 18, 1400],
+  [30, 34, 700],
+  [46, 22, 2600],
+  [58, 30, 300],
+  [70, 20, 1900],
+  [80, 36, 1100],
+  [90, 24, 3100],
+] as const;
+
+/** The songs given a heart this year, the latest ones stacked like a hand of cards. */
+function Hearted({ stats }: { stats: WrappedStats }) {
+  const t = useT();
+  const { width } = useWindowDimensions();
+  const g = stats.growth!;
+  const loved = (g.loved ?? []).filter((s) => s.coverArt);
+  const stack = loved.slice(0, 5).reverse();
+  const size = width * 0.5;
+  const tilt = [-14, 9, -6, 12, 0];
+  const shift = [-0.2, 0.18, -0.1, 0.12, 0];
+  return (
+    <Frame
+      enter={FadeIn.duration(500)}
+      color="#3d0628"
+      blur={cover(loved[0]?.coverArt, COVER.thumb)}
+    >
+      <LinearGradient
+        colors={['rgba(255,77,141,0.35)', 'rgba(61,6,40,0.85)'] as const}
+        style={StyleSheet.absoluteFill}
+      />
+      {RISERS.map(([x, s, d], k) => (
+        <Rise key={k} x={x} size={s} delay={d} color={k % 3 === 2 ? LIME : PINK} />
+      ))}
+      <View style={[styles.stack, { height: size * 1.3 }]}>
+        {stack.map((song, k) => (
+          <Animated.View
+            key={song.id}
+            entering={ZoomIn.delay(250 + k * 260)
+              .springify()
+              .damping(18)
+              .stiffness(200)}
+            style={[
+              styles.stackCard,
+              {
+                left: (width - size) / 2 + shift[k + 5 - stack.length] * size,
+                top: k * 10,
+                transform: [{ rotate: `${tilt[k + 5 - stack.length]}deg` }],
+              },
+            ]}
+          >
+            <Image
+              source={{ uri: cover(song.coverArt) }}
+              style={{ width: size, height: size, borderRadius: 12 }}
+            />
+          </Animated.View>
+        ))}
+        {stack.length ? (
+          <Animated.View
+            entering={ZoomIn.delay(250 + stack.length * 260)}
+            style={[styles.badgeWrap, { left: (width + size) / 2 - 34, top: size - 30 }]}
+          >
+            <Beat style={styles.badge}>
+              <Icon name="heart" size={34} color="#fff" />
+            </Beat>
+          </Animated.View>
+        ) : null}
+      </View>
+      <View style={[styles.bottomBlock, { bottom: '15%' }]}>
+        <Kicker delay={500}>{t('Hearted')}</Kicker>
+        <Count value={g.hearted} style={[styles.giant, { fontSize: width * 0.26, color: PINK }]} />
+        <Line delay={900}>{t('songs got a heart from you this year')}</Line>
+        {loved[0] ? (
+          <Animated.Text entering={FadeIn.delay(1500)} style={styles.small} numberOfLines={1}>
+            {t('The latest: {title} · {artist}', {
+              title: loved[0].title,
+              artist: loved[0].artist ?? '',
+            })}
+          </Animated.Text>
+        ) : null}
+        {g.songs > 0 ? (
+          <Animated.Text entering={FadeIn.delay(1800)} style={styles.small} numberOfLines={2}>
+            {t('And {count} new songs in your library', { count: `+${fmt(g.songs)}` })}
+          </Animated.Text>
+        ) : null}
+      </View>
+    </Frame>
+  );
+}
+
 function Library({ stats }: { stats: WrappedStats }) {
   const t = useT();
   const { width } = useWindowDimensions();
   const g = stats.growth!;
+  if (g.hearted > 0) return <Hearted stats={stats} />;
   return (
     <Frame enter={SlideInUp.springify().damping(16)} color="#3d0628">
-      {g.songs > 0 ? (
-        <View style={[styles.topBlock, { top: '30%' }]}>
-          <Kicker>{t('New in your library')}</Kicker>
-          <Count
-            value={g.songs}
-            prefix="+"
-            style={[styles.giant, { fontSize: width * 0.26, color: LIME }]}
-          />
-          <Line>{t('songs, on {count} albums', { count: fmt(g.albums) })}</Line>
-        </View>
-      ) : null}
-      {g.hearted > 0 ? (
-        <View style={[styles.bottomBlock, { bottom: '16%' }]}>
-          <Kicker delay={700}>{t('Hearted')}</Kicker>
-          <Count value={g.hearted} style={[styles.giant, { fontSize: width * 0.2, color: PINK }]} />
-        </View>
-      ) : null}
+      <View style={[styles.topBlock, { top: '30%' }]}>
+        <Kicker>{t('New in your library')}</Kicker>
+        <Count
+          value={g.songs}
+          prefix="+"
+          style={[styles.giant, { fontSize: width * 0.26, color: LIME }]}
+        />
+        <Line>{t('songs, on {count} albums', { count: fmt(g.albums) })}</Line>
+      </View>
     </Frame>
   );
 }
@@ -773,10 +914,11 @@ export function buildStories(stats: WrappedStats, poster: () => ReactNode): Stor
       fresh((t) => t.albumId === album.id, 0),
       () => <Album stats={stats} />,
     );
-  if (stats.growth)
+  const growth = stats.growth;
+  if (growth && (growth.hearted > 0 || growth.songs > 0))
     add(
       'library',
-      fresh(() => true, 7),
+      growth.loved?.find((t) => !used.has(t.id) && t.duration > 0) ?? fresh(() => true, 7),
       () => <Library stats={stats} />,
     );
   add('poster', p[0], () => poster(), true);
@@ -797,6 +939,25 @@ const styles = StyleSheet.create({
   bottomBlock: { position: 'absolute', left: 26, right: 26, gap: 6 },
   topBlock: { position: 'absolute', left: 26, right: 26, top: '16%', gap: 6 },
   floaty: { position: 'absolute' },
+  rise: { position: 'absolute', bottom: '6%' },
+  stack: { position: 'absolute', left: 0, right: 0, top: '15%' },
+  stackCard: {
+    position: 'absolute',
+    shadowColor: '#000',
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  badgeWrap: { position: 'absolute', elevation: 12 },
+  badge: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: PINK,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  small: { color: 'rgba(255,255,255,0.8)', fontSize: 14, fontWeight: '600', marginTop: 2 },
   floatyImg: { width: 76, height: 76, borderRadius: 10 },
   vinylWrap: { position: 'absolute', top: '17%' },
   vinyl: { backgroundColor: '#111', alignItems: 'center', justifyContent: 'center', elevation: 12 },

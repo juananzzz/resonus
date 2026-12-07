@@ -990,5 +990,7 @@
   "of your plays, mostly at {quality}": "de les teves escoltes, gairebé tot a {quality}",
   "plays": "escoltes",
   "songs, on {count} albums": "cançons, en {count} àlbums",
-  "{server} · self-hosted": "{server} · servidor propi"
+  "songs got a heart from you this year": "cançons a les quals vas donar cor aquest any",
+  "The latest: {title} · {artist}": "L'última: {title} · {artist}",
+  "And {count} new songs in your library": "I {count} cançons noves a la teva biblioteca"
 }

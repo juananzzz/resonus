@@ -82,7 +82,13 @@ export interface WrappedStats {
   /** Share of plays that went to the ten most played artists, 0 to 1. */
   topTenShare: number;
   /** What was added to the library this year, when the server can say. */
-  growth?: { albums: number; songs: number; hearted: number };
+  growth?: {
+    albums: number;
+    songs: number;
+    hearted: number;
+    /** The songs given a heart this year, the latest first (a dozen at most). */
+    loved?: WrappedTrack[];
+  };
   /** Every song played this year, most played first: the stories pick their music from it. */
   played: WrappedTrack[];
 }
@@ -271,12 +277,14 @@ async function libraryGrowth(year: number): Promise<WrappedStats['growth']> {
     songs = 0;
   }
   const starred = await getStarred().catch(() => null);
-  const hearted = (starred?.songs ?? []).filter((s) => {
-    const at = stamp(s.starred);
-    return at != null && at >= from && at < to;
-  }).length;
+  const inYear = (starred?.songs ?? [])
+    .map((s) => ({ s, at: stamp(s.starred) }))
+    .filter(({ at }) => at != null && at >= from && at < to)
+    .sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
+  const hearted = inYear.length;
   if (!albums && !hearted) return undefined;
-  return { albums, songs, hearted };
+  const loved = inYear.slice(0, 12).map(({ s }) => toTrack(s, 0));
+  return { albums, songs, hearted, loved };
 }
 
 /** The top artist's picture, for its story and the poster. */
@@ -334,6 +342,7 @@ export async function sampleWrapped(year: number): Promise<WrappedStats> {
     albums: 40 + Math.floor(Math.random() * 80),
     songs: 600 + Math.floor(Math.random() * 900),
     hearted: 60 + Math.floor(Math.random() * 120),
+    loved: songs.slice(-12).map((s) => toTrack(s, 0)),
   };
   return withArtistImage(computeWrapped(year, songs, (s) => plays.get(s.id) ?? 0, growth));
 }

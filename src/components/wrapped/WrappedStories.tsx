@@ -34,7 +34,7 @@ import { usePlayerStore } from '@/store/player';
 
 import { buildStories, LIME } from './stories';
 
-const STORY_MS = 6000;
+const STORY_MS = 10000;
 /** Held this long, a press is a pause and not a tap. */
 const HOLD_MS = 180;
 
@@ -87,10 +87,13 @@ export function WrappedStories({
     setIndex(next);
   };
 
-  // Each story: its song.
+  // Each story: its song, with the next story's already loading so it sounds
+  // the moment that story comes in.
   useEffect(() => {
     if (story.song) audio.current?.play(story.song.id, story.song.duration);
-  }, [story]);
+    const next = stories[index + 1]?.song;
+    if (next) audio.current?.preload(next.id, next.duration);
+  }, [story, stories, index]);
 
   // The clock runs while nothing holds it; the last story has none. Time is
   // kept on this side: a pause banks what has run, and a new story starts
@@ -248,7 +251,7 @@ export function WrappedStories({
         </View>
         <View style={styles.brand}>
           <Icon name="server-outline" size={14} color="rgba(255,255,255,0.8)" />
-          <Text style={styles.serverText}>{t('{server} · self-hosted', { server })}</Text>
+          <Text style={styles.serverText}>{server}</Text>
         </View>
       </View>
     </View>
