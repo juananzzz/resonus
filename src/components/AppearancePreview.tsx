@@ -177,6 +177,8 @@ export function AlbumPagePreview({
     swipes: `${swipeRight}|${swipeLeft}`,
   });
 
+  const backdrop = !!(album && blurred && !fullBleed && cover);
+
   const row = (s: Song, i: number) => {
     const artistLine = s.artist;
     // A rating to show where the album has none, so the switch shows itself.
@@ -197,7 +199,16 @@ export function AlbumPagePreview({
               <Icon name={SWIPE_ICON[action]} size={22} color={colors.onAccent} />
             </View>
           ) : null}
-          <View style={[styles.row, compact && styles.rowCompact, { transform: [{ translateX: offset }] }]}>
+          <View
+            style={[
+              styles.row,
+              compact && styles.rowCompact,
+              // Over the blurred cover a row is see-through, as on the page; one
+              // slid aside still covers the swipe's strip under it.
+              backdrop && offset === 0 && styles.rowClear,
+              { transform: [{ translateX: offset }] },
+            ]}
+          >
             {/* As TrackListView sets it: an album is numbered and shows no
                 covers, a playlist shows them when the setting says so. */}
             {!album && showArtwork ? (
@@ -239,7 +250,7 @@ export function AlbumPagePreview({
     <View style={[styles.phone, { backgroundColor: colors.background }, frameless]}>
       {/* The page's colour from the cover, fading into the page, as the
           album page draws it behind its header. */}
-      {album && blurred && !fullBleed && cover ? (
+      {backdrop ? (
         <>
           <Image
             source={typeof cover === 'number' ? cover : { uri: cover }}
@@ -404,6 +415,7 @@ const styles = themed((colors) => ({
     backgroundColor: colors.background,
   },
   rowCompact: { paddingVertical: spacing.xs },
+  rowClear: { backgroundColor: 'transparent' },
   position: { width: 30, alignItems: 'center' },
   positionText: { color: colors.textMuted, fontSize: fontSize.sm },
   rowTitle: { color: colors.text, fontSize: fontSize.md },
