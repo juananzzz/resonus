@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 952 of them.
+Every string the app can show, under the screen it shows up on. 953 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -373,7 +373,6 @@ you are actually typing into, which is easier than reading it here.
 | `Good evening` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good morning` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good night` | Home's greeting, for the small hours. Spanish uses the same words as for the evening, which is fine |
-| `Got it` | Sheet shown after an update: the button that closes it. |
 | `Left on {player}` | Same card, when that app is no longer playing but its queue is the last one saved: where the person left off. {player} is the app's name |
 | `Loading covers…` | Still pulling the pictures out of the phone's own files |
 | `Looking for music…` | Reading the phone's own files, before anything can be shown |
@@ -390,12 +389,9 @@ you are actually typing into, which is easier than reading it here.
 | `Random artists` | A section of Home: artists picked at random |
 | `Random songs` | A section of Home: songs picked at random from the library |
 | `Recent episodes` | A section of Home, and its switch in settings: the newest episodes of the shows you keep, by the date the publisher gave them. Not episodes you listened to |
-| `Resonus {version}` | What's new screen, under its title: the version the news is about. {version} is a number such as 0.9.0. |
-| `Resonus is free and has no ads. If you enjoy it, you can support its development on Ko-fi.` | The notice after an update: a gentle donation request. Ko-fi is a tip site; keep the name. |
 | `Saved queue` |  |
 | `Saved queues` |  |
 | `Scanning your music…` | Going through the phone's own files |
-| `Support Resonus` | The row for whoever wants to give something. The app needs nothing to work |
 
 ## Library
 
@@ -748,7 +744,6 @@ you are actually typing into, which is easier than reading it here.
 | `New features` | Heading in the update prompt over the new things a release brings. The lines under it stay in English |
 | `Not now` | What's new screen before an update: closes it without updating. |
 | `Report a bug` | Opens a new issue on GitHub |
-| `Resonus {version}` | What's new screen, under its title: the version the news is about. {version} is a number such as 0.9.0. |
 | `Restore` | Restore settings to their defaults |
 | `Restore default settings` | Put every setting back the way it came |
 | `See all changes` | What's new screen: unfolds every line of the release's changelog under the highlight cards. |
@@ -760,6 +755,7 @@ you are actually typing into, which is easier than reading it here.
 | `Version` | Which version of Resonus this is. Tapping it five times opens Diagnostics |
 | `View on GitHub` | What's new screen: opens the release's page on GitHub, in the browser. |
 | `What's new` | Opens what changed in this version |
+| `What's new in {version}` | Title of the What's new screen. {version} is a number such as 0.9.0. |
 | `You're on the latest version` | Answer when that check finds nothing newer |
 | `Your preferences will be replaced by the ones in the file. Your language and accounts stay.` |  |
 | `Your preferences will go back to their defaults. Your language stays.` | The line under that dialog |

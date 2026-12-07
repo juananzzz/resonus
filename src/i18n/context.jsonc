@@ -832,6 +832,7 @@
     "{n} min": "Sleep timer button: pause after n minutes. Short, fits a small button.",
     "Not now": "What's new screen before an update: closes it without updating.",
     "See all changes": "What's new screen: unfolds every line of the release's changelog under the highlight cards.",
+    "What's new in {version}": "Title of the What's new screen. {version} is a number such as 0.9.0.",
     "Got it": "Sheet shown after an update: the button that closes it.",
     "Resonus is free and has no ads. If you enjoy it, you can support its development on Ko-fi.": "The notice after an update: a gentle donation request. Ko-fi is a tip site; keep the name.",
     "Hide all changes": "What's new screen: folds the release's changelog lines away again.",

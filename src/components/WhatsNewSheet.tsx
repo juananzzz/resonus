@@ -6,7 +6,7 @@
  * Two ways in. Before updating (`mode="update"`) it is the question the update
  * prompt asks, with Update at the bottom. Afterwards it is not shown again on
  * its own (it was read before the download): Settings › About › What's new
- * opens it (`mode="view"`) for the version installed.
+ * opens it (`mode="view"`) for the version installed, with only the X to close.
  *
  * The cards and the lines are the release's own words, in English.
  */
@@ -25,6 +25,8 @@ import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 /** The screenshots' own shape (they are cut to it, see the release notes). */
 const SHOT_RATIO = 1080 / 1350;
+/** How much of the next screenshot shows at the right edge. */
+const PEEK = 48;
 
 export function WhatsNewSheet({
   visible,
@@ -61,9 +63,12 @@ export function WhatsNewSheet({
 
   const highlights = news.highlights;
   // The picture as large as it can be while the card's words and the button
-  // still fit under it.
-  const shotH = Math.min(height * 0.4, (width - spacing.xl * 2) / SHOT_RATIO);
-  const shotW = shotH * SHOT_RATIO;
+  // still fit under it, and narrow enough that the next one shows at the edge:
+  // that sliver is what says there are more to swipe to.
+  const shotW = Math.min(width - spacing.xl * 2 - PEEK, height * 0.4 * SHOT_RATIO);
+  const shotH = shotW / SHOT_RATIO;
+  const step = shotW + spacing.md;
+  const current = highlights[Math.min(page, highlights.length - 1)];
   const notes = news.notes;
   const label: Record<NoteKind, string> = {
     added: t('New features'),
@@ -76,10 +81,9 @@ export function WhatsNewSheet({
     <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <View style={styles.header}>
-          <View style={styles.flex}>
-            <Text style={styles.title}>{t("What's new")}</Text>
-            <Text style={styles.subtitle}>{t('Resonus {version}', { version: news.version })}</Text>
-          </View>
+          <Text style={[styles.title, styles.flex]} numberOfLines={1} adjustsFontSizeToFit>
+            {t("What's new in {version}", { version: news.version })}
+          </Text>
           <Pressable hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Close')} onPress={onClose}>
             <Icon name="close" size={26} color={colors.text} />
           </Pressable>
@@ -88,34 +92,47 @@ export function WhatsNewSheet({
         <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={{ paddingBottom: spacing.xl }}>
           {highlights.length > 0 ? (
             <>
+              {/* Only the pictures swipe; the words under them follow the one
+                  in front. With the text in the card it moved off with it, and
+                  the dots had to sit under three lines of it. */}
               <ScrollView
                 horizontal
-                pagingEnabled
+                decelerationRate="fast"
+                snapToInterval={step}
+                disableIntervalMomentum
                 showsHorizontalScrollIndicator={false}
-                onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+                contentContainerStyle={styles.shots}
+                scrollEventThrottle={16}
+                onScroll={(e) => {
+                  const p = Math.max(
+                    0,
+                    Math.min(highlights.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)),
+                  );
+                  if (p !== page) setPage(p);
+                }}
               >
                 {highlights.map((h, i) => (
-                  <View key={i} style={[styles.card, { width }]}>
-                    <View style={[styles.shot, { width: shotW, height: shotH }]}>
-                      <Image
-                        source={typeof h.image === 'number' ? h.image : { uri: h.image }}
-                        style={{ width: shotW, height: shotH }}
-                        contentFit="cover"
-                        transition={150}
-                      />
-                    </View>
-                    <Text style={styles.cardTitle}>{h.title}</Text>
-                    <Text style={styles.cardBody}>{h.body}</Text>
+                  <View key={i} style={[styles.shot, { width: shotW, height: shotH }]}>
+                    <Image
+                      source={typeof h.image === 'number' ? h.image : { uri: h.image }}
+                      style={{ width: shotW, height: shotH }}
+                      contentFit="cover"
+                      transition={150}
+                    />
                   </View>
                 ))}
               </ScrollView>
               {highlights.length > 1 ? (
                 <View style={styles.dots} accessibilityLabel={`${page + 1} / ${highlights.length}`}>
                   {highlights.map((_, i) => (
-                    <View key={i} style={[styles.dot, i === page && { backgroundColor: accent, width: 18 }]} />
+                    <View key={i} style={[styles.dot, i === page && { backgroundColor: accent, width: 22 }]} />
                   ))}
                 </View>
               ) : null}
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>{current.title}</Text>
+                <Text style={styles.cardBody}>{current.body}</Text>
+              </View>
             </>
           ) : null}
 
@@ -168,8 +185,8 @@ export function WhatsNewSheet({
           </Pressable>
         </ScrollView>
 
-        <View style={styles.footer}>
-          {mode === 'update' ? (
+        {mode === 'update' ? (
+          <View style={styles.footer}>
             <>
               {progress != null ? (
                 // The button fills as the download goes: the same place the
@@ -203,16 +220,8 @@ export function WhatsNewSheet({
                 <Text style={styles.secondaryText}>{progress != null ? t('Cancel') : t('Not now')}</Text>
               </Pressable>
             </>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.primary, { backgroundColor: accent }, pressed && { opacity: 0.8 }]}
-              onPress={onClose}
-            >
-              <Text style={styles.primaryText}>{t('Close')}</Text>
-            </Pressable>
-          )}
-        </View>
+          </View>
+        ) : null}
       </View>
     </Modal>
   );
@@ -230,8 +239,8 @@ const styles = themed((colors) => ({
     gap: spacing.md,
   },
   title: { color: colors.text, fontSize: fontSize.xxl, fontWeight: '700' },
-  subtitle: { color: colors.textSecondary, fontSize: fontSize.sm, marginTop: 2 },
-  card: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, alignItems: 'center' },
+  shots: { paddingHorizontal: spacing.xl, gap: spacing.md, paddingTop: spacing.sm },
+  card: { paddingHorizontal: spacing.xl },
   shot: {
     borderRadius: radius.xl,
     overflow: 'hidden',
@@ -253,8 +262,8 @@ const styles = themed((colors) => ({
     lineHeight: 22,
     marginTop: spacing.sm,
   },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: spacing.lg },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.surfaceHighlight },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: spacing.md },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.surfaceHighlight },
   all: { paddingHorizontal: spacing.xl, marginTop: spacing.lg, gap: spacing.md },
   allToggle: {
     flexDirection: 'row',
