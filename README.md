@@ -80,6 +80,7 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 - **Offline mode**: your favorites, playlists and albums stay browsable with no connection; downloaded songs play, the rest show grayed out, and it switches automatically when the server is unreachable
 - **Downloads**: albums, playlists, an artist's whole discography or single songs, in original quality or transcoded
 - **Organize**: multi-select (queue, playlist or download in batch), star ratings, pinned items, play history
+- **Your year's Wrapped**: a shareable poster of your top artists, songs, minutes and genre of the year, drawn by [make a wrapped](https://github.com/DevMatei/make-a-wrapped) by DevMatei
 
 ### Personalization
 

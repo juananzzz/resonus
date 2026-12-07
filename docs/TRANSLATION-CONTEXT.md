@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 953 of them.
+Every string the app can show, under the screen it shows up on. 963 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -373,6 +373,7 @@ you are actually typing into, which is easier than reading it here.
 | `Good evening` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good morning` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good night` | Home's greeting, for the small hours. Spanish uses the same words as for the evening, which is fine |
+| `Hide` | Closes the Wrapped card on Home until next year |
 | `Left on {player}` | Same card, when that app is no longer playing but its queue is the last one saved: where the person left off. {player} is the app's name |
 | `Loading covers…` | Still pulling the pictures out of the phone's own files |
 | `Looking for music…` | Reading the phone's own files, before anything can be shown |
@@ -392,6 +393,8 @@ you are actually typing into, which is easier than reading it here.
 | `Saved queue` |  |
 | `Saved queues` |  |
 | `Scanning your music…` | Going through the phone's own files |
+| `Your {year} Wrapped` | Card on Home and screen title: a poster of the year's top artists and songs. Keep 'Wrapped' as is, it is the name people know these recaps by |
+| `Your top artists and songs of the year, in one poster` |  |
 
 ## Library
 
@@ -1245,6 +1248,19 @@ you are actually typing into, which is easier than reading it here.
 | `No favorite songs to play` |  |
 | `Nothing to continue` |  |
 | `Shuffle favorites` | Shortcut on the app's launcher icon (long press). Short: launchers cut long labels |
+
+## Wrapped
+
+| String | What it is |
+| --- | --- |
+| `Couldn't make the poster.` |  |
+| `Couldn't read your plays from the server.` |  |
+| `Making your poster…` |  |
+| `No plays in {year} yet.` |  |
+| `Poster made with make a wrapped, by DevMatei` | Credit under the poster. 'make a wrapped' is the name of DevMatei's project, lower case, not translated |
+| `Reading your plays…` |  |
+| `Reading your plays… {count} songs` |  |
+| `Your {year} Wrapped` | Card on Home and screen title: a poster of the year's top artists and songs. Keep 'Wrapped' as is, it is the name people know these recaps by |
 
 ## Used all over the app
 

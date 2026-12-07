@@ -952,5 +952,15 @@
   "Animated covers": "Portades animades",
   "A few words about this playlist.": "Unes paraules sobre aquesta llista.",
   "Profile photo": "Foto de perfil",
-  "Remove photo": "Treu la foto"
+  "Remove photo": "Treu la foto",
+  "Your {year} Wrapped": "El teu Wrapped de {year}",
+  "Your top artists and songs of the year, in one poster": "Els teus artistes i cançons més escoltats de l'any, en un pòster",
+  "Reading your plays…": "Llegint les teves escoltes…",
+  "Reading your plays… {count} songs": "Llegint les teves escoltes… {count} cançons",
+  "Couldn't read your plays from the server.": "No s'han pogut llegir les teves escoltes del servidor.",
+  "No plays in {year} yet.": "Encara no hi ha escoltes el {year}.",
+  "Couldn't make the poster.": "No s'ha pogut fer el pòster.",
+  "Making your poster…": "Fent el teu pòster…",
+  "Poster made with make a wrapped, by DevMatei": "Pòster fet amb make a wrapped, de DevMatei",
+  "Hide": "Amaga"
 }

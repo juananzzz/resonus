@@ -666,6 +666,28 @@ export function getSongList(
   return subsonicSongList(a, sort, count, offset);
 }
 
+/**
+ * Songs with the last time they were played, a page at a time, for the year's
+ * Wrapped. Navidrome and Jellyfin hand them over newest play first, so the
+ * caller stops at the first song played before the year; `ordered` is false
+ * where the server has no such order (any other Subsonic server), and the
+ * whole library has to be read instead.
+ */
+export async function playedSongsPage(
+  count: number,
+  offset: number,
+): Promise<{ songs: Subsonic.Song[]; ordered: boolean }> {
+  const a = auth();
+  if (canListNative(a)) {
+    const songs = await Navidrome.listSongs(a, 'play_date', count, offset, enabledFolderIds(a));
+    return { songs, ordered: true };
+  }
+  if (a.serverType === 'jellyfin') {
+    return { songs: await Subsonic.getSongList(a, 'recent', count, offset), ordered: true };
+  }
+  return { songs: await Subsonic.getSongList(a, 'server', count, offset), ordered: false };
+}
+
 /** What a Subsonic server can do about listing songs, orders included. */
 function subsonicSongList(
   a: Subsonic.SubsonicAuth,

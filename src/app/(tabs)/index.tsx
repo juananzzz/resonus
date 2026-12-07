@@ -50,6 +50,7 @@ import { NextEpisodeCard } from '@/components/NextEpisodeCard';
 import { PodcastEpisodeCard } from '@/components/PodcastEpisodeCard';
 import { RadioCard } from '@/components/RadioCard';
 import { SavedQueueCard } from '@/components/SavedQueueCard';
+import { WrappedCard } from '@/components/WrappedCard';
 import { TrackRow } from '@/components/TrackRow';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { episodeUnavailable } from '@/hooks/useEpisodeUnavailable';
@@ -1254,6 +1255,7 @@ export default function HomeScreen() {
         {/* First, above the chips: what was playing on the computer is the
             thing to pick up on opening the app, when there is one. */}
         {showPlayingElsewhere ? <PlayingElsewhereCard /> : null}
+        <WrappedCard />
         <HomeChips offline={offline} />
         {!offline && serverUnreachable ? (
           <Message

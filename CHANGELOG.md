@@ -15,6 +15,7 @@ Releases before 0.2.1 are only listed on the
 - Settings › About › What's new shows the installed version's news again, with a link to its release on GitHub.
 - The update downloads from the What's new screen itself, its button filling as it goes.
 - After an update, a sheet says which version is now installed, with a button to support Resonus on Ko-fi.
+- Your year's Wrapped: in December and January a card on Home makes a poster of the year's top artists, songs, minutes and genre, from your server's plays, to share. The poster is drawn by [make a wrapped](https://github.com/DevMatei/make-a-wrapped), by DevMatei.
 - Album pages can show the cover, blurred, behind the whole page, as the player does.
 - Settings: a new profile card with the server version, a few numbers, and quick buttons to switch profile or go offline.
 - Settings: tapping the profile card opens its page, with its addresses, library and sign-in.

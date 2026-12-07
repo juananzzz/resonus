@@ -379,6 +379,7 @@ function toSong(it: JfItem): Song {
     // server's own "frequent" order says nothing about a page of another
     // library's songs.
     playCount: it.UserData?.PlayCount,
+    played: it.UserData?.LastPlayedDate,
     suffix: src?.Container,
     bitRate: src?.Bitrate ? Math.round(src.Bitrate / 1000) : undefined,
     bitDepth: audio?.BitDepth,

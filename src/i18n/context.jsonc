@@ -846,7 +846,10 @@
     "Density": "List row height setting in Appearance \u203a Lists. Options: Comfortable / Compact.",
     "Comfortable": "List density option: the normal, roomier rows. Feminine in Spanish/Catalan agrees with 'densidad'.",
     "Compact": "List density option: tighter rows, more per screen.",
-    "Fade on pause and resume": "Setting: the volume ramps down/up briefly when pausing or resuming, instead of cutting. Options are Off or a length in ms."
+    "Fade on pause and resume": "Setting: the volume ramps down/up briefly when pausing or resuming, instead of cutting. Options are Off or a length in ms.",
+    "Your {year} Wrapped": "Card on Home and screen title: a poster of the year's top artists and songs. Keep 'Wrapped' as is, it is the name people know these recaps by",
+    "Poster made with make a wrapped, by DevMatei": "Credit under the poster. 'make a wrapped' is the name of DevMatei's project, lower case, not translated",
+    "Hide": "Closes the Wrapped card on Home until next year"
   },
 
   // Strings that are meant to stay in English, and are not counted as missing.

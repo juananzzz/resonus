@@ -952,5 +952,15 @@
   "Animated covers": "Portadas animadas",
   "A few words about this playlist.": "Unas palabras sobre esta lista.",
   "Profile photo": "Foto de perfil",
-  "Remove photo": "Quitar la foto"
+  "Remove photo": "Quitar la foto",
+  "Your {year} Wrapped": "Tu Wrapped de {year}",
+  "Your top artists and songs of the year, in one poster": "Tus artistas y canciones más escuchados del año, en un póster",
+  "Reading your plays…": "Leyendo tus escuchas…",
+  "Reading your plays… {count} songs": "Leyendo tus escuchas… {count} canciones",
+  "Couldn't read your plays from the server.": "No se han podido leer tus escuchas del servidor.",
+  "No plays in {year} yet.": "Aún no hay escuchas en {year}.",
+  "Couldn't make the poster.": "No se ha podido hacer el póster.",
+  "Making your poster…": "Haciendo tu póster…",
+  "Poster made with make a wrapped, by DevMatei": "Póster hecho con make a wrapped, de DevMatei",
+  "Hide": "Ocultar"
 }

@@ -117,6 +117,8 @@ export interface Song {
   starred?: string;
   /** Play count reported by the server (OpenSubsonic). */
   playCount?: number;
+  /** Last time this user played it (OpenSubsonic, Navidrome and Jellyfin). */
+  played?: string;
   /** User rating (1-5); absent or 0 if not rated. */
   userRating?: number;
   /** Direct streaming URL (used for radio; avoids generating Subsonic URL). */
