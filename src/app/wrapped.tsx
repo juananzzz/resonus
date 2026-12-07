@@ -6,29 +6,25 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { prefetchPosters, WrappedPosters } from '@/components/wrapped/WrappedPosters';
 import { WrappedLoading } from '@/components/wrapped/WrappedLoading';
 import { WrappedStories } from '@/components/wrapped/WrappedStories';
 import { useT } from '@/i18n';
-import { collectWrapped, sampleWrapped, wrappedYear } from '@/lib/wrapped';
+import { collectWrapped, wrappedYear } from '@/lib/wrapped';
 import { profileScopeId } from '@/store/auth';
 
 export default function WrappedScreen() {
   const t = useT();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ year?: string }>();
   const year = Number(params.year) || wrappedYear();
   const [read, setRead] = useState(0);
 
-  // TEMPORARY: a random Wrapped for showing the feature; 0 is the real one.
-  const [sample, setSample] = useState(0);
   const stats = useQuery({
-    queryKey: ['wrappedStats', profileScopeId(), year, sample],
-    queryFn: ({ signal }) => (sample ? sampleWrapped(year) : collectWrapped(year, setRead, signal)),
+    queryKey: ['wrappedStats', profileScopeId(), year],
+    queryFn: ({ signal }) => collectWrapped(year, setRead, signal),
     staleTime: Infinity,
     gcTime: 30 * 60_000,
     retry: false,
@@ -38,26 +34,14 @@ export default function WrappedScreen() {
   // The poster is drawn while the stories play, ready by the last one.
   const client = useQueryClient();
   useEffect(() => {
-    if (data?.played.length) void prefetchPosters(client, data, sample).catch(() => {});
-  }, [client, data, sample]);
-  const poster = useCallback(
-    () => (data ? <WrappedPosters stats={data} sample={sample} /> : null),
-    [data, sample],
-  );
+    if (data?.played.length) void prefetchPosters(client, data).catch(() => {});
+  }, [client, data]);
+  const poster = useCallback(() => (data ? <WrappedPosters stats={data} /> : null), [data]);
 
   if (data && !empty) {
     return (
       <View style={styles.root}>
-        <WrappedStories key={sample} stats={data} poster={poster} />
-        {/* TEMPORARY, dev builds only: remove before release. */}
-        {__DEV__ ? (
-          <Pressable
-            onPress={() => setSample((n) => n + 1)}
-            style={[styles.sample, { top: insets.top + 96 }]}
-          >
-            <Text style={styles.sampleText}>Random sample</Text>
-          </Pressable>
-        ) : null}
+        <WrappedStories stats={data} poster={poster} />
       </View>
     );
   }
@@ -80,14 +64,4 @@ export default function WrappedScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#0b0b0b' },
-  sample: {
-    position: 'absolute',
-    right: 12,
-    zIndex: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-  },
-  sampleText: { color: '#fff', fontSize: 11, fontWeight: '700' },
 });

@@ -15,7 +15,6 @@ import {
   coverArtUrl,
   getAlbumList,
   getArtistInfo,
-  getRandomSongs,
   getStarred,
   playedSongsPage,
 } from '@/api/data';
@@ -336,23 +335,6 @@ export async function collectWrapped(
   }
   const growth = await libraryGrowth(year).catch(() => undefined);
   return withArtistImage(computeWrapped(year, songs, (s) => s.playCount ?? 0, growth));
-}
-
-/**
- * TEMPORARY: a Wrapped made of random songs from the library, to show the
- * feature without showing anyone's own year. Remove before release.
- */
-export async function sampleWrapped(year: number): Promise<WrappedStats> {
-  const songs = await getRandomSongs(300);
-  // Made-up play counts, steep at the top like real listening is.
-  const plays = new Map(songs.map((s, k) => [s.id, Math.max(1, Math.round(240 / (1 + k * 0.35)))]));
-  const growth = {
-    albums: 40 + Math.floor(Math.random() * 80),
-    songs: 600 + Math.floor(Math.random() * 900),
-    hearted: 60 + Math.floor(Math.random() * 120),
-    loved: songs.slice(-12).map((s) => toTrack(s, 0)),
-  };
-  return withArtistImage(computeWrapped(year, songs, (s) => plays.get(s.id) ?? 0, growth));
 }
 
 /** One of the poster designs the API offers. */

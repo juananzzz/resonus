@@ -64,11 +64,10 @@ const BAND = 52;
 const FULL = 1080;
 const CURTAIN_EASE = Easing.bezier(0.7, 0, 0.2, 1);
 
-const posterKey = (stats: WrappedStats, sample: number, slug: string) => [
+const posterKey = (stats: WrappedStats, slug: string) => [
   'wrappedPoster',
   profileScopeId(),
   stats.year,
-  sample,
   slug,
 ];
 
@@ -83,7 +82,7 @@ function inOrder(list: WrappedTemplate[]): WrappedTemplate[] {
  * Starts drawing the posters the last story opens on while the stories are
  * still playing, so it is there when the person gets to it.
  */
-export async function prefetchPosters(client: QueryClient, stats: WrappedStats, sample: number) {
+export async function prefetchPosters(client: QueryClient, stats: WrappedStats) {
   const list = await client.fetchQuery({
     queryKey: ['wrappedTemplates'],
     queryFn: wrappedTemplates,
@@ -91,16 +90,16 @@ export async function prefetchPosters(client: QueryClient, stats: WrappedStats, 
   });
   for (const tpl of inOrder(list).slice(0, NEAR + 1))
     void client.prefetchQuery({
-      queryKey: posterKey(stats, sample, tpl.slug),
+      queryKey: posterKey(stats, tpl.slug),
       queryFn: () => renderWrapped(stats, tpl.slug),
       staleTime: Infinity,
       gcTime: 30 * 60_000,
     });
 }
 
-function usePoster(stats: WrappedStats, sample: number, slug: string, active: boolean) {
+function usePoster(stats: WrappedStats, slug: string, active: boolean) {
   return useQuery({
-    queryKey: posterKey(stats, sample, slug),
+    queryKey: posterKey(stats, slug),
     queryFn: () => renderWrapped(stats, slug),
     enabled: active && !!slug,
     staleTime: Infinity,
@@ -109,7 +108,7 @@ function usePoster(stats: WrappedStats, sample: number, slug: string, active: bo
   });
 }
 
-export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample: number }) {
+export function WrappedPosters({ stats }: { stats: WrappedStats }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -121,7 +120,7 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
   });
   const templates = useMemo(() => inOrder(catalog.data ?? []), [catalog.data]);
   const current = templates[index];
-  const poster = usePoster(stats, sample, current?.slug ?? '', !!current);
+  const poster = usePoster(stats, current?.slug ?? '', !!current);
 
   // Between the controls on top and the share button under it.
   const room = height - insets.top - 110 - insets.bottom - 190;
@@ -201,7 +200,6 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
                 <Page
                   key={tpl.slug}
                   stats={stats}
-                  sample={sample}
                   slug={tpl.slug}
                   preview={tpl.preview}
                   active={Math.abs(i - index) <= NEAR}
@@ -330,7 +328,6 @@ function Card({
 
 function Page({
   stats,
-  sample,
   slug,
   preview,
   active,
@@ -338,7 +335,6 @@ function Page({
   width,
 }: {
   stats: WrappedStats;
-  sample: number;
   slug: string;
   preview: string;
   active: boolean;
@@ -346,7 +342,7 @@ function Page({
   width: number;
 }) {
   const t = useT();
-  const poster = usePoster(stats, sample, slug, active);
+  const poster = usePoster(stats, slug, active);
   return (
     <Card
       year={year}
