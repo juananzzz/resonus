@@ -16,7 +16,6 @@ import Animated, {
   FadeIn,
   FadeInDown,
   FadeInLeft,
-  FadeInRight,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -95,7 +94,8 @@ function Count({
  * edge, a circle opening from the middle, a push from the side, or a zoom.
  * All quick, so the music and the numbers carry the story, not the cut.
  */
-export type Enter = 'wipeUp' | 'wipeDown' | 'wipeLeft' | 'wipeRight' | 'circle' | 'push' | 'zoom';
+export type Enter =
+  'wipeUp' | 'wipeDown' | 'wipeLeft' | 'wipeRight' | 'circle' | 'push' | 'rise' | 'fade' | 'zoom';
 
 const ENTER_MS = 420;
 const EASE_OUT = Easing.out(Easing.cubic);
@@ -123,6 +123,10 @@ function Transition({ kind, children }: { kind: Enter; children: ReactNode }) {
         return { transform: [{ scale: Math.max(0.02, v) }] };
       case 'push':
         return { transform: [{ translateX: (1 - v) * W }] };
+      case 'rise':
+        return { transform: [{ translateY: (1 - v) * H }] };
+      case 'fade':
+        return { opacity: v };
       default:
         return { opacity: v, transform: [{ scale: 1.12 - 0.12 * v }] };
     }
@@ -526,7 +530,7 @@ function Genre({ stats }: { stats: WrappedStats }) {
   const tones = [{ outline: true }, { color: PINK }, { color: LIME }, { outline: true }];
   return (
     <Frame
-      enter="wipeLeft"
+      enter="rise"
       color="#150231"
       glows={[
         ['rgba(217,70,239,0.55)', 0.85, 0.2, 1.3],
@@ -625,7 +629,7 @@ function Artist({ stats }: { stats: WrappedStats }) {
   const tint = useDominantColor(photo, true);
   const pct = stats.plays ? Math.round((a.plays / stats.plays) * 100) : 0;
   return (
-    <Frame enter="wipeRight" color="#0b0b0b">
+    <Frame enter="fade" color="#0b0b0b">
       <Animated.View entering={FadeIn.duration(400)} style={StyleSheet.absoluteFill}>
         <Image source={{ uri: photo }} style={styles.photo} contentFit="cover" />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: tint, opacity: 0.55 }]} />
@@ -657,33 +661,110 @@ function Artist({ stats }: { stats: WrappedStats }) {
   );
 }
 
+/** A podium step that rises from the floor. */
+function Step({
+  height,
+  delay,
+  color,
+  children,
+}: {
+  height: number;
+  delay: number;
+  color: string;
+  children: ReactNode;
+}) {
+  const h = useSharedValue(0);
+  useEffect(() => {
+    h.value = withDelay(
+      delay,
+      withTiming(height, { duration: 600, easing: Easing.out(Easing.back(1.3)) }),
+    );
+  }, [h, height, delay]);
+  const a = useAnimatedStyle(() => ({ height: h.value }));
+  return (
+    <Animated.View style={[styles.step, { backgroundColor: color }, a]}>{children}</Animated.View>
+  );
+}
+
+/** The year's top songs: the three most played on a podium, third first, the next two under it. */
 function Songs({ stats }: { stats: WrappedStats }) {
   const t = useT();
-  const sizes = [64, 56, 50, 46, 42];
-  const fonts = [30, 28, 26, 24, 22];
+  const { width, height } = useWindowDimensions();
+  const [first, second, third, ...rest] = stats.tracks;
+  const col = (width - 52 - 20) / 3;
+  const tall = Math.min(height * 0.2, 190);
+  // Left to right: second, first, third. Revealed third, second, first.
+  const places = [
+    { tr: second, n: 2, h: tall * 0.72, color: '#ffffff', delay: 550 },
+    { tr: first, n: 1, h: tall, color: LIME, delay: 950 },
+    { tr: third, n: 3, h: tall * 0.5, color: PINK, delay: 200 },
+  ];
   return (
-    <Frame enter="circle" blur={cover(stats.tracks[0]?.coverArt, COVER.thumb)}>
-      <View style={styles.list}>
+    <Frame enter="circle" blur={cover(first?.coverArt, COVER.thumb)}>
+      <View style={styles.topBlock}>
         <Kicker>{t('Top songs')}</Kicker>
-        {stats.tracks.map((tr, k) => (
-          <Animated.View
-            key={tr.id}
-            entering={(k % 2 ? FadeInRight : FadeInLeft).delay(220 + k * 90).duration(450)}
-            style={styles.songRow}
-          >
-            <Image
-              source={{ uri: cover(tr.coverArt, COVER.thumb) }}
-              style={{ width: sizes[k], height: sizes[k], borderRadius: 6 }}
-            />
-            <Text
-              style={[styles.songTitle, { fontSize: fonts[k] }, k === 0 && { color: LIME }]}
-              numberOfLines={2}
-            >
-              {tr.title.toUpperCase()}
-            </Text>
-          </Animated.View>
-        ))}
       </View>
+      <View style={[styles.podium, { bottom: rest.length ? '30%' : '18%' }]}>
+        {places.map(({ tr, n, h, color, delay }) =>
+          tr ? (
+            <View key={n} style={{ width: col, alignItems: 'center' }}>
+              <Animated.View
+                entering={FadeInDown.delay(delay + 350)
+                  .duration(450)
+                  .easing(EASE_OUT)}
+                style={{ alignItems: 'center', gap: 6, marginBottom: 10 }}
+              >
+                <Image
+                  source={{ uri: cover(tr.coverArt) }}
+                  style={{
+                    width: n === 1 ? col : col * 0.86,
+                    height: n === 1 ? col : col * 0.86,
+                    borderRadius: 8,
+                  }}
+                />
+                <Text style={[styles.podiumTitle, n === 1 && { color: LIME }]} numberOfLines={2}>
+                  {tr.title}
+                </Text>
+              </Animated.View>
+              <Step height={h} delay={delay} color={color}>
+                <Text style={styles.stepNumber}>{n}</Text>
+                <Text style={styles.stepPlays} numberOfLines={1}>
+                  {fmt(tr.plays)} {t('plays')}
+                </Text>
+              </Step>
+            </View>
+          ) : (
+            <View key={n} style={{ width: col }} />
+          ),
+        )}
+      </View>
+      {rest.length ? (
+        <View style={[styles.bottomBlock, { bottom: '11%', gap: 10 }]}>
+          {rest.map((tr, k) => (
+            <Animated.View
+              key={tr.id}
+              entering={FadeInDown.delay(1500 + k * 120)
+                .duration(450)
+                .easing(EASE_OUT)}
+              style={styles.songRow}
+            >
+              <Text style={styles.restNumber}>{k + 4}</Text>
+              <Image
+                source={{ uri: cover(tr.coverArt, COVER.thumb) }}
+                style={{ width: 40, height: 40, borderRadius: 5 }}
+              />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.restTitle} numberOfLines={1}>
+                  {tr.title}
+                </Text>
+                <Text style={styles.restArtist} numberOfLines={1}>
+                  {tr.artist}
+                </Text>
+              </View>
+            </Animated.View>
+          ))}
+        </View>
+      ) : null}
     </Frame>
   );
 }
@@ -712,7 +793,7 @@ function Lossless({ stats }: { stats: WrappedStats }) {
     .join(' · ');
   return (
     <Frame
-      enter="wipeDown"
+      enter="zoom"
       color="#04172a"
       glows={[
         ['rgba(59,130,246,0.55)', 0.2, 0.25, 1.3],
@@ -817,6 +898,35 @@ function ListeningType({ stats }: { stats: WrappedStats }) {
   );
 }
 
+/** Slides out from behind the card in the middle to its place, turning as it goes. */
+function FanOut({
+  children,
+  dx,
+  angle,
+  delay,
+  style,
+}: {
+  children: ReactNode;
+  dx: number;
+  angle: number;
+  delay: number;
+  style: object;
+}) {
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.value = withDelay(delay, withTiming(1, { duration: 650, easing: Easing.out(Easing.cubic) }));
+  }, [p, delay]);
+  const a = useAnimatedStyle(() => ({
+    opacity: Math.min(1, p.value * 3),
+    transform: [
+      { translateX: p.value * dx },
+      { translateY: (1 - p.value) * 14 },
+      { rotate: `${p.value * angle}deg` },
+    ],
+  }));
+  return <Animated.View style={[style, a]}>{children}</Animated.View>;
+}
+
 function Album({ stats }: { stats: WrappedStats }) {
   const t = useT();
   const { width } = useWindowDimensions();
@@ -825,32 +935,26 @@ function Album({ stats }: { stats: WrappedStats }) {
   const big = width * 0.6;
   const small = width * 0.48;
   return (
-    <Frame enter="zoom" blur={cover(al.coverArt, COVER.thumb)}>
+    <Frame enter="fade" blur={cover(al.coverArt, COVER.thumb)}>
       <View style={[styles.fan, { height: big + 60 }]}>
-        {side[0] ? (
-          <Animated.View
-            entering={FadeInLeft.delay(250)}
-            style={[styles.fanSide, { left: 18, top: 50, transform: [{ rotate: '-12deg' }] }]}
-          >
-            <Image
-              source={{ uri: cover(side[0].coverArt) }}
-              style={{ width: small, height: small, borderRadius: 8 }}
-            />
-          </Animated.View>
-        ) : null}
-        {side[1] ? (
-          <Animated.View
-            entering={FadeInRight.delay(350)}
-            style={[styles.fanSide, { right: 18, top: 40, transform: [{ rotate: '10deg' }] }]}
-          >
-            <Image
-              source={{ uri: cover(side[1].coverArt) }}
-              style={{ width: small, height: small, borderRadius: 8 }}
-            />
-          </Animated.View>
-        ) : null}
+        {side.map((al2, k) =>
+          al2 ? (
+            <FanOut
+              key={al2.id}
+              dx={(k ? 1 : -1) * width * 0.24}
+              angle={k ? 10 : -12}
+              delay={420 + k * 90}
+              style={[styles.fanSide, { left: (width - small) / 2, top: 46 }]}
+            >
+              <Image
+                source={{ uri: cover(al2.coverArt) }}
+                style={{ width: small, height: small, borderRadius: 8 }}
+              />
+            </FanOut>
+          ) : null,
+        )}
         <Animated.View
-          entering={ZoomIn.delay(450).springify()}
+          entering={ZoomIn.delay(120).duration(420).easing(EASE_OUT)}
           style={[styles.fanMain, { left: (width - big) / 2 }]}
         >
           <Image
@@ -956,7 +1060,7 @@ function Hearted({ stats }: { stats: WrappedStats }) {
   const tilt = [-14, 9, -6, 12, 0];
   const shift = [-0.2, 0.18, -0.1, 0.12, 0];
   return (
-    <Frame enter="wipeUp" color="#3d0628" blur={cover(loved[0]?.coverArt, COVER.thumb)}>
+    <Frame enter="rise" color="#3d0628" blur={cover(loved[0]?.coverArt, COVER.thumb)}>
       <LinearGradient
         colors={['rgba(255,77,141,0.35)', 'rgba(61,6,40,0.85)'] as const}
         style={StyleSheet.absoluteFill}
@@ -977,14 +1081,15 @@ function Hearted({ stats }: { stats: WrappedStats }) {
               {
                 left: (width - size) / 2 + shift[k + 5 - stack.length] * size,
                 top: k * 10,
-                transform: [{ rotate: `${tilt[k + 5 - stack.length]}deg` }],
               },
             ]}
           >
-            <Image
-              source={{ uri: cover(song.coverArt) }}
-              style={{ width: size, height: size, borderRadius: 12 }}
-            />
+            <View style={{ transform: [{ rotate: `${tilt[k + 5 - stack.length]}deg` }] }}>
+              <Image
+                source={{ uri: cover(song.coverArt) }}
+                style={{ width: size, height: size, borderRadius: 12 }}
+              />
+            </View>
           </Animated.View>
         ))}
         {stack.length ? (
@@ -1191,7 +1296,7 @@ const styles = StyleSheet.create({
   },
   wallImg: { width: 120, height: 120, borderRadius: 8, marginRight: 12 },
   topShade: { position: 'absolute', left: 0, right: 0, top: 0, height: 130 },
-  bottomShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' },
+  bottomShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%' },
   bands: {
     position: 'absolute',
     left: -40,
@@ -1213,10 +1318,30 @@ const styles = StyleSheet.create({
   barCol: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
   barShape: { width: '100%', borderRadius: 999 },
   barLabel: { color: '#fff', opacity: 0.7, fontSize: 12, fontWeight: '700' },
-  photo: { position: 'absolute', left: 0, right: 0, top: 0, height: '78%' },
-  list: { position: 'absolute', left: 22, right: 22, top: '15%', gap: 16 },
+  photo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   songRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  songTitle: { flex: 1, color: '#fff', fontWeight: '900', letterSpacing: -0.5 },
+  podium: {
+    position: 'absolute',
+    left: 26,
+    right: 26,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
+  podiumTitle: { color: '#fff', fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  step: {
+    width: '100%',
+    borderTopLeftRadius: 10,
+    borderTopRightRadius: 10,
+    alignItems: 'center',
+    paddingTop: 8,
+    overflow: 'hidden',
+  },
+  stepNumber: { color: '#0b0b0b', fontSize: 40, fontWeight: '900', lineHeight: 44 },
+  stepPlays: { color: 'rgba(0,0,0,0.65)', fontSize: 11, fontWeight: '800' },
+  restNumber: { color: LIME, fontSize: 18, fontWeight: '900', width: 18 },
+  restTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  restArtist: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
   waves: {
     position: 'absolute',
     left: 20,

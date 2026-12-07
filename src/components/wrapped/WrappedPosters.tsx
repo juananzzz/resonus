@@ -4,7 +4,7 @@
  * through, one in view and the next ones peeking. Each is drawn once it comes
  * near and kept, so a swipe lands on one already drawn.
  */
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import { useMemo, useState } from 'react';
@@ -29,6 +29,7 @@ import {
   WRAPPED_REPO_URL,
   wrappedTemplates,
   type WrappedStats,
+  type WrappedTemplate,
 } from '@/lib/wrapped';
 import { profileScopeId } from '@/store/auth';
 
@@ -42,9 +43,43 @@ const GAP = 12;
 const NEAR = 2;
 const RATIO = 1920 / 1080;
 
+const posterKey = (stats: WrappedStats, sample: number, slug: string) => [
+  'wrappedPoster',
+  profileScopeId(),
+  stats.year,
+  sample,
+  slug,
+];
+
+/** The catalog, with the template that always goes first put first. */
+function inOrder(list: WrappedTemplate[]): WrappedTemplate[] {
+  return [...list].sort(
+    (a, b) => Number(b.slug === FIRST_TEMPLATE) - Number(a.slug === FIRST_TEMPLATE),
+  );
+}
+
+/**
+ * Starts drawing the posters the last story opens on while the stories are
+ * still playing, so it is there when the person gets to it.
+ */
+export async function prefetchPosters(client: QueryClient, stats: WrappedStats, sample: number) {
+  const list = await client.fetchQuery({
+    queryKey: ['wrappedTemplates'],
+    queryFn: wrappedTemplates,
+    staleTime: 60 * 60_000,
+  });
+  for (const tpl of inOrder(list).slice(0, NEAR + 1))
+    void client.prefetchQuery({
+      queryKey: posterKey(stats, sample, tpl.slug),
+      queryFn: () => renderWrapped(stats, tpl.slug),
+      staleTime: Infinity,
+      gcTime: 30 * 60_000,
+    });
+}
+
 function usePoster(stats: WrappedStats, sample: number, slug: string, active: boolean) {
   return useQuery({
-    queryKey: ['wrappedPoster', profileScopeId(), stats.year, sample, slug],
+    queryKey: posterKey(stats, sample, slug),
     queryFn: () => renderWrapped(stats, slug),
     enabled: active && !!slug,
     staleTime: Infinity,
@@ -63,13 +98,7 @@ export function WrappedPosters({ stats, sample }: { stats: WrappedStats; sample:
     queryFn: wrappedTemplates,
     staleTime: 60 * 60_000,
   });
-  const templates = useMemo(
-    () =>
-      [...(catalog.data ?? [])].sort(
-        (a, b) => Number(b.slug === FIRST_TEMPLATE) - Number(a.slug === FIRST_TEMPLATE),
-      ),
-    [catalog.data],
-  );
+  const templates = useMemo(() => inOrder(catalog.data ?? []), [catalog.data]);
   const current = templates[index];
   const poster = usePoster(stats, sample, current?.slug ?? '', !!current);
 
