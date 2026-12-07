@@ -356,19 +356,6 @@ export function NavigationBarSettings() {
   const st = useSettings();
   return (
     <>
-      {/* Home has no switch: without it the app has no way out. */}
-      <DragList
-        all={st.bottomTabs}
-        onReorder={st.setBottomTabs}
-        row={(tab) => (
-          <DragRow
-            label={t(TABS.find((x) => x.segment === tab.key)?.label ?? tab.key)}
-            enabled={tab.enabled}
-            fixed={tab.key === 'index'}
-            onToggle={(v) => st.setBottomTab(tab.key, v)}
-          />
-        )}
-      />
       <SettingsGroup>
         <SwitchList
           options={[
@@ -399,6 +386,20 @@ export function NavigationBarSettings() {
           }}
         />
       </SettingsGroup>
+      <View style={styles.listGap} />
+      {/* Home has no switch: without it the app has no way out. */}
+      <DragList
+        all={st.bottomTabs}
+        onReorder={st.setBottomTabs}
+        row={(tab) => (
+          <DragRow
+            label={t(TABS.find((x) => x.segment === tab.key)?.label ?? tab.key)}
+            enabled={tab.enabled}
+            fixed={tab.key === 'index'}
+            onToggle={(v) => st.setBottomTab(tab.key, v)}
+          />
+        )}
+      />
     </>
   );
 }
