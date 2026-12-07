@@ -8,16 +8,17 @@
  * - kept so the screen can paint its list the moment it is asked for, with
  * the server asked again in the background whenever it has gone stale. The
  * def itself is rebuilt when it goes old, so a radio stays current the way a
- * saved playlist does not. Everything is one JSON file under the app's
- * documents (`radios/index.json`), scoped to the active profile the same way
- * the settings are, with the icon PNGs beside it in the same folder.
+ * saved playlist does not. Each profile has its own JSON file under the app's
+ * documents (`radios/index-<profile>.json`), with the icon PNGs beside it in
+ * the same folder. Switching profile empties the shelf and reads the other
+ * file: one profile's radios are its own listening, not another's.
  */
 import * as FileSystem from 'expo-file-system/legacy';
 import { create } from 'zustand';
 
 import type { Song } from '@/api/subsonic';
 import { hashKey } from '@/lib/localLibrary';
-import { profileScopeId } from './auth';
+import { profileScopeId, useAuthStore } from './auth';
 
 /** An artist a radio is built from: id, display name and cover if known. */
 export interface RadioArtist {
@@ -41,14 +42,25 @@ export interface RadioDef {
 
 /** The folder the index and the icons live in (the app's own documents). */
 export const RADIO_DIR = FileSystem.documentDirectory + 'radios/';
-const INDEX_PATH = RADIO_DIR + 'index.json';
+/** Where every profile's radios used to share one file; read once to keep them. */
+const LEGACY_INDEX_PATH = RADIO_DIR + 'index.json';
+
+function scopeHash(): string {
+  return hashKey(profileScopeId());
+}
+
+function indexPath(scope: string): string {
+  return `${RADIO_DIR}index-${scope}.json`;
+}
 
 /** Where one radio's icon is written. The number goes up when the drawing
  *  changes, so icons from the old one are made again; the colour is in the
  *  name because the image cache goes by it, and a recoloured icon written
  *  over the old file would keep showing the old one. */
 export function radioIconPath(def: RadioDef): string {
-  return `${RADIO_DIR}icon-3-${hashKey(def.seed.id)}-${def.color.replace('#', '')}.png`;
+  // The profile is in the name too: two profiles on one server can have the
+  // same seed, and replacing one's radios would delete the other's icon.
+  return `${RADIO_DIR}icon-3-${scopeHash()}-${hashKey(def.seed.id)}-${def.color.replace('#', '')}.png`;
 }
 
 function deleteIcon(uri: string | undefined) {
@@ -85,6 +97,8 @@ interface PersistedShape {
 }
 
 interface RadiosState {
+  /** The profile these radios are for (hashed), null before the first read. */
+  scope: string | null;
   defs: RadioDef[];
   /** Radio id (its seed's id) → uri of the generated icon file. */
   icons: Record<string, string>;
@@ -108,11 +122,13 @@ interface RadiosState {
 let writing: Promise<void> = Promise.resolve();
 
 async function persistNow(): Promise<void> {
-  const { defs, icons } = useRadios.getState();
+  const { scope, defs, icons } = useRadios.getState();
+  // Nothing read yet, or a switch in between: there is no file this belongs to.
+  if (!scope || scope !== scopeHash()) return;
   try {
     await FileSystem.makeDirectoryAsync(RADIO_DIR, { intermediates: true });
-    const body: PersistedShape = { scope: hashKey(profileScopeId()), defs, icons };
-    await FileSystem.writeAsStringAsync(INDEX_PATH, JSON.stringify(body));
+    const body: PersistedShape = { scope, defs, icons };
+    await FileSystem.writeAsStringAsync(indexPath(scope), JSON.stringify(body));
   } catch (e) {
     // Radios are a suggestion, not a library: a failed write costs the next
     // start a rebuild, so it warns and carries on like storage.ts does.
@@ -126,6 +142,7 @@ function enqueue(): Promise<void> {
 }
 
 export const useRadios = create<RadiosState>((set, get) => ({
+  scope: null,
   defs: [],
   icons: {},
   hydrated: false,
@@ -133,15 +150,20 @@ export const useRadios = create<RadiosState>((set, get) => ({
   setBuilding: (building) => set({ building }),
 
   hydrate: async () => {
-    if (get().hydrated) return;
+    const scope = scopeHash();
+    if (get().hydrated && get().scope === scope) return;
+    // Another profile's radios (another server) are not this one's: the ids
+    // mean nothing here and the seeds are somebody else's listening.
+    if (get().scope !== scope) set({ scope, defs: [], icons: {}, hydrated: false });
     try {
-      const info = await FileSystem.getInfoAsync(INDEX_PATH);
-      if (info.exists) {
-        const raw = await FileSystem.readAsStringAsync(INDEX_PATH);
+      for (const path of [indexPath(scope), LEGACY_INDEX_PATH]) {
+        const info = await FileSystem.getInfoAsync(path);
+        if (!info.exists) continue;
+        const raw = await FileSystem.readAsStringAsync(path);
         const parsed = JSON.parse(raw) as Partial<PersistedShape>;
-        // Another profile's radios (another server) are not this one's: the
-        // ids mean nothing here and the seeds are somebody else's listening.
-        if (parsed && parsed.scope === hashKey(profileScopeId())) {
+        // Switched again while reading: the newer read wins.
+        if (scopeHash() !== scope) return;
+        if (parsed && parsed.scope === scope) {
           const defs = Array.isArray(parsed.defs) ? parsed.defs : [];
           set({
             defs,
@@ -151,6 +173,10 @@ export const useRadios = create<RadiosState>((set, get) => ({
                 : {},
             hydrated: true,
           });
+          if (path === LEGACY_INDEX_PATH) {
+            void FileSystem.deleteAsync(LEGACY_INDEX_PATH, { idempotent: true }).catch(() => {});
+            void enqueue();
+          }
           return;
         }
       }
@@ -158,7 +184,7 @@ export const useRadios = create<RadiosState>((set, get) => ({
       // Unreadable or half-written: starting empty is the same thing a first
       // run does, and the next successful build writes a clean index back.
     }
-    set({ hydrated: true });
+    if (scopeHash() === scope) set({ hydrated: true });
   },
 
   setDefs: async (defs) => {
@@ -188,9 +214,20 @@ export const useRadios = create<RadiosState>((set, get) => ({
   },
 
   setIcon: (id, uri) => {
+    // Drawn for a radio the shelf no longer has (another profile since).
+    if (!get().defs.some((d) => d.seed.id === id)) return;
     const icons = { ...get().icons, [id]: uri };
     set({ icons });
     void enqueue();
   },
 
 }));
+
+// A profile's radios go with it: on a switch the shelf empties at once and the
+// new profile's file is read, rather than the last profile's staying on Home.
+useAuthStore.subscribe((s, prev) => {
+  if (s.auth === prev.auth && s.offline === prev.offline) return;
+  if (useRadios.getState().scope === null || useRadios.getState().scope === scopeHash()) return;
+  useRadios.setState({ scope: null, defs: [], icons: {}, hydrated: false });
+  void useRadios.getState().hydrate();
+});

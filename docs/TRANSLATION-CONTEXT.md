@@ -1204,7 +1204,6 @@ you are actually typing into, which is easier than reading it here.
 | `Addresses` | Profile page row: the server addresses (opens Network). |
 | `API key` | Login field placeholder when signing in with an OpenSubsonic API key instead of a password. Keep 'API' as is. |
 | `Change photo` | Accessibility label of the profile photo when one is set. |
-| `Connected` | Profile card status next to a dot: the server is answering. |
 | `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
 | `Profile` | Section header over what kind of server the profile is. Not a user profile |
 | `Remove profile` | Profile page button that deletes this saved profile and its downloads. |

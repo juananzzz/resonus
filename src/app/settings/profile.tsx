@@ -63,8 +63,7 @@ export default function ProfileScreen() {
           <Text style={styles.name}>{auth.username}</Text>
           <Text style={styles.sub}>
             {version ? `${serverName(auth.serverType)} ${version}` : serverName(auth.serverType)}
-            {'  ·  '}
-            {offline ? t('Offline') : t('Connected')}
+            {offline ? `  ·  ${t('Offline')}` : null}
           </Text>
         </View>
 

@@ -54,6 +54,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Artist radios belong to their profile: switching no longer shows the other profile's radios, and switching back keeps yours.
 - Saved queues no longer show the same album twice when it was started from another song.
 - The Home preview in Settings greets you the way Home does.
 - Genre cards drop a cover that fails to load instead of showing a grey square.
