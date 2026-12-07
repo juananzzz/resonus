@@ -192,7 +192,7 @@ function DragList<T extends DragItem>({
   );
 }
 
-/** Home chip: the greeting, what is playing elsewhere, the buttons, the chips and the quick grid. */
+/** Home chip: the greeting, what is playing elsewhere and the buttons. */
 export function HomeTopSettings() {
   const t = useT();
   const offline = useAuthStore((s) => s.offline);
@@ -201,8 +201,6 @@ export function HomeTopSettings() {
   // Reads the server's now-playing list, which Jellyfin does not expose here.
   const canSeeElsewhere = !local && serverType !== 'jellyfin';
   const st = useSettings();
-  const chips = local ? st.homeChips.filter((c) => !SERVER_ONLY_CHIPS.includes(c.key)) : st.homeChips;
-  const anyChip = chips.some((c) => c.enabled);
 
   return (
     <>
@@ -252,7 +250,20 @@ export function HomeTopSettings() {
         )}
       />
 
-      <ListTitle label={t('Home chips')} />
+    </>
+  );
+}
+
+/** Home chips chip: whether Home shows its chips, with icons or not, and which, in what order. */
+export function HomeChipsSettings() {
+  const t = useT();
+  const offline = useAuthStore((s) => s.offline);
+  const local = useLocalProfile();
+  const st = useSettings();
+  const chips = local ? st.homeChips.filter((c) => !SERVER_ONLY_CHIPS.includes(c.key)) : st.homeChips;
+  const anyChip = chips.some((c) => c.enabled);
+  return (
+    <>
       <SwitchList
         options={[
           {
@@ -280,8 +291,16 @@ export function HomeTopSettings() {
           />
         )}
       />
+    </>
+  );
+}
 
-      <ListTitle label={t('Quick grid')} />
+/** Quick grid chip: the grid of shortcuts at the top of Home, what fills it and how many. */
+export function QuickGridSettings() {
+  const t = useT();
+  const st = useSettings();
+  return (
+    <>
       <SwitchList options={[{ label: t('Show quick grid'), value: st.showQuickGrid, onChange: st.setShowQuickGrid }]} />
       {/* Sources and size only make sense with the grid on. */}
       {st.showQuickGrid ? (

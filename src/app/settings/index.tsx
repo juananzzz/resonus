@@ -7,7 +7,8 @@ import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Animated, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { SettingsScroll, ScreenHeader, SettingsSafeArea, settingsStyles } from '@/components/SettingsUI';
+import { BackChevron } from '@/components/BackChevron';
+import { SettingsScroll, SettingsSafeArea, settingsStyles } from '@/components/SettingsUI';
 import { SearchBox } from '@/components/SearchBox';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
@@ -190,7 +191,16 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
 
   return (
     <SettingsSafeArea>
-      <ScreenHeader title={t('Settings')} back={!asTab} />
+      {/* No title bar: the profile card heads the page. Opened from another
+          screen, the way back stays; the name is still read out. */}
+      <Text accessibilityRole="header" style={styles.hiddenTitle}>
+        {t('Settings')}
+      </Text>
+      {asTab ? <View style={styles.topGap} /> : (
+        <View style={styles.backRow}>
+          <BackChevron size={28} />
+        </View>
+      )}
       {/* The same centred pane every other settings screen gets from
           `SettingsPage`; this one draws its own header, so it says it here. */}
       <View style={settingsStyles.pane}>
@@ -283,6 +293,10 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
 }
 
 const styles = themed((colors) => ({
+  // Read out, not drawn: zero-sized and see-through, off the layout.
+  hiddenTitle: { position: 'absolute', width: 1, height: 1, opacity: 0 },
+  topGap: { height: spacing.md },
+  backRow: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   noHits: { color: colors.textMuted, fontSize: fontSize.sm, textAlign: 'center', marginTop: spacing.xl },
   flex: { flex: 1 },
   sectionRow: {

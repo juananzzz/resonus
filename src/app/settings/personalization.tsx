@@ -28,10 +28,11 @@ const CHIPS = APPEARANCE_CHIPS;
 
 /** Which chip a tap on each part of the album page opens, and back. */
 const ZONE_CHIP: Record<AlbumZone, Chip> = { cover: 'corners', header: 'album', rows: 'lists' };
-const CHIP_ZONE: Partial<Record<Chip, AlbumZone>> = {
+// Album pages and Corners change the cover and the header both, so both show.
+const CHIP_ZONE: Partial<Record<Chip, AlbumZone | readonly AlbumZone[]>> = {
   lists: 'rows',
-  album: 'header',
-  corners: 'cover',
+  album: ['cover', 'header'],
+  corners: ['cover', 'header'],
   gestures: 'rows',
 };
 

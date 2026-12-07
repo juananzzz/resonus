@@ -7,11 +7,14 @@
  * The covers are real ones from the library, drawn at random on each visit,
  * so the page looks like the listener's own Home and not a template.
  */
+import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { createContext, useContext } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { getStarred } from '@/api/data';
+import { FavoritesArt } from '@/components/FavoritesArt';
 import Icon from '@/components/Icon';
 import { FRAMELESS } from '@/components/PreviewZoom';
 import {
@@ -34,7 +37,7 @@ import {
   Zone,
   type ZoneProps,
 } from '@/components/PlayerPreview';
-import { useT } from '@/i18n';
+import { songsLabel, useT } from '@/i18n';
 import { timeGreeting } from '@/lib/greeting';
 import { TABS } from '@/lib/tabOrigin';
 import { useAuthStore } from '@/store/auth';
@@ -42,7 +45,7 @@ import { useSettings } from '@/store/settings';
 import { colors, fontSize, PILL_RADIUS, radius, spacing, themed, useTheme } from '@/theme';
 
 /** The parts a tap can pick. */
-export type HomeTabsZone = 'top' | 'sections' | 'bar' | 'explore' | 'library';
+export type HomeTabsZone = 'top' | 'chips' | 'grid' | 'sections' | 'bar' | 'explore' | 'library';
 /** Which screen is drawn above the bar. */
 export type HomeTabsPage = 'home' | 'explore' | 'library';
 
@@ -158,14 +161,17 @@ function HomePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
     .filter((s) => s.enabled && (s.key !== 'radios' || st.radiosEnabled) && !(offline && s.key === 'discover'))
     .slice(0, 4);
   const { region, nonce } = useChangedRegion({
-    top: `${st.showGreeting}|${st.customGreeting}|${JSON.stringify(st.homeButtons)}|${JSON.stringify(st.homeChips)}|${st.homeChipIcons}|${st.showQuickGrid}|${st.quickGridSize}`,
+    top: `${st.showGreeting}|${st.customGreeting}|${JSON.stringify(st.homeButtons)}`,
+    chips: `${JSON.stringify(st.homeChips)}|${st.homeChipIcons}`,
+    grid: `${st.showQuickGrid}|${st.quickGridSize}`,
     sections: `${JSON.stringify(st.homeSections)}|${st.radiosEnabled}|${st.radioCount}`,
   });
   return (
     <>
-      <Zone id="top" zones={zones} style={styles.top}>
-        <Flash on={region === 'top'} nonce={nonce} />
-        <View style={styles.headerRow}>
+      {/* Three parts, a chip each: the greeting and buttons, the chips, the grid. */}
+      <View style={styles.top}>
+        <Zone id="top" zones={zones} style={styles.headerRow}>
+          <Flash on={region === 'top'} nonce={nonce} />
           <Text style={styles.greeting} numberOfLines={1}>
             {st.showGreeting ? greeting : ''}
           </Text>
@@ -174,28 +180,30 @@ function HomePage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
               <Icon key={b.key} name={HOME_BUTTON_LABEL[b.key].icon} size={24} color={colors.text} />
             ))}
           </View>
-        </View>
-        {chips.length > 0 ? (
-          <View style={styles.chips}>
-            {chips.slice(0, 4).map((c) => (
-              <View key={c.key} style={styles.chip}>
-                {st.homeChipIcons ? <Icon name={HOME_CHIP_LABEL[c.key].icon} size={14} color={colors.text} /> : null}
-                <Text style={styles.chipText}>{t(HOME_CHIP_LABEL[c.key].label)}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        {st.showQuickGrid ? (
-          <View style={styles.grid}>
-            {Array.from({ length: st.quickGridSize }, (_, i) => (
-              <View key={i} style={styles.tile}>
-                <Art size={44} round={0} n={i + 1} />
-                <Name n={i + 1} style={styles.tileText} />
-              </View>
-            ))}
-          </View>
-        ) : null}
-      </Zone>
+        </Zone>
+        {/* Kept when empty, so its chip still has a place to come up close to,
+            without the gap an empty row would add. */}
+        <Zone id="chips" zones={zones} style={chips.length > 0 ? styles.chips : styles.emptyPart}>
+          <Flash on={region === 'chips'} nonce={nonce} />
+          {chips.slice(0, 4).map((c) => (
+            <View key={c.key} style={styles.chip}>
+              {st.homeChipIcons ? <Icon name={HOME_CHIP_LABEL[c.key].icon} size={14} color={colors.text} /> : null}
+              <Text style={styles.chipText}>{t(HOME_CHIP_LABEL[c.key].label)}</Text>
+            </View>
+          ))}
+        </Zone>
+        <Zone id="grid" zones={zones} style={st.showQuickGrid ? styles.grid : styles.emptyPart}>
+          <Flash on={region === 'grid'} nonce={nonce} />
+          {st.showQuickGrid
+            ? Array.from({ length: st.quickGridSize }, (_, i) => (
+                <View key={i} style={styles.tile}>
+                  <Art size={44} round={0} n={i + 1} />
+                  <Name n={i + 1} style={styles.tileText} />
+                </View>
+              ))
+            : null}
+        </Zone>
+      </View>
       <Zone id="sections" zones={zones} style={styles.sections}>
         <Flash on={region === 'sections'} nonce={nonce} />
         {sections.map((s, si) => (
@@ -244,6 +252,10 @@ function LibraryPage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
   const t = useT();
   const chips = useSettings((s) => s.libraryChips).filter((c) => c.enabled);
   const playlistsFirst = useSettings((s) => s.libraryShowsPlaylists);
+  const lang = useSettings((s) => s.language);
+  const canFetch = useAuthStore((s) => !!s.auth || s.offline);
+  const { data: starred } = useQuery({ queryKey: ['starred'], queryFn: () => getStarred(), enabled: canFetch });
+  const favorites = starred?.songs.length ?? 0;
   const { region, nonce } = useChangedRegion({ library: `${JSON.stringify(chips)}|${playlistsFirst}` });
   return (
     <Zone id="library" zones={zones} style={styles.page}>
@@ -257,11 +269,13 @@ function LibraryPage({ zones }: { zones: ZoneProps<HomeTabsZone> }) {
         ))}
       </View>
       {playlistsFirst ? (
+        // As the library draws it: its own picture, the name and how many songs.
         <View style={styles.libRow}>
-          <View style={styles.favorites}>
-            <Icon name="heart" size={26} color={colors.onAccent} />
+          <FavoritesArt size={56} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.rowTitle}>{t('Favorites')}</Text>
+            <Text style={styles.rowArtist}>{songsLabel(favorites, lang)}</Text>
           </View>
-          <Text style={styles.sectionTitle}>{t('Favorites')}</Text>
         </View>
       ) : null}
       {Array.from({ length: playlistsFirst ? 6 : 7 }, (_, i) => (
@@ -349,6 +363,7 @@ const styles = themed((colors) => ({
   chipText: { color: colors.text, fontSize: fontSize.sm },
   chipTextOn: { color: colors.onAccent },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  emptyPart: { height: 0, marginTop: -spacing.md },
   tile: {
     width: (PHONE_W - 16 - spacing.lg * 2 - spacing.sm) / 2,
     flexDirection: 'row',
@@ -369,14 +384,6 @@ const styles = themed((colors) => ({
   cardText: { width: 106, color: colors.text, fontSize: fontSize.xs },
   rowTitle: { color: colors.text, fontSize: fontSize.md },
   rowArtist: { color: colors.textSecondary, fontSize: fontSize.sm },
-  favorites: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.sm,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: spacing.md },
   mini: {
     flexDirection: 'row',

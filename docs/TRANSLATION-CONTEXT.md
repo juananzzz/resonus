@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 950 of them.
+Every string the app can show, under the screen it shows up on. 951 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -670,6 +670,7 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `Add profile` | Add another account, keeping the ones already saved |
 | `Album pages` |  |
+| `Animated covers` | Settings › Player: name of the chip with the settings for covers that move (video artwork). |
 | `App` | Settings home: heading over the group of general categories (General, Language, About). Short, like the other two headings. |
 | `Background, mini player, cover, buttons, lyrics` |  |
 | `Buttons` | Which player buttons to show |
@@ -684,6 +685,7 @@ you are actually typing into, which is easier than reading it here.
 | `Gestures` |  |
 | `Go offline` | Profile card button: enter offline mode (only downloads). |
 | `Go online` | Profile card button while offline: reconnect to the server. |
+| `Home chips` | The row of tappable category chips |
 | `Home, navigation bar, Explore, Your library` |  |
 | `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
 | `Listening` | Settings home: heading over the group of categories about playback, downloads and services. |
@@ -697,6 +699,7 @@ you are actually typing into, which is easier than reading it here.
 | `Not reachable` | Accessibility label of the grey dot beside a saved profile whose server does not answer. |
 | `Opening screen, vibration, screen, battery` |  |
 | `Profiles` | Title of the sheet listing saved profiles. |
+| `Quick grid` | The grid of shortcut tiles on Home |
 | `Remove profile?` | Dialog title: take a saved account off this phone |
 | `Scrobbling, Discord` |  |
 | `Search settings` |  |
@@ -1110,6 +1113,7 @@ you are actually typing into, which is easier than reading it here.
 | `Always previous track` | A value of `Previous button`: never restarts, always goes back a song |
 | `and the rest wait their turn` |  |
 | `Animated cover frame rate` |  |
+| `Animated covers` | Settings › Player: name of the chip with the settings for covers that move (video artwork). |
 | `Animated covers server` |  |
 | `are the ones you choose below` |  |
 | `Arrangement` |  |

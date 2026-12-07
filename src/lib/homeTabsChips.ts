@@ -7,28 +7,19 @@
  * `test/homeTabsChips.test.ts` checks every setting the search knows on that
  * screen is under a chip.
  */
-export type HomeTabsChip = 'home' | 'sections' | 'bar' | 'explore' | 'library';
+export type HomeTabsChip = 'home' | 'chips' | 'grid' | 'sections' | 'bar' | 'explore' | 'library';
 
 export const HOME_TABS_CHIPS: { key: HomeTabsChip; label: string; settings: string[] }[] = [
   {
     key: 'home',
     label: 'Home',
-    settings: [
-      'Show greeting',
-      'Custom greeting',
-      'Playing on other devices',
-      'Home buttons',
-      'Home chips',
-      'Quick grid',
-      'Show chips',
-      'Show icons',
-      'Show quick grid',
-      'Pin favorites',
-      'Recent albums',
-      'Playlists',
-      'Podcasts',
-      'Size',
-    ],
+    settings: ['Show greeting', 'Custom greeting', 'Playing on other devices', 'Home buttons'],
+  },
+  { key: 'chips', label: 'Home chips', settings: ['Show chips', 'Show icons'] },
+  {
+    key: 'grid',
+    label: 'Quick grid',
+    settings: ['Show quick grid', 'Pin favorites', 'Recent albums', 'Playlists', 'Podcasts', 'Size'],
   },
   { key: 'sections', label: 'Sections', settings: ['Home sections', 'Artist radios', 'Radios on Home'] },
   {

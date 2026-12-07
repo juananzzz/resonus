@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
-import { CustomizePanel, CustomizeScreen, useFold } from '@/components/CustomizeScreen';
+import { CustomizePanel, CustomizeScreen } from '@/components/CustomizeScreen';
 import { BottomRowOptions, movedButtons, PlayerButtonRow } from '@/components/PlayerButtonsSections';
 import {
   LyricsScreenPreview,
@@ -51,18 +51,15 @@ const ZONE_CHIP: Record<PreviewZone, Chip> = {
 const CHIP_ZONE: Partial<Record<Chip, readonly PreviewZone[]>> = {
   background: ['screen'],
   cover: ['cover'],
+  animated: ['cover'],
   elements: ['info'],
   controls: ['controls', 'bottom'],
 };
 
 const SECTION: Record<Exclude<Chip, 'controls'>, () => React.ReactElement> = {
   background: () => <BackgroundSettings />,
-  cover: () => (
-    <>
-      <CoverGestureSettings />
-      <AnimatedCoverSettings />
-    </>
-  ),
+  cover: () => <CoverGestureSettings />,
+  animated: () => <AnimatedCoverSettings />,
   elements: () => <ElementsSettings />,
   mini: () => <MiniPlayerSettings />,
   queue: () => <QueueSettings />,
@@ -128,11 +125,10 @@ export default function PlayerSettings() {
   );
 }
 
-/** The buttons' chip: the list that drags is the scroll, and folds the preview like the others. */
+/** The buttons' chip: the list that drags is the scroll itself. */
 function ControlsPanel({ side, bottomPad }: { side: number; bottomPad: number }) {
   const playerButtons = useSettings((s) => s.playerButtons);
   const setPlayerButtons = useSettings((s) => s.setPlayerButtons);
-  const { onScroll, top } = useFold();
   return (
     <ReorderableList
       data={playerButtons}
@@ -147,8 +143,7 @@ function ControlsPanel({ side, bottomPad }: { side: number; bottomPad: number })
       onReorder={({ from, to }: ReorderableListReorderEvent) => {
         setPlayerButtons(movedButtons(playerButtons, from, to));
       }}
-      contentContainerStyle={{ paddingHorizontal: side, paddingBottom: bottomPad, paddingTop: top }}
-    onScroll={onScroll}
+      contentContainerStyle={{ paddingHorizontal: side, paddingBottom: bottomPad }}
     />
   );
 }

@@ -38,7 +38,8 @@ Releases before 0.2.1 are only listed on the
 - The Settings previews show the song playing, else the last one you listened to, else a random one from your library, instead of sample art.
 - The Home & tabs and mini player previews use random albums from your library on each visit, with their real names instead of grey lines.
 - The Settings previews drop the phone frame and zoom in on the part each chip changes, as a card.
-- The Settings previews shrink with the scroll as you go down the options.
+- Home & tabs splits Home into Home, Home chips and Quick grid, and Player splits Animated covers from Cover art.
+- The Settings screens show their name between the back and restore buttons, and the main Settings page has no title.
 - The Appearance preview shows the album's real description and genres, and nothing when it has none.
 - An album's page takes the same colour as the player when its songs play.
 - The list or grid button sits in the sort row in Explore too, as in Your library.

@@ -336,14 +336,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Home chips",
-    "screen": "home-navigation",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
     "label": "Show chips",
     "screen": "home-navigation",
     "root": "home-navigation",
@@ -353,14 +345,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Show icons",
-    "screen": "home-navigation",
-    "root": "home-navigation",
-    "path": [
-      "Home & tabs"
-    ]
-  },
-  {
-    "label": "Quick grid",
     "screen": "home-navigation",
     "root": "home-navigation",
     "path": [
@@ -489,6 +473,22 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Home",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Home chips",
+    "screen": "home-navigation",
+    "root": "home-navigation",
+    "path": [
+      "Home & tabs"
+    ]
+  },
+  {
+    "label": "Quick grid",
     "screen": "home-navigation",
     "root": "home-navigation",
     "path": [
@@ -1240,6 +1240,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Cover art",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Animated covers",
     "screen": "player",
     "root": "player",
     "path": [

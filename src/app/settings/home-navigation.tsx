@@ -9,12 +9,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollViewContainer } from 'react-native-reorderable-list';
 
-import { CustomizeScreen, useFold } from '@/components/CustomizeScreen';
+import { CustomizeScreen } from '@/components/CustomizeScreen';
 import { HomeTabsPreview, type HomeTabsPage, type HomeTabsZone } from '@/components/HomeTabsPreview';
 import {
   ExploreSettings,
   HomeSectionsSettings,
+  HomeChipsSettings,
   HomeTopSettings,
+  QuickGridSettings,
   LibrarySettings,
   NavigationBarSettings,
 } from '@/components/HomeTabsSettingsSections';
@@ -27,6 +29,8 @@ import { useToast } from '@/store/toast';
 
 const ZONE_CHIP: Record<HomeTabsZone, Chip> = {
   top: 'home',
+  chips: 'chips',
+  grid: 'grid',
   sections: 'sections',
   bar: 'bar',
   explore: 'explore',
@@ -34,6 +38,8 @@ const ZONE_CHIP: Record<HomeTabsZone, Chip> = {
 };
 const CHIP_ZONE: Record<Chip, HomeTabsZone> = {
   home: 'top',
+  chips: 'chips',
+  grid: 'grid',
   sections: 'sections',
   bar: 'bar',
   explore: 'explore',
@@ -42,6 +48,8 @@ const CHIP_ZONE: Record<Chip, HomeTabsZone> = {
 /** The screen drawn for each chip: the bar's is shown under Home. */
 const CHIP_PAGE: Record<Chip, HomeTabsPage> = {
   home: 'home',
+  chips: 'home',
+  grid: 'home',
   sections: 'home',
   bar: 'home',
   explore: 'explore',
@@ -50,6 +58,8 @@ const CHIP_PAGE: Record<Chip, HomeTabsPage> = {
 
 const SECTION: Record<Chip, () => React.ReactElement> = {
   home: () => <HomeTopSettings />,
+  chips: () => <HomeChipsSettings />,
+  grid: () => <QuickGridSettings />,
   sections: () => <HomeSectionsSettings />,
   bar: () => <NavigationBarSettings />,
   explore: () => <ExploreSettings />,
@@ -105,17 +115,14 @@ export default function HomeNavigationSettings() {
 
 /**
  * The scroll the chips' lists drag inside: one that knows them, so a drag on
- * a grip is a drag and anywhere else a scroll. It folds the preview like the
- * other chips' rows.
+ * a grip is a drag and anywhere else a scroll.
  */
 function ChipPanel({ side, bottomPad, children }: { side: number; bottomPad: number; children: React.ReactNode }) {
-  const { onScroll, top } = useFold();
   return (
     <ScrollViewContainer
-      onScroll={onScroll}
       contentContainerStyle={[
         settingsStyles.content,
-        { paddingHorizontal: side, paddingBottom: bottomPad, paddingTop: top },
+        { paddingHorizontal: side, paddingBottom: bottomPad },
       ]}
     >
       {children}
