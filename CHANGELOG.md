@@ -37,7 +37,7 @@ Releases before 0.2.1 are only listed on the
 - An album's page takes the same colour as the player when its songs play.
 - The profile card is tinted with the profile's photo, shows its numbers in one line, and switches profile from the name.
 - The list or grid button sits in the sort row in Explore too, as in Your library.
-- Search has its title like the other tabs, and the Customize screens show their name.
+- The Customize screens show their name.
 - The profile sheet shows which servers answer, removes a profile with a long press, and Add profile goes straight to the server list.
 - The sleep timer offers its times and song counts as two rows of buttons.
 - With more than five tabs, the navigation bar shows only icons so no name is cut.

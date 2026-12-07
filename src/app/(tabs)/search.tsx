@@ -330,11 +330,8 @@ export default function SearchScreen() {
 
   return (
     <View style={[styles.safe, { paddingTop: insets.top }]}>
-      {/* Its name in the same place and size as the other tabs, so moving
-          between them the page does not change shape. */}
-      <Text style={styles.heading}>{t('Search')}</Text>
       <SearchBox
-        style={{ marginHorizontal: spacing.lg, marginBottom: spacing.lg }}
+        style={{ margin: spacing.lg }}
         ref={inputRef}
         placeholder={t('What do you want to listen to?')}
         value={query}
@@ -616,15 +613,6 @@ export default function SearchScreen() {
 }
 
 const styles = themed((colors) => ({
-  heading: {
-    color: colors.text,
-    fontSize: fontSize.xxl,
-    letterSpacing: tracking.display,
-    fontWeight: '400',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
-  },
   safe: {
     flex: 1,
     backgroundColor: colors.background,
