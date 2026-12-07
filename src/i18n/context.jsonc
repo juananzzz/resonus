@@ -797,6 +797,7 @@
     "No episodes": "A show whose feed lists no items at all: the publisher has nothing published",
     "No episodes yet": "Where a show's episode count would be on the list of shows: nothing published yet",
     "Full-bleed album artwork": "Album detail layout: cover spans the screen width and fades into the background; not an audio effect.",
+    "Blurred cover background": "Album page switch: the album cover, blurred, fills the page behind the songs, as on the player.",
     "Full-bleed artwork": "Now Playing layout: the complete artwork sits below the header and fades into colours from its edges.",
     "Full bleed": "Third animated-artwork layout: fitted edge-to-edge artwork, independent of static full bleed.",
     "Privacy": "Section heading in Settings \u203a General for incognito and search history.",

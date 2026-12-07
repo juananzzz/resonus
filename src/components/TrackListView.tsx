@@ -4,6 +4,7 @@
  * screens.
  */
 import Icon from '@/components/Icon';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, usePathname, useRouter } from 'expo-router';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
@@ -170,6 +171,9 @@ interface Props {
   };
   /** Gradient/bar color if there's no cover with a dominant color. */
   accentColor?: string;
+  /** A cover to lay, blurred, behind the whole page in place of the
+   *  colour's gradient: the album's, as the player can be. */
+  blurredBackdrop?: string;
   songs: Song[];
   currentId?: string;
   /** Numbers the tracks (useful on albums). */
@@ -285,6 +289,7 @@ export function TrackListView({
   hideCover,
   wideCover,
   accentColor,
+  blurredBackdrop,
   songs,
   currentId,
   numbered,
@@ -1367,6 +1372,15 @@ export function TrackListView({
   return (
     <View style={styles.root}>
       <View style={{ flex: 1 }}>
+      {/* The cover itself, blurred, still behind the whole page while the rows
+          scroll over it, and washed so their text keeps its contrast (the
+          player's `coverScrim`). It takes the gradient's place. */}
+      {blurredBackdrop ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Image source={{ uri: blurredBackdrop }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} transition={motion.duration.fade} />
+          <View style={styles.backdropWash} />
+        </View>
+      ) : null}
       {/* Dominant color gradient; scrolls with 1:1 parallax. Hidden in search
           mode to keep the screen flat black. It stays where the rows can be
           dragged: the colour is what says which playlist this is, and an
@@ -1377,7 +1391,7 @@ export function TrackListView({
           included - its handler answers for the number the same way the
           ordinary list's listener does (see `dragScroll`, and the reads the
           two share in `scrolledTo`). */}
-      {searching ? null : (
+      {searching || blurredBackdrop ? null : (
         <Animated.View
           pointerEvents="none"
             style={[
@@ -1634,7 +1648,22 @@ export function TrackListView({
           </>
         ) : (
           <>
-            <TopBarBackground color={headerColor} opacity={barBgOpacity} />
+            {blurredBackdrop ? (
+              // The same blurred cover, cut to the bar, so the bar reads as
+              // the page's own backdrop over the rows rather than a band of
+              // flat colour on top of it.
+              <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.barBackdrop, { opacity: barBgOpacity }]}>
+                <Image
+                  source={{ uri: blurredBackdrop }}
+                  style={{ width: screenW, height: screenH }}
+                  contentFit="cover"
+                  blurRadius={60}
+                />
+                <View style={styles.backdropWash} />
+              </Animated.View>
+            ) : (
+              <TopBarBackground color={headerColor} opacity={barBgOpacity} />
+            )}
             <BackChevron size={28} label={t('Close')} />
             <Animated.Text
               style={[
@@ -1697,6 +1726,8 @@ const styles = themed((colors) => ({
     flex: 1,
     backgroundColor: colors.background,
   },
+  backdropWash: { ...StyleSheet.absoluteFill, backgroundColor: colors.coverWash },
+  barBackdrop: { overflow: 'hidden' },
   gradientWrap: {
     position: 'absolute',
     top: 0,

@@ -1209,6 +1209,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   playerBackground: ScreenBackground;
   playerFullBleed: boolean;
   albumFullBleed: boolean;
+  /** The album page over its cover, blurred, as the player can be. */
+  albumBlurredCover: boolean;
   navbarPills: boolean;
   miniPlayerPills: boolean;
   /** Legacy export compatibility; animatedArtworkMode controls the player. */
@@ -1482,6 +1484,7 @@ export type ListDensity = 'comfortable' | 'compact';
 const DEFAULTS = {
   playerFullBleed: false,
   albumFullBleed: false,
+  albumBlurredCover: false,
   navbarPills: false,
   miniPlayerPills: false,
   maxBitRate: 0,
@@ -2508,6 +2511,7 @@ export const LIST_LOOK_KEYS = [
   'showDiscHeaders',
   'showGenreChips',
   'albumFullBleed',
+  'albumBlurredCover',
   'coverCorners',
   'borderStyle',
   'swipeAction',

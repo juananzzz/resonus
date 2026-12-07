@@ -11,6 +11,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Added
 
+- Album pages can show the cover, blurred, behind the whole page, as the player does.
 - Settings: a new profile card with the server version, a few numbers, and quick buttons to switch profile or go offline.
 - Settings: tapping the profile card opens its page, with its addresses, library and sign-in.
 - Settings: the categories are grouped under Listening, Look and App, each icon in a small tile.

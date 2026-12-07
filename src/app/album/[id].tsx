@@ -44,6 +44,7 @@ export default function AlbumScreen() {
   const t = useT();
   const { width: artworkWidth } = useScreenSize();
   const albumFullBleed = useSettings((s) => s.albumFullBleed);
+  const albumBlurredCover = useSettings((s) => s.albumBlurredCover);
   const lang = useSettings((s) => s.language);
   const showArtistPhoto = useSettings((s) => s.showArtistPhoto);
   const showDiscHeaders = useSettings((s) => s.showDiscHeaders);
@@ -202,6 +203,7 @@ export default function AlbumScreen() {
         // here does not change the disc's colour.
         tintUri={data?.songs[0] ? songCoverUrl(data.songs[0], COVER.card) : undefined}
         accentColor={albumFullBleed && artworkUri ? artworkEdge : undefined}
+        blurredBackdrop={albumBlurredCover && !albumFullBleed ? artworkUri : undefined}
         wideCover={albumFullBleed && artworkUri ? {
           height: artworkWidth,
           preserveHeight: true,

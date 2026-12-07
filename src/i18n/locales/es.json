@@ -820,6 +820,7 @@
   "Where animated covers play": "Dónde se ven las carátulas animadas",
   "Asks the server for the next songs ahead of time, for slow servers and proxies. Nothing is kept on the phone.": "Pide al servidor las siguientes canciones por adelantado, para servidores lentos y proxies. No se guarda nada en el móvil.",
   "Full-bleed album artwork": "Portada del álbum de borde a borde",
+  "Blurred cover background": "Fondo de carátula difuminada",
   "Full bleed": "De borde a borde",
   "Shows the whole cover even when it is not square.": "Muestra la carátula entera aunque no sea cuadrada.",
   "Plays the clip inside the app, not only on the lock screen.": "Reproduce el clip dentro de la app, no solo en la pantalla de bloqueo.",

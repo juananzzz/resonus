@@ -128,6 +128,7 @@ export function AlbumPagePreview({
   const showDiscs = useSettings((s) => s.showDiscHeaders);
   const showGenres = useSettings((s) => s.showGenreChips);
   const fullBleed = useSettings((s) => s.albumFullBleed);
+  const blurred = useSettings((s) => s.albumBlurredCover);
   const coverCorners = useSettings((s) => s.coverCorners);
   const borderStyle = useSettings((s) => s.borderStyle);
   const swipeRight = useSettings((s) => s.swipeAction);
@@ -170,7 +171,7 @@ export function AlbumPagePreview({
   const explicit = songs.some((s) => s.explicitStatus === 'explicit');
 
   const { region, nonce } = useChangedRegion({
-    cover: `${coverCorners}|${fullBleed}|${borderStyle}`,
+    cover: `${coverCorners}|${fullBleed}|${blurred}|${borderStyle}`,
     header: `${showArtistPhoto}|${showGenres}|${showDescription}`,
     rows: `${showArtwork}|${showDuration}|${showRating}|${showExplicit}|${showDiscs}|${compact}`,
     swipes: `${swipeRight}|${swipeLeft}`,
@@ -238,11 +239,23 @@ export function AlbumPagePreview({
     <View style={[styles.phone, { backgroundColor: colors.background }, frameless]}>
       {/* The page's colour from the cover, fading into the page, as the
           album page draws it behind its header. */}
-      <LinearGradient
-        colors={[dominant, colors.background]}
-        locations={[0, 0.55]}
-        style={[StyleSheet.absoluteFill, { height: PHONE_H * 0.6 }]}
-      />
+      {album && blurred && !fullBleed && cover ? (
+        <>
+          <Image
+            source={typeof cover === 'number' ? cover : { uri: cover }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            blurRadius={60}
+          />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.coverWash }]} />
+        </>
+      ) : (
+        <LinearGradient
+          colors={[dominant, colors.background]}
+          locations={[0, 0.55]}
+          style={[StyleSheet.absoluteFill, { height: PHONE_H * 0.6 }]}
+        />
+      )}
       {album && fullBleed && cover ? (
         <Zone id="cover" zones={zones} style={styles.bleedBox}>
           <Image source={typeof cover === 'number' ? cover : { uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />

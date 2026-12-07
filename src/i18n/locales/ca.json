@@ -820,6 +820,7 @@
   "Where animated covers play": "On es veuen les caràtules animades",
   "Asks the server for the next songs ahead of time, for slow servers and proxies. Nothing is kept on the phone.": "Demana al servidor les cançons següents per endavant, per a servidors lents i proxies. No es desa res al mòbil.",
   "Full-bleed album artwork": "Portada de l’àlbum de vora a vora",
+  "Blurred cover background": "Fons de caràtula difuminada",
   "Full bleed": "De vora a vora",
   "Shows the whole cover even when it is not square.": "Mostra la caràtula sencera encara que no sigui quadrada.",
   "Plays the clip inside the app, not only on the lock screen.": "Reprodueix el clip dins de l'app, no només a la pantalla de bloqueig.",

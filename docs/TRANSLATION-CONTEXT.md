@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 944 of them.
+Every string the app can show, under the screen it shows up on. 945 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -986,6 +986,7 @@ you are actually typing into, which is easier than reading it here.
 | `Album pages` |  |
 | `Appearance` |  |
 | `Background` | Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover` |
+| `Blurred cover background` | Album page switch: the album cover, blurred, fills the page behind the songs, as on the player. |
 | `Comfortable` | List density option: the normal, roomier rows. Feminine in Spanish/Catalan agrees with 'densidad'. |
 | `Compact` | List density option: tighter rows, more per screen. |
 | `Corners` |  |

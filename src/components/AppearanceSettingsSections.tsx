@@ -107,6 +107,8 @@ export function AlbumPageSettings() {
   const setShowGenreChips = useSettings((s) => s.setShowGenreChips);
   const albumFullBleed = useSettings((s) => s.albumFullBleed);
   const setAlbumFullBleed = useSettings((s) => s.setAlbumFullBleed);
+  const albumBlurredCover = useSettings((s) => s.albumBlurredCover);
+  const setAlbumBlurredCover = useSettings((s) => s.setAlbumBlurredCover);
   return (
     <SettingsGroup>
       <SwitchList
@@ -115,6 +117,13 @@ export function AlbumPageSettings() {
           { label: t('Show disc titles'), value: showDiscHeaders, onChange: setShowDiscHeaders },
           { label: t('Show genres'), value: showGenreChips, onChange: setShowGenreChips },
           { label: t('Full-bleed album artwork'), value: albumFullBleed, onChange: setAlbumFullBleed },
+          // The wide cover already fills the top with its own colour.
+          {
+            label: t('Blurred cover background'),
+            value: albumBlurredCover && !albumFullBleed,
+            onChange: setAlbumBlurredCover,
+            disabled: albumFullBleed,
+          },
         ]}
       />
     </SettingsGroup>
