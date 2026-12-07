@@ -943,5 +943,10 @@
   "Change photo": "Canvia la foto",
   "Remove photo": "Treu la foto",
   "Saved on this phone; the server didn't take it": "Desada al mòbil; el servidor no l'ha acceptada",
-  "Streaming, equalizer, autoplay": "Streaming, equalitzador, reproducció automàtica"
+  "Streaming, equalizer, autoplay": "Streaming, equalitzador, reproducció automàtica",
+  "With more than five tabs, only the icons are shown.": "Amb més de cinc pestanyes només es veuen les icones.",
+  "Minutes": "Minuts",
+  "{n} min": "{n} min",
+  "End of song": "En acabar",
+  "{n} songs": "{n} cançons"
 }

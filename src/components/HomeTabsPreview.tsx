@@ -52,7 +52,7 @@ function Art({ size, round = radius.sm, n = 0 }: { size: number; round?: number;
 function NavBar({ active, zones }: { active: string; zones: ZoneProps<HomeTabsZone> }) {
   const t = useT();
   const tabs = useSettings((s) => s.bottomTabs).filter((tb) => tb.enabled);
-  const names = useSettings((s) => s.showTabLabels);
+  const names = useSettings((s) => s.showTabLabels) && tabs.length <= 5;
   const pills = useSettings((s) => s.navbarPills);
   const style = useSettings((s) => s.navBarStyle);
   const blur = useSettings((s) => s.blurBars);

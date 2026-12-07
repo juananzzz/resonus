@@ -48,7 +48,7 @@ import { useSongInfo } from '@/store/songInfo';
 import { useSongMenu } from '@/store/songMenu';
 import { showUndoToast, useToast } from '@/store/toast';
 import { useT } from '@/i18n';
-import { colors, fontSize, spacing, themed } from '@/theme';
+import { colors, fontSize, radius, spacing, themed } from '@/theme';
 import { Cover } from './Cover';
 import { Dialog } from './Dialog';
 import { ExplicitBadge, useExplicitBadge } from './ExplicitBadge';
@@ -422,47 +422,58 @@ export function SongMenuSheet() {
                       <Icon name="chevron-back" size={24} color={colors.text} />
                       <Text style={styles.actionText}>{t('Sleep timer')}</Text>
                     </Pressable>
-                    {[15, 30, 45, 60].map((m) => (
+                    {/* Two short rows of choices rather than nine lines that
+                        each repeat a clock or a note: what is being chosen is
+                        a number, and the row it sits in says of what. */}
+                    <Text style={styles.sleepGroup}>{t('Minutes')}</Text>
+                    <View style={styles.sleepRow}>
+                      {[15, 30, 45, 60].map((m) => (
+                        <Pressable
+                          key={m}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('{n} minutes', { n: m })}
+                          style={({ pressed }) => [styles.sleepChip, pressed && { opacity: 0.6 }]}
+                          onPress={() => {
+                            setSleepTimer(m);
+                            toast(t('Will pause in {n} min', { n: m }));
+                            close();
+                          }}
+                        >
+                          <Text style={styles.sleepChipText}>{t('{n} min', { n: m })}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    <Text style={styles.sleepGroup}>{t('Songs')}</Text>
+                    <View style={styles.sleepRow}>
                       <Pressable
-                        key={m}
-                        style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('When the song ends')}
+                        style={({ pressed }) => [styles.sleepChip, pressed && { opacity: 0.6 }]}
                         onPress={() => {
-                          setSleepTimer(m);
-                          toast(t('Will pause in {n} min', { n: m }));
+                          setSleepAtSongEnd();
+                          toast(t('Will pause when the song ends'));
                           close();
                         }}
                       >
-                        <Icon name="time-outline" size={24} color={colors.text} />
-                        <Text style={styles.actionText}>{t('{n} minutes', { n: m })}</Text>
+                        <Text style={styles.sleepChipText}>{t('End of song')}</Text>
                       </Pressable>
-                    ))}
-                    <Pressable
-                      style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
-                      onPress={() => {
-                        setSleepAtSongEnd();
-                        toast(t('Will pause when the song ends'));
-                        close();
-                      }}
-                    >
-                      <Icon name="musical-note-outline" size={24} color={colors.text} />
-                      <Text style={styles.actionText}>{t('When the song ends')}</Text>
-                    </Pressable>
-                    {/* The same stop, a few songs later (#383). "When the song
-                        ends" above is the one-song case of it. */}
-                    {[3, 5, 10].map((n) => (
-                      <Pressable
-                        key={`songs-${n}`}
-                        style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
-                        onPress={() => {
-                          setSleepAtSongEnd(n);
-                          toast(t('Will pause after {n} songs', { n }));
-                          close();
-                        }}
-                      >
-                        <Icon name="musical-notes-outline" size={24} color={colors.text} />
-                        <Text style={styles.actionText}>{t('After {n} songs', { n })}</Text>
-                      </Pressable>
-                    ))}
+                      {/* The same stop, a few songs later (#383). */}
+                      {[3, 5, 10].map((n) => (
+                        <Pressable
+                          key={`songs-${n}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('After {n} songs', { n })}
+                          style={({ pressed }) => [styles.sleepChip, pressed && { opacity: 0.6 }]}
+                          onPress={() => {
+                            setSleepAtSongEnd(n);
+                            toast(t('Will pause after {n} songs', { n }));
+                            close();
+                          }}
+                        >
+                          <Text style={styles.sleepChipText}>{t('{n} songs', { n })}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
                     {sleepEndsAt || sleepAtSongEnd || sleepSongsLeft > 0 ? (
                       <Pressable
                         style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
@@ -830,6 +841,24 @@ const styles = themed((colors) => ({
     paddingVertical: spacing.md,
   },
   actionText: { color: colors.text, fontSize: fontSize.md },
+  sleepGroup: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    fontWeight: '500',
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  sleepRow: { flexDirection: 'row', gap: spacing.sm },
+  sleepChip: {
+    flex: 1,
+    height: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceHighlight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
+  sleepChipText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500', textAlign: 'center' },
   quickRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',

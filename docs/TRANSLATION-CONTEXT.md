@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 944 of them.
+Every string the app can show, under the screen it shows up on. 949 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -39,8 +39,10 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `{artist} Radio` |  |
+| `{n} min` | Sleep timer button: pause after n minutes. Short, fits a small button. |
 | `{n} minutes` | A value of the sleep timer, in minutes from now |
 | `{n} more` | Under a heading of the update prompt: how many more lines of that kind the release notes have |
+| `{n} songs` | Sleep timer button: pause after n songs (3, 5 or 10). Short, fits a small button. |
 | `{n} songs, {size}, copied into a folder of their own.` | The line under that title |
 | `1 day` | How long a shared link lasts, counted from the moment it is made |
 | `1 hour` | How long a shared link lasts, counted from the moment it is made. Not a time of day |
@@ -74,6 +76,7 @@ you are actually typing into, which is easier than reading it here.
 | `Download removed` | Toast: the file was deleted, the song stays in the library |
 | `Downloading Resonus {version}` |  |
 | `Duration` | Label of a field in the song information sheet: how long the song is |
+| `End of song` | Sleep timer button: pause when the current song ends. Short, fits a small button. |
 | `Episode information` |  |
 | `Explicit` | A value of `Content`: the recording carries a parental advisory (strong language). Also read out for the E badge next to a title |
 | `Export “{name}”?` | Confirms getting the files of an album or playlist out of the app |
@@ -89,6 +92,7 @@ you are actually typing into, which is easier than reading it here.
 | `Library updated` | Toast after the phone finished going through its own files |
 | `Mark as played` |  |
 | `Mark as unplayed` |  |
+| `Minutes` | Sleep timer: heading over the 15/30/45/60 min buttons. |
 | `Mix of “{name}”` | What the player calls the queue once it has grown past its album into songs the app picked itself. `{name}` is the song it was grown from |
 | `Mix started` | The toast that says the app is now picking the songs |
 | `Moods` | Mood tags the server has on the song: mellow, energetic… |
@@ -896,6 +900,7 @@ you are actually typing into, which is easier than reading it here.
 | `Start on your playlists` | A switch: with it on, Your library with no chip pressed shows the Favorites entry and the playlists, the way it used to, instead of albums, artists and playlists mixed together |
 | `The line being sung is the lit one` |  |
 | `These lines stand in for the lyrics` |  |
+| `With more than five tabs, only the icons are shown.` | Description under Show tab names in Home & tabs: tab names are hidden when the bar has six or more tabs. |
 | `With no chip pressed, Your library shows Favorites and your playlists instead of everything mixed together.` |  |
 | `Your library` | The tab with your albums, artists and playlists |
 | `Your library chips` |  |

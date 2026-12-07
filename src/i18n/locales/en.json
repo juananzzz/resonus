@@ -942,5 +942,10 @@
   "Change photo": "Change photo",
   "Remove photo": "Remove photo",
   "Saved on this phone; the server didn't take it": "Saved on this phone; the server didn't take it",
-  "Streaming, equalizer, autoplay": "Streaming, equalizer, autoplay"
+  "Streaming, equalizer, autoplay": "Streaming, equalizer, autoplay",
+  "With more than five tabs, only the icons are shown.": "With more than five tabs, only the icons are shown.",
+  "Minutes": "Minutes",
+  "{n} min": "{n} min",
+  "End of song": "End of song",
+  "{n} songs": "{n} songs"
 }

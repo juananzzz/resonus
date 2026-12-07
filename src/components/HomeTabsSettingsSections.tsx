@@ -388,7 +388,12 @@ export function NavigationBarSettings() {
         <SwitchList
           options={[
             { label: t('Pill-shaped navigation bar'), value: st.navbarPills, onChange: st.setNavbarPills },
-            { label: t('Show tab names'), value: st.showTabLabels, onChange: st.setShowTabLabels },
+            {
+              label: t('Show tab names'),
+              description: t('With more than five tabs, only the icons are shown.'),
+              value: st.showTabLabels,
+              onChange: st.setShowTabLabels,
+            },
             { label: t('Always show the navigation bar'), value: st.alwaysShowTabs, onChange: st.setAlwaysShowTabs },
           ]}
         />

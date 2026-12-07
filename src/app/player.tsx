@@ -1096,7 +1096,8 @@ export default function PlayerScreen() {
   // and the speed button while not at 1×, and then it is there.
   const buttonOn = (key: string) => playerButtons.some((b) => b.key === key && b.enabled);
   const menuOptions = () => ({
-    showLyrics: canOpenLyrics,
+    // Lyrics like devices and speed: in the menu when its button is not on screen.
+    showLyrics: canOpenLyrics && !buttonOn('lyrics'),
     queue: true,
     devices: !buttonOn('devices') && canDevices && !remoteDevice ? () => setOutputOpen(true) : undefined,
     speed: !buttonOn('speed') && canSpeed && speed === 1 ? () => openSpeedSheet.current() : undefined,

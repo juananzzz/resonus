@@ -93,7 +93,9 @@ export function GlobalTabBar() {
   // changes underneath it.
   const mode = useThemeMode();
   const bottomTabs = useSettings((s) => s.bottomTabs);
-  const showLabels = useSettings((s) => s.showTabLabels);
+  // Past five tabs a name no longer fits under its icon and gets cut in two:
+  // icons alone read better than half-words.
+  const showLabels = useSettings((s) => s.showTabLabels) && bottomTabs.filter((t) => t.enabled).length <= 5;
   const compact = useCompactTabBar();
   const barHeight = useTabBarHeight();
   const root = segments[0];

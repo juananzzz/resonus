@@ -34,6 +34,10 @@ Releases before 0.2.1 are only listed on the
 
 ### Changed
 
+- The sleep timer offers its times and song counts as two rows of buttons.
+- With more than five tabs, the navigation bar shows only icons so no name is cut.
+- The player's ⋯ menu no longer lists Lyrics while the Lyrics button is on screen.
+- The OpenSubsonic logo is round like the others.
 - The sign-in screen shows each saved profile with its photo.
 - Radios have a new card and screen design, each with its own colourful background.
 - Internet radio is called Stations.
