@@ -322,6 +322,34 @@ export const streamUrl = (
   format?: string,
 ) => api(auth).streamUrl(auth, id, maxBitRate, timeOffset, format);
 
+export const rendererStreamUrl = (
+  auth: SubsonicAuth,
+  id: string,
+  maxBitRate?: number,
+  timeOffset?: number,
+  format?: string,
+) =>
+  auth.serverType === 'jellyfin'
+    ? Jellyfin.dlnaStreamUrl(auth, id, maxBitRate, timeOffset, format)
+    : Subsonic.streamUrl(auth, id, maxBitRate, timeOffset, format);
+
+export async function resolveRendererAuth(auth: SubsonicAuth): Promise<SubsonicAuth> {
+  if (auth.serverType !== 'jellyfin') return auth;
+  return { ...auth, serverUrl: await Jellyfin.getLocalAddress(auth) };
+}
+
+export function rendererSeekMetadata(
+  auth: SubsonicAuth | null,
+  hasServerStream: boolean,
+  sourceContainer?: string,
+): { supportsStartTimeTicks?: boolean; sourceContainer?: string } {
+  if (auth?.serverType !== 'jellyfin' || !hasServerStream) return {};
+  return {
+    supportsStartTimeTicks: true,
+    sourceContainer: sourceContainer?.toLowerCase(),
+  };
+}
+
 /** Server OpenSubsonic extensions (Jellyfin doesn't have them: empty list). */
 export const getOpenSubsonicExtensions = (auth: SubsonicAuth): Promise<string[]> =>
   auth.serverType === 'jellyfin'

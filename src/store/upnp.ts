@@ -9,7 +9,14 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { create } from 'zustand';
 
-import { coverArtUrl as serverCoverArtUrl, streamUrl, type Song } from '@/api/backend';
+import {
+  coverArtUrl as serverCoverArtUrl,
+  rendererSeekMetadata,
+  rendererStreamUrl,
+  resolveRendererAuth,
+  type Song,
+  type SubsonicAuth,
+} from '@/api/backend';
 import { COVER } from '@/api/data';
 import { transcodeTarget } from '@/lib/audioQuality';
 import { localFileUrl, publishLocalFiles, stopLocalHttp } from '@/lib/localHttp';
@@ -385,8 +392,7 @@ function firstNonBlank(...values: (string | undefined | null)[]): string | undef
   return values.find((value) => value?.trim())?.trim();
 }
 
-function buildUpnpTrackInfo(song: Song) {
-  const auth = useAuthStore.getState().auth;
+function buildUpnpTrackInfo(song: Song, streamAuth = useAuthStore.getState().auth) {
   const listedArtists = firstNonBlank(song.artists?.map((a) => a.name).filter(Boolean).join(', '));
   const listedAlbumArtists = firstNonBlank(song.albumArtists?.map((a) => a.name).filter(Boolean).join(', '));
   // The picture comes from wherever the song does, and by the same test: a
@@ -398,8 +404,8 @@ function buildUpnpTrackInfo(song: Song) {
   const cover = song.albumId ?? song.coverArt;
   const artworkUrl = servedByPhone(song)
     ? localFileUrl(localCoverUrl(cover))
-    : auth
-      ? serverCoverArtUrl(auth, cover, COVER.card)
+    : streamAuth
+      ? serverCoverArtUrl(streamAuth, cover, COVER.card)
       : undefined;
   return {
     title: song.title,
@@ -419,11 +425,25 @@ function buildUpnpTrackInfo(song: Song) {
  * fetches for itself, so a URL on the server is one this phone does not have to
  * stay awake to answer.
  */
-function serverStreamUrl(song: Song): string | undefined {
-  const { auth, offline } = useAuthStore.getState();
+function serverStreamUrl(song: Song, streamAuth = useAuthStore.getState().auth): string | undefined {
+  const { offline } = useAuthStore.getState();
+  const auth = streamAuth;
   if (!auth || offline || song.url) return undefined;
   const { bitRate, format } = castTarget(song);
-  return streamUrl(auth, song.id, bitRate, 0, format);
+  return rendererStreamUrl(auth, song.id, bitRate, 0, format);
+}
+
+async function resolveRendererStreamAuth(queue: Song[]): Promise<SubsonicAuth | null> {
+  const { auth, offline } = useAuthStore.getState();
+  if (!auth || offline || !queue.some((song) => !song.url)) return auth;
+  try {
+    const rendererAuth = await resolveRendererAuth(auth);
+    if (rendererAuth.serverUrl !== auth.serverUrl) note('cast: using selected server address for renderer');
+    return rendererAuth;
+  } catch {
+    note('cast: could not resolve server address for renderer; using configured address');
+    return auth;
+  }
 }
 
 /** The Wi-Fi quality settings, which are the ones a renderer on the LAN uses. */
@@ -458,9 +478,9 @@ function servedByPhone(song: Song): boolean {
  * nothing (see `buildUpnpQueuePayload`), so a single downloaded song in the
  * queue was a Sonos that played none of it.
  */
-function buildUpnpTrackUrl(song: Song): string | undefined {
+function buildUpnpTrackUrl(song: Song, streamAuth = useAuthStore.getState().auth): string | undefined {
   if (song.url) return song.url;
-  return serverStreamUrl(song) ?? localFileUrl(song.localUri);
+  return serverStreamUrl(song, streamAuth) ?? localFileUrl(song.localUri);
 }
 
 /** The image mime of a cover this phone wrote, which it named for its format. */
@@ -503,15 +523,30 @@ async function ensureLocalFilesServed(songs: Song[]): Promise<void> {
   await publishLocalFiles(files);
 }
 
-function buildUpnpQueuePayload(queue: Song[]) {
+function buildUpnpQueuePayload(queue: Song[], streamAuth: SubsonicAuth | null) {
   const tracks = queue.map((song) => {
-    const url = buildUpnpTrackUrl(song);
+    const url = buildUpnpTrackUrl(song, streamAuth);
     if (!url) return null;
-    const info = buildUpnpTrackInfo(song);
-    return { id: song.id, url, mime: castMime(song, transcodedTo(song)), ...info };
+    const info = buildUpnpTrackInfo(song, streamAuth);
+    const transcodeFormat = transcodedTo(song, streamAuth);
+    return {
+      id: song.id,
+      url,
+      mime: castMime(song, transcodeFormat),
+      isTranscoded: transcodeFormat != null,
+      ...rendererSeekMetadata(streamAuth, !!serverStreamUrl(song, streamAuth), song.suffix),
+      ...info,
+    };
   });
   if (tracks.some((track) => track == null)) return null;
-  return tracks as (ReturnType<typeof buildUpnpTrackInfo> & { id: string; url: string; mime: string })[];
+  return tracks as (
+    ReturnType<typeof buildUpnpTrackInfo> & {
+      id: string;
+      url: string;
+      mime: string;
+      isTranscoded: boolean;
+    } & ReturnType<typeof rendererSeekMetadata>
+  )[];
 }
 
 /**
@@ -524,8 +559,8 @@ function buildUpnpQueuePayload(queue: Song[]) {
  * the type in the DIDL disagreeing with the type the phone then served it as,
  * which is the one thing a renderer is entitled to give up over.
  */
-function transcodedTo(song: Song): string | undefined {
-  if (!serverStreamUrl(song)) return undefined;
+function transcodedTo(song: Song, streamAuth = useAuthStore.getState().auth): string | undefined {
+  if (!serverStreamUrl(song, streamAuth)) return undefined;
   const { bitRate, format } = castTarget(song);
   return bitRate > 0 ? format : undefined;
 }
@@ -614,11 +649,11 @@ export async function upnpLoad(
     // Both renderer-side Sonos queues and native-managed ordinary queues need
     // every phone-served URL to remain reachable after JS is suspended.
     const sonos = currentUpnpDevice()?.isSonos;
+    const streamAuth = await resolveRendererStreamAuth(queue);
     await ensureLocalFilesServed(queue);
     const ok = sonos
-      ? await loadSonosQueue(queue, index, autoplay, startTimeSec, playMode)
-      : await loadGenericUpnpQueue(queue, index, autoplay, startTimeSec, playMode);
-    if (ok && startTimeSec > 0) void native.seek(startTimeSec * 1000);
+      ? await loadSonosQueue(queue, index, autoplay, startTimeSec, playMode, streamAuth)
+      : await loadGenericUpnpQueue(queue, index, autoplay, startTimeSec, playMode, streamAuth);
     // Not every renderer starts on its own after being handed a URI: Sonos
     // waits for an explicit Play and otherwise sits silent while the app
     // believes it's playing. Sending it always is harmless — one that already
@@ -642,8 +677,9 @@ export async function upnpSyncQueue(
   playMode: string,
 ): Promise<boolean> {
   if (!native || !isUpnpConnected()) return false;
+  const streamAuth = await resolveRendererStreamAuth(queue);
   await ensureLocalFilesServed(queue);
-  const payload = buildUpnpQueuePayload(queue);
+  const payload = buildUpnpQueuePayload(queue, streamAuth);
   if (!payload) return false;
   try {
     return (await native.syncQueue(
@@ -695,8 +731,9 @@ async function loadSonosQueue(
   autoplay: boolean,
   startTimeSec: number,
   playMode: string,
+  streamAuth: SubsonicAuth | null,
 ): Promise<boolean> {
-  const payload = buildUpnpQueuePayload(queue);
+  const payload = buildUpnpQueuePayload(queue, streamAuth);
   if (!payload) return false;
   return (await native.loadQueue(
     JSON.stringify({
@@ -719,8 +756,9 @@ async function loadGenericUpnpQueue(
   autoplay: boolean,
   startTimeSec: number,
   playMode: string,
+  streamAuth: SubsonicAuth | null,
 ): Promise<boolean> {
-  const payload = buildUpnpQueuePayload(queue);
+  const payload = buildUpnpQueuePayload(queue, streamAuth);
   if (!payload) return false;
   const load = (tracks: typeof payload) => native.loadQueue(JSON.stringify({
     tracks,
@@ -733,7 +771,7 @@ async function loadGenericUpnpQueue(
   // Preserve the existing format fallback without throwing away the native
   // queue: replace only the selected URI and submit the complete queue again.
   if (!ok) {
-    const mp3Url = mp3StreamUrl(queue[index]);
+    const mp3Url = mp3StreamUrl(queue[index], streamAuth);
     if (mp3Url && mp3Url !== payload[index]?.url) {
       const fallback = [...payload];
       fallback[index] = { ...fallback[index], url: mp3Url, mime: 'audio/mpeg' };
@@ -747,11 +785,15 @@ async function loadGenericUpnpQueue(
  *  serving it — a file coming off this phone, or a URL of its own. Asked the
  *  same way `serverStreamUrl` asks it, since this is the second attempt at
  *  exactly that URL. */
-function mp3StreamUrl(song: Song): string | undefined {
-  const { auth, offline } = useAuthStore.getState();
-  if (!auth || offline || song.url || !serverStreamUrl(song)) return undefined;
+function mp3StreamUrl(
+  song: Song,
+  streamAuth = useAuthStore.getState().auth,
+): string | undefined {
+  const { offline } = useAuthStore.getState();
+  const auth = streamAuth;
+  if (!auth || offline || song.url || !serverStreamUrl(song, streamAuth)) return undefined;
   const { bitRate } = castTarget(song);
-  return streamUrl(
+  return rendererStreamUrl(
     auth,
     song.id,
     bitRate > 0 ? bitRate : CAST_MP3_BITRATE,

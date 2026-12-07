@@ -186,6 +186,14 @@ function buildUrl(auth: SubsonicAuth, path: string, params: Params = {}): string
   return `${auth.serverUrl}${path}${qs ? `?${qs}` : ''}`;
 }
 
+/** Server base URL selected for the network address of this client. */
+export async function getLocalAddress(auth: SubsonicAuth): Promise<string> {
+  const info = await request<{ LocalAddress?: string }>(auth, '/System/Info/Public');
+  const address = info.LocalAddress?.trim();
+  if (!address) throw new Error('Jellyfin did not provide a local server address');
+  return address.replace(/\/+$/, '');
+}
+
 /** Authenticated request; returns the JSON (or undefined if no body). */
 async function request<T>(
   auth: SubsonicAuth,
@@ -1517,4 +1525,15 @@ export function streamUrl(
     MaxStreamingBitrate: maxBitRate > 0 ? maxBitRate * 1000 : 140_000_000,
     StartTimeTicks: timeOffset > 0 ? Math.round(timeOffset * TICKS_PER_SECOND) : undefined,
   });
+}
+
+export function dlnaStreamUrl(
+  auth: SubsonicAuth,
+  id: string,
+  maxBitRate = 0,
+  timeOffset = 0,
+  format = '',
+): string {
+  const url = streamUrl(auth, id, maxBitRate, timeOffset, format);
+  return `${url}${url.includes('?') ? '&' : '?'}dlnaheaders=true`;
 }
