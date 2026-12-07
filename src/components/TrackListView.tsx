@@ -5,7 +5,7 @@
  */
 import Icon from '@/components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Link, useRouter } from 'expo-router';
+import { Link, usePathname, useRouter } from 'expo-router';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -329,6 +329,17 @@ export function TrackListView({
   }, [tint.known, tintIn]);
   const headerColor = accentColor ?? dominant;
   const shuffle = usePlayerStore((s) => s.shuffle);
+  // This page is what is playing (it started the queue): the big button is the
+  // player's own play/pause then, rather than starting the list over.
+  const pathname = usePathname();
+  const isSource = usePlayerStore((s) => !!s.sourceHref && s.sourceHref === pathname && s.queue.length > 0);
+  const playing = usePlayerStore((s) => s.isPlaying);
+  const toggle = usePlayerStore((s) => s.toggle);
+  const showPause = isSource && playing;
+  const pressPlay = () => {
+    if (isSource) toggle();
+    else if (songs.length > 0) void onPlay(0);
+  };
   const queueDealt = usePlayerStore((s) => s.queueDealt);
   // The shuffle button gets tinted only if this list is the one playing;
   // otherwise, the (global) shuffle mode would also tint the buttons of
@@ -1030,10 +1041,10 @@ export function TrackListView({
             <Pressable
               style={[styles.playButton, { backgroundColor: colors.accent }]}
               accessibilityRole="button"
-              accessibilityLabel={t('Play')}
-              onPress={() => songs.length > 0 && onPlay(0)}
+              accessibilityLabel={showPause ? t('Pause') : t('Play')}
+              onPress={pressPlay}
             >
-              <Icon name="play" size={28} color={colors.onAccent} />
+              <Icon name={showPause ? 'pause' : 'play'} size={28} color={colors.onAccent} />
             </Pressable>
           </Animated.View>
         </Animated.View>
@@ -1317,8 +1328,8 @@ export function TrackListView({
               overBar && !selecting ? 'no-hide-descendants' : 'auto'
             }
             accessibilityRole="button"
-            accessibilityLabel={t('Play')}
-            onPress={() => songs.length > 0 && onPlay(0)}
+            accessibilityLabel={showPause ? t('Pause') : t('Play')}
+            onPress={pressPlay}
           >
             <Animated.View
               style={[
@@ -1326,7 +1337,7 @@ export function TrackListView({
                 { backgroundColor: colors.accent, opacity: slotOpacity },
               ]}
             >
-              <Icon name="play" size={28} color={colors.onAccent} />
+              <Icon name={showPause ? 'pause' : 'play'} size={28} color={colors.onAccent} />
             </Animated.View>
           </Pressable>
         </View>

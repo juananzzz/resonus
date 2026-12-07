@@ -63,6 +63,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- On the album, playlist or Favorites page that is playing, the big button pauses and resumes instead of starting over.
 - Home opens on its own layout instead of the default one for a moment, so its buttons, tabs and quick grid no longer pop in.
 - The player opens on the cover's colour instead of grey before its blurred background appears.
 - Radio cards no longer show a grey silhouette when the server has no photo of the artist.
