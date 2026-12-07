@@ -9,6 +9,8 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+## [0.8.9] - 2026-12-08
+
 ### Added
 
 - What's new: an update now shows its highlights as cards to swipe through, each with a screenshot and a short explanation, above the full list of changes.

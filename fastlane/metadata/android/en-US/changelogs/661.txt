@@ -1,0 +1,8 @@
+Added
+
+- Your year's Wrapped: your year as stories, each over a song from your library, ending on a poster to share.
+- What's new: an update shows its highlights as cards to swipe through before updating.
+- Album pages can show the cover, blurred, behind the whole page.
+- Sleep timer: pause after 3, 5 or 10 songs, or any number of minutes or songs you set (#383).
+…
+https://github.com/juananzzz/resonus/releases/tag/v0.8.9
