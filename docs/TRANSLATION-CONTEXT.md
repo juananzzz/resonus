@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 993 of them.
+Every string the app can show, under the screen it shows up on. 994 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -392,7 +392,6 @@ you are actually typing into, which is easier than reading it here.
 | `Saved queue` |  |
 | `Saved queues` |  |
 | `Scanning your music…` | Going through the phone's own files |
-| `See your year in music` |  |
 | `Your {year} Wrapped` | Card on Home and screen title: a poster of the year's top artists and songs. Keep 'Wrapped' as is, it is the name people know these recaps by |
 | `Your {year} Wrapped is here` | Card on Home announcing the year's Wrapped. Keep 'Wrapped' as is |
 | `Your top artists and songs of the year, in one poster` |  |
@@ -715,7 +714,6 @@ you are actually typing into, which is easier than reading it here.
 | `Scrobbling, Discord` |  |
 | `Search settings` |  |
 | `Sections` | Tab of Settings › Home & tabs: the rows of Home (Discover, Radios, Playlists…), their order, and the artist radios |
-| `See your year in music` |  |
 | `Settings` | The app's settings, and the button that opens them |
 | `songs` | Profile card stat under a number (8,214 songs). Lower case, plural. |
 | `Streaming, equalizer, autoplay` |  |
@@ -1287,6 +1285,7 @@ you are actually typing into, which is easier than reading it here.
 | `Songs played` |  |
 | `songs, on {count} albums` |  |
 | `That's {count} full days of music` | Under the minutes listened this year: the same time in whole days |
+| `the average year of what you played` | Under a big year: the average release year of the songs played this year |
 | `The Explorer` | Listening type: plays spread over many artists. Title case, like a character name |
 | `The latest: {title} · {artist}` | The most recent song given a heart this year: its title and artist |
 | `The Loyal Fan` | Listening type: most plays went to a few artists. Title case, like a character name |
@@ -1294,7 +1293,8 @@ you are actually typing into, which is easier than reading it here.
 | `Top genre` |  |
 | `Top songs` |  |
 | `Unmute` |  |
-| `Your decade` |  |
+| `years old: the age of your taste` | Under a big number: how many years ago that average year was, said as the age of the user's taste in music |
+| `Your {year}` | Small label on a Wrapped story: the year the recap is about, like 'Your 2026' |
 | `Your format` | Label of a story: the audio file format (FLAC, MP3...) most of the user's plays this year came in |
 
 ## Used all over the app

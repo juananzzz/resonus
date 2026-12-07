@@ -971,7 +971,6 @@
   "Next story": "Siguiente historia",
   "Previous story": "Historia anterior",
   "Resonus Wrapped": "Resonus Wrapped",
-  "See your year in music": "Mira tu año en música",
   "Songs played": "Canciones escuchadas",
   "The Explorer": "El Explorador",
   "The Loyal Fan": "El Fan Fiel",
@@ -979,7 +978,6 @@
   "Top genre": "Género top",
   "Top songs": "Canciones top",
   "Unmute": "Activar sonido",
-  "Your decade": "Tu década",
   "Your {year} Wrapped is here": "Ya está tu Wrapped de {year}",
   "by {count} artists": "de {count} artistas",
   "of your plays went to these ten artists": "de tus escuchas fueron para estos diez artistas",
@@ -992,5 +990,8 @@
   "Your format": "Tu formato",
   "{pct}% of your plays": "El {pct}% de tus escuchas",
   "{pct}% lossless, mostly at {quality}": "Un {pct}% sin pérdida, casi todo a {quality}",
-  "{pct}% lossless": "Un {pct}% sin pérdida"
+  "{pct}% lossless": "Un {pct}% sin pérdida",
+  "Your {year}": "Tu {year}",
+  "the average year of what you played": "el año medio de lo que escuchaste",
+  "years old: the age of your taste": "años: la edad de tu gusto musical"
 }

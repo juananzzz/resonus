@@ -109,9 +109,6 @@ export function WrappedCard() {
           <Text style={styles.title} numberOfLines={2}>
             {t('Your {year} Wrapped is here', { year })}
           </Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {t('See your year in music')}
-          </Text>
         </View>
         <Pressable
           hitSlop={10}
@@ -231,11 +228,6 @@ const styles = themed((colors) => ({
   },
   info: { flex: 1, minWidth: 0 },
   title: { color: '#fff', fontSize: fontSize.lg, fontWeight: '800' },
-  subtitle: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: fontSize.sm,
-    marginTop: 2,
-  },
   close: {
     position: 'absolute',
     top: spacing.sm,

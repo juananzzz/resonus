@@ -294,11 +294,19 @@ function Kicker({ children, delay = 200 }: { children: string; delay?: number })
   );
 }
 
-function Line({ children, delay = 600 }: { children: ReactNode; delay?: number }) {
+function Line({
+  children,
+  delay = 600,
+  center,
+}: {
+  children: ReactNode;
+  delay?: number;
+  center?: boolean;
+}) {
   return (
     <Animated.Text
       entering={FadeInDown.delay(delay).duration(450).easing(EASE_OUT)}
-      style={styles.line}
+      style={[styles.line, center && { textAlign: 'center' }]}
     >
       {children}
     </Animated.Text>
@@ -556,62 +564,91 @@ function Genre({ stats }: { stats: WrappedStats }) {
   );
 }
 
-function Bar({ height, hot, delay }: { height: number; hot: boolean; delay: number }) {
-  const h = useSharedValue(0);
+/** Rings of colour at the top of a story, breathing slowly. */
+function Rings() {
+  const { width } = useWindowDimensions();
+  const b = useSharedValue(0);
   useEffect(() => {
-    h.value = withDelay(
-      delay,
-      withTiming(height, { duration: 900, easing: Easing.out(Easing.back(1.4)) }),
+    b.value = withRepeat(
+      withTiming(1, { duration: 4200, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
     );
-  }, [h, height, delay]);
-  const a = useAnimatedStyle(() => ({ height: `${h.value}%` }));
-  return hot ? (
-    <Animated.View style={[styles.barShape, a, { overflow: 'hidden' }]}>
-      <LinearGradient colors={[LIME, CYAN] as const} style={StyleSheet.absoluteFill} />
+  }, [b]);
+  const a = useAnimatedStyle(() => ({ transform: [{ scale: 1 + b.value * 0.06 }] }));
+  const colors = [PINK, '#14b8a6', '#a855f7', '#14b8a6', PINK, '#3b82f6'];
+  const big = width * 2.2;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.rings,
+        { width: big, height: big, left: (width - big) / 2, top: -big * 0.62 },
+        a,
+      ]}
+    >
+      {colors.map((c, k) => {
+        const d = big * (1 - k * 0.13);
+        return (
+          <View
+            key={k}
+            style={{
+              position: 'absolute',
+              width: d,
+              height: d,
+              borderRadius: d / 2,
+              borderWidth: width * 0.09,
+              borderColor: c,
+              opacity: 0.55,
+            }}
+          />
+        );
+      })}
     </Animated.View>
-  ) : (
-    <Animated.View style={[styles.barShape, a, { backgroundColor: 'rgba(255,255,255,0.14)' }]} />
   );
 }
 
-function Decades({ stats }: { stats: WrappedStats }) {
+/**
+ * The age of the person's taste: the average release year of what they
+ * played, weighted by plays, and how many years ago that was.
+ */
+function TasteAge({ stats }: { stats: WrappedStats }) {
   const t = useT();
   const { width } = useWindowDimensions();
-  const top = stats.decades.reduce((a, b) => (b.plays > a.plays ? b : a));
-  const shown = stats.decades.slice(-7);
-  const max = Math.max(...shown.map((d) => d.plays));
-  const label = (d: number) => `${String(d).slice(2)}s`;
+  const avg = stats.avgYear!;
+  const age = Math.max(0, stats.year - avg);
+  const blue = '#a5c8ff';
   return (
-    <Frame
-      enter="wipeUp"
-      color="#071c26"
-      glows={[
-        ['rgba(34,211,238,0.45)', 0.8, 0.25, 1.3],
-        ['rgba(59,130,246,0.45)', 0.1, 0.7, 1.2],
-      ]}
-    >
-      <View style={styles.bars}>
-        {shown.map((d, k) => (
-          <View key={d.decade} style={styles.barCol}>
-            <Bar
-              height={Math.max(6, (d.plays / max) * 100)}
-              hot={d.decade === top.decade}
-              delay={250 + k * 80}
-            />
-            <Text style={[styles.barLabel, d.decade === top.decade && { color: LIME, opacity: 1 }]}>
-              {label(d.decade)}
-            </Text>
-          </View>
-        ))}
-      </View>
-      <View style={[styles.bottomBlock, { bottom: '14%' }]}>
-        <Kicker>{t('Your decade')}</Kicker>
-        <Animated.Text
-          entering={ZoomIn.delay(600)}
-          style={[styles.giant, { fontSize: width * 0.44, color: LIME }]}
+    <Frame enter="wipeUp" color="#14142b" glows={[['rgba(59,130,246,0.45)', 0.5, 0.95, 1.5]]}>
+      <Rings />
+      <LinearGradient
+        colors={['transparent', '#14142b'] as const}
+        style={[styles.ringsFade, { top: '18%' }]}
+      />
+      <View style={styles.ageBlock}>
+        <Animated.View
+          entering={FadeInDown.delay(150).duration(450).easing(EASE_OUT)}
+          style={styles.pill}
         >
-          {label(top.decade)}
+          <Text style={styles.pillText}>{t('Your {year}', { year: stats.year })}</Text>
+        </Animated.View>
+        <Animated.Text
+          entering={ZoomIn.delay(250).duration(500).easing(EASE_OUT)}
+          style={[styles.giant, { fontSize: width * 0.3, color: blue, textAlign: 'center' }]}
+        >
+          {avg}
         </Animated.Text>
+        <Line delay={550} center>
+          {t('the average year of what you played')}
+        </Line>
+        <View style={{ height: 36 }} />
+        <Count
+          value={age}
+          style={[styles.giant, { fontSize: width * 0.22, color: blue, textAlign: 'center' }]}
+        />
+        <Line delay={1500} center>
+          {t('years old: the age of your taste')}
+        </Line>
       </View>
     </Frame>
   );
@@ -1247,13 +1284,14 @@ export function buildStories(stats: WrappedStats, poster: () => ReactNode): Stor
       () => <Genre stats={stats} />,
     );
   }
-  if (stats.decades.length >= 2) {
-    const top = stats.decades.reduce((a, b) => (b.plays > a.plays ? b : a)).decade;
-    add(
-      'decades',
-      fresh((t) => !!t.year && Math.floor(t.year / 10) * 10 === top, 4),
-      () => <Decades stats={stats} />,
-    );
+  if (stats.avgYear) {
+    const avg = stats.avgYear;
+    // A song from around the year the taste averages to.
+    const near = [...p]
+      .filter((t) => t.year && !used.has(t.id))
+      .sort((a, b) => Math.abs(a.year! - avg) - Math.abs(b.year! - avg))[0];
+    if (near) used.add(near.id);
+    add('age', near ?? fresh(() => true, 4), () => <TasteAge stats={stats} />);
   }
   const artist = stats.artists[0];
   if (artist)
@@ -1355,21 +1393,33 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-6deg' }],
   },
   band: { fontSize: 96, lineHeight: 102, fontWeight: '900', letterSpacing: -3 },
-  bars: {
-    position: 'absolute',
-    left: 32,
-    right: 32,
-    top: '17%',
-    height: '36%',
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'flex-end',
-  },
-  barCol: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
-  barShape: { width: '100%', borderRadius: 999 },
-  barLabel: { color: '#fff', opacity: 0.7, fontSize: 12, fontWeight: '700' },
   photo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   songRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // Soft, like light through a prism; Android 12 and up blur it, older ones show it sharp.
+  rings: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+    filter: [{ blur: 12 }],
+  },
+  ringsFade: { position: 'absolute', left: 0, right: 0, height: '30%' },
+  ageBlock: {
+    position: 'absolute',
+    left: 26,
+    right: 26,
+    top: '22%',
+    bottom: '12%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pill: {
+    backgroundColor: '#a5c8ff',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    marginBottom: 8,
+  },
+  pillText: { color: '#0b0b0b', fontSize: 14, fontWeight: '800' },
   formatBar: {
     flexDirection: 'row',
     height: 14,

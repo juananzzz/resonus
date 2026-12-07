@@ -970,7 +970,6 @@
   "Next story": "Next story",
   "Previous story": "Previous story",
   "Resonus Wrapped": "Resonus Wrapped",
-  "See your year in music": "See your year in music",
   "Songs played": "Songs played",
   "The Explorer": "The Explorer",
   "The Loyal Fan": "The Loyal Fan",
@@ -978,7 +977,6 @@
   "Top genre": "Top genre",
   "Top songs": "Top songs",
   "Unmute": "Unmute",
-  "Your decade": "Your decade",
   "Your {year} Wrapped is here": "Your {year} Wrapped is here",
   "by {count} artists": "by {count} artists",
   "of your plays went to these ten artists": "of your plays went to these ten artists",
@@ -991,5 +989,8 @@
   "Your format": "Your format",
   "{pct}% of your plays": "{pct}% of your plays",
   "{pct}% lossless, mostly at {quality}": "{pct}% lossless, mostly at {quality}",
-  "{pct}% lossless": "{pct}% lossless"
+  "{pct}% lossless": "{pct}% lossless",
+  "Your {year}": "Your {year}",
+  "the average year of what you played": "the average year of what you played",
+  "years old: the age of your taste": "years old: the age of your taste"
 }
