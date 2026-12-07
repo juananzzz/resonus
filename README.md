@@ -32,11 +32,11 @@
 
 | Home | Player | Album | Library |
 | :---: | :---: | :---: | :---: |
-| <img src="./assets/screenshots/dark-home.jpg" width="200" alt="Home, dark" /> | <img src="./assets/screenshots/dark-player.jpg" width="200" alt="Player, dark" /> | <img src="./assets/screenshots/dark-album.jpg" width="200" alt="Album, dark" /> | <img src="./assets/screenshots/dark-library.jpg" width="200" alt="Library, dark" /> |
+| <img src="./assets/screenshots/framed/dark-home.webp" width="200" alt="Home, dark" /> | <img src="./assets/screenshots/framed/dark-player.webp" width="200" alt="Player, dark" /> | <img src="./assets/screenshots/framed/dark-album.webp" width="200" alt="Album, dark" /> | <img src="./assets/screenshots/framed/dark-library.webp" width="200" alt="Library, dark" /> |
 
 | Artist | Lyrics | Queue | Servers |
 | :---: | :---: | :---: | :---: |
-| <img src="./assets/screenshots/artist.jpg" width="200" alt="Artist" /> | <img src="./assets/screenshots/lyrics.jpg" width="200" alt="Synced lyrics" /> | <img src="./assets/screenshots/queue.jpg" width="200" alt="Queue" /> | <img src="./assets/screenshots/servers.jpg" width="200" alt="Supported servers" /> |
+| <img src="./assets/screenshots/framed/artist.webp" width="200" alt="Artist" /> | <img src="./assets/screenshots/framed/lyrics.webp" width="200" alt="Synced lyrics" /> | <img src="./assets/screenshots/framed/queue.webp" width="200" alt="Queue" /> | <img src="./assets/screenshots/framed/servers.webp" width="200" alt="Supported servers" /> |
 
 ## Download
 
