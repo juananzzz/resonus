@@ -11,7 +11,7 @@
  */
 import { File, Paths } from 'expo-file-system';
 
-import { coverArtUrl, getArtistInfo, playedSongsPage } from '@/api/data';
+import { coverArtUrl, getArtistInfo, getRandomSongs, playedSongsPage } from '@/api/data';
 import type { Song } from '@/api/subsonic';
 
 const API = 'https://wrapped.devmatei.com/api/v1';
@@ -137,6 +137,43 @@ export async function collectWrapped(
   };
 }
 
+/**
+ * TEMPORARY: a Wrapped made of random songs from the library, to show the
+ * feature without showing anyone's own year. Remove before release.
+ */
+export async function sampleWrapped(year: number): Promise<WrappedStats> {
+  const songs = await getRandomSongs(150);
+  const artists = new Map<string, { id?: string; name: string; plays: number }>();
+  const tracks: WrappedStats['tracks'] = [];
+  const albums = new Map<string, { name: string; coverArt?: string; plays: number }>();
+  const genres = new Map<string, { name: string; plays: number }>();
+  for (const song of songs) {
+    const name = song.artists?.[0]?.name ?? song.artist;
+    if (name && name.toLowerCase() !== 'various artists' && !artists.has(name)) {
+      artists.set(name, { id: song.artists?.[0]?.id ?? song.artistId, name, plays: 0 });
+    }
+    if (tracks.length < TOP) tracks.push({ title: song.title, artist: song.artist, plays: 0 });
+    if (song.albumId && song.album && !albums.has(song.albumId)) {
+      albums.set(song.albumId, {
+        name: song.album,
+        coverArt: song.coverArt || song.albumId,
+        plays: 0,
+      });
+    }
+    const genre = song.genre?.trim();
+    if (genre) bump(genres, genre.toLowerCase(), 1, () => ({ name: genre }));
+  }
+  return {
+    year,
+    artists: [...artists.values()].slice(0, TOP),
+    tracks,
+    albums: [...albums.values()].slice(0, TOP),
+    minutes: 8000 + Math.floor(Math.random() * 50_000),
+    genre: top(genres, 1)[0]?.name,
+    songs: songs.length,
+  };
+}
+
 /** One of the poster designs the API offers. */
 export interface WrappedTemplate {
   slug: string;
@@ -254,8 +291,15 @@ export async function renderWrapped(stats: WrappedStats, template: string): Prom
     throw new WrappedError(body?.error?.message ?? `HTTP ${res.status}`);
   }
   const bytes = new Uint8Array(await res.arrayBuffer());
-  const out = new File(Paths.cache, `resonus-wrapped-${stats.year}-${template}.png`);
-  if (out.exists) out.delete();
+  // A new name each time: the image view caches by address, and a poster
+  // drawn again under the same name kept showing the one before.
+  // The ones before for this template go; the other templates' stay, since
+  // the screen goes back to them without drawing them again.
+  const prefix = `resonus-wrapped-${stats.year}-${template}-`;
+  for (const f of Paths.cache.list()) {
+    if (f.name.startsWith(prefix)) f.delete();
+  }
+  const out = new File(Paths.cache, `${prefix}${Date.now()}.png`);
   out.create();
   out.write(bytes);
   return out.uri;

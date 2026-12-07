@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 963 of them.
+Every string the app can show, under the screen it shows up on. 964 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -373,6 +373,7 @@ you are actually typing into, which is easier than reading it here.
 | `Good evening` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good morning` | Home's greeting. The hours it changes at are part of the language too, see TRANSLATING.md |
 | `Good night` | Home's greeting, for the small hours. Spanish uses the same words as for the evening, which is fine |
+| `Hidden. Your Wrapped is still in Settings.` |  |
 | `Hide` | Closes the Wrapped card on Home until next year |
 | `Left on {player}` | Same card, when that app is no longer playing but its queue is the last one saved: where the person left off. {player} is the app's name |
 | `Loading covers…` | Still pulling the pictures out of the phone's own files |
@@ -694,6 +695,8 @@ you are actually typing into, which is easier than reading it here.
 | `Gestures` |  |
 | `Go offline` | Profile card button: enter offline mode (only downloads). |
 | `Go online` | Profile card button while offline: reconnect to the server. |
+| `Hidden. Your Wrapped is still in Settings.` |  |
+| `Hide` | Closes the Wrapped card on Home until next year |
 | `Home chips` | The row of tappable category chips |
 | `Home, navigation bar, Explore, Your library` |  |
 | `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
@@ -720,6 +723,8 @@ you are actually typing into, which is easier than reading it here.
 | `Theme` | The screen where the appearance and the accent colour are chosen, and the name of the row that opens it |
 | `Theme, font, lists, album pages, gestures` |  |
 | `Version, help, updates, settings backup` |  |
+| `Your {year} Wrapped` | Card on Home and screen title: a poster of the year's top artists and songs. Keep 'Wrapped' as is, it is the name people know these recaps by |
+| `Your top artists and songs of the year, in one poster` |  |
 
 ## Settings › About
 

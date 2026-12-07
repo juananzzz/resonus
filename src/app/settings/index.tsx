@@ -16,6 +16,7 @@ import { searchSettings } from '@/lib/settingsSearch';
 import { useAuthStore } from '@/store/auth';
 import { prefetchPreviewSong } from '@/components/PlayerPreview';
 import { ProfileCard } from '@/components/ProfileCard';
+import { WrappedSettingsRow } from '@/components/WrappedCard';
 import { LANGUAGE_NAMES, useSettings } from '@/store/settings';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 import { motion } from '@/theme/motion';
@@ -250,6 +251,7 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
         ) : (
           <>
         <ProfileCard />
+        <WrappedSettingsRow />
 
         {GROUPS.map((g) => {
           const rows = sections.filter((s) => s.group === g.key);

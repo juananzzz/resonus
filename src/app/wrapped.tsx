@@ -3,11 +3,11 @@
  * poster from make a wrapped, by DevMatei, which the screen credits under it.
  * Each template is drawn once and kept, so going back to one is instant.
  */
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import Icon from '@/components/Icon';
@@ -15,9 +15,11 @@ import { ScreenHeader, SettingsSafeArea } from '@/components/SettingsUI';
 import { useAccent } from '@/hooks/useAccent';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useT } from '@/i18n';
+import { getItem, setItem } from '@/lib/storage';
 import { profileScopeId } from '@/store/auth';
 import {
   collectWrapped,
+  sampleWrapped,
   renderWrapped,
   WRAPPED_REPO_URL,
   wrappedTemplates,
@@ -26,6 +28,8 @@ import {
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 const DEFAULT_TEMPLATE = 'holo-2026';
+/** The template last picked, so the poster opens the way it was shared. */
+const TEMPLATE_KEY = 'resonus.wrappedTemplate';
 const THUMB_W = 72;
 
 export default function WrappedScreen() {
@@ -36,20 +40,31 @@ export default function WrappedScreen() {
   const params = useLocalSearchParams<{ year?: string }>();
   const year = Number(params.year) || wrappedYear() || new Date().getFullYear();
   const [read, setRead] = useState(0);
-  const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
+  const [template, setTemplate] = useState<string | null>(null);
+  useEffect(() => {
+    void getItem(TEMPLATE_KEY).then((v) => setTemplate((cur) => cur ?? v ?? DEFAULT_TEMPLATE));
+  }, []);
+  const pick = (slug: string) => {
+    setTemplate(slug);
+    void setItem(TEMPLATE_KEY, slug);
+  };
 
+  // TEMPORARY: a random Wrapped for showing the feature; 0 is the real one.
+  const [sample, setSample] = useState(0);
   const stats = useQuery({
-    queryKey: ['wrappedStats', profileScopeId(), year],
-    queryFn: ({ signal }) => collectWrapped(year, setRead, signal),
+    queryKey: ['wrappedStats', profileScopeId(), year, sample],
+    queryFn: ({ signal }) => (sample ? sampleWrapped(year) : collectWrapped(year, setRead, signal)),
     staleTime: Infinity,
     gcTime: 30 * 60_000,
     retry: false,
   });
   const empty = !!stats.data && !stats.data.artists.length && !stats.data.tracks.length;
   const poster = useQuery({
-    queryKey: ['wrappedPoster', profileScopeId(), year, template],
-    queryFn: () => renderWrapped(stats.data!, template),
-    enabled: !!stats.data && !empty,
+    queryKey: ['wrappedPoster', profileScopeId(), year, sample, template],
+    queryFn: () => renderWrapped(stats.data!, template!),
+    enabled: !!stats.data && !empty && !!template,
+    // The poster of before stays up, dimmed, while the next one is drawn.
+    placeholderData: keepPreviousData,
     staleTime: Infinity,
     gcTime: 30 * 60_000,
     retry: 1,
@@ -60,8 +75,9 @@ export default function WrappedScreen() {
     staleTime: 60 * 60_000,
   });
 
+  const ready = !!poster.data && !poster.isPlaceholderData;
   const share = async () => {
-    if (!poster.data || !(await Sharing.isAvailableAsync())) return;
+    if (!ready || !poster.data || !(await Sharing.isAvailableAsync())) return;
     await Sharing.shareAsync(poster.data, {
       mimeType: 'image/png',
       UTI: 'public.png',
@@ -92,15 +108,20 @@ export default function WrappedScreen() {
     body = (
       <>
         <View style={styles.poster}>
-          {poster.data ? (
-            <Image
-              source={{ uri: poster.data }}
-              style={styles.posterImage}
-              contentFit="contain"
-              transition={200}
-            />
-          ) : poster.isError ? (
+          {poster.isError ? (
             <Status text={t("Couldn't make the poster.")} onRetry={() => void poster.refetch()} />
+          ) : poster.data ? (
+            <>
+              <Image
+                source={{ uri: poster.data }}
+                style={[styles.posterImage, poster.isPlaceholderData && { opacity: 0.4 }]}
+                contentFit="contain"
+                transition={200}
+              />
+              {poster.isPlaceholderData ? (
+                <ActivityIndicator style={styles.redrawing} size="large" color={colors.text} />
+              ) : null}
+            </>
           ) : (
             <Status text={t('Making your poster…')} />
           )}
@@ -121,7 +142,7 @@ export default function WrappedScreen() {
                 return (
                   <Pressable
                     key={tpl.slug}
-                    onPress={() => setTemplate(tpl.slug)}
+                    onPress={() => pick(tpl.slug)}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={tpl.name}
@@ -144,12 +165,12 @@ export default function WrappedScreen() {
           </ScrollView>
         ) : null}
         <Pressable
-          disabled={!poster.data}
+          disabled={!ready}
           onPress={() => void share()}
           style={({ pressed }) => [
             styles.share,
             { backgroundColor: accent },
-            (!poster.data || pressed) && { opacity: 0.6 },
+            (!ready || pressed) && { opacity: 0.6 },
           ]}
           accessibilityRole="button"
         >
@@ -168,6 +189,12 @@ export default function WrappedScreen() {
         <Pressable onPress={() => void Linking.openURL(WRAPPED_REPO_URL)} accessibilityRole="link">
           <Text style={styles.credit}>{t('Poster made with make a wrapped, by DevMatei')}</Text>
         </Pressable>
+        {/* TEMPORARY, dev builds only: remove before release. */}
+        {__DEV__ ? (
+          <Pressable onPress={() => setSample((n) => n + 1)} style={styles.retry}>
+            <Text style={styles.retryText}>Random sample (temporary)</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </SettingsSafeArea>
   );
@@ -201,6 +228,7 @@ const styles = themed((colors) => ({
     justifyContent: 'center',
   },
   posterImage: { width: '100%', height: '100%' },
+  redrawing: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
   templates: { gap: spacing.md, paddingVertical: spacing.xs },
   template: { width: THUMB_W, gap: spacing.xs },
   thumb: {
@@ -248,6 +276,7 @@ const styles = themed((colors) => ({
     textAlign: 'center',
   },
   retry: {
+    alignSelf: 'center',
     paddingHorizontal: spacing.xl,
     height: 40,
     borderRadius: radius.pill,
