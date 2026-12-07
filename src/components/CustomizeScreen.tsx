@@ -7,17 +7,19 @@
  * defaults" at its ends, and the preview takes the rest of the top. The mini player and the navigation bar
  * stay off these screens (`isBareScreen`), so the rows get the rest.
  */
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BackChevron } from '@/components/BackChevron';
-import { PreviewVisit } from '@/components/PlayerPreview';
+import { nextPreviewVisit, prefetchPreviewSong, previewSongQuery, PreviewVisit } from '@/components/PlayerPreview';
 import Icon from '@/components/Icon';
 import { SettingsSafeArea, SettingsScroll, settingsStyles } from '@/components/SettingsUI';
 import { useAccent } from '@/hooks/useAccent';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { centredPadding, useScreenSize } from '@/hooks/useScreenSize';
 import { useT } from '@/i18n';
+import { useAuthStore } from '@/store/auth';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 /** The preview's share of the screen; the chips and their rows get the rest. */
@@ -57,7 +59,18 @@ export function CustomizeScreen<C extends string>({
   const bottomPad = useScreenBottomPadding();
   const [bodyH, setBodyH] = useState(0);
   // This visit: the previews draw a new song for each one (see `usePreviewSong`).
-  const [visit] = useState(() => Date.now());
+  const [visit] = useState(() => nextPreviewVisit());
+  // The preview waits for this visit's song (drawn ahead, see
+  // `prefetchPreviewSong`): a stand-in swapped for it a moment later looked
+  // broken. With nothing to ask, or once asking failed, it shows anyway.
+  const canFetch = useAuthStore((s) => !!s.auth || s.offline);
+  const scope = useAuthStore((s) => `${s.auth?.serverUrl ?? ''}|${s.auth?.username ?? ''}|${s.offline}`);
+  const { isPending } = useQuery({ ...previewSongQuery(scope, visit), enabled: canFetch });
+  const ready = !canFetch || !isPending;
+  // And the one after this, while this one is looked at.
+  useEffect(() => {
+    prefetchPreviewSong();
+  }, []);
   const stageH = (bodyH - TITLE_ROW) * STAGE_SHARE;
   // As tall as its share allows, less a hairline of air, and never wider
   // than the screen.
@@ -94,7 +107,7 @@ export function CustomizeScreen<C extends string>({
               </Text>
             </View>
             <View style={[styles.stage, { height: stageH }]}>
-              {scale > 0
+              {scale > 0 && ready
                 ? renderPreview(scale, {
                     width: width - spacing.lg * 2,
                     height: stageH - spacing.xs * 2,

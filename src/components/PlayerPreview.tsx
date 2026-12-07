@@ -15,6 +15,8 @@
 import { ABSTRACT_ART, abstractArtAt } from '@/lib/abstractArt';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
+import type { Song } from '@/api/subsonic';
+import { queryClient } from '@/lib/query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -98,6 +100,47 @@ const source = (art: Art) => (typeof art === 'number' ? art : { uri: art });
  */
 export const PreviewVisit = createContext(0);
 
+/** Visits so far this run; the next one's song is drawn before it begins. */
+let visits = 0;
+
+/** A new visit's number, for `PreviewVisit` (call once per opening of a screen). */
+export function nextPreviewVisit(): number {
+  visits += 1;
+  return visits;
+}
+
+function previewScope(): string {
+  const { auth, offline } = useAuthStore.getState();
+  return `${auth?.serverUrl ?? ''}|${auth?.username ?? ''}|${offline}`;
+}
+
+/** The query for one visit's song: one shape for the hook and the prefetch. */
+export function previewSongQuery(scope: string, visit: number) {
+  return {
+    queryKey: ['previewSong', scope, visit],
+    queryFn: async (): Promise<Song | null> => {
+      const song = (await getRandomSongs(1))[0] ?? null;
+      // Its cover too, so the preview opens on a picture already there.
+      const uri = song ? songCoverUrl(song, COVER.card) : undefined;
+      if (uri) await Image.prefetch(uri).catch(() => false);
+      return song;
+    },
+    staleTime: Infinity,
+    gcTime: 10 * 60_000,
+    retry: false,
+  };
+}
+
+/**
+ * Draws the next visit's song ahead, so a Customize screen opens on it rather
+ * than on a stand-in that is replaced a moment later.
+ */
+export function prefetchPreviewSong(): void {
+  const { auth, offline } = useAuthStore.getState();
+  if (!auth && !offline) return;
+  void queryClient.prefetchQuery(previewSongQuery(previewScope(), visits + 1));
+}
+
 /**
  * What the previews show: a song picked at random from the library, a new one
  * on each visit to the screen, so the settings are seen on more than one
@@ -118,14 +161,7 @@ export function usePreviewSong() {
   const scope = useAuthStore((s) => `${s.auth?.serverUrl ?? ''}|${s.auth?.username ?? ''}|${s.offline}`);
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const visit = useContext(PreviewVisit);
-  const { data: random } = useQuery({
-    queryKey: ['previewSong', scope, visit],
-    queryFn: async () => (await getRandomSongs(1))[0] ?? null,
-    enabled: canFetch,
-    staleTime: Infinity,
-    gcTime: 60_000,
-    retry: false,
-  });
+  const { data: random } = useQuery({ ...previewSongQuery(scope, visit), enabled: canFetch && visit > 0 });
   const song = random ?? playing ?? last ?? null;
   // The list it sits in, from the song on: what a playlist preview draws. A
   // song drawn at random has none (the previews fall back on its album).

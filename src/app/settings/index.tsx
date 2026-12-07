@@ -4,7 +4,7 @@
  */
 import Icon from '@/components/Icon';
 import { useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackChevron } from '@/components/BackChevron';
@@ -14,6 +14,7 @@ import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { searchSettings } from '@/lib/settingsSearch';
 import { useAuthStore } from '@/store/auth';
+import { prefetchPreviewSong } from '@/components/PlayerPreview';
 import { ProfileCard } from '@/components/ProfileCard';
 import { LANGUAGE_NAMES, useSettings } from '@/store/settings';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
@@ -39,6 +40,11 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
   const auth = useAuthStore((s) => s.auth);
   useSettings((s) => s.appFont); // re-render when font changes
   const offline = useAuthStore((s) => s.offline);
+  // The Customize screens open from here: their preview's song is drawn now,
+  // so they open on it.
+  useEffect(() => {
+    prefetchPreviewSong();
+  }, [auth, offline]);
 
 
   // Offline, the categories are the same categories: each screen greys out what
