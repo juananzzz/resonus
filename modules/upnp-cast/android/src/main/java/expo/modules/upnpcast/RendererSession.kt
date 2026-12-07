@@ -275,7 +275,8 @@ class RendererSession(
       "SetAVTransportURI",
       "<InstanceID>0</InstanceID>" +
         "<CurrentURI>${Soap.escape(track.url)}</CurrentURI>" +
-        "<CurrentURIMetaData>$escapedMetadata</CurrentURIMetaData>"
+        "<CurrentURIMetaData>$escapedMetadata</CurrentURIMetaData>",
+      contentFeatures = Didl.audioContentFeatures(track)
     )
     return result.ok
   }
@@ -308,12 +309,12 @@ class RendererSession(
   }
 
   suspend fun setNextUri(track: Track): NextUriResult {
-    return setNextUri(track.url, Didl.forTrack(track))
+    return setNextUri(track.url, Didl.forTrack(track), Didl.audioContentFeatures(track))
   }
 
-  suspend fun clearNextUri(): NextUriResult = setNextUri("", "")
+  suspend fun clearNextUri(): NextUriResult = setNextUri("", "", null)
 
-  private suspend fun setNextUri(uri: String, metadata: String): NextUriResult {
+  private suspend fun setNextUri(uri: String, metadata: String, contentFeatures: String?): NextUriResult {
     val control = avTransport ?: refreshControlUrl() ?: return NextUriResult.FAILED
     val result = Soap.call(
       control,
@@ -321,7 +322,8 @@ class RendererSession(
       "SetNextAVTransportURI",
       "<InstanceID>0</InstanceID>" +
         "<NextURI>${Soap.escape(uri)}</NextURI>" +
-        "<NextURIMetaData>${Soap.escape(metadata)}</NextURIMetaData>"
+        "<NextURIMetaData>${Soap.escape(metadata)}</NextURIMetaData>",
+      contentFeatures = contentFeatures
     )
     return when {
       result.ok -> NextUriResult.ACCEPTED

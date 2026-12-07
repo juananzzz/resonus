@@ -53,7 +53,8 @@ object Soap {
     service: String,
     action: String,
     arguments: String = "",
-    timeoutMs: Int = DEFAULT_TIMEOUT_MS
+    timeoutMs: Int = DEFAULT_TIMEOUT_MS,
+    contentFeatures: String? = null
   ): Result = withContext(Dispatchers.IO) {
     val envelope = buildString {
       append("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
@@ -71,6 +72,9 @@ object Soap {
         setRequestProperty("Content-Type", "text/xml; charset=\"utf-8\"")
         setRequestProperty("SOAPAction", "\"$service#$action\"")
         setRequestProperty("Connection", "close")
+        contentFeatures?.takeIf { it.isNotBlank() }?.let {
+          setRequestProperty("contentFeatures.dlna.org", it)
+        }
         connectTimeout = timeoutMs
         readTimeout = timeoutMs
         doOutput = true

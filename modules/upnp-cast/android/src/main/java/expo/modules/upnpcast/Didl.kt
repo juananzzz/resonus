@@ -10,10 +10,15 @@ data class Track(
   val artworkUrl: String?,
   val durationSeconds: Int,
   /** The song's id in the app, handed back so it can tell which one is playing. */
-  val id: String? = null
+  val id: String? = null,
+  val isTranscoded: Boolean = false,
+  val supportsStartTimeTicks: Boolean = false,
+  val positionOffsetMs: Long = 0,
 )
 
 object Didl {
+  private const val DLNA_FLAGS = "01700000000000000000000000000000"
+
   fun forQueueContainer(queueUri: String, childCount: Int): String = buildString {
     append("<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\"")
     append(" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"")
@@ -53,7 +58,8 @@ object Didl {
         append("<upnp:albumArtURI>").append(Soap.escape(it)).append("</upnp:albumArtURI>")
       }
     append("<upnp:class>object.item.audioItem.musicTrack</upnp:class>")
-    append("<res protocolInfo=\"http-get:*:").append(Soap.escape(track.mime)).append(":*\"")
+    append("<res protocolInfo=\"http-get:*:").append(Soap.escape(track.mime)).append(":")
+      .append(Soap.escape(audioContentFeatures(track))).append("\"")
     if (track.durationSeconds > 0) {
       append(" duration=\"").append(hms(track.durationSeconds)).append("\"")
     }
@@ -61,6 +67,21 @@ object Didl {
     append(Soap.escape(track.url))
     append("</res>")
     append("</item></DIDL-Lite>")
+  }
+
+  fun audioContentFeatures(track: Track): String {
+    val profileName = when (track.mime.substringBefore(';').trim().lowercase()) {
+      "audio/mpeg" -> "DLNA.ORG_PN=MP3;"
+      "audio/flac" -> "DLNA.ORG_PN=FLAC;"
+      else -> ""
+    }
+    val operation = when {
+      track.durationSeconds <= 0 -> "00"
+      track.isTranscoded -> "10"
+      else -> "01"
+    }
+    val conversion = if (track.isTranscoded) "1" else "0"
+    return "${profileName}DLNA.ORG_OP=$operation;DLNA.ORG_CI=$conversion;DLNA.ORG_FLAGS=$DLNA_FLAGS"
   }
 
   fun hms(seconds: Int): String {

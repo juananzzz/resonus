@@ -33,7 +33,9 @@ class TrackInfo(
   @Field val albumArtist: String? = null,
   @Field val album: String? = null,
   @Field val artworkUrl: String? = null,
-  @Field val durationSec: Double? = null
+  @Field val durationSec: Double? = null,
+  @Field val isTranscoded: Boolean = false,
+  @Field val supportsStartTimeTicks: Boolean = false,
 ) : Record
 
 /** Long enough for a missed poll or two; every poll renews it. */
@@ -201,7 +203,9 @@ class UpnpCastModule : Module() {
           album = item.optString("album").takeIf { it.isNotBlank() },
           artworkUrl = item.optString("artworkUrl").takeIf { it.isNotBlank() },
           durationSeconds = item.optInt("durationSec", 0),
-          id = item.optString("id").takeIf { it.isNotBlank() }
+          id = item.optString("id").takeIf { it.isNotBlank() },
+          isTranscoded = item.optBoolean("isTranscoded", false),
+          supportsStartTimeTicks = item.optBoolean("supportsStartTimeTicks", false),
         )
       )
     }
@@ -326,7 +330,9 @@ class UpnpCastModule : Module() {
               albumArtist = track.albumArtist,
               album = track.album,
               artworkUrl = track.artworkUrl,
-              durationSeconds = (track.durationSec ?: 0.0).toInt()
+              durationSeconds = (track.durationSec ?: 0.0).toInt(),
+              isTranscoded = track.isTranscoded,
+              supportsStartTimeTicks = track.supportsStartTimeTicks,
             )
           )
         }
