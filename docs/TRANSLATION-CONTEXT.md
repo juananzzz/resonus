@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 994 of them.
+Every string the app can show, under the screen it shows up on. 998 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1262,12 +1262,17 @@ you are actually typing into, which is easier than reading it here.
 | `{pct}% lossless, mostly at {quality}` | Small line: share of plays in a lossless format; {quality} is like '24-bit · 96 kHz' |
 | `{pct}% of your plays` | Under the format name: the share of this year's plays in that format |
 | `Album of the year` |  |
+| `Almost there, warming up the speakers…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `And {count} new songs in your library` | Small line: how many songs were added to the user's library this year; {count} comes with a plus sign, like +1,234 |
+| `Asking your server nicely…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `by {count} artists` |  |
 | `Couldn't read your plays from the server.` |  |
+| `Counting every play…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
+| `Dusting off your albums…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `Explorer` | The other end of the scale under the listening type |
 | `Hearted` | Label: songs marked as favourite (with the heart) this year |
 | `Listening type` |  |
+| `Looking for your song of the year…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `Loyal Fan` | One end of a scale (Explorer to Loyal Fan) under the listening type |
 | `Minutes listened` |  |
 | `Mute` |  |
@@ -1278,9 +1283,8 @@ you are actually typing into, which is easier than reading it here.
 | `plays` | Count of times songs were played, after a number: '1,203 plays' |
 | `Poster made with make a wrapped, by DevMatei` | Credit under the poster. 'make a wrapped' is the name of DevMatei's project, lower case, not translated |
 | `Previous story` |  |
-| `Reading your plays…` |  |
-| `Reading your plays… {count}` | While the Wrapped loads. `{count}` comes with its word: '1,200 songs' |
 | `Resonus Wrapped` | Name of the feature, shown on its first story. Usually left as is |
+| `Rewinding your year…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `songs got a heart from you this year` | Under the big number of songs the user marked as favourite (heart) this year |
 | `Songs played` |  |
 | `songs, on {count} albums` |  |

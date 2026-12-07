@@ -953,8 +953,6 @@
   "Remove photo": "Treu la foto",
   "Your {year} Wrapped": "El teu Wrapped de {year}",
   "Your top artists and songs of the year, in one poster": "Els teus artistes i cançons més escoltats de l'any, en un pòster",
-  "Reading your plays…": "Llegint les teves escoltes…",
-  "Reading your plays… {count}": "Llegint les teves escoltes… {count}",
   "Couldn't read your plays from the server.": "No s'han pogut llegir les teves escoltes del servidor.",
   "No plays in {year} yet.": "Encara no hi ha escoltes el {year}.",
   "Poster made with make a wrapped, by DevMatei": "Pòster fet amb make a wrapped, de DevMatei",
@@ -993,5 +991,11 @@
   "{pct}% lossless": "Un {pct}% sense pèrdua",
   "Your {year}": "El teu {year}",
   "the average year of what you played": "l'any mitjà del que vas escoltar",
-  "years old: the age of your taste": "anys: l’edat del teu gust musical"
+  "years old: the age of your taste": "anys: l’edat del teu gust musical",
+  "Rewinding your year…": "Rebobinant el teu any…",
+  "Counting every play…": "Comptant cada escolta…",
+  "Asking your server nicely…": "Preguntant-li al teu servidor amb carinyo…",
+  "Dusting off your albums…": "Traient la pols als teus àlbums…",
+  "Looking for your song of the year…": "Buscant la teva cançó de l’any…",
+  "Almost there, warming up the speakers…": "Gairebé hi som, escalfant els altaveus…"
 }

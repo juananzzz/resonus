@@ -952,8 +952,6 @@
   "Remove photo": "Remove photo",
   "Your {year} Wrapped": "Your {year} Wrapped",
   "Your top artists and songs of the year, in one poster": "Your top artists and songs of the year, in one poster",
-  "Reading your plays…": "Reading your plays…",
-  "Reading your plays… {count}": "Reading your plays… {count}",
   "Couldn't read your plays from the server.": "Couldn't read your plays from the server.",
   "No plays in {year} yet.": "No plays in {year} yet.",
   "Poster made with make a wrapped, by DevMatei": "Poster made with make a wrapped, by DevMatei",
@@ -992,5 +990,11 @@
   "{pct}% lossless": "{pct}% lossless",
   "Your {year}": "Your {year}",
   "the average year of what you played": "the average year of what you played",
-  "years old: the age of your taste": "years old: the age of your taste"
+  "years old: the age of your taste": "years old: the age of your taste",
+  "Rewinding your year…": "Rewinding your year…",
+  "Counting every play…": "Counting every play…",
+  "Asking your server nicely…": "Asking your server nicely…",
+  "Dusting off your albums…": "Dusting off your albums…",
+  "Looking for your song of the year…": "Looking for your song of the year…",
+  "Almost there, warming up the speakers…": "Almost there, warming up the speakers…"
 }

@@ -6,20 +6,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import Icon from '@/components/Icon';
 import { prefetchPosters, WrappedPosters } from '@/components/wrapped/WrappedPosters';
+import { WrappedLoading } from '@/components/wrapped/WrappedLoading';
 import { WrappedStories } from '@/components/wrapped/WrappedStories';
-import { songsLabel, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { collectWrapped, sampleWrapped, wrappedYear } from '@/lib/wrapped';
 import { profileScopeId } from '@/store/auth';
-import { useSettings } from '@/store/settings';
 
 export default function WrappedScreen() {
   const t = useT();
-  const lang = useSettings((s) => s.language);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ year?: string }>();
@@ -64,54 +62,24 @@ export default function WrappedScreen() {
     );
   }
 
-  let text: string;
-  if (stats.isError) text = t("Couldn't read your plays from the server.");
-  else if (empty) text = t('No plays in {year} yet.', { year });
-  else
-    text =
-      read > 0
-        ? t('Reading your plays… {count}', { count: songsLabel(read, lang) })
-        : t('Reading your plays…');
-
+  const ended = stats.isError
+    ? t("Couldn't read your plays from the server.")
+    : empty
+      ? t('No plays in {year} yet.', { year })
+      : undefined;
   return (
-    <View style={[styles.root, styles.center]}>
-      <Pressable
-        hitSlop={10}
-        style={[styles.close, { top: insets.top + 12 }]}
-        onPress={() => router.back()}
-        accessibilityRole="button"
-        accessibilityLabel={t('Close')}
-      >
-        <Icon name="close" size={26} color="#fff" />
-      </Pressable>
-      {stats.isPending ? <ActivityIndicator color="#c6f432" size="large" /> : null}
-      <Text style={styles.status}>{text}</Text>
-      {stats.isError ? (
-        <Pressable
-          onPress={() => void stats.refetch()}
-          style={styles.retry}
-          accessibilityRole="button"
-        >
-          <Text style={styles.retryText}>{t('Retry')}</Text>
-        </Pressable>
-      ) : null}
-    </View>
+    <WrappedLoading
+      year={year}
+      read={read}
+      message={ended}
+      onClose={() => router.back()}
+      onRetry={stats.isError ? () => void stats.refetch() : undefined}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#0b0b0b' },
-  center: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 },
-  close: { position: 'absolute', right: 16 },
-  status: { color: 'rgba(255,255,255,0.85)', fontSize: 16, textAlign: 'center' },
-  retry: {
-    paddingHorizontal: 24,
-    height: 42,
-    borderRadius: 21,
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.15)',
-  },
-  retryText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   sample: {
     position: 'absolute',
     right: 12,

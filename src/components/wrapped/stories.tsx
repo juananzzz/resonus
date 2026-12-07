@@ -195,7 +195,7 @@ function pick(a: { top?: number; bottom?: number; left?: number; right?: number 
 }
 
 /** A soft round light behind a story, drifting slowly. */
-function Glow({
+export function Glow({
   color,
   x,
   y,

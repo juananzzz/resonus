@@ -265,10 +265,7 @@ export function WrappedStories({
           </View>
           <Text style={styles.brandText}>Resonus</Text>
         </View>
-        <View style={styles.brand}>
-          <Icon name="server-outline" size={14} color="rgba(255,255,255,0.8)" />
-          <Text style={styles.serverText}>{server}</Text>
-        </View>
+        <Text style={styles.serverText}>{server}</Text>
       </View>
     </View>
   );

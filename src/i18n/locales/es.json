@@ -953,8 +953,6 @@
   "Remove photo": "Quitar la foto",
   "Your {year} Wrapped": "Tu Wrapped de {year}",
   "Your top artists and songs of the year, in one poster": "Tus artistas y canciones más escuchados del año, en un póster",
-  "Reading your plays…": "Leyendo tus escuchas…",
-  "Reading your plays… {count}": "Leyendo tus escuchas… {count}",
   "Couldn't read your plays from the server.": "No se han podido leer tus escuchas del servidor.",
   "No plays in {year} yet.": "Aún no hay escuchas en {year}.",
   "Poster made with make a wrapped, by DevMatei": "Póster hecho con make a wrapped, de DevMatei",
@@ -993,5 +991,11 @@
   "{pct}% lossless": "Un {pct}% sin pérdida",
   "Your {year}": "Tu {year}",
   "the average year of what you played": "el año medio de lo que escuchaste",
-  "years old: the age of your taste": "años: la edad de tu gusto musical"
+  "years old: the age of your taste": "años: la edad de tu gusto musical",
+  "Rewinding your year…": "Rebobinando tu año…",
+  "Counting every play…": "Contando cada escucha…",
+  "Asking your server nicely…": "Preguntándole a tu servidor con cariño…",
+  "Dusting off your albums…": "Quitándole el polvo a tus álbumes…",
+  "Looking for your song of the year…": "Buscando tu canción del año…",
+  "Almost there, warming up the speakers…": "Casi está, calentando los altavoces…"
 }
