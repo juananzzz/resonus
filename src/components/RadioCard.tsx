@@ -3,7 +3,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link } from 'expo-router';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Cover } from './Cover';
@@ -40,15 +40,15 @@ function RadioCollage({ def, width, bare }: { def: RadioDef; width: number; bare
   const smallTop = Math.round(width * COLLAGE.smallTop);
   const inset = Math.round(width * 0.1);
   const disc = (uri: string | undefined, size: number, left: number, top: number, edge: string, key: string) => (
-    <View
+    <Disc
       key={key}
+      uri={uri}
+      size={size}
       style={[
         styles.disc,
         { left, top, width: size + ring * 2, height: size + ring * 2, borderWidth: ring, borderColor: edge },
       ]}
-    >
-      <Cover uri={uri} size={size} rounded placeholderIcon="person-outline" transition={0} />
-    </View>
+    />
   );
   return (
     <View style={{ width, height: width }}>
@@ -75,6 +75,21 @@ function RadioCollage({ def, width, bare }: { def: RadioDef; width: number; bare
 }
 
 const SMALL_RING = 'rgba(16,16,20,0.85)';
+
+/**
+ * An artist's photo in its ring, or nothing: a server with no picture of the
+ * artist answers with an error, and a grey silhouette in its place looked
+ * like a broken card. Without the disc, the wash and the name are the card.
+ */
+function Disc({ uri, size, style }: { uri: string | undefined; size: number; style: object }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!uri || failed === uri) return null;
+  return (
+    <View style={style}>
+      <Cover uri={uri} size={size} rounded transition={0} onFailed={setFailed} />
+    </View>
+  );
+}
 
 /**
  * The background: one of the abstract washes (`abstractArtFor`), always the
@@ -115,7 +130,9 @@ function AuroraCard({ def, width }: { def: RadioDef; width: number }) {
   return (
     <>
       <Aurora def={def} />
-      <View
+      <Disc
+        uri={covers[0]}
+        size={big}
         style={[
           styles.disc,
           {
@@ -127,12 +144,12 @@ function AuroraCard({ def, width }: { def: RadioDef; width: number }) {
             borderColor: 'rgba(255,255,255,0.28)',
           },
         ]}
-      >
-        <Cover uri={covers[0]} size={big} rounded placeholderIcon="person-outline" transition={0} />
-      </View>
+      />
       {covers.slice(1, 3).map((uri, i) => (
-        <View
+        <Disc
           key={i}
+          uri={uri}
+          size={small}
           style={[
             styles.disc,
             {
@@ -144,9 +161,7 @@ function AuroraCard({ def, width }: { def: RadioDef; width: number }) {
               borderColor: '#FFFFFF',
             },
           ]}
-        >
-          <Cover uri={uri} size={small} rounded placeholderIcon="person-outline" transition={0} />
-        </View>
+        />
       ))}
       <View style={[styles.auroraText, { width: width * 0.62, left: spacing.sm + 2, top: spacing.sm }]}>
         <Text style={styles.auroraKicker}>RADIO</Text>
