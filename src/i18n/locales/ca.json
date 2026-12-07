@@ -992,5 +992,6 @@
   "songs, on {count} albums": "cançons, en {count} àlbums",
   "songs got a heart from you this year": "cançons a les quals vas donar cor aquest any",
   "The latest: {title} · {artist}": "L'última: {title} · {artist}",
-  "And {count} new songs in your library": "I {count} cançons noves a la teva biblioteca"
+  "And {count} new songs in your library": "I {count} cançons noves a la teva biblioteca",
+  "That's {count} full days of music": "Són {count} dies sencers de música"
 }

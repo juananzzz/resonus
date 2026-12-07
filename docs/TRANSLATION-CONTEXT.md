@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 993 of them.
+Every string the app can show, under the screen it shows up on. 994 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1288,6 +1288,7 @@ you are actually typing into, which is easier than reading it here.
 | `songs got a heart from you this year` | Under the big number of songs the user marked as favourite (heart) this year |
 | `Songs played` |  |
 | `songs, on {count} albums` |  |
+| `That's {count} full days of music` | Under the minutes listened this year: the same time in whole days |
 | `The Explorer` | Listening type: plays spread over many artists. Title case, like a character name |
 | `The latest: {title} · {artist}` | The most recent song given a heart this year: its title and artist |
 | `The Loyal Fan` | Listening type: most plays went to a few artists. Title case, like a character name |

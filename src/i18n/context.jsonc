@@ -856,6 +856,7 @@
     "The Explorer": "Listening type: plays spread over many artists. Title case, like a character name",
     "Loyal Fan": "One end of a scale (Explorer to Loyal Fan) under the listening type",
     "Explorer": "The other end of the scale under the listening type",
+    "That's {count} full days of music": "Under the minutes listened this year: the same time in whole days",
     "Hearted": "Label: songs marked as favourite (with the heart) this year",
     "songs got a heart from you this year": "Under the big number of songs the user marked as favourite (heart) this year",
     "The latest: {title} · {artist}": "The most recent song given a heart this year: its title and artist",

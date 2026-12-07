@@ -991,5 +991,6 @@
   "songs, on {count} albums": "songs, on {count} albums",
   "songs got a heart from you this year": "songs got a heart from you this year",
   "The latest: {title} · {artist}": "The latest: {title} · {artist}",
-  "And {count} new songs in your library": "And {count} new songs in your library"
+  "And {count} new songs in your library": "And {count} new songs in your library",
+  "That's {count} full days of music": "That's {count} full days of music"
 }

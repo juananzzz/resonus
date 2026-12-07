@@ -17,13 +17,6 @@ import Animated, {
   FadeInDown,
   FadeInLeft,
   FadeInRight,
-  FlipInYRight,
-  LightSpeedInRight,
-  RollInRight,
-  SlideInLeft,
-  SlideInRight,
-  SlideInUp,
-  StretchInY,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -31,8 +24,6 @@ import Animated, {
   withSequence,
   withTiming,
   ZoomIn,
-  ZoomInRotate,
-  type BaseAnimationBuilder,
 } from 'react-native-reanimated';
 
 import { COVER, coverArtUrl } from '@/api/data';
@@ -61,7 +52,7 @@ function fmt(n: number): string {
 }
 
 /** A number that counts up from zero as its story comes in. */
-function useCountUp(target: number, delay = 450, duration = 1600): number {
+function useCountUp(target: number, delay = 300, duration = 1400): number {
   const [value, setValue] = useState(0);
   useEffect(() => {
     let raf = 0;
@@ -98,40 +89,202 @@ function Count({
   );
 }
 
-/** A story's full-screen frame: its colour, or its music blurred behind it. */
+/**
+ * How a story comes in, over the one before it (the shell keeps that one
+ * under for a moment): a wipe from one edge with a lime band on its leading
+ * edge, a circle opening from the middle, a push from the side, or a zoom.
+ * All quick, so the music and the numbers carry the story, not the cut.
+ */
+export type Enter = 'wipeUp' | 'wipeDown' | 'wipeLeft' | 'wipeRight' | 'circle' | 'push' | 'zoom';
+
+const ENTER_MS = 420;
+const EASE_OUT = Easing.out(Easing.cubic);
+const EASE = Easing.bezier(0.7, 0, 0.2, 1);
+
+function Transition({ kind, children }: { kind: Enter; children: ReactNode }) {
+  const { width: W, height: H } = useWindowDimensions();
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.value = withTiming(1, { duration: kind === 'zoom' ? 360 : ENTER_MS, easing: EASE });
+  }, [p, kind]);
+  const D = Math.hypot(W, H);
+  const outer = useAnimatedStyle(() => {
+    const v = p.value;
+    switch (kind) {
+      case 'wipeUp':
+        return { height: v * H };
+      case 'wipeDown':
+        return { height: v * H };
+      case 'wipeLeft':
+        return { width: v * W };
+      case 'wipeRight':
+        return { width: v * W };
+      case 'circle':
+        return { transform: [{ scale: Math.max(0.02, v) }] };
+      case 'push':
+        return { transform: [{ translateX: (1 - v) * W }] };
+      default:
+        return { opacity: v, transform: [{ scale: 1.12 - 0.12 * v }] };
+    }
+  });
+  // Inside a circle that grows, the story is shrunk back so it stays still.
+  const inner = useAnimatedStyle(() =>
+    kind === 'circle' ? { transform: [{ scale: 1 / Math.max(0.02, p.value) }] } : {},
+  );
+  const band = useAnimatedStyle(() => ({ opacity: p.value > 0.9 ? (1 - p.value) * 10 : 1 }));
+
+  if (kind === 'circle') {
+    return (
+      <Animated.View
+        style={[
+          styles.circle,
+          { width: D, height: D, borderRadius: D / 2, left: (W - D) / 2, top: (H - D) / 2 },
+          outer,
+        ]}
+      >
+        <Animated.View
+          style={[
+            { position: 'absolute', width: W, height: H, left: (D - W) / 2, top: (D - H) / 2 },
+            inner,
+          ]}
+        >
+          {children}
+        </Animated.View>
+      </Animated.View>
+    );
+  }
+  const wipe = kind.startsWith('wipe');
+  const anchor =
+    kind === 'wipeUp'
+      ? { bottom: 0, left: 0, right: 0 }
+      : kind === 'wipeDown'
+        ? { top: 0, left: 0, right: 0 }
+        : kind === 'wipeLeft'
+          ? { right: 0, top: 0, bottom: 0 }
+          : kind === 'wipeRight'
+            ? { left: 0, top: 0, bottom: 0 }
+            : { left: 0, top: 0, right: 0, bottom: 0 };
+  // The story sits where it will end up, the wipe only uncovers it.
+  const content = { position: 'absolute' as const, width: W, height: H, ...pick(anchor) };
+  const edge =
+    kind === 'wipeUp'
+      ? { top: 0, left: 0, right: 0, height: 10 }
+      : kind === 'wipeDown'
+        ? { bottom: 0, left: 0, right: 0, height: 10 }
+        : kind === 'wipeLeft'
+          ? { left: 0, top: 0, bottom: 0, width: 10 }
+          : { right: 0, top: 0, bottom: 0, width: 10 };
+  return (
+    <Animated.View style={[styles.clip, anchor, outer]}>
+      <View style={content}>{children}</View>
+      {wipe ? <Animated.View style={[styles.edgeBand, edge, band]} /> : null}
+    </Animated.View>
+  );
+}
+
+/** The corner a wiped story is pinned to. */
+function pick(a: { top?: number; bottom?: number; left?: number; right?: number }) {
+  return {
+    ...(a.bottom === 0 ? { bottom: 0 } : { top: 0 }),
+    ...(a.right === 0 && a.left !== 0 ? { right: 0 } : { left: 0 }),
+  };
+}
+
+/** A soft round light behind a story, drifting slowly. */
+function Glow({
+  color,
+  x,
+  y,
+  size,
+  phase,
+}: {
+  color: string;
+  x: number;
+  y: number;
+  size: number;
+  phase: number;
+}) {
+  const { width } = useWindowDimensions();
+  const d = useSharedValue(0);
+  useEffect(() => {
+    d.value = withDelay(
+      phase,
+      withRepeat(withTiming(1, { duration: 7000, easing: Easing.inOut(Easing.sin) }), -1, true),
+    );
+  }, [d, phase]);
+  const s = width * size;
+  const a = useAnimatedStyle(() => ({
+    transform: [{ translateX: (d.value - 0.5) * 60 }, { translateY: (0.5 - d.value) * 80 }],
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          width: s,
+          height: s,
+          left: x * width - s / 2,
+          top: `${y * 100}%`,
+          marginTop: -s / 2,
+          experimental_backgroundImage: `radial-gradient(circle, ${color} 0%, transparent 70%)`,
+        },
+        a,
+      ]}
+    />
+  );
+}
+
+export type Glows = [color: string, x: number, y: number, size: number][];
+
+/** A story's full-screen frame: its colour with lights behind, or its music blurred behind it. */
 function Frame({
   enter,
   color,
   blur,
+  glows,
   children,
 }: {
-  enter: BaseAnimationBuilder | typeof FadeIn;
+  enter: Enter;
   color?: string;
   blur?: string;
+  glows?: Glows;
   children: ReactNode;
 }) {
   return (
-    <Animated.View
-      entering={enter as never}
-      style={[StyleSheet.absoluteFill, { backgroundColor: color ?? '#0b0b0b' }]}
-    >
-      {blur ? (
-        <>
-          <Image source={{ uri: blur }} style={styles.blur} blurRadius={60} contentFit="cover" />
+    <Transition kind={enter}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: color ?? '#0b0b0b' }]}>
+        {blur ? (
+          <>
+            <Image source={{ uri: blur }} style={styles.blur} blurRadius={60} contentFit="cover" />
+            <LinearGradient
+              colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0.72)'] as const}
+              style={StyleSheet.absoluteFill}
+            />
+          </>
+        ) : null}
+        {glows?.map(([c, x, y, size], k) => (
+          <Glow key={k} color={c} x={x} y={y} size={size} phase={k * 1700} />
+        ))}
+        {glows ? (
+          // Darker where the words are, so they read over any light.
           <LinearGradient
-            colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0.72)'] as const}
-            style={StyleSheet.absoluteFill}
+            colors={['transparent', 'rgba(0,0,0,0.45)'] as const}
+            style={styles.bottomShade}
           />
-        </>
-      ) : null}
-      {children}
-    </Animated.View>
+        ) : null}
+        {children}
+      </View>
+    </Transition>
   );
 }
 
 function Kicker({ children, delay = 200 }: { children: string; delay?: number }) {
   return (
-    <Animated.Text entering={FadeInDown.delay(delay).duration(600)} style={styles.kicker}>
+    <Animated.Text
+      entering={FadeInDown.delay(delay).duration(450).easing(EASE_OUT)}
+      style={styles.kicker}
+    >
       {children}
     </Animated.Text>
   );
@@ -139,7 +292,10 @@ function Kicker({ children, delay = 200 }: { children: string; delay?: number })
 
 function Line({ children, delay = 600 }: { children: ReactNode; delay?: number }) {
   return (
-    <Animated.Text entering={FadeInDown.delay(delay).duration(600)} style={styles.line}>
+    <Animated.Text
+      entering={FadeInDown.delay(delay).duration(450).easing(EASE_OUT)}
+      style={styles.line}
+    >
       {children}
     </Animated.Text>
   );
@@ -211,7 +367,15 @@ function Intro({ stats }: { stats: WrappedStats }) {
     [0.76, 0.5, 5],
   ];
   return (
-    <Frame enter={ZoomIn.duration(700)} color="#1d0a4a">
+    <Frame
+      enter="zoom"
+      color="#1d0a4a"
+      glows={[
+        ['rgba(124,58,237,0.75)', 0.15, 0.2, 1.3],
+        ['rgba(255,77,141,0.45)', 0.9, 0.75, 1.1],
+        ['rgba(198,244,50,0.18)', 0.5, 0.45, 0.9],
+      ]}
+    >
       {covers.map((c, k) => (
         <Float
           key={c}
@@ -258,9 +422,16 @@ function Minutes({ stats, song }: { stats: WrappedStats; song?: WrappedTrack }) 
   const tint = useDominantColor(art, true);
   const size = width * 0.74;
   return (
-    <Frame enter={ZoomInRotate.duration(800)} color={tint}>
+    <Frame
+      enter="circle"
+      color={tint}
+      glows={[
+        ['rgba(255,255,255,0.22)', 0.5, 0.3, 1.3],
+        ['rgba(0,0,0,0.45)', 0.2, 0.9, 1.4],
+      ]}
+    >
       <Animated.View
-        entering={ZoomIn.delay(150).duration(700)}
+        entering={ZoomIn.delay(120).duration(500)}
         style={[styles.vinylWrap, { width: size, height: size, left: (width - size) / 2 }]}
       >
         <Spin
@@ -288,6 +459,13 @@ function Minutes({ stats, song }: { stats: WrappedStats; song?: WrappedTrack }) 
           value={stats.minutes}
           style={[styles.giant, { fontSize: width * 0.25, color: LIME }]}
         />
+        {stats.minutes >= 1440 ? (
+          <Line delay={900}>
+            {t("That's {count} full days of music", {
+              count: fmt(Math.round(stats.minutes / 1440)),
+            })}
+          </Line>
+        ) : null}
       </View>
     </Frame>
   );
@@ -304,7 +482,14 @@ function Variety({ stats }: { stats: WrappedStats }) {
     r.length ? r : covers.slice(0, 8),
   );
   return (
-    <Frame enter={SlideInUp.duration(700)} color="#062a1e">
+    <Frame
+      enter="push"
+      color="#062a1e"
+      glows={[
+        ['rgba(16,185,129,0.5)', 0.2, 0.8, 1.3],
+        ['rgba(198,244,50,0.22)', 0.85, 0.95, 1],
+      ]}
+    >
       <View style={styles.wall}>
         {rows.map((row, k) => (
           <Marquee key={k} reverse={k % 2 === 1} ms={16000 + k * 2000}>
@@ -340,7 +525,14 @@ function Genre({ stats }: { stats: WrappedStats }) {
   const text = `${word} ${word} ${word} `;
   const tones = [{ outline: true }, { color: PINK }, { color: LIME }, { outline: true }];
   return (
-    <Frame enter={LightSpeedInRight.duration(700)} color="#150231">
+    <Frame
+      enter="wipeLeft"
+      color="#150231"
+      glows={[
+        ['rgba(217,70,239,0.55)', 0.85, 0.2, 1.3],
+        ['rgba(124,58,237,0.6)', 0.1, 0.85, 1.3],
+      ]}
+    >
       <View style={styles.bands}>
         {tones.map((tone, k) => (
           <Marquee key={k} reverse={k % 2 === 1} ms={k % 2 ? 9000 : 14000}>
@@ -386,7 +578,14 @@ function Decades({ stats }: { stats: WrappedStats }) {
   const max = Math.max(...shown.map((d) => d.plays));
   const label = (d: number) => `${String(d).slice(2)}s`;
   return (
-    <Frame enter={StretchInY.duration(700)} color="#071c26">
+    <Frame
+      enter="wipeUp"
+      color="#071c26"
+      glows={[
+        ['rgba(34,211,238,0.45)', 0.8, 0.25, 1.3],
+        ['rgba(59,130,246,0.45)', 0.1, 0.7, 1.2],
+      ]}
+    >
       <View style={styles.bars}>
         {shown.map((d, k) => (
           <View key={d.decade} style={styles.barCol}>
@@ -426,10 +625,10 @@ function Artist({ stats }: { stats: WrappedStats }) {
   const tint = useDominantColor(photo, true);
   const pct = stats.plays ? Math.round((a.plays / stats.plays) * 100) : 0;
   return (
-    <Frame enter={SlideInRight.duration(650)} color="#0b0b0b">
-      <Animated.View entering={FadeIn.duration(900)} style={StyleSheet.absoluteFill}>
+    <Frame enter="wipeRight" color="#0b0b0b">
+      <Animated.View entering={FadeIn.duration(400)} style={StyleSheet.absoluteFill}>
         <Image source={{ uri: photo }} style={styles.photo} contentFit="cover" />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: tint, opacity: 0.35 }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: tint, opacity: 0.55 }]} />
       </Animated.View>
       <LinearGradient
         colors={['rgba(0,0,0,0.6)', 'transparent'] as const}
@@ -442,7 +641,7 @@ function Artist({ stats }: { stats: WrappedStats }) {
       <View style={[styles.bottomBlock, { bottom: '11%' }]}>
         <Kicker>{t('Top artist')}</Kicker>
         <Animated.Text
-          entering={FadeInLeft.delay(350).duration(700)}
+          entering={FadeInLeft.delay(250).duration(500)}
           style={[styles.giant, { fontSize: width * 0.2, color: '#fff' }]}
           numberOfLines={2}
           adjustsFontSizeToFit
@@ -463,13 +662,13 @@ function Songs({ stats }: { stats: WrappedStats }) {
   const sizes = [64, 56, 50, 46, 42];
   const fonts = [30, 28, 26, 24, 22];
   return (
-    <Frame enter={RollInRight.duration(700)} blur={cover(stats.tracks[0]?.coverArt, COVER.thumb)}>
+    <Frame enter="circle" blur={cover(stats.tracks[0]?.coverArt, COVER.thumb)}>
       <View style={styles.list}>
         <Kicker>{t('Top songs')}</Kicker>
         {stats.tracks.map((tr, k) => (
           <Animated.View
             key={tr.id}
-            entering={(k % 2 ? FadeInRight : FadeInLeft).delay(300 + k * 140).duration(650)}
+            entering={(k % 2 ? FadeInRight : FadeInLeft).delay(220 + k * 90).duration(450)}
             style={styles.songRow}
           >
             <Image
@@ -512,7 +711,14 @@ function Lossless({ stats }: { stats: WrappedStats }) {
     .filter(Boolean)
     .join(' · ');
   return (
-    <Frame enter={FlipInYRight.duration(800)} color="#04172a">
+    <Frame
+      enter="wipeDown"
+      color="#04172a"
+      glows={[
+        ['rgba(59,130,246,0.55)', 0.2, 0.25, 1.3],
+        ['rgba(34,211,238,0.35)', 0.9, 0.6, 1.1],
+      ]}
+    >
       <View style={styles.waves}>
         {Array.from({ length: 24 }, (_, k) => (
           <Wave key={k} delay={(k * 137) % 900} />
@@ -558,11 +764,18 @@ function ListeningType({ stats }: { stats: WrappedStats }) {
   const knobStyle = useAnimatedStyle(() => ({ transform: [{ translateX: knob.value }] }));
   const pct = Math.round(stats.topTenShare * 100);
   return (
-    <Frame enter={SlideInLeft.duration(650)} color="#032b27">
+    <Frame
+      enter="wipeLeft"
+      color="#032b27"
+      glows={[
+        ['rgba(20,184,166,0.5)', 0.85, 0.15, 1.3],
+        ['rgba(198,244,50,0.2)', 0.15, 0.9, 1.2],
+      ]}
+    >
       <View style={[styles.topBlock]}>
         <Kicker>{t('Listening type')}</Kicker>
         <Animated.Text
-          entering={ZoomIn.delay(250).duration(700)}
+          entering={ZoomIn.delay(200).duration(450)}
           style={[styles.giant, { fontSize: width * 0.17, color: LIME }]}
         >
           {loyal ? t('The Loyal Fan') : t('The Explorer')}
@@ -612,7 +825,7 @@ function Album({ stats }: { stats: WrappedStats }) {
   const big = width * 0.6;
   const small = width * 0.48;
   return (
-    <Frame enter={ZoomIn.duration(700).springify()} blur={cover(al.coverArt, COVER.thumb)}>
+    <Frame enter="zoom" blur={cover(al.coverArt, COVER.thumb)}>
       <View style={[styles.fan, { height: big + 60 }]}>
         {side[0] ? (
           <Animated.View
@@ -743,11 +956,7 @@ function Hearted({ stats }: { stats: WrappedStats }) {
   const tilt = [-14, 9, -6, 12, 0];
   const shift = [-0.2, 0.18, -0.1, 0.12, 0];
   return (
-    <Frame
-      enter={FadeIn.duration(500)}
-      color="#3d0628"
-      blur={cover(loved[0]?.coverArt, COVER.thumb)}
-    >
+    <Frame enter="wipeUp" color="#3d0628" blur={cover(loved[0]?.coverArt, COVER.thumb)}>
       <LinearGradient
         colors={['rgba(255,77,141,0.35)', 'rgba(61,6,40,0.85)'] as const}
         style={StyleSheet.absoluteFill}
@@ -817,7 +1026,14 @@ function Library({ stats }: { stats: WrappedStats }) {
   const g = stats.growth!;
   if (g.hearted > 0) return <Hearted stats={stats} />;
   return (
-    <Frame enter={SlideInUp.springify().damping(16)} color="#3d0628">
+    <Frame
+      enter="wipeUp"
+      color="#3d0628"
+      glows={[
+        ['rgba(255,77,141,0.5)', 0.8, 0.3, 1.3],
+        ['rgba(124,58,237,0.4)', 0.1, 0.8, 1.2],
+      ]}
+    >
       <View style={[styles.topBlock, { top: '30%' }]}>
         <Kicker>{t('New in your library')}</Kicker>
         <Count
@@ -926,6 +1142,9 @@ export function buildStories(stats: WrappedStats, poster: () => ReactNode): Stor
 }
 
 const styles = StyleSheet.create({
+  clip: { position: 'absolute', overflow: 'hidden' },
+  circle: { position: 'absolute', overflow: 'hidden' },
+  edgeBand: { position: 'absolute', backgroundColor: LIME },
   blur: { position: 'absolute', left: '-25%', top: '-10%', width: '150%', height: '120%' },
   kicker: {
     color: LIME,

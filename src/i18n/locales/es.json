@@ -992,5 +992,6 @@
   "songs, on {count} albums": "canciones, en {count} álbumes",
   "songs got a heart from you this year": "canciones a las que diste corazón este año",
   "The latest: {title} · {artist}": "La última: {title} · {artist}",
-  "And {count} new songs in your library": "Y {count} canciones nuevas en tu biblioteca"
+  "And {count} new songs in your library": "Y {count} canciones nuevas en tu biblioteca",
+  "That's {count} full days of music": "Son {count} días enteros de música"
 }

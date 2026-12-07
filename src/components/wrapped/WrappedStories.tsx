@@ -80,10 +80,20 @@ export function WrappedStories({
     };
   }, [auth]);
 
+  // The story being left stays under the new one while it comes in, so the
+  // wipe uncovers one story from the other instead of starting from black.
+  const [under, setUnder] = useState<number | null>(null);
+  useEffect(() => {
+    if (under == null) return;
+    const id = setTimeout(() => setUnder(null), 600);
+    return () => clearTimeout(id);
+  }, [under, index]);
+
   const go = (to: number) => {
     const next = Math.max(0, Math.min(stories.length - 1, to));
     if (next === index) return;
     haptic('light');
+    setUnder(index);
     setIndex(next);
   };
 
@@ -149,9 +159,15 @@ export function WrappedStories({
 
   return (
     <View style={styles.root}>
-      <View key={story.key} style={StyleSheet.absoluteFill}>
-        {story.render()}
-      </View>
+      {(under != null && under !== index ? [under, index] : [index]).map((k) => (
+        <View
+          key={stories[k].key}
+          style={StyleSheet.absoluteFill}
+          pointerEvents={k === index ? 'auto' : 'none'}
+        >
+          {stories[k].render()}
+        </View>
+      ))}
 
       {/* Tap and hold areas: under the controls, and only at the edge on the poster, which swipes. */}
       <Pressable
