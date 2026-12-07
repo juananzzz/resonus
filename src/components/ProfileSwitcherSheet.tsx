@@ -1,12 +1,11 @@
 /**
  * The saved profiles in a sheet, so switching does not go through sign-in.
- * Each says whether its server answers right now; a long press removes one.
+ * A long press removes one.
  */
 import { useRouter } from 'expo-router';
-import { type MutableRefObject, useEffect, useState } from 'react';
+import { type MutableRefObject, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { reachable } from '@/api/backend';
 import { Dialog } from '@/components/Dialog';
 import Icon from '@/components/Icon';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
@@ -49,71 +48,59 @@ export function ProfileSwitcherSheet({ openRef }: { openRef: MutableRefObject<()
     <>
       <SheetModal openRef={openRef}>
         {(close) => (
-          <Rows>
-            {(answers) => (
-              <>
-                <Text style={styles.title}>{t('Profiles')}</Text>
-                {profiles.map((p) => {
-                  const current = isCurrent(p);
-                  const key = p._type === 'server' ? `${p.username}@${p.serverUrl}` : `local:${p.name}`;
-                  return (
-                    <Pressable
-                      key={key}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: current }}
-                      style={({ pressed }) => [styles.row, current && styles.rowCurrent, pressed && { opacity: 0.6 }]}
-                      onPress={() => close(current ? undefined : () => void pick(p))}
-                      onLongPress={() => close(() => setRemoving(p))}
-                      delayLongPress={400}
-                    >
-                      <ProfileAvatar
-                        photoKey={avatarKey(p._type === 'server' ? p : null)}
-                        name={p._type === 'server' ? p.username : undefined}
-                        serverType={p._type === 'server' ? p.serverType : undefined}
-                        size={44}
-                        ringColor={current ? colors.surfaceHighlight : colors.surface}
-                        auth={p._type === 'server' ? p : null}
-                      />
-                      <View style={styles.flex}>
-                        <Text style={styles.name} numberOfLines={1}>
-                          {p._type === 'server' ? p.username : t('Local profile')}
-                        </Text>
-                        <View style={styles.subLine}>
-                          {p._type === 'server' && answers[key] !== undefined ? (
-                            <View
-                              style={[styles.dot, { backgroundColor: answers[key] ? accent : colors.textMuted }]}
-                              accessibilityLabel={answers[key] ? t('Connected') : t('Not reachable')}
-                            />
-                          ) : null}
-                          <Text style={styles.sub} numberOfLines={1}>
-                            {p._type === 'server'
-                              ? `${serverName(p.serverType)} · ${p.serverUrl.replace(/^https?:\/\//, '')}`
-                              : t('Music on your device')}
-                          </Text>
-                        </View>
-                      </View>
-                      {current ? <Icon name="checkmark" size={22} color={accent} /> : null}
-                    </Pressable>
-                  );
-                })}
+          <>
+            <Text style={styles.title}>{t('Profiles')}</Text>
+            {profiles.map((p) => {
+              const current = isCurrent(p);
+              const key = p._type === 'server' ? `${p.username}@${p.serverUrl}` : `local:${p.name}`;
+              return (
                 <Pressable
+                  key={key}
                   accessibilityRole="button"
-                  style={({ pressed }) => [styles.row, styles.add, pressed && { opacity: 0.6 }]}
-                  onPress={() =>
-                    close(() => {
-                      requestAddProfile();
-                      void logout();
-                    })
-                  }
+                  accessibilityState={{ selected: current }}
+                  style={({ pressed }) => [styles.row, current && styles.rowCurrent, pressed && { opacity: 0.6 }]}
+                  onPress={() => close(current ? undefined : () => void pick(p))}
+                  onLongPress={() => close(() => setRemoving(p))}
+                  delayLongPress={400}
                 >
-                  <View style={styles.avatar}>
-                    <Icon name="add" size={22} color={colors.text} />
+                  <ProfileAvatar
+                    photoKey={avatarKey(p._type === 'server' ? p : null)}
+                    name={p._type === 'server' ? p.username : undefined}
+                    serverType={p._type === 'server' ? p.serverType : undefined}
+                    size={44}
+                    ringColor={current ? colors.surfaceHighlight : colors.surface}
+                    auth={p._type === 'server' ? p : null}
+                  />
+                  <View style={styles.flex}>
+                    <Text style={styles.name} numberOfLines={1}>
+                      {p._type === 'server' ? p.username : t('Local profile')}
+                    </Text>
+                    <Text style={styles.sub} numberOfLines={1}>
+                      {p._type === 'server'
+                        ? `${serverName(p.serverType)} · ${p.serverUrl.replace(/^https?:\/\//, '')}`
+                        : t('Music on your device')}
+                    </Text>
                   </View>
-                  <Text style={styles.name}>{t('Add profile')}</Text>
+                  {current ? <Icon name="checkmark" size={22} color={accent} /> : null}
                 </Pressable>
-              </>
-            )}
-          </Rows>
+              );
+            })}
+            <Pressable
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.row, styles.add, pressed && { opacity: 0.6 }]}
+              onPress={() =>
+                close(() => {
+                  requestAddProfile();
+                  void logout();
+                })
+              }
+            >
+              <View style={styles.avatar}>
+                <Icon name="add" size={22} color={colors.text} />
+              </View>
+              <Text style={styles.name}>{t('Add profile')}</Text>
+            </Pressable>
+          </>
         )}
       </SheetModal>
       <Dialog
@@ -135,28 +122,6 @@ export function ProfileSwitcherSheet({ openRef }: { openRef: MutableRefObject<()
       />
     </>
   );
-}
-
-/** Asks every saved server whether it answers, once per opening of the sheet. */
-function Rows({ children }: { children: (answers: Record<string, boolean>) => React.ReactNode }) {
-  const profiles = useAuthStore((s) => s.profiles);
-  const [answers, setAnswers] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    let alive = true;
-    for (const p of profiles) {
-      if (p._type !== 'server') continue;
-      const key = `${p.username}@${p.serverUrl}`;
-      void reachable(p, p.serverUrl, 3000).then((ok) => {
-        if (alive) setAnswers((a) => ({ ...a, [key]: ok }));
-      });
-    }
-    return () => {
-      alive = false;
-    };
-    // Once per opening: the list does not change while the sheet is up.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return <>{children(answers)}</>;
 }
 
 const styles = themed((colors) => ({
@@ -187,7 +152,5 @@ const styles = themed((colors) => ({
   },
   flex: { flex: 1 },
   name: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
-  subLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  sub: { color: colors.textSecondary, fontSize: fontSize.sm, flexShrink: 1 },
+  sub: { color: colors.textSecondary, fontSize: fontSize.sm, marginTop: 2 },
 }));
