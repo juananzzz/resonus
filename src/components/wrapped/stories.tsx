@@ -607,19 +607,31 @@ function Rings() {
     );
   }, [b]);
   const a = useAnimatedStyle(() => ({ transform: [{ scale: 1 + b.value * 0.06 }] }));
-  const colors = [PINK, '#14b8a6', '#a855f7', '#14b8a6', PINK, '#3b82f6'];
+  // Touching bands, each blurring into the next: a rainbow seen through a prism.
+  const colors = [
+    '#8b5cf6',
+    '#ec4899',
+    '#f97316',
+    '#facc15',
+    '#4ade80',
+    '#14b8a6',
+    '#3b82f6',
+    '#8b5cf6',
+    '#ec4899',
+  ];
   const big = width * 2.2;
+  const band = width * 0.1;
   return (
     <Animated.View
       pointerEvents="none"
       style={[
         styles.rings,
-        { width: big, height: big, left: (width - big) / 2, top: -big * 0.62 },
+        { width: big, height: big, left: (width - big) / 2, top: -big * 0.5 },
         a,
       ]}
     >
       {colors.map((c, k) => {
-        const d = big * (1 - k * 0.13);
+        const d = big - k * band * 2;
         return (
           <View
             key={k}
@@ -628,9 +640,9 @@ function Rings() {
               width: d,
               height: d,
               borderRadius: d / 2,
-              borderWidth: width * 0.09,
+              borderWidth: band,
               borderColor: c,
-              opacity: 0.55,
+              opacity: 0.7,
             }}
           />
         );
@@ -654,7 +666,7 @@ function TasteAge({ stats }: { stats: WrappedStats }) {
       <Rings />
       <LinearGradient
         colors={['transparent', '#14142b'] as const}
-        style={[styles.ringsFade, { top: '18%' }]}
+        style={[styles.ringsFade, { top: '30%' }]}
       />
       <View style={styles.ageBlock}>
         <Animated.View
@@ -1445,7 +1457,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
-    filter: [{ blur: 12 }],
+    filter: [{ blur: 22 }],
   },
   ringsFade: { position: 'absolute', left: 0, right: 0, height: '30%' },
   ageBlock: {
