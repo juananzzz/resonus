@@ -4,8 +4,8 @@
  * changelog.
  *
  * The highlights are written per release in `release-notes/<version>/`
- * (`highlights.json` and its screenshots), and the release workflow attaches
- * them to the GitHub release, so the app reads them from there by tag. A
+ * (`highlights.json` and its screenshots), and the app reads them from the
+ * repository at that version's tag; the release itself carries only the app. A
  * release without them still has its changelog lines: the screen then shows
  * those alone, and the update prompt falls back on its dialog.
  *
@@ -32,19 +32,19 @@ export interface WhatsNew {
 }
 
 const REPO = 'juananzzz/resonus';
-const DOWNLOAD = `https://github.com/${REPO}/releases/download`;
+const RAW = `https://raw.githubusercontent.com/${REPO}`;
 const API = `https://api.github.com/repos/${REPO}/releases/tags`;
 
 /** The highlights and notes of one release, or null when it has neither. */
 export async function fetchWhatsNew(version: string): Promise<WhatsNew | null> {
   const tag = `v${version}`;
   const [highlights, notes] = await Promise.all([
-    fetch(`${DOWNLOAD}/${tag}/highlights.json`)
+    fetch(`${RAW}/${tag}/release-notes/${version}/highlights.json`)
       .then((r) => (r.ok ? (r.json() as Promise<{ highlights?: Highlight[] }>) : null))
       .then((j) =>
         (j?.highlights ?? [])
           .filter((h) => typeof h.image === 'string' && typeof h.title === 'string' && typeof h.body === 'string')
-          .map((h) => ({ ...h, image: `${DOWNLOAD}/${tag}/${h.image}` })),
+          .map((h) => ({ ...h, image: `${RAW}/${tag}/release-notes/${version}/${h.image}` })),
       )
       .catch(() => [] as Highlight[]),
     fetch(`${API}/${tag}`, { headers: { Accept: 'application/vnd.github+json' } })

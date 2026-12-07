@@ -6,4 +6,4 @@ The cards of the app's What's new screen, one folder per version.
 - `highlights.json` lists 3 to 5 cards. Each has an `image` (a file in the same folder), a `title` and a `body`, in English only: release news is not translated.
 - Screenshots are 1080×1350 crops of the app, saved as webp at 720 px wide, about 30 KB each.
 
-The release workflow attaches the folder's files to the GitHub release, and the app reads them from there by tag (`src/lib/whatsNew.ts`). The full list of changes still comes from the release body, which is that version's changelog section.
+The app reads the folder straight from the repository at the version's tag (`src/lib/whatsNew.ts`), so the GitHub release carries only the app. The full list of changes still comes from the release body, which is that version's changelog section.
