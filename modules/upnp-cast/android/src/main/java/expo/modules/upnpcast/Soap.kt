@@ -16,12 +16,36 @@ object Services {
 object Soap {
   const val TAG = "UpnpCast"
 
+  private val PREFIXED_ERROR_CODE =
+    Regex("<(?:[A-Za-z0-9_.-]+:)?errorCode\\b[^>]*>([^<]*)</(?:[A-Za-z0-9_.-]+:)?errorCode>")
+
   data class Result(val body: String?, val fault: String?) {
     val ok: Boolean get() = body != null
 
+    /**
+     * Raw UPnP error code from the SOAP fault body, if any.
+     *
+     * The UPnP control namespace puts <u:errorCode> inside <u:UPnPError>, so the
+     * element is normally namespace-prefixed and [Soap.argument] (which matches a
+     * bare tag name) does not find it. Accept an optional prefix here.
+     */
+    val errorCode: String?
+      get() = fault?.let { body ->
+        PREFIXED_ERROR_CODE.find(body)?.groupValues?.get(1)?.let { Soap.unescape(it).trim() }
+      }
+
     /** UPnP error 401 is Invalid Action: the service does not implement it. */
     val unsupportedAction: Boolean
-      get() = argument(fault, "errorCode") == "401"
+      get() = errorCode == "401"
+
+    /**
+     * UPnP error 710 "Seek mode not supported": the renderer refuses this seek mode.
+     * Several DLNA renderers (notably Yamaha MusicCast devices such as the WX-021)
+     * only accept REL_TIME/ABS_TIME seeks once the transport is PLAYING, and answer
+     * 710 to a seek issued right after SetAVTransportURI.
+     */
+    val seekModeUnsupported: Boolean
+      get() = errorCode == "710"
   }
 
   suspend fun call(

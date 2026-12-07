@@ -55,6 +55,15 @@ class RendererSession(
   private var renderingControl: String? =
     initialDescription.controlUrl(Services.RENDERING_CONTROL)
 
+  /**
+   * Cleared the first time a renderer answers a REL_TIME seek with UPnP 710
+   * ("Seek mode not supported"). Some devices (e.g. Yamaha WX-021) never accept
+   * a position seek outside PLAYING, so there is no point retrying one as part
+   * of a queue load — it only aborts the load and leaves nothing playing.
+   */
+  @Volatile
+  private var relTimeSeekSupported: Boolean = true
+
   data class State(
     val playbackState: String,
     val positionMs: Long,
@@ -97,9 +106,8 @@ class RendererSession(
         resetQueueState()
         return false
       }
-      if (positionMs > 0 && !seek(positionMs)) {
-        resetQueueState()
-        return false
+      if (positionMs > 0) {
+        seekBestEffort(positionMs)
       }
       if (autoplay && !play()) {
         resetQueueState()
@@ -290,7 +298,7 @@ class RendererSession(
     }
 
     if (positionMs > 0) {
-      if (!seek(positionMs)) return false
+      seekBestEffort(positionMs)
     }
 
     if (autoplay) {
@@ -411,10 +419,7 @@ class RendererSession(
     }
 
     if (positionMs > 0) {
-      if (!seek(positionMs)) {
-        resetQueueState()
-        return false
-      }
+      seekBestEffort(positionMs)
     }
 
     if (autoplay) {
@@ -736,11 +741,42 @@ class RendererSession(
     ).ok
   }
 
-  suspend fun seek(positionMs: Long): Boolean = transport(
-    "Seek",
-    "<InstanceID>0</InstanceID><Unit>REL_TIME</Unit>" +
-      "<Target>${Didl.hms((positionMs / 1000).toInt())}</Target>"
-  )
+  suspend fun seek(positionMs: Long): Boolean {
+    val control = avTransport ?: refreshControlUrl() ?: return false
+    val target = Didl.hms((positionMs / 1000).toInt())
+    Log.d(Soap.TAG, "Seek REL_TIME target=$target")
+    val result = Soap.call(
+      control,
+      Services.AV_TRANSPORT,
+      "Seek",
+      "<InstanceID>0</InstanceID><Unit>REL_TIME</Unit>" +
+        "<Target>$target</Target>"
+    )
+    Log.d(Soap.TAG, "Seek REL_TIME target=$target ok=${result.ok} error=${result.errorCode}")
+    if (result.seekModeUnsupported) {
+      if (relTimeSeekSupported) {
+        Log.d(Soap.TAG, "Renderer does not support REL_TIME seek (710); not seeking again this session")
+      }
+      relTimeSeekSupported = false
+    } else if (result.ok) {
+      relTimeSeekSupported = true
+    }
+    return result.ok
+  }
+
+  /**
+   * Best-effort position restore during a queue load. A renderer that refuses the
+   * seek (710) or cannot seek at all still plays from the start of the track —
+   * far better than failing the whole cast. Explicit user seeks keep using [seek]
+   * so the UI can react to a genuine failure.
+   */
+  private suspend fun seekBestEffort(positionMs: Long) {
+    if (positionMs < MIN_SEEK_MS) return
+    if (!relTimeSeekSupported) return
+    if (!seek(positionMs)) {
+      Log.d(Soap.TAG, "Position restore to ${positionMs}ms skipped; playing from the start")
+    }
+  }
 
   private suspend fun transport(action: String, arguments: String): Boolean {
     val control = avTransport ?: refreshControlUrl() ?: return false
@@ -902,5 +938,8 @@ class RendererSession(
   private companion object {
     const val INSTANCE = "<InstanceID>0</InstanceID>"
     const val COORDINATOR_CACHE_MS = 15_000L
+
+    /** Restoring a position under a second is not worth killing a cast over. */
+    const val MIN_SEEK_MS = 1_000L
   }
 }
