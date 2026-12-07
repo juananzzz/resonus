@@ -8,13 +8,16 @@
  */
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
+  defineAnimation,
   Easing,
   FadeIn,
   FadeInDown,
   FadeInLeft,
+  runOnJS,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -22,6 +25,8 @@ import Animated, {
   withSequence,
   withTiming,
   ZoomIn,
+  type Animation,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import { COVER, coverArtUrl } from '@/api/data';
@@ -45,6 +50,65 @@ export interface Story {
   render: () => ReactNode;
 }
 
+/**
+ * Whether the stories are paused, for the animations in them: the shell sets
+ * it, and every animation run through `usePause` stands still while it is on,
+ * then carries on from where it stood.
+ */
+export const PauseContext = createContext<SharedValue<boolean> | null>(null);
+
+type Inner = Animation<any>;
+interface PausableState extends Animation<PausableState> {
+  lastTimestamp: number;
+  elapsed: number;
+}
+
+/** An animation that holds its clock while `paused` is on. */
+function withPause<T>(animation: T, paused: SharedValue<boolean>): T {
+  'worklet';
+  const started = defineAnimation<PausableState, Inner>(animation as unknown as Inner, () => {
+    'worklet';
+    // Animations made on the JS side come as a function that makes them here.
+    const inner = (
+      typeof animation === 'function' ? (animation as () => Inner)() : animation
+    ) as Inner;
+    return {
+      isHigherOrder: true,
+      lastTimestamp: 0,
+      elapsed: 0,
+      onStart: (state, value, now, previous) => {
+        state.lastTimestamp = now;
+        state.elapsed = 0;
+        inner.onStart(inner, value, now, previous);
+        state.current = inner.current;
+      },
+      onFrame: (state, now) => {
+        if (paused.value) {
+          // The time that passes while paused is taken out of the clock.
+          state.elapsed = now - state.lastTimestamp;
+          return false;
+        }
+        const t = now - state.elapsed;
+        const done = inner.onFrame(inner, t);
+        state.current = inner.current;
+        state.lastTimestamp = t;
+        return done;
+      },
+      callback: (finished?: boolean) => inner.callback?.(finished),
+    } as PausableState;
+  });
+  return started as unknown as T;
+}
+
+/** Wraps an animation so it stops with the stories. */
+function usePause() {
+  const paused = useContext(PauseContext);
+  return useCallback(
+    <T,>(animation: T): T => (paused ? withPause(animation, paused) : animation),
+    [paused],
+  );
+}
+
 const cover = (id?: string, size: number = COVER.card) => coverArtUrl(id, size);
 
 function fmt(n: number): string {
@@ -54,17 +118,20 @@ function fmt(n: number): string {
 /** A number that counts up from zero as its story comes in. */
 function useCountUp(target: number, delay = 300, duration = 1400): number {
   const [value, setValue] = useState(0);
+  const p = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    let raf = 0;
-    const start = Date.now() + delay;
-    const tick = () => {
-      const p = Math.max(0, Math.min(1, (Date.now() - start) / duration));
-      setValue(Math.round(target * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, delay, duration]);
+    p.value = 0;
+    p.value = pause(
+      withDelay(delay, withTiming(1, { duration, easing: Easing.out(Easing.cubic) })),
+    );
+  }, [p, pause, target, delay, duration]);
+  useAnimatedReaction(
+    () => Math.round(target * p.value),
+    (v, prev) => {
+      if (v !== prev) runOnJS(setValue)(v);
+    },
+  );
   return value;
 }
 
@@ -105,9 +172,10 @@ const EASE = Easing.bezier(0.7, 0, 0.2, 1);
 function Transition({ kind, children }: { kind: Enter; children: ReactNode }) {
   const { width: W, height: H } = useWindowDimensions();
   const p = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    p.value = withTiming(1, { duration: kind === 'zoom' ? 360 : ENTER_MS, easing: EASE });
-  }, [p, kind]);
+    p.value = pause(withTiming(1, { duration: kind === 'zoom' ? 360 : ENTER_MS, easing: EASE }));
+  }, [pause, p, kind]);
   const D = Math.hypot(W, H);
   const outer = useAnimatedStyle(() => {
     const v = p.value;
@@ -211,12 +279,15 @@ export function Glow({
 }) {
   const { width } = useWindowDimensions();
   const d = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    d.value = withDelay(
-      phase,
-      withRepeat(withTiming(1, { duration: 7000, easing: Easing.inOut(Easing.sin) }), -1, true),
+    d.value = pause(
+      withDelay(
+        phase,
+        withRepeat(withTiming(1, { duration: 7000, easing: Easing.inOut(Easing.sin) }), -1, true),
+      ),
     );
-  }, [d, phase]);
+  }, [pause, d, phase]);
   const s = width * size;
   const a = useAnimatedStyle(() => ({
     transform: [{ translateX: (d.value - 0.5) * 60 }, { translateY: (0.5 - d.value) * 80 }],
@@ -317,9 +388,10 @@ function Line({
 /** Spins for as long as it is on screen. */
 function Spin({ children, ms, style }: { children: ReactNode; ms: number; style?: object }) {
   const r = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    r.value = withRepeat(withTiming(360, { duration: ms, easing: Easing.linear }), -1);
-  }, [r, ms]);
+    r.value = pause(withRepeat(withTiming(360, { duration: ms, easing: Easing.linear }), -1));
+  }, [pause, r, ms]);
   const a = useAnimatedStyle(() => ({ transform: [{ rotate: `${r.value}deg` }] }));
   return <Animated.View style={[style, a]}>{children}</Animated.View>;
 }
@@ -336,11 +408,14 @@ function Marquee({
 }) {
   const [w, setW] = useState(0);
   const x = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
     if (!w) return;
     x.value = reverse ? -w : 0;
-    x.value = withRepeat(withTiming(reverse ? 0 : -w, { duration: ms, easing: Easing.linear }), -1);
-  }, [w, reverse, ms, x]);
+    x.value = pause(
+      withRepeat(withTiming(reverse ? 0 : -w, { duration: ms, easing: Easing.linear }), -1),
+    );
+  }, [pause, w, reverse, ms, x]);
   const a = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
     <Animated.View style={[styles.marquee, a]}>
@@ -374,10 +449,11 @@ function Intro({ stats }: { stats: WrappedStats }) {
 
   const turn = useSharedValue(0);
   const grow = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    turn.value = withRepeat(withTiming(360, { duration: 40000, easing: Easing.linear }), -1);
-    grow.value = withTiming(1, { duration: 650, easing: EASE });
-  }, [turn, grow]);
+    turn.value = pause(withRepeat(withTiming(360, { duration: 40000, easing: Easing.linear }), -1));
+    grow.value = pause(withTiming(1, { duration: 650, easing: EASE }));
+  }, [pause, turn, grow]);
   const ring = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
   const upright = useAnimatedStyle(() => ({ transform: [{ rotate: `${-turn.value}deg` }] }));
   // The loading screen's tile, growing and fading into the year.
@@ -612,13 +688,12 @@ function Genre({ stats }: { stats: WrappedStats }) {
 function Rings() {
   const { width } = useWindowDimensions();
   const b = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    b.value = withRepeat(
-      withTiming(1, { duration: 4200, easing: Easing.inOut(Easing.sin) }),
-      -1,
-      true,
+    b.value = pause(
+      withRepeat(withTiming(1, { duration: 4200, easing: Easing.inOut(Easing.sin) }), -1, true),
     );
-  }, [b]);
+  }, [pause, b]);
   const a = useAnimatedStyle(() => ({ transform: [{ scale: 1 + b.value * 0.06 }] }));
   // Touching bands, each blurring into the next: a rainbow seen through a prism.
   const colors = [
@@ -767,12 +842,12 @@ function Step({
   children: ReactNode;
 }) {
   const h = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    h.value = withDelay(
-      delay,
-      withTiming(height, { duration: 600, easing: Easing.out(Easing.back(1.3)) }),
+    h.value = pause(
+      withDelay(delay, withTiming(height, { duration: 600, easing: Easing.out(Easing.back(1.3)) })),
     );
-  }, [h, height, delay]);
+  }, [pause, h, height, delay]);
   const a = useAnimatedStyle(() => ({ height: h.value }));
   return (
     <Animated.View style={[styles.step, { backgroundColor: color }, a]}>{children}</Animated.View>
@@ -864,12 +939,15 @@ function Songs({ stats }: { stats: WrappedStats }) {
 
 function Wave({ delay }: { delay: number }) {
   const h = useSharedValue(12);
+  const pause = usePause();
   useEffect(() => {
-    h.value = withDelay(
-      delay,
-      withRepeat(withTiming(100, { duration: 900, easing: Easing.inOut(Easing.sin) }), -1, true),
+    h.value = pause(
+      withDelay(
+        delay,
+        withRepeat(withTiming(100, { duration: 900, easing: Easing.inOut(Easing.sin) }), -1, true),
+      ),
     );
-  }, [h, delay]);
+  }, [pause, h, delay]);
   const a = useAnimatedStyle(() => ({ height: `${h.value}%` }));
   return <Animated.View style={[styles.wave, a]} />;
 }
@@ -877,9 +955,10 @@ function Wave({ delay }: { delay: number }) {
 /** One part of the formats bar, growing to its share. */
 function Segment({ share, color, delay }: { share: number; color: string; delay: number }) {
   const w = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    w.value = withDelay(delay, withTiming(share * 100, { duration: 700, easing: EASE_OUT }));
-  }, [w, share, delay]);
+    w.value = pause(withDelay(delay, withTiming(share * 100, { duration: 700, easing: EASE_OUT })));
+  }, [pause, w, share, delay]);
   const a = useAnimatedStyle(() => ({ width: `${w.value}%` }));
   return <Animated.View style={[{ height: '100%', backgroundColor: color }, a]} />;
 }
@@ -976,15 +1055,18 @@ function ListeningType({ stats }: { stats: WrappedStats }) {
     );
   const track = width - 56;
   const knob = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    knob.value = withDelay(
-      1100,
-      withTiming(stats.topTenShare * track - 14, {
-        duration: 1500,
-        easing: Easing.out(Easing.back(1.2)),
-      }),
+    knob.value = pause(
+      withDelay(
+        1100,
+        withTiming(stats.topTenShare * track - 14, {
+          duration: 1500,
+          easing: Easing.out(Easing.back(1.2)),
+        }),
+      ),
     );
-  }, [knob, stats.topTenShare, track]);
+  }, [pause, knob, stats.topTenShare, track]);
   const knobStyle = useAnimatedStyle(() => ({ transform: [{ translateX: knob.value }] }));
   const pct = Math.round(stats.topTenShare * 100);
   return (
@@ -1056,9 +1138,12 @@ function FanOut({
   style: object;
 }) {
   const p = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    p.value = withDelay(delay, withTiming(1, { duration: 650, easing: Easing.out(Easing.cubic) }));
-  }, [p, delay]);
+    p.value = pause(
+      withDelay(delay, withTiming(1, { duration: 650, easing: Easing.out(Easing.cubic) })),
+    );
+  }, [pause, p, delay]);
   const a = useAnimatedStyle(() => ({
     opacity: Math.min(1, p.value * 3),
     transform: [
@@ -1139,12 +1224,15 @@ function Rise({
 }) {
   const { height } = useWindowDimensions();
   const p = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    p.value = withDelay(
-      delay,
-      withRepeat(withTiming(1, { duration: 5200, easing: Easing.out(Easing.quad) }), -1),
+    p.value = pause(
+      withDelay(
+        delay,
+        withRepeat(withTiming(1, { duration: 5200, easing: Easing.out(Easing.quad) }), -1),
+      ),
     );
-  }, [p, delay]);
+  }, [pause, p, delay]);
   const a = useAnimatedStyle(() => ({
     opacity: p.value < 0.15 ? p.value / 0.15 : 1 - (p.value - 0.15) / 0.85,
     transform: [
@@ -1163,18 +1251,21 @@ function Rise({
 /** A soft beat, about the tempo of a song, for as long as it is on screen. */
 function Pulse({ children }: { children: ReactNode }) {
   const p = useSharedValue(0);
+  const pause = usePause();
   useEffect(() => {
-    p.value = withDelay(
-      700,
-      withRepeat(
-        withSequence(
-          withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) }),
-          withTiming(0, { duration: 380, easing: Easing.in(Easing.quad) }),
+    p.value = pause(
+      withDelay(
+        700,
+        withRepeat(
+          withSequence(
+            withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: 380, easing: Easing.in(Easing.quad) }),
+          ),
+          -1,
         ),
-        -1,
       ),
     );
-  }, [p]);
+  }, [pause, p]);
   const a = useAnimatedStyle(() => ({ transform: [{ scale: 1 + p.value * 0.06 }] }));
   return <Animated.View style={a}>{children}</Animated.View>;
 }
@@ -1182,20 +1273,23 @@ function Pulse({ children }: { children: ReactNode }) {
 /** Beats like a heart while it is on screen. */
 function Beat({ children, style }: { children: ReactNode; style: object }) {
   const s = useSharedValue(1);
+  const pause = usePause();
   useEffect(() => {
-    s.value = withDelay(
-      900,
-      withRepeat(
-        withSequence(
-          withTiming(1.22, { duration: 160 }),
-          withTiming(1, { duration: 160 }),
-          withTiming(1.12, { duration: 140 }),
-          withTiming(1, { duration: 640 }),
+    s.value = pause(
+      withDelay(
+        900,
+        withRepeat(
+          withSequence(
+            withTiming(1.22, { duration: 160 }),
+            withTiming(1, { duration: 160 }),
+            withTiming(1.12, { duration: 140 }),
+            withTiming(1, { duration: 640 }),
+          ),
+          -1,
         ),
-        -1,
       ),
     );
-  }, [s]);
+  }, [pause, s]);
   const a = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   return <Animated.View style={[style, a]}>{children}</Animated.View>;
 }

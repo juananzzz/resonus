@@ -32,7 +32,7 @@ import { WrappedAudio } from '@/lib/wrappedAudio';
 import { useAuthStore } from '@/store/auth';
 import { usePlayerStore } from '@/store/player';
 
-import { buildStories, LIME } from './stories';
+import { buildStories, LIME, PauseContext } from './stories';
 
 const STORY_MS = 10000;
 /** Held this long, a press is a pause and not a tap. */
@@ -135,6 +135,9 @@ export function WrappedStories({
   }, [index, paused, story.last]);
 
   useEffect(() => audio.current?.setPaused(paused), [paused]);
+  // Everything moving in the stories stands still with them.
+  const still = useSharedValue(false);
+  useEffect(() => still.set(paused), [paused, still]);
   useEffect(() => audio.current?.setMuted(muted), [muted]);
 
   // A press is a tap or a hold, told apart by how long it lasts.
@@ -159,15 +162,17 @@ export function WrappedStories({
 
   return (
     <View style={styles.root}>
-      {(under != null && under !== index ? [under, index] : [index]).map((k) => (
-        <View
-          key={stories[k].key}
-          style={StyleSheet.absoluteFill}
-          pointerEvents={k === index ? 'auto' : 'none'}
-        >
-          {stories[k].render()}
-        </View>
-      ))}
+      <PauseContext.Provider value={still}>
+        {(under != null && under !== index ? [under, index] : [index]).map((k) => (
+          <View
+            key={stories[k].key}
+            style={StyleSheet.absoluteFill}
+            pointerEvents={k === index ? 'auto' : 'none'}
+          >
+            {stories[k].render()}
+          </View>
+        ))}
+      </PauseContext.Provider>
 
       {/* Tap and hold areas: under the controls, and only at the edge on the poster, which swipes. */}
       <Pressable
