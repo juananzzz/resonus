@@ -27,6 +27,7 @@ import { Dialog } from '@/components/Dialog';
 import { ensureAudioPermission, pickFolder } from '@/lib/localLibrary';
 import { LOGIN_PROBLEM_TEXT, loginProblem } from '@/lib/loginError';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
+import { consumeAddProfile } from '@/lib/loginIntent';
 import { avatarKey } from '@/store/avatars';
 import { useToast } from '@/store/toast';
 import { useT } from '@/i18n';
@@ -148,7 +149,7 @@ export default function LoginScreen() {
   const language = useSettings((s) => s.language);
   const setLanguage = useSettings((s) => s.setLanguage);
   // Flow for adding profile: home → choose server → credentials.
-  const [step, setStep] = useState<'home' | 'server' | 'form'>('home');
+  const [step, setStep] = useState<'home' | 'server' | 'form'>(() => (consumeAddProfile() ? 'server' : 'home'));
   // The local form can be reached straight from the first screen, and back
   // from it goes where it came from, not to a list it never passed through.
   const formFrom = useRef<'home' | 'server'>('server');

@@ -15,6 +15,7 @@
  * No pins. What is pinned is a thing you did to your own library, and this
  * side is the server's.
  */
+import Icon from '@/components/Icon';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -204,7 +205,16 @@ export function PlaylistsBrowser({
 
       {/* No play pair: the list is playlists, and "play all of them" is not a
           thing anyone asked for. Same shape as browsing all artists. */}
-      <BrowseToolbar options={SORTS} value={sort} onChange={setSort} />
+      <BrowseToolbar
+        options={SORTS}
+        value={sort}
+        onChange={setSort}
+        view={
+          <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel={t('View')} onPress={openGridMenu}>
+            <Icon name={grid ? 'grid-outline' : 'list'} size={20} color={colors.textSecondary} />
+          </Pressable>
+        }
+      />
 
       {body}
       {gridSheet}

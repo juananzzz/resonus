@@ -251,7 +251,7 @@ export function ArtistsBrowser({
           <Text style={styles.title}>{t('Artists')}</Text>
           {/* Takes the same width as the back chevron so the title stays
               centered; there used to be an empty slot of the same width here. */}
-          <View style={styles.headerAction}>{viewButton}</View>
+          <View style={styles.headerAction} />
         </View>
       )}
 
@@ -278,7 +278,7 @@ export function ArtistsBrowser({
       ) : null}
 
       {/* No play beside it: there is no such thing as starting every artist. */}
-      <BrowseToolbar options={SORTS} value={sort} onChange={setSort} />
+      <BrowseToolbar options={SORTS} value={sort} onChange={setSort} view={viewButton} />
 
       {isLoading ? (
         grid ? (

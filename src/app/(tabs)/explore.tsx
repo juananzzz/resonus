@@ -52,7 +52,7 @@ import { useAccent } from '@/hooks/useAccent';
 import { useT } from '@/i18n';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, useDownloads } from '@/store/downloads';
-import { useSettings, type ExploreSectionKey, type ListLayout } from '@/store/settings';
+import { useSettings, type ExploreSectionKey } from '@/store/settings';
 import { colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
 
 type Section = Exclude<ExploreSectionKey, 'downloaded'>;
@@ -107,15 +107,6 @@ export default function ExploreScreen() {
    * open on what. Changing chip puts the box away by saying so.
    */
   const [searchFor, setSearchFor] = useState<Section | null>(null);
-  // Read for all four rather than for the one showing, because hooks cannot
-  // be conditional; it is a selector each, which is what a chip press costs
-  // anyway. Only the icon needs them — what the menu writes is its own.
-  const layouts: Record<'playlists' | 'albums' | 'artists' | 'songs', ListLayout> = {
-    playlists: useSettings((s) => s.browsePlaylistsLayout),
-    albums: useSettings((s) => s.browseAlbumsLayout),
-    artists: useSettings((s) => s.browseArtistsLayout),
-    songs: useSettings((s) => s.browseSongsLayout),
-  };
 
   /**
    * Which sections this profile actually has.
@@ -199,17 +190,7 @@ export default function ExploreScreen() {
       ? { icon: 'add' as const, label: t('Add station'), size: 28, color: colors.text }
       : current === 'podcasts'
         ? { icon: 'add' as const, label: t('Add podcast'), size: 28, color: colors.text }
-        : current === 'playlists' ||
-            current === 'albums' ||
-            current === 'artists' ||
-            current === 'songs'
-          ? {
-              icon: layouts[current] === 'grid' ? ('grid-outline' as const) : ('list' as const),
-              label: t('View'),
-              size: 22,
-              color: colors.textSecondary,
-            }
-          : null;
+        : null;
 
   // The inset is read here rather than left to a `SafeAreaView`: that one pads
   // itself once its native view has been measured, and a tab is only mounted

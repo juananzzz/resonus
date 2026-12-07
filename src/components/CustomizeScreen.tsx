@@ -3,10 +3,11 @@
  * under it in chips, one part each. The Player's and the Appearance's are
  * this same screen with their own chips, preview and rows.
  *
- * No title bar: the preview is the page, and the height a header took is what
- * it needs. The way back and "Restore defaults" float in the corners, beside
- * the preview, where nothing else is. The mini player and the navigation bar
- * stay off these screens (`isBareScreen`), so the rows get the rest.
+ * A slim bar on top, with the way back, the screen's name and "Restore
+ * defaults", the same three every other settings screen has, so these do not
+ * read as a different kind of page. The preview takes what is left above the
+ * rows. The mini player and the navigation bar stay off these screens
+ * (`isBareScreen`), so the rows get the rest.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -57,7 +58,7 @@ export function CustomizeScreen<C extends string>({
   const scale =
     bodyH > 0
       ? Math.min(
-          (bodyH * STAGE_SHARE - spacing.xs * 2) / previewSize.height,
+          ((bodyH - BAR_H) * STAGE_SHARE - spacing.xs * 2) / previewSize.height,
           (width - spacing.lg * 2) / previewSize.width,
         )
       : 0;
@@ -81,20 +82,21 @@ export function CustomizeScreen<C extends string>({
   return (
     <SettingsSafeArea>
       <View style={{ flex: 1 }} onLayout={(e) => setBodyH(e.nativeEvent.layout.height)}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
-        <BackChevron size={28} style={styles.back} />
-        <Pressable
-          hitSlop={12}
-          style={styles.restore}
-          accessibilityRole="button"
-          accessibilityLabel={t('Restore defaults')}
-          onPress={onRestore}
-        >
-          <Icon name="refresh" size={24} color={colors.text} />
-        </Pressable>
-        <View style={[styles.stage, { height: bodyH * STAGE_SHARE }]}>
+        <View style={styles.bar}>
+          <BackChevron size={28} />
+          <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+          <Pressable
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={t('Restore defaults')}
+            onPress={onRestore}
+          >
+            <Icon name="refresh" size={24} color={colors.text} />
+          </Pressable>
+        </View>
+        <View style={[styles.stage, { height: (bodyH - BAR_H) * STAGE_SHARE }]}>
           {scale > 0 ? renderPreview(scale) : null}
         </View>
         <View style={styles.panel}>
@@ -144,12 +146,19 @@ export function CustomizePanel({ children }: { side?: number; bottomPad?: number
   return <SettingsScroll>{children}</SettingsScroll>;
 }
 
+/** The slim bar over the preview. */
+const BAR_H = 48;
+
 const styles = themed((colors) => ({
   stage: { alignItems: 'center', justifyContent: 'center' },
-  // Read out, not drawn: zero-sized and see-through, off the layout.
-  title: { position: 'absolute', width: 1, height: 1, opacity: 0 },
-  back: { position: 'absolute', top: spacing.md, left: spacing.lg, zIndex: 1 },
-  restore: { position: 'absolute', top: spacing.md + 2, right: spacing.lg, zIndex: 1 },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    height: BAR_H,
+    paddingHorizontal: spacing.lg,
+  },
+  title: { flex: 1, textAlign: 'center', color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
   // The page's own ground, as on every settings screen: the rows' cards are
   // the surface colour and would vanish into a panel of the same one.
   panel: { flex: 1, backgroundColor: colors.background, paddingTop: spacing.sm },

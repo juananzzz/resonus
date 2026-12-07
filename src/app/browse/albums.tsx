@@ -220,7 +220,7 @@ export function AlbumsBrowser({
           <Text style={styles.title}>{t('Albums')}</Text>
           {/* Takes the same width as the back chevron so the title stays
               centered; there used to be an empty slot of the same width here. */}
-          <View style={styles.headerAction}>{viewButton}</View>
+          <View style={styles.headerAction} />
         </View>
       )}
 
@@ -254,6 +254,7 @@ export function AlbumsBrowser({
           options={SORTS}
           value={sort}
           onChange={setSort}
+          view={viewButton}
           // It plays the server's library, which is not this list.
           play={downloaded ? undefined : { source: t('Library'), href: '/browse/albums' }}
         />

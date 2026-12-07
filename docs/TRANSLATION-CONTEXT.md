@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 949 of them.
+Every string the app can show, under the screen it shows up on. 948 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -680,21 +680,23 @@ you are actually typing into, which is easier than reading it here.
 | `Download quality, song cache, storage used` |  |
 | `downloaded` | Profile card stat under a number: songs downloaded on this phone. Lower case. |
 | `Elements` | Which player elements to show |
-| `Exit local mode` | Leave the profile that plays the phone's own files |
 | `Font` |  |
 | `Gestures` |  |
 | `Go offline` | Profile card button: enter offline mode (only downloads). |
 | `Go online` | Profile card button while offline: reconnect to the server. |
 | `Home, navigation bar, Explore, Your library` |  |
+| `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
 | `Lists` |  |
 | `Local profile` | The on-device profile, with no server account. Its library screen is `Local music` |
 | `Mini player` |  |
 | `Music folders, scan` |  |
 | `Music on your device` | Signing in to nothing at all and playing the phone's own files |
 | `Navigation bar` | Settings screen: which tabs are on the bar at the bottom, and in what order |
-| `Offline · your downloads` | Settings subtitle shown in offline mode |
+| `Not reachable` | Accessibility label of the grey dot beside a saved profile whose server does not answer. |
 | `Opening screen, vibration, screen, battery` |  |
+| `Profile` | Section header over what kind of server the profile is. Not a user profile |
 | `Profiles` | Title of the sheet listing saved profiles. |
+| `Remove profile?` | Dialog title: take a saved account off this phone |
 | `Scrobbling, Discord` |  |
 | `Search settings` |  |
 | `Sections` | Tab of Settings › Home & tabs: the rows of Home (Discover, Radios, Playlists…), their order, and the artist radios |
@@ -702,6 +704,7 @@ you are actually typing into, which is easier than reading it here.
 | `songs` | Profile card stat under a number (8,214 songs). Lower case, plural. |
 | `Streaming, equalizer, autoplay` |  |
 | `Switch profile` | Profile card button that opens the list of saved profiles. |
+| `The music on your device is not touched.` | The rest of that warning: only the account's own downloads go |
 | `Theme` | The screen where the appearance and the accent colour are chosen, and the name of the row that opens it |
 | `Theme, font, lists, album pages, gestures` |  |
 | `Version, help, updates, settings backup` |  |

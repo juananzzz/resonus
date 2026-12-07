@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
-import { COVER, coverArtUrl, getAlbum } from '@/api/data';
+import { COVER, coverArtUrl, getAlbum, songCoverUrl } from '@/api/data';
 import { type Song } from '@/api/subsonic';
 import { useAnimatedArtwork } from '@/hooks/useAnimatedArtwork';
 import { BleedArtwork } from '@/components/BleedArtwork';
@@ -199,6 +199,9 @@ export default function AlbumScreen() {
         explicit={explicit}
         genres={genres}
         coverUri={artworkUri}
+        // The colour the player will wear for these songs, so opening it from
+        // here does not change the disc's colour.
+        tintUri={data?.songs[0] ? songCoverUrl(data.songs[0], COVER.card) : undefined}
         accentColor={albumFullBleed && artworkUri ? artworkEdge : undefined}
         wideCover={albumFullBleed && artworkUri ? {
           height: artworkWidth,

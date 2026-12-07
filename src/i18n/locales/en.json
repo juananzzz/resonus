@@ -572,8 +572,6 @@
   "Always previous track": "Always previous track",
   "Server speakers (Jukebox)": "Server speakers (Jukebox)",
   "Back online": "Back online",
-  "Offline · your downloads": "Offline · your downloads",
-  "Exit local mode": "Exit local mode",
   "Nothing here is downloaded": "Nothing here is downloaded",
   "Automatic offline mode": "Automatic offline mode",
   "Quick grid": "Quick grid",
@@ -947,5 +945,6 @@
   "Minutes": "Minutes",
   "{n} min": "{n} min",
   "End of song": "End of song",
-  "{n} songs": "{n} songs"
+  "{n} songs": "{n} songs",
+  "Not reachable": "Not reachable"
 }

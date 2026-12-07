@@ -524,8 +524,6 @@
   "Always previous track": "Sempre pista anterior",
   "Server speakers (Jukebox)": "Altaveus del servidor (Jukebox)",
   "Back online": "Torna a estar en línia",
-  "Offline · your downloads": "Sense connexió · les teves baixades",
-  "Exit local mode": "Surt del mode local",
   "Nothing here is downloaded": "Aquí no hi ha res baixat",
   "Automatic offline mode": "Mode sense connexió automàtic",
   "Quick grid": "Graella ràpida",
@@ -948,5 +946,6 @@
   "Minutes": "Minuts",
   "{n} min": "{n} min",
   "End of song": "En acabar",
-  "{n} songs": "{n} cançons"
+  "{n} songs": "{n} cançons",
+  "Not reachable": "No respon"
 }

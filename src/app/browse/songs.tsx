@@ -272,7 +272,7 @@ export function SongsBrowser({
       accessibilityLabel={t('View')}
       onPress={openGridMenu}
     >
-      <Icon name={grid ? 'grid-outline' : 'list'} size={22} color={colors.textSecondary} />
+      <Icon name={grid ? 'grid-outline' : 'list'} size={20} color={colors.textSecondary} />
     </Pressable>
   );
   const selectAll = !selecting ? null : (
@@ -323,7 +323,7 @@ export function SongsBrowser({
               only carries the select-all. It keeps its width either way, so the
               title stays centred. */}
           <View style={styles.headerAction}>
-            {selecting ? selectAll : embedded ? null : viewButton}
+            {selecting ? selectAll : null}
           </View>
         </View>
       )}
@@ -361,6 +361,7 @@ export function SongsBrowser({
             setSort(key);
             setSelectedIds(null);
           }}
+          view={viewButton}
           // It plays the server's library, which is not this list.
           play={downloaded ? undefined : { sort, source: t('Songs'), href: '/browse/songs' }}
         />

@@ -146,6 +146,9 @@ interface Props {
    *  Empty or absent shows nothing at all, not an empty row. */
   genres?: string[];
   coverUri?: string;
+  /** The picture the header colour is read from, when it should match the
+   *  player's (which reads the song's own cover) rather than `coverUri`. */
+  tintUri?: string;
   /** Custom cover art (e.g. Favorites artwork); replaces coverUri. */
   renderCover?: (size: number) => ReactNode;
   /** If provided, the cover is tappable (e.g. open the fullscreen viewer). */
@@ -276,6 +279,7 @@ export function TrackListView({
   explicit,
   genres,
   coverUri,
+  tintUri,
   renderCover,
   onCoverPress,
   hideCover,
@@ -313,7 +317,7 @@ export function TrackListView({
   // middle of the screen rather than a button's width to the left of it.
   const titleInset = centredPadding(screenW, spacing.lg) + PLAY_SIZE + spacing.md;
   const bottomPad = useScreenBottomPadding();
-  const tint = useCoverTint(coverUri, true);
+  const tint = useCoverTint(tintUri ?? coverUri);
   const dominant = tint.color;
   // A cover read for the first time fades its tint in over the page, instead
   // of the header being painted the plain grey and jumping to the colour a

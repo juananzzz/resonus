@@ -545,8 +545,6 @@
   "Always previous track": "Siempre pista anterior",
   "Server speakers (Jukebox)": "Altavoces del servidor (Jukebox)",
   "Back online": "Volver online",
-  "Offline · your downloads": "Sin conexión · tus descargas",
-  "Exit local mode": "Salir del modo local",
   "Nothing here is downloaded": "Aquí no hay nada descargado",
   "Automatic offline mode": "Modo sin conexión automático",
   "Quick grid": "Rejilla rápida",
@@ -948,5 +946,6 @@
   "Minutes": "Minutos",
   "{n} min": "{n} min",
   "End of song": "Al acabar",
-  "{n} songs": "{n} canciones"
+  "{n} songs": "{n} canciones",
+  "Not reachable": "No responde"
 }
