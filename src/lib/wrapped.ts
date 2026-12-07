@@ -34,12 +34,12 @@ export interface WrappedStats {
   songs: number;
 }
 
-/** The year the card is about: December's own, and in January the one just over. */
-export function wrappedYear(now = new Date()): number | null {
-  const m = now.getMonth();
-  if (m === 11) return now.getFullYear();
-  if (m === 0) return now.getFullYear() - 1;
-  return null;
+/**
+ * The year the card is about: the one going on, except in January, when the
+ * one just over is still the one worth a poster.
+ */
+export function wrappedYear(now = new Date()): number {
+  return now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
 }
 
 function playedAt(song: Song): number | null {

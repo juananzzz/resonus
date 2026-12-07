@@ -73,7 +73,7 @@ export default function WrappedScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ year?: string }>();
-  const year = Number(params.year) || wrappedYear() || new Date().getFullYear();
+  const year = Number(params.year) || wrappedYear();
   const [read, setRead] = useState(0);
   const [index, setIndex] = useState(0);
   const [areaH, setAreaH] = useState(0);

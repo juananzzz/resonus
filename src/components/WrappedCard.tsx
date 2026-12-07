@@ -1,5 +1,5 @@
 /**
- * The card at the top of Home in December and January that opens the year's
+ * The card at the top of Home, all year round, that opens the year's
  * Wrapped (`app/wrapped`). Loud on purpose: a band of colours that keeps
  * drifting, so it reads as something new and not as one more shelf. Closing
  * it hides it until the next year's; Settings keeps a row that opens it
@@ -55,7 +55,7 @@ export function WrappedCard() {
     return () => loop.stop();
   }, [width, reduced, drift]);
 
-  if (!year || !online || hidden !== false) return null;
+  if (!online || hidden !== false) return null;
 
   const translateX = drift.interpolate({
     inputRange: [0, 1],
@@ -140,8 +140,8 @@ export function YearTile({ year, size = 60 }: { year: number; size?: number }) {
 }
 
 /**
- * The way into the Wrapped from Settings, under the profile card, for as long
- * as Home offers it; there whether or not the card was closed.
+ * The way into the Wrapped from Settings, under the profile card, whenever a
+ * server is connected; there whether or not the card was closed.
  */
 export function WrappedSettingsRow() {
   useTheme();
@@ -149,7 +149,7 @@ export function WrappedSettingsRow() {
   const router = useRouter();
   const online = useAuthStore((s) => !!s.auth && !s.offline);
   const year = wrappedYear();
-  if (!year || !online) return null;
+  if (!online) return null;
   return (
     <Pressable
       accessibilityRole="button"
