@@ -2,8 +2,8 @@
  * The year's Wrapped: the numbers come from the server (`lib/wrapped`), the
  * poster from make a wrapped, by DevMatei, which the screen credits under it.
  * The templates are a row of posters to swipe through, one in view and the
- * next ones peeking, as Spotify shows its own; each is drawn when it is swiped
- * to and kept, so going back to one is instant.
+ * next ones peeking, as Spotify shows its own; each is drawn once it comes
+ * near and kept, so swiping lands on one already drawn.
  */
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
@@ -44,6 +44,8 @@ const TEMPLATE_KEY = 'resonus.wrappedTemplate';
 /** How much of the posters either side shows, so the row reads as one to swipe. */
 const PEEK = 36;
 const GAP = 12;
+/** How many templates either side of the one in view are drawn ahead. */
+const NEAR = 2;
 const RATIO = 1920 / 1080;
 
 type Stats = Awaited<ReturnType<typeof collectWrapped>>;
@@ -166,7 +168,9 @@ export default function WrappedScreen() {
             sample={sample}
             slug={tpl.slug}
             preview={tpl.preview}
-            active={i === index}
+            // The one in view and the two either side, so a swipe lands on a
+            // poster already drawn; each move asks for the next ones.
+            active={Math.abs(i - index) <= NEAR}
             width={posterW}
             height={posterH}
           />
@@ -229,7 +233,7 @@ export default function WrappedScreen() {
 
 /**
  * One template in the row: its catalog preview, dimmed, until the poster with
- * this person's numbers is drawn, which happens once the page is swiped to.
+ * this person's numbers is drawn, which happens once the page is within two of the one in view.
  */
 function Page({
   stats,
@@ -277,7 +281,7 @@ function Page({
               >
                 <Text style={styles.retryText}>{t('Retry')}</Text>
               </Pressable>
-            ) : active ? (
+            ) : poster.isFetching ? (
               <ActivityIndicator size="large" color={colors.text} />
             ) : null}
           </View>
