@@ -9,11 +9,6 @@
       "image": "recent-songs.webp",
       "title": "Recently played songs",
       "body": "A new row on Home with the songs you played last on this phone. Move it or hide it in Settings › Home & tabs."
-    },
-    {
-      "image": "wrapped-artists.webp",
-      "title": "Your top five artists",
-      "body": "The Wrapped's top artist story now ranks the next four too, as the top songs story does."
     }
   ]
 }
