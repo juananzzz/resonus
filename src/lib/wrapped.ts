@@ -337,6 +337,9 @@ export async function collectWrapped(
   return withArtistImage(computeWrapped(year, songs, (s) => s.playCount ?? 0, growth));
 }
 
+/** Names the app to the API, which make a wrapped asks of every client. */
+const CLIENT = { 'X-Wrapped-Client': 'resonus' };
+
 /** One of the poster designs the API offers. */
 export interface WrappedTemplate {
   slug: string;
@@ -346,7 +349,7 @@ export interface WrappedTemplate {
 
 /** The templates, most used first. */
 export async function wrappedTemplates(): Promise<WrappedTemplate[]> {
-  const res = await fetch(`${API}/templates?limit=30&sort=popular`);
+  const res = await fetch(`${API}/templates?limit=30&sort=popular`, { headers: CLIENT });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const body = (await res.json()) as {
     templates?: { slug: string; name: string; links?: { preview?: string } }[];
@@ -429,19 +432,18 @@ export async function renderWrapped(stats: WrappedStats, template: string): Prom
     format: 'png',
   };
   const art = await artwork(stats).catch(() => null);
-  const headers = { 'X-Wrapped-Client': 'resonus' };
   const res = art
     ? await fetch(`${API}/wrapped`, {
         method: 'POST',
         headers: {
-          ...headers,
+          ...CLIENT,
           'Content-Type': `multipart/form-data; boundary=${BOUNDARY}`,
         },
         body: multipart(JSON.stringify(payload), art.bytes, art.type).buffer as ArrayBuffer,
       })
     : await fetch(`${API}/wrapped`, {
         method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/json' },
+        headers: { ...CLIENT, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
   if (!res.ok) {
