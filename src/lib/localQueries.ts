@@ -600,6 +600,24 @@ export async function getAllAlbums(): Promise<Album[]> {
   return [...c.albums].sort((a, b) => a.name.localeCompare(b.name)).map(toAlbum);
 }
 
+/**
+ * The album a downloaded song was saved under, which can differ from the one
+ * the queue knows it by (see `albumHref`).
+ */
+export async function albumIdOfSong(songId: string): Promise<string | undefined> {
+  const dir = downloadsDir();
+  if (dir) {
+    try {
+      const found = (await Cat.songsByIds(dir, [songId])).get(songId)?.albumId;
+      if (found) return found;
+    } catch {
+      // Falls through to the catalog in memory.
+    }
+  }
+  const c = await ensureCatalog();
+  return c?.songs.find((s) => s.id === songId)?.albumId;
+}
+
 export async function getAlbum(albumId: string): Promise<{ album: Album; songs: Song[] }> {
   const dir = downloadsDir();
   if (dir) {

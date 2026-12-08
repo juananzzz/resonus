@@ -1,4 +1,5 @@
 /** Full-screen player (modal): cover art, progress and controls. */
+import { albumHref } from '@/lib/albumHref';
 import { playerArtworkLayout } from '@/lib/artworkLayout';
 import { useArtworkAnimationAllowed } from '@/hooks/useArtworkMotionAllowed';
 import Icon from '@/components/Icon';
@@ -892,8 +893,8 @@ export default function PlayerScreen() {
         // On iOS the player modal is replaced (a push out of it would land the
         // album in a sheet); elsewhere it is the guarded push it always was.
         if (song?.albumId) {
-          if (Platform.OS === 'ios') pushOrReplace(`/album/${song.albumId}`, 'player');
-          else pushOnce(`/album/${song.albumId}`);
+          if (Platform.OS === 'ios') pushOrReplace(albumHref(song), 'player');
+          else pushOnce(albumHref(song));
         }
         break;
       default:
@@ -1545,7 +1546,7 @@ export default function PlayerScreen() {
                 <Pressable
                   style={styles.tapText}
                   hitSlop={6}
-                  onPress={() => pushOrReplace(`/album/${song.albumId}`, 'player')}
+                  onPress={() => pushOrReplace(albumHref(song), 'player')}
                 >
                   <MarqueeText text={title} style={styles.title} enabled={marqueeTitles} />
                 </Pressable>
@@ -1562,7 +1563,7 @@ export default function PlayerScreen() {
                           ? openArtistPicker(targets)
                           : pushOrReplace(`/artist/${targets[0].id}`, 'player');
                 const goAlbum = song.albumId
-                  ? () => pushOrReplace(`/album/${song.albumId}`, 'player')
+                  ? () => pushOrReplace(albumHref(song), 'player')
                   : undefined;
                 return (
                   <>

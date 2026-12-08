@@ -21,6 +21,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Offline: an album opened from a song finds its downloads even when the server has since given the album a new id ([#388](https://github.com/juananzzz/resonus/issues/388)).
 - Settings › Player › Buttons: the preview shows the title row, so swapping the heart and the menu shows there ([#392](https://github.com/juananzzz/resonus/issues/392)).
 - Wrapped: big lines like the top genre no longer jump in size as the lines around them come in.
 - Wrapped: a new story's bar no longer shows full for a moment before starting from empty.

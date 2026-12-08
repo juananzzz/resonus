@@ -354,16 +354,31 @@ async function byYearPage(
   return all.slice(offset, offset + size);
 }
 
-export function getAlbum(id: string): Promise<{ album: Subsonic.Album; songs: Subsonic.Song[] }> {
-  if (isOffline()) {
-    if (serverOffline()) return mirrorAlbum(id);
-    return Local.getAlbum(id);
-  }
+export function getAlbum(
+  id: string,
+  viaSong?: string,
+): Promise<{ album: Subsonic.Album; songs: Subsonic.Song[] }> {
+  if (isOffline()) return offlineAlbum(id, viaSong);
   return Subsonic.getAlbum(auth(), id).then((res) => {
     useLibraryMirror.getState().saveAlbum(id, res.album, res.songs, useDownloads.getState());
     void noteDownloadedAlbum(auth(), res.album, res.songs);
     return res;
   });
+}
+
+/**
+ * Offline, by the id; and when that finds nothing, by the album the song it
+ * was opened from was downloaded under, which is where the songs are (#388).
+ */
+async function offlineAlbum(
+  id: string,
+  viaSong?: string,
+): Promise<{ album: Subsonic.Album; songs: Subsonic.Song[] }> {
+  const byId = (key: string) => (serverOffline() ? mirrorAlbum(key) : Local.getAlbum(key));
+  const res = await byId(id);
+  if (res.songs.length > 0 || !viaSong) return res;
+  const saved = await Local.albumIdOfSong(viaSong).catch(() => undefined);
+  return saved && saved !== id ? byId(saved) : res;
 }
 
 async function mirrorAlbum(

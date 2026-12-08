@@ -15,6 +15,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 
 import { Grabber, SheetModal } from '@/components/SheetModal';
 import { useScreenSize } from '@/hooks/useScreenSize';
+import { albumHref } from '@/lib/albumHref';
 import { usePodcastFavoriteIds } from '@/lib/podcastFavorites';
 import { usePodcastPlayedIds } from '@/lib/podcastPlayed';
 import {
@@ -667,7 +668,7 @@ export function SongMenuSheet() {
                         icon="disc-outline"
                         label={t('Go to album')}
                         onPress={() => {
-                          if (song.albumId) { goDetail(close, `/album/${song.albumId}`); return; }
+                          if (song.albumId) { goDetail(close, albumHref(song)); return; }
                           if (song.album) {
                             const key = normKey(song.album) + '|' + normKey(song.artist || '');
                             goDetail(close, `/album/${key}`);

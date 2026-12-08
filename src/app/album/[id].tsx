@@ -37,7 +37,7 @@ export default function AlbumScreen() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, song: viaSong } = useLocalSearchParams<{ id: string; song?: string }>();
   const router = useRouter();
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const offline = useAuthStore((s) => s.offline);
@@ -66,7 +66,7 @@ export default function AlbumScreen() {
 
   const { data: fresh, isLoading, isError, refetch } = useQuery({
     queryKey: ['album', id],
-    queryFn: () => getAlbum(id),
+    queryFn: () => getAlbum(id, viaSong),
     enabled: canFetch && !!id,
   });
 

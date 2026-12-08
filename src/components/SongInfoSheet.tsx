@@ -18,6 +18,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { COVER, songCoverUrl } from '@/api/data';
 import { Grabber, SheetModal } from '@/components/SheetModal';
 import { useT } from '@/i18n';
+import { albumHref } from '@/lib/albumHref';
 import { artistTargets } from '@/lib/artistNav';
 import { qualityLabel, sampleLabel, transcodeTarget } from '@/lib/audioQuality';
 import { formatBytes, formatDuration } from '@/lib/format';
@@ -121,7 +122,7 @@ export function SongInfoSheet() {
           ? {
               label: t('Album'),
               chips: [
-                { key: 'album', text: song.album, onPress: () => go(close, `/album/${song.albumId}`) },
+                { key: 'album', text: song.album, onPress: () => go(close, albumHref(song)) },
               ],
             }
           : { label: t('Album'), value: song.album },
