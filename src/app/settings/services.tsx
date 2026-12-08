@@ -23,7 +23,7 @@ import {
   watchDiscordStatus,
   type DiscordStatus,
 } from '@/lib/discordPresence';
-import { useSettings } from '@/store/settings';
+import { DISCORD_DELAY_OPTIONS, useSettings } from '@/store/settings';
 import { useTheme } from '@/theme';
 
 /**
@@ -58,6 +58,12 @@ export default function ServicesSettings() {
   const setDiscordShowPaused = useSettings((s) => s.setDiscordShowPaused);
   const discordStatusDisplay = useSettings((s) => s.discordStatusDisplay);
   const setDiscordStatusDisplay = useSettings((s) => s.setDiscordStatusDisplay);
+  const discordShowPodcasts = useSettings((s) => s.discordShowPodcasts);
+  const setDiscordShowPodcasts = useSettings((s) => s.setDiscordShowPodcasts);
+  const discordShowCover = useSettings((s) => s.discordShowCover);
+  const setDiscordShowCover = useSettings((s) => s.setDiscordShowCover);
+  const discordDelaySec = useSettings((s) => s.discordDelaySec);
+  const setDiscordDelaySec = useSettings((s) => s.setDiscordDelaySec);
   // What the connection is doing, while this screen is open. Read on mount as
   // well as watched: the status is usually already settled by then.
   const [discordState, setDiscordState] = useState<DiscordStatus>(discordStatus);
@@ -97,7 +103,29 @@ export default function ServicesSettings() {
                       value: discordShowPaused,
                       onChange: setDiscordShowPaused,
                     },
+                    {
+                      label: t('Show podcasts and radio'),
+                      description: t('Off, only music goes on your profile.'),
+                      value: discordShowPodcasts,
+                      onChange: setDiscordShowPodcasts,
+                    },
+                    {
+                      label: t('Show the cover'),
+                      description: t("Off, your profile shows the Resonus icon instead of the album's cover."),
+                      value: discordShowCover,
+                      onChange: setDiscordShowCover,
+                    },
                   ]}
+                />
+                <SelectList
+                  label={t('Wait before showing')}
+                  description={t('A new song goes on your profile once it has played this long, so skipping through songs does not show each one.')}
+                  options={DISCORD_DELAY_OPTIONS.map((sec) => ({
+                    value: sec,
+                    label: sec === 0 ? t('Off') : `${sec} s`,
+                  }))}
+                  value={discordDelaySec}
+                  onChange={setDiscordDelaySec}
                 />
                 <SelectList
                   label={t('Beside your name')}

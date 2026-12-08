@@ -252,6 +252,9 @@ export type ReplayGainMode = 'off' | 'auto' | 'track' | 'album';
  */
 export type DiscordStatusDisplay = 'song' | 'artist' | 'app';
 
+/** How long a new song plays before Discord is told, in seconds. */
+export const DISCORD_DELAY_OPTIONS = [0, 5, 10, 30] as const;
+
 /**
  * How far the ReplayGain pre-amp reaches, in dB either way. ReplayGain aims at
  * -18 LUFS and other players (Spotify and company) at -14, so whoever normalizes
@@ -1144,6 +1147,14 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   discordShowPaused: boolean;
   /** What the member list shows beside your name (see `DiscordStatusDisplay`). */
   discordStatusDisplay: DiscordStatusDisplay;
+  /** Podcasts and radio go on the Discord profile too, not only music. */
+  discordShowPodcasts: boolean;
+  /** Seconds a new song plays before it goes on the profile; 0 sends at once.
+   *  One of `DISCORD_DELAY_OPTIONS`. */
+  discordDelaySec: number;
+  /** The cover goes on the profile, from the server when it is public or
+   *  looked up on iTunes. Off, Discord shows the app's icon instead. */
+  discordShowCover: boolean;
   /** Subtle vibration on key actions (favorite, long-press, drag…). */
   hapticsEnabled: boolean;
   /** How long pause and resume take to fade the volume, in ms; 0 cuts dead.
@@ -1543,6 +1554,9 @@ const DEFAULTS = {
   discordPresence: false,
   discordShowPaused: false,
   discordStatusDisplay: 'song' as DiscordStatusDisplay,
+  discordShowPodcasts: true,
+  discordDelaySec: 0,
+  discordShowCover: true,
   hapticsEnabled: false,
   pauseFadeMs: 300,
   saveSearchHistory: true,

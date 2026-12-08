@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1000 of them.
+Every string the app can show, under the screen it shows up on. 1006 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1034,7 +1034,6 @@ you are actually typing into, which is easier than reading it here.
 | `Make sure the file is a valid .ttf or .otf font.` | Line under that toast, explaining what might be wrong |
 | `Mode` | Heading over the two appearances on the Theme screen. Not a playback mode and not a profile: dark or light. It is called this and not "Appearance" because Appearance is the settings screen one level up |
 | `More rounded` | Corners of the cover art: rounder than the usual |
-| `Off` | A setting value meaning disabled (crossfade, normalization…) |
 | `Palette` |  |
 | `Pointier` | One of the values of “Rest of the app” |
 | `Pure black` |  |
@@ -1081,7 +1080,6 @@ you are actually typing into, which is easier than reading it here.
 | `Never` | A value of `Play downloaded songs from the phone`: always stream, never use the file on the phone. The share sheet's own "never expires" is a separate key, `Never::expiry`, so a language that needs two different words can have them |
 | `Normalize volume` |  |
 | `Not used` | Replaces the codec's value when that network's quality is `Original`. Nothing is transcoded then, so the codec setting has nothing to do and the row is greyed out |
-| `Off` | A setting value meaning disabled (crossfade, normalization…) |
 | `On mobile data only` | A value of when a downloaded song is played from the file instead of streamed |
 | `On opening with nothing playing, take the newer queue another player left on the server.` |  |
 | `Only from the app: the notification and headphones stay instant.` | The line under “Fade on pause and resume”, explaining it |
@@ -1218,7 +1216,6 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `Done` | The button that accepts a fine-tuned number |
 | `How far into a song it counts as played. Whichever of the two comes first.` | At the top of the `Scrobbling` screen, over the two rows below it |
-| `Off` | A setting value meaning disabled (crossfade, normalization…) |
 | `Part of the song` | How much of a song must have played before it counts, as a percentage. One of the two scrobble rules, and it can be `Off` |
 | `Scrobbling` | Reporting a song as played, to the user's own server and from there to Last.fm or ListenBrainz. The title of its own screen and the row that opens it. The word comes from Last.fm and most languages keep it; use whatever those services call it in yours if they do |
 | `Time played` | How long a song must have played before it counts, as a time. The other scrobble rule, and it can be `Off` too. Whichever of the two comes first is the one that counts |
@@ -1228,6 +1225,7 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `A new song goes on your profile once it has played this long, so skipping through songs does not show each one.` | The line under “Wait before showing”, explaining it |
 | `Beside your name` |  |
 | `Connected services` |  |
 | `Connected.` |  |
@@ -1235,11 +1233,16 @@ you are actually typing into, which is easier than reading it here.
 | `Connection` |  |
 | `Discord didn't answer.` |  |
 | `No Discord app found on this phone.` |  |
+| `Off, only music goes on your profile.` | The line under “Show podcasts and radio”, explaining it |
+| `Off, your profile shows the Resonus icon instead of the album's cover.` | The line under “Show the cover”, explaining it |
 | `Paused` |  |
 | `Scrobbling` | Reporting a song as played, to the user's own server and from there to Last.fm or ListenBrainz. The title of its own screen and the row that opens it. The word comes from Last.fm and most languages keep it; use whatever those services call it in yours if they do |
 | `Show on Discord` |  |
+| `Show podcasts and radio` |  |
+| `Show the cover` |  |
 | `Show while paused` |  |
 | `The song stays on your profile, marked as paused, instead of disappearing until you play again.` |  |
+| `Wait before showing` |  |
 | `Waiting for something to play.` |  |
 | `What the member list shows next to your name. Your profile shows everything either way.` | The line under “Beside your name”, explaining it |
 | `What you play appears on your Discord profile. Needs the Discord app on this phone.` | The line under “Show on Discord”, explaining it |
@@ -1387,6 +1390,7 @@ you are actually typing into, which is easier than reading it here.
 | `Nothing to shuffle yet` | Empty state: there is nothing here to play in random order |
 | `Now playing` | Heading on the queue screen over the song sounding right now. The player's own label is `NOW PLAYING`, a different string |
 | `of a song that has none` |  |
+| `Off` | A setting value meaning disabled (crossfade, normalization…) |
 | `Offline` | The toast shown when the app falls into offline mode by itself, and the badge that says it is in it |
 | `Password` | The password field, on the login screen and wherever the server asks again |
 | `Pause` | Read out by the screen reader for the pause button. A verb |

@@ -998,5 +998,11 @@
   "Looking for your song of the year…": "Looking for your song of the year…",
   "Almost there, warming up the speakers…": "Almost there, warming up the speakers…",
   "{songs} and {artists}. Here we go.": "{songs} and {artists}. Here we go.",
-  "Here is your {year} Wrapped": "Here is your {year} Wrapped"
+  "Here is your {year} Wrapped": "Here is your {year} Wrapped",
+  "Show podcasts and radio": "Show podcasts and radio",
+  "Off, only music goes on your profile.": "Off, only music goes on your profile.",
+  "Show the cover": "Show the cover",
+  "Off, your profile shows the Resonus icon instead of the album's cover.": "Off, your profile shows the Resonus icon instead of the album's cover.",
+  "Wait before showing": "Wait before showing",
+  "A new song goes on your profile once it has played this long, so skipping through songs does not show each one.": "A new song goes on your profile once it has played this long, so skipping through songs does not show each one."
 }

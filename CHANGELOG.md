@@ -11,6 +11,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Added
 
+- Discord: three more options. Leave podcasts and radio off your profile, keep the cover off it, and wait a few seconds before a new song goes up, so skipping through songs doesn't show each one.
 - Home: a Recently played songs row, from this phone's own history, so it asks the server nothing ([#394](https://github.com/juananzzz/resonus/issues/394)).
 
 ### Changed

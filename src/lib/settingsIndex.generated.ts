@@ -1374,6 +1374,30 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Show podcasts and radio",
+    "screen": "services",
+    "root": "services",
+    "path": [
+      "Connected services"
+    ]
+  },
+  {
+    "label": "Show the cover",
+    "screen": "services",
+    "root": "services",
+    "path": [
+      "Connected services"
+    ]
+  },
+  {
+    "label": "Wait before showing",
+    "screen": "services",
+    "root": "services",
+    "path": [
+      "Connected services"
+    ]
+  },
+  {
     "label": "Beside your name",
     "screen": "services",
     "root": "services",

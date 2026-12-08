@@ -152,20 +152,49 @@ export function startDiscordPresence(): () => void {
   let sentKey: string | null = null;
   let sentStart = 0;
   let seq = 0;
+  // The song on the profile, and the one waiting out the delay to replace it.
+  let shownId: string | null = null;
+  let waiting: { id: string; since: number } | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const takeDown = () => {
+    if (sentKey !== null) {
+      sentKey = null;
+      shownId = null;
+      seq++;
+      native?.clear();
+    }
+  };
 
   const update = () => {
     const st = usePlayerStore.getState();
     const song = currentSong(st);
-    const { discordShowPaused, discordStatusDisplay } = useSettings.getState();
+    const { discordShowPaused, discordStatusDisplay, discordShowPodcasts, discordDelaySec, discordShowCover } =
+      useSettings.getState();
     const paused = !st.isPlaying;
-    if (!song || (paused && !discordShowPaused) || isIncognito()) {
-      if (sentKey !== null) {
-        sentKey = null;
-        seq++;
-        native?.clear();
-      }
+    // A podcast episode, or a radio station: a stream with no end.
+    const notMusic = !!song && (!!song.podcastChannelId || (!!song.url && !song.vod));
+    if (!song || (paused && !discordShowPaused) || isIncognito() || (notMusic && !discordShowPodcasts)) {
+      takeDown();
       return;
     }
+    // A new song waits a few seconds before it is news, so skipping through
+    // a list does not send one update per skip. The one on the profile stays
+    // until then. A pause, a seek or the same song again go at once.
+    if (discordDelaySec > 0 && song.id !== shownId) {
+      const now = Date.now();
+      if (waiting?.id !== song.id) waiting = { id: song.id, since: now };
+      const left = waiting.since + discordDelaySec * 1000 - now;
+      if (left > 0) {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          update();
+        }, left);
+        return;
+      }
+    }
+    waiting = null;
     const speed = st.speed || 1;
     const start = Date.now() - (st.positionSec * 1000) / speed;
     // Playing, a song is news when it changes or jumps. Paused it stands still,
@@ -176,6 +205,7 @@ export function startDiscordPresence(): () => void {
     if (sentKey === key && (paused || Math.abs(start - sentStart) < SEEK_SLACK_MS)) return;
     sentKey = key;
     sentStart = start;
+    shownId = song.id;
     const mine = ++seq;
     const durationSec = st.durationSec || song.duration || 0;
     // Live radio has no end, and a sped-up track ends sooner than it says.
@@ -192,7 +222,8 @@ export function startDiscordPresence(): () => void {
     // A clock standing still reads like one stuck, so a paused song says so,
     // on the line under the title.
     const artist = paused ? [song.artist, tg('Paused')].filter(Boolean).join(' · ') : song.artist;
-    void coverFor(song).then((image) => {
+    const cover = discordShowCover ? coverFor(song) : Promise.resolve(undefined);
+    void cover.then((image) => {
       if (mine !== seq) return;
       native?.setActivity(DISCORD_APP_ID, {
         title: song.title,
@@ -214,6 +245,7 @@ export function startDiscordPresence(): () => void {
   return () => {
     unsubscribe();
     unsubscribeIncognito();
+    if (timer) clearTimeout(timer);
     seq++;
     if (sentKey !== null) native?.clear();
   };

@@ -352,13 +352,16 @@ export default function RootLayout() {
   }, [keepScreenAwake]);
 
   const discordPresence = useSettings((s) => s.discordPresence);
-  // Changing either of these restarts it, so what the profile shows follows the
+  // Changing any of these restarts it, so what the profile shows follows the
   // switch at once rather than waiting for the next song to happen.
   const discordShowPaused = useSettings((s) => s.discordShowPaused);
   const discordStatusDisplay = useSettings((s) => s.discordStatusDisplay);
+  const discordShowPodcasts = useSettings((s) => s.discordShowPodcasts);
+  const discordDelaySec = useSettings((s) => s.discordDelaySec);
+  const discordShowCover = useSettings((s) => s.discordShowCover);
   useEffect(
     () => (discordPresence ? startDiscordPresence() : undefined),
-    [discordPresence, discordShowPaused, discordStatusDisplay],
+    [discordPresence, discordShowPaused, discordStatusDisplay, discordShowPodcasts, discordDelaySec, discordShowCover],
   );
 
   return (
