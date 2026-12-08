@@ -404,6 +404,7 @@ export type HomeSectionKey =
   | 'recentlyPlayed'
   | 'mostPlayed'
   | 'mostPlayedSongs'
+  | 'recentSongs'
   | 'randomSongs'
   | 'discover'
   | 'radios'
@@ -426,6 +427,7 @@ const HOME_SECTION_KEYS: HomeSectionKey[] = [
   'recentlyPlayed',
   'mostPlayed',
   'mostPlayedSongs',
+  'recentSongs',
   'randomSongs',
   'discover',
   'radios',
@@ -470,6 +472,8 @@ export const DEFAULT_HOME_SECTIONS: HomeSection[] = [
   { key: 'recentlyPlayed', enabled: true },
   { key: 'mostPlayed', enabled: true },
   { key: 'mostPlayedSongs', enabled: true },
+  // The songs this phone played last, from its own history: asks nothing.
+  { key: 'recentSongs', enabled: true },
   { key: 'randomSongs', enabled: true },
   { key: 'randomAlbums', enabled: true },
   { key: 'randomArtists', enabled: true },

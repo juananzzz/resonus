@@ -9,6 +9,10 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+### Added
+
+- Home: a Recently played songs row, from this phone's own history, so it asks the server nothing ([#394](https://github.com/juananzzz/resonus/issues/394)).
+
 ### Changed
 
 - Wrapped: the poster is shared as make a wrapped draws it, which now signs it with Resonus itself.

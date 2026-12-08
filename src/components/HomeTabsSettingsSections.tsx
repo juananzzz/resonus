@@ -62,6 +62,7 @@ export const HOME_SECTION_LABEL: Record<HomeSectionKey, string> = {
   recentlyPlayed: 'Recently played',
   mostPlayed: 'Most played albums',
   mostPlayedSongs: 'Most played songs',
+  recentSongs: 'Recently played songs',
   randomSongs: 'Random songs',
   discover: 'Discover',
   radios: 'Radios',

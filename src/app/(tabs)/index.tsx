@@ -68,6 +68,7 @@ import { requestSearchFocus } from '@/lib/tabOrigin';
 import { useAuthStore } from '@/store/auth';
 import { checkAutoUrlNow } from '@/store/autoUrl';
 import { useLastPlayed } from '@/store/lastPlayed';
+import { usePlayHistory } from '@/store/playHistory';
 import { usePlayerStore } from '@/store/player';
 import { useDownloads } from '@/store/downloads';
 import { useRadios } from '@/store/radios';
@@ -475,6 +476,32 @@ function MostPlayedSongsSection({ title }: { title: string }) {
   return (
     <View style={styles.section}>
       <SectionHeader title={title} href="/browse/songs?sort=frequent" />
+      <SongListCarousel songs={data} currentId={currentId} title={title} />
+    </View>
+  );
+}
+
+/**
+ * The songs played last, newest first, as a peek-carousel of small lists.
+ * Read from this phone's own play history, like the Songs screen's "Recently
+ * played", so it costs the server nothing and works offline too. The last
+ * play is in the key, so the row follows along as songs are played.
+ */
+function RecentSongsSection({ title }: { title: string }) {
+  const canFetch = useAuthStore((s) => !!s.auth || s.offline);
+  const currentId = usePlayerStore((s) => s.queue[s.index]?.id);
+  const lastPlayedAt = usePlayHistory((s) => s.entries[0]?.playedAt ?? 0);
+  const { data } = useQuery({
+    queryKey: ['browseSongs', 'recent', MOST_PLAYED_SONGS, lastPlayedAt],
+    queryFn: () => getSongList('recent', MOST_PLAYED_SONGS),
+    enabled: canFetch,
+  });
+
+  if (!data || data.length === 0) return null;
+
+  return (
+    <View style={styles.section}>
+      <SectionHeader title={title} href="/browse/songs?sort=recent" />
       <SongListCarousel songs={data} currentId={currentId} title={title} />
     </View>
   );
@@ -1047,7 +1074,7 @@ function ScanningPanel() {
 }
 
 /** Title (i18n key) and list type for the sections that use AlbumSection.
- *  «discover», «randomArtists», «mostPlayedSongs», «randomSongs», «savedQueues»,
+ *  «discover», «randomArtists», «mostPlayedSongs», «recentSongs», «randomSongs», «savedQueues»,
  *  «podcasts» and «nextEpisode» are drawn by components of their own. */
 const HOME_ALBUM_CONFIG: Record<
   Exclude<
@@ -1057,6 +1084,7 @@ const HOME_ALBUM_CONFIG: Record<
     | 'radios'
     | 'playlists'
     | 'mostPlayedSongs'
+    | 'recentSongs'
     | 'randomSongs'
     | 'savedQueues'
     | 'podcasts'
@@ -1315,6 +1343,9 @@ export default function HomeScreen() {
               }
               if (s.key === 'mostPlayedSongs') {
                 return <MostPlayedSongsSection key={s.key} title={t('Most played songs')} />;
+              }
+              if (s.key === 'recentSongs') {
+                return <RecentSongsSection key={s.key} title={t('Recently played songs')} />;
               }
               if (s.key === 'randomSongs') {
                 return <RandomSongsSection key={s.key} title={t('Random songs')} />;
