@@ -9,15 +9,16 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+## [0.8.10] - 2026-12-08
+
 ### Added
 
-- Discord: three more options. Leave podcasts and radio off your profile, keep the cover off it, and wait a few seconds before a new song goes up, so skipping through songs doesn't show each one.
+- Discord: options to keep podcasts and radio off your profile, hide the cover, wait a few seconds before a new song shows, and pick what comes after "Listening to".
 - Home: a Recently played songs row, from this phone's own history, so it asks the server nothing ([#394](https://github.com/juananzzz/resonus/issues/394)).
 
 ### Changed
 
-- Discord: a Card title option picks what comes after "Listening to" on top of your profile card: Resonus, as before, the artist or the song.
-- Screens open with Android's own transition, a short slide in from the right, instead of a plain fade, so going in and going back look different.
+- Screens open with Android's own transition, a short slide in from the right, instead of a fade.
 - Wrapped: the top artist story ranks the next four too, as the top songs story does.
 - Chips are a little taller and wider across the app, so they are easier to tap.
 - Queue: with previous tracks shown, it opens on the song playing, the earlier ones a scroll up away ([#391](https://github.com/juananzzz/resonus/issues/391)).
