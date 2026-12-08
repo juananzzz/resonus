@@ -29,6 +29,14 @@
             ],
             "versions": [
                 {
+                    "version": "0.8.10",
+                    "date": "2026-12-08T21:35:28Z",
+                    "size": 21440296,
+                    "downloadURL": "https://github.com/juananzzz/resonus/releases/download/v0.8.10/resonus-v0.8.10.ipa",
+                    "localizedDescription": "Added\nDiscord: options to keep podcasts and radio off your profile, hide the cover, wait a few seconds before a new song shows, and pick what comes after \"Listening to\".\nHome: a Recently played songs row, from this phone's own history, so it asks the server nothing ([#394](https://github.com/juananzzz/resonus/issues/394)).\nChanged\nScreens open with Android's own transition, a short slide in from the right, instead of a fade.\nWrapped: the top artist story ranks the next four too, as the top songs story does.\nChips are a little taller and wider across the app, so they are easier to tap.\nQueue: with previous tracks shown, it opens on the song playing, the earlier ones a scroll up away ([#391](https://github.com/juananzzz/resonus/issues/391)).\nWrapped: the poster is shared as make a wrapped draws it, which now signs it with Resonus itself.\nWrapped: the stories carry the Resonus icon at the bottom instead of the year tile.\nSettings: the Wrapped row is just its title, without the line under it.\nFixed\nPlayback: a notification sound lowers the music for a moment instead of pausing it for a few seconds ([#329](https://github.com/juananzzz/resonus/pull/329)).\nCasting: a renderer that refuses to jump to a position, like Yamaha MusicCast speakers, plays the song from the start instead of nothing at all ([#385](https://github.com/juananzzz/resonus/issues/385)).\nDiscord: a paused song's time stands still at where it stopped, instead of Discord counting on from zero ([#395](https://github.com/juananzzz/resonus/issues/395)).\nOffline: an album opened from a song finds its downloads even when the server has since given the album a new id ([#388](https://github.com/juananzzz/resonus/issues/388)).\nSettings › Player › Buttons: the preview shows the title row, so swapping the heart and the menu shows there ([#392](https://github.com/juananzzz/resonus/issues/392)).\nWrapped: big lines like the top genre no longer jump in size as the lines around them come in.\nWrapped: a new story's bar no longer shows full for a moment before starting from empty.",
+                    "minOSVersion": "16.4"
+                },
+                {
                     "version": "0.8.9",
                     "date": "2026-12-07T23:44:08Z",
                     "size": 21444602,
