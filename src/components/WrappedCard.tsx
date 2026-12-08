@@ -156,9 +156,6 @@ export function WrappedSettingsRow() {
       <YearTile year={year} size={40} />
       <View style={styles.info}>
         <Text style={styles.rowTitle}>{t('Your {year} Wrapped', { year })}</Text>
-        <Text style={styles.rowHint} numberOfLines={1}>
-          {t('Your top artists and songs of the year, in one poster')}
-        </Text>
       </View>
       <Icon name="chevron-forward" size={20} color={colors.textMuted} />
     </Pressable>
@@ -178,7 +175,6 @@ const styles = themed((colors) => ({
     backgroundColor: colors.surface,
   },
   rowTitle: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
-  rowHint: { color: colors.textSecondary, fontSize: fontSize.sm, marginTop: 2 },
   wrap: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
   card: {
     flexDirection: 'row',

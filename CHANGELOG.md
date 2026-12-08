@@ -20,6 +20,7 @@ Releases before 0.2.1 are only listed on the
 - Queue: with previous tracks shown, it opens on the song playing, the earlier ones a scroll up away ([#391](https://github.com/juananzzz/resonus/issues/391)).
 - Wrapped: the poster is shared as make a wrapped draws it, which now signs it with Resonus itself.
 - Wrapped: the stories carry the Resonus icon at the bottom instead of the year tile.
+- Settings: the Wrapped row is just its title, without the line under it.
 
 ### Fixed
 
