@@ -43,6 +43,7 @@ import { spacing } from '@/theme';
 /** Which chip a tap on each part of the preview opens. */
 const ZONE_CHIP: Record<PreviewZone, Chip> = {
   screen: 'background',
+  header: 'controls',
   cover: 'cover',
   info: 'elements',
   controls: 'controls',
@@ -55,7 +56,10 @@ const CHIP_ZONE: Partial<Record<Chip, readonly PreviewZone[]>> = {
   // Down to the row under the controls, so the card ends below the play
   // button instead of through it.
   elements: ['info', 'bottom'],
-  controls: ['controls', 'bottom'],
+  // From the title row, where the heart and the menu trade places, down to
+  // the row under the controls: a card from the controls down left that swap
+  // out of sight (#392).
+  controls: ['info', 'controls', 'bottom'],
 };
 
 const SECTION: Record<Exclude<Chip, 'controls'>, () => React.ReactElement> = {

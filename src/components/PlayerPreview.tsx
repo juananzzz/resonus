@@ -305,7 +305,7 @@ export function Bar({ width, height = 5, opacity = 0.35 }: { width: number | `${
 }
 
 /** The parts of the preview a tap can pick, each with the settings that draw it. */
-export type PreviewZone = 'screen' | 'cover' | 'info' | 'controls' | 'bottom';
+export type PreviewZone = 'screen' | 'header' | 'cover' | 'info' | 'controls' | 'bottom';
 
 export interface ZoneProps<Z extends string = PreviewZone> {
   /** The parts whose settings are open: drawn outlined. A chip can hold
@@ -478,7 +478,7 @@ function PlayerScreen(zones: ZoneProps) {
 
       {/* The heart and the menu trade places here: that is a setting of the
           controls, so the header opens theirs. */}
-      <Zone id="controls" zones={zones} style={styles.topBar}>
+      <Zone id="header" zones={zones} style={styles.topBar}>
         <Flash on={region === 'swap'} nonce={nonce} />
         <View style={styles.circle}>
           <Icon name="chevron-down" size={28} color={colors.text} />
