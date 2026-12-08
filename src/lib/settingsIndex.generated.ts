@@ -1404,5 +1404,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "path": [
       "Connected services"
     ]
+  },
+  {
+    "label": "Card title",
+    "screen": "services",
+    "root": "services",
+    "path": [
+      "Connected services"
+    ]
   }
 ];

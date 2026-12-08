@@ -842,7 +842,7 @@
   "Show while paused": "Mostra-ho en pausa",
   "The song stays on your profile, marked as paused, instead of disappearing until you play again.": "La cançó es queda al teu perfil, marcada com a pausada, en lloc de desaparèixer fins que tornis a reproduir.",
   "Beside your name": "Al costat del teu nom",
-  "What comes after “Listening to”, beside your name and on top of your profile card.": "El que surt després d'“Escoltant”, al costat del teu nom i a dalt de la targeta del teu perfil.",
+  "What the member list shows next to your name. Your profile shows everything either way.": "El que mostra la llista de membres al costat del teu nom. El teu perfil ho mostra tot igualment.",
   "Paused": "En pausa",
   "Connection": "Connexió",
   "No Discord app found on this phone.": "No hi ha cap app de Discord en aquest mòbil.",
@@ -1005,5 +1005,7 @@
   "Show the cover": "Mostra la portada",
   "Off, your profile shows the Resonus icon instead of the album's cover.": "Desactivat, el teu perfil mostra la icona de Resonus en lloc de la portada de l'àlbum.",
   "Wait before showing": "Espera abans de mostrar",
-  "A new song goes on your profile once it has played this long, so skipping through songs does not show each one.": "Una cançó nova surt al teu perfil quan fa aquesta estona que sona, així que si vas passant cançons no hi apareix cadascuna."
+  "A new song goes on your profile once it has played this long, so skipping through songs does not show each one.": "Una cançó nova surt al teu perfil quan fa aquesta estona que sona, així que si vas passant cançons no hi apareix cadascuna.",
+  "Card title": "Títol de la targeta",
+  "What comes after “Listening to” on top of your profile card.": "El que surt després d'“Escoltant” a dalt de la targeta del teu perfil."
 }

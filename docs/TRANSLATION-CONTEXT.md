@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1006 of them.
+Every string the app can show, under the screen it shows up on. 1008 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1227,6 +1227,7 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `A new song goes on your profile once it has played this long, so skipping through songs does not show each one.` | The line under “Wait before showing”, explaining it |
 | `Beside your name` |  |
+| `Card title` |  |
 | `Connected services` |  |
 | `Connected.` |  |
 | `Connecting…` |  |
@@ -1244,7 +1245,8 @@ you are actually typing into, which is easier than reading it here.
 | `The song stays on your profile, marked as paused, instead of disappearing until you play again.` |  |
 | `Wait before showing` |  |
 | `Waiting for something to play.` |  |
-| `What comes after “Listening to”, beside your name and on top of your profile card.` | The line under “Beside your name”, explaining it |
+| `What comes after “Listening to” on top of your profile card.` | The line under “Card title”, explaining it |
+| `What the member list shows next to your name. Your profile shows everything either way.` | The line under “Beside your name”, explaining it |
 | `What you play appears on your Discord profile. Needs the Discord app on this phone.` | The line under “Show on Discord”, explaining it |
 
 ## Shortcut

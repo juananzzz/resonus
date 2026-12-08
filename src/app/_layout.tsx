@@ -356,12 +356,21 @@ export default function RootLayout() {
   // switch at once rather than waiting for the next song to happen.
   const discordShowPaused = useSettings((s) => s.discordShowPaused);
   const discordStatusDisplay = useSettings((s) => s.discordStatusDisplay);
+  const discordCardTitle = useSettings((s) => s.discordCardTitle);
   const discordShowPodcasts = useSettings((s) => s.discordShowPodcasts);
   const discordDelaySec = useSettings((s) => s.discordDelaySec);
   const discordShowCover = useSettings((s) => s.discordShowCover);
   useEffect(
     () => (discordPresence ? startDiscordPresence() : undefined),
-    [discordPresence, discordShowPaused, discordStatusDisplay, discordShowPodcasts, discordDelaySec, discordShowCover],
+    [
+      discordPresence,
+      discordShowPaused,
+      discordStatusDisplay,
+      discordCardTitle,
+      discordShowPodcasts,
+      discordDelaySec,
+      discordShowCover,
+    ],
   );
 
   return (

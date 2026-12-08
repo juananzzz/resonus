@@ -1147,6 +1147,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   discordShowPaused: boolean;
   /** What the member list shows beside your name (see `DiscordStatusDisplay`). */
   discordStatusDisplay: DiscordStatusDisplay;
+  /** What comes after "Listening to" on top of the profile card. */
+  discordCardTitle: DiscordStatusDisplay;
   /** Podcasts and radio go on the Discord profile too, not only music. */
   discordShowPodcasts: boolean;
   /** Seconds a new song plays before it goes on the profile; 0 sends at once.
@@ -1554,6 +1556,7 @@ const DEFAULTS = {
   discordPresence: false,
   discordShowPaused: false,
   discordStatusDisplay: 'song' as DiscordStatusDisplay,
+  discordCardTitle: 'app' as DiscordStatusDisplay,
   discordShowPodcasts: true,
   discordDelaySec: 0,
   discordShowCover: true,

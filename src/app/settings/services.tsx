@@ -58,6 +58,8 @@ export default function ServicesSettings() {
   const setDiscordShowPaused = useSettings((s) => s.setDiscordShowPaused);
   const discordStatusDisplay = useSettings((s) => s.discordStatusDisplay);
   const setDiscordStatusDisplay = useSettings((s) => s.setDiscordStatusDisplay);
+  const discordCardTitle = useSettings((s) => s.discordCardTitle);
+  const setDiscordCardTitle = useSettings((s) => s.setDiscordCardTitle);
   const discordShowPodcasts = useSettings((s) => s.discordShowPodcasts);
   const setDiscordShowPodcasts = useSettings((s) => s.setDiscordShowPodcasts);
   const discordShowCover = useSettings((s) => s.discordShowCover);
@@ -129,7 +131,7 @@ export default function ServicesSettings() {
                 />
                 <SelectList
                   label={t('Beside your name')}
-                  description={t('What comes after “Listening to”, beside your name and on top of your profile card.')}
+                  description={t('What the member list shows next to your name. Your profile shows everything either way.')}
                   options={[
                     { value: 'song', label: t('Song') },
                     { value: 'artist', label: t('Artist') },
@@ -137,6 +139,17 @@ export default function ServicesSettings() {
                   ]}
                   value={discordStatusDisplay}
                   onChange={setDiscordStatusDisplay}
+                />
+                <SelectList
+                  label={t('Card title')}
+                  description={t('What comes after “Listening to” on top of your profile card.')}
+                  options={[
+                    { value: 'app', label: 'Resonus' },
+                    { value: 'artist', label: t('Artist') },
+                    { value: 'song', label: t('Song') },
+                  ]}
+                  value={discordCardTitle}
+                  onChange={setDiscordCardTitle}
                 />
                 <Field label={t('Connection')} value={discordLine(discordState, t)} />
               </>

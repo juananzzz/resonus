@@ -841,7 +841,7 @@
   "Show while paused": "Show while paused",
   "The song stays on your profile, marked as paused, instead of disappearing until you play again.": "The song stays on your profile, marked as paused, instead of disappearing until you play again.",
   "Beside your name": "Beside your name",
-  "What comes after “Listening to”, beside your name and on top of your profile card.": "What comes after “Listening to”, beside your name and on top of your profile card.",
+  "What the member list shows next to your name. Your profile shows everything either way.": "What the member list shows next to your name. Your profile shows everything either way.",
   "Paused": "Paused",
   "Connection": "Connection",
   "No Discord app found on this phone.": "No Discord app found on this phone.",
@@ -1004,5 +1004,7 @@
   "Show the cover": "Show the cover",
   "Off, your profile shows the Resonus icon instead of the album's cover.": "Off, your profile shows the Resonus icon instead of the album's cover.",
   "Wait before showing": "Wait before showing",
-  "A new song goes on your profile once it has played this long, so skipping through songs does not show each one.": "A new song goes on your profile once it has played this long, so skipping through songs does not show each one."
+  "A new song goes on your profile once it has played this long, so skipping through songs does not show each one.": "A new song goes on your profile once it has played this long, so skipping through songs does not show each one.",
+  "Card title": "Card title",
+  "What comes after “Listening to” on top of your profile card.": "What comes after “Listening to” on top of your profile card."
 }

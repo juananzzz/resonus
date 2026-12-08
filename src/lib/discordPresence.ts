@@ -169,8 +169,14 @@ export function startDiscordPresence(): () => void {
   const update = () => {
     const st = usePlayerStore.getState();
     const song = currentSong(st);
-    const { discordShowPaused, discordStatusDisplay, discordShowPodcasts, discordDelaySec, discordShowCover } =
-      useSettings.getState();
+    const {
+      discordShowPaused,
+      discordStatusDisplay,
+      discordCardTitle,
+      discordShowPodcasts,
+      discordDelaySec,
+      discordShowCover,
+    } = useSettings.getState();
     const paused = !st.isPlaying;
     // A podcast episode, or a radio station: a stream with no end.
     const notMusic = !!song && (!!song.podcastChannelId || (!!song.url && !song.vod));
@@ -226,12 +232,11 @@ export function startDiscordPresence(): () => void {
     void cover.then((image) => {
       if (mine !== seq) return;
       native?.setActivity(DISCORD_APP_ID, {
-        // What comes after "Listening to" on top of the profile card, the
-        // same choice as the line beside the name in the member list.
+        // What comes after "Listening to" on top of the profile card.
         name:
-          discordStatusDisplay === 'song'
+          discordCardTitle === 'song'
             ? song.title
-            : discordStatusDisplay === 'artist'
+            : discordCardTitle === 'artist'
               ? song.artist || song.title
               : 'Resonus',
         title: song.title,
