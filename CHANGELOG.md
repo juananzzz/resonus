@@ -23,6 +23,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Discord: a paused song's time stands still at where it stopped, instead of Discord counting on from zero ([#395](https://github.com/juananzzz/resonus/issues/395)).
 - Offline: an album opened from a song finds its downloads even when the server has since given the album a new id ([#388](https://github.com/juananzzz/resonus/issues/388)).
 - Settings › Player › Buttons: the preview shows the title row, so swapping the heart and the menu shows there ([#392](https://github.com/juananzzz/resonus/issues/392)).
 - Wrapped: big lines like the top genre no longer jump in size as the lines around them come in.

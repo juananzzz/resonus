@@ -178,11 +178,19 @@ export function startDiscordPresence(): () => void {
     sentStart = start;
     const mine = ++seq;
     const durationSec = st.durationSec || song.duration || 0;
-    // Live radio has no end, and a sped-up track ends sooner than it says. A
-    // paused one has no clock running at all: a countdown would be a lie.
-    const timed = !paused && durationSec > 0 && !(song.url && !song.vod);
-    // Without its clock a paused song reads the same as one with no length,
-    // so it says so, on the line under the title.
+    // Live radio has no end, and a sped-up track ends sooner than it says.
+    const timed = durationSec > 0 && !(song.url && !song.vod);
+    // Paused, there is no clock to show, but sending none does not stop one:
+    // Discord then counts on its own from when the status arrived, from zero
+    // and on and on (#395). A clock that ends where the song stopped holds
+    // still instead, since Discord never counts past the end.
+    const stamps = !timed
+      ? {}
+      : paused
+        ? { start: Math.round(start), end: Math.round(Math.max(start + 1000, Date.now())) }
+        : { start: Math.round(start), end: Math.round(start + (durationSec * 1000) / speed) };
+    // A clock standing still reads like one stuck, so a paused song says so,
+    // on the line under the title.
     const artist = paused ? [song.artist, tg('Paused')].filter(Boolean).join(' · ') : song.artist;
     void coverFor(song).then((image) => {
       if (mine !== seq) return;
@@ -192,7 +200,7 @@ export function startDiscordPresence(): () => void {
         album: song.album,
         image,
         display: discordStatusDisplay,
-        ...(timed ? { start: Math.round(start), end: Math.round(start + (durationSec * 1000) / speed) } : {}),
+        ...stamps,
       });
     });
   };
