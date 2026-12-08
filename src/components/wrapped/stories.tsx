@@ -815,6 +815,12 @@ function Artist({ stats }: { stats: WrappedStats }) {
   const photo = a.image ?? fallback;
   const tint = useDominantColor(photo, true);
   const pct = stats.plays ? Math.round((a.plays / stats.plays) * 100) : 0;
+  // The rest of the top five, as the songs story lists its own, each with the
+  // cover of something of theirs that was played: only the first has a photo.
+  const rest = stats.artists.slice(1, 5).map((x) => ({
+    ...x,
+    art: cover(stats.played.find((p) => x.id && p.artistIds.includes(x.id))?.coverArt, COVER.thumb),
+  }));
   return (
     <Frame enter="fade" color="#0b0b0b">
       <Animated.View entering={FadeIn.duration(400)} style={StyleSheet.absoluteFill}>
@@ -835,7 +841,10 @@ function Artist({ stats }: { stats: WrappedStats }) {
           entering={FadeInLeft.delay(250).duration(500)}
           style={[
             styles.giant,
-            { fontSize: fitSize(a.name, width * 0.2, width, 2), color: '#fff' },
+            {
+              fontSize: fitSize(a.name, width * (rest.length ? 0.16 : 0.2), width, 2),
+              color: '#fff',
+            },
           ]}
           numberOfLines={2}
         >
@@ -845,6 +854,33 @@ function Artist({ stats }: { stats: WrappedStats }) {
           <Text style={{ color: LIME, fontWeight: '800' }}>{fmt(a.plays)}</Text> {t('plays')} ·{' '}
           {pct}%
         </Line>
+        {rest.length ? (
+          <View style={{ gap: 10, marginTop: 18 }}>
+            {rest.map((x, k) => (
+              <Animated.View
+                key={`${x.id ?? x.name}-${k}`}
+                entering={FadeInDown.delay(900 + k * 120)
+                  .duration(450)
+                  .easing(EASE_OUT)}
+                style={styles.songRow}
+              >
+                <Text style={styles.restNumber}>{k + 2}</Text>
+                <Image
+                  source={{ uri: x.art }}
+                  style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#222' }}
+                />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.restTitle} numberOfLines={1}>
+                    {x.name}
+                  </Text>
+                  <Text style={styles.restArtist} numberOfLines={1}>
+                    {fmt(x.plays)} {t('plays')}
+                  </Text>
+                </View>
+              </Animated.View>
+            ))}
+          </View>
+        ) : null}
       </View>
     </Frame>
   );
