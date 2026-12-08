@@ -1864,6 +1864,16 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   if ((PAUSE_FADE_OPTIONS as readonly number[]).includes(parsed.pauseFadeMs as number)) {
     set({ pauseFadeMs: parsed.pauseFadeMs as number });
   }
+  const discordDisplays: readonly unknown[] = ['song', 'artist', 'app'];
+  if (discordDisplays.includes(parsed.discordStatusDisplay)) {
+    set({ discordStatusDisplay: parsed.discordStatusDisplay as DiscordStatusDisplay });
+  }
+  if (discordDisplays.includes(parsed.discordCardTitle)) {
+    set({ discordCardTitle: parsed.discordCardTitle as DiscordStatusDisplay });
+  }
+  if ((DISCORD_DELAY_OPTIONS as readonly number[]).includes(parsed.discordDelaySec as number)) {
+    set({ discordDelaySec: parsed.discordDelaySec as number });
+  }
   if (parsed.listDensity === 'comfortable' || parsed.listDensity === 'compact') {
     set({ listDensity: parsed.listDensity });
   }

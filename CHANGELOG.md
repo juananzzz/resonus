@@ -9,6 +9,10 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+### Fixed
+
+- Discord: what shows beside your name, the card title and the wait before showing are kept after closing the app.
+
 ## [0.8.10] - 2026-12-08
 
 ### Added
