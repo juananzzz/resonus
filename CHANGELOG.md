@@ -12,6 +12,12 @@ Releases before 0.2.1 are only listed on the
 ### Changed
 
 - Wrapped: the poster is shared as make a wrapped draws it, which now signs it with Resonus itself.
+- Wrapped: the stories carry the Resonus icon at the bottom instead of the year tile.
+
+### Fixed
+
+- Wrapped: big lines like the top genre no longer jump in size as the lines around them come in.
+- Wrapped: a new story's bar no longer shows full for a moment before starting from empty.
 
 ## [0.8.9] - 2026-12-08
 

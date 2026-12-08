@@ -9,7 +9,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
 import Animated, {
   defineAnimation,
   Easing,
@@ -116,6 +116,19 @@ function fmt(n: number): string {
 }
 
 /** A number that counts up from zero as its story comes in. */
+/**
+ * The size a giant line is drawn at so it fits: the asked size, or smaller
+ * when the text is too long for the room. Worked out once, from the text,
+ * instead of auto-fitting, which Android redoes on any layout nearby and so
+ * makes the line jump in size for a frame as other lines come in.
+ */
+function fitSize(text: string, size: number, screen: number, lines = 1): number {
+  // Side margins of the blocks, and how wide the black weight runs per letter.
+  const room = (screen - 52) * (lines > 1 ? lines * 0.85 : 1);
+  const per = (room / Math.max(1, text.length) + 2) / 0.6;
+  return Math.min(size, per);
+}
+
 function useCountUp(target: number, delay = 300, duration = 1400): number {
   const [value, setValue] = useState(0);
   const p = useSharedValue(0);
@@ -147,8 +160,12 @@ function Count({
   suffix?: string;
 }) {
   const n = useCountUp(value);
+  const { width } = useWindowDimensions();
+  const size = (StyleSheet.flatten(style) as TextStyle).fontSize ?? 64;
+  // Sized for the final number, so it holds still while counting up to it.
+  const fontSize = fitSize(`${prefix}${fmt(value)}${suffix}`, size, width);
   return (
-    <Text style={style} numberOfLines={1} adjustsFontSizeToFit>
+    <Text style={[style, { fontSize }]} numberOfLines={1}>
       {prefix}
       {fmt(n)}
       {suffix}
@@ -670,9 +687,11 @@ function Genre({ stats }: { stats: WrappedStats }) {
         <Kicker>{t('Top genre')}</Kicker>
         <Animated.Text
           entering={FadeInDown.delay(350).duration(450).easing(EASE_OUT)}
-          style={[styles.giant, { fontSize: width * 0.2, color: LIME }]}
+          style={[
+            styles.giant,
+            { fontSize: fitSize(stats.genre ?? '', width * 0.2, width), color: LIME },
+          ]}
           numberOfLines={1}
-          adjustsFontSizeToFit
         >
           {stats.genre}
         </Animated.Text>
@@ -814,9 +833,11 @@ function Artist({ stats }: { stats: WrappedStats }) {
         <Kicker>{t('Top artist')}</Kicker>
         <Animated.Text
           entering={FadeInLeft.delay(250).duration(500)}
-          style={[styles.giant, { fontSize: width * 0.2, color: '#fff' }]}
+          style={[
+            styles.giant,
+            { fontSize: fitSize(a.name, width * 0.2, width, 2), color: '#fff' },
+          ]}
           numberOfLines={2}
-          adjustsFontSizeToFit
         >
           {a.name}
         </Animated.Text>
@@ -999,9 +1020,8 @@ function Formats({ stats }: { stats: WrappedStats }) {
         <Kicker>{t('Your format')}</Kicker>
         <Animated.Text
           entering={ZoomIn.delay(200).duration(450).easing(EASE_OUT)}
-          style={[styles.giant, { fontSize: width * 0.3, color: LIME }]}
+          style={[styles.giant, { fontSize: fitSize(top.name, width * 0.3, width), color: LIME }]}
           numberOfLines={1}
-          adjustsFontSizeToFit
         >
           {top.name}
         </Animated.Text>
@@ -1195,9 +1215,11 @@ function Album({ stats }: { stats: WrappedStats }) {
         <Kicker>{t('Album of the year')}</Kicker>
         <Animated.Text
           entering={FadeInDown.delay(450)}
-          style={[styles.giant, { fontSize: width * 0.15, color: '#fff' }]}
+          style={[
+            styles.giant,
+            { fontSize: fitSize(al.name, width * 0.15, width, 2), color: '#fff' },
+          ]}
           numberOfLines={2}
-          adjustsFontSizeToFit
         >
           {al.name}
         </Animated.Text>

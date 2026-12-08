@@ -16,6 +16,7 @@ import Animated, {
   cancelAnimation,
   Easing,
   runOnJS,
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -33,6 +34,8 @@ import { useAuthStore } from '@/store/auth';
 import { usePlayerStore } from '@/store/player';
 
 import { buildStories, LIME, PauseContext } from './stories';
+
+const APP_ICON = require('../../../assets/images/icon.png');
 
 const STORY_MS = 10000;
 /** Held this long, a press is a pause and not a tap. */
@@ -93,6 +96,7 @@ export function WrappedStories({
     const next = Math.max(0, Math.min(stories.length - 1, to));
     if (next === index) return;
     haptic('light');
+    progress.set(next);
     setUnder(index);
     setIndex(next);
   };
@@ -116,16 +120,20 @@ export function WrappedStories({
       elapsed.current = 0;
     }
     if (story.last) {
-      progress.set(1);
+      progress.set(index + 1);
       return;
     }
-    progress.set(elapsed.current / STORY_MS);
+    progress.set(index + elapsed.current / STORY_MS);
     if (paused) return;
     const startedAt = Date.now();
     progress.set(
-      withTiming(1, { duration: STORY_MS - elapsed.current, easing: Easing.linear }, (done) => {
-        if (done) runOnJS(go)(index + 1);
-      }),
+      withTiming(
+        index + 1,
+        { duration: STORY_MS - elapsed.current, easing: Easing.linear },
+        (done) => {
+          if (done) runOnJS(go)(index + 1);
+        },
+      ),
     );
     return () => {
       cancelAnimation(progress);
@@ -156,7 +164,6 @@ export function WrappedStories({
     else go(index + step);
   };
 
-  const barStyle = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
   const song = story.song;
   const server = SERVER_NAMES[auth?.serverType ?? ''] ?? 'Subsonic';
 
@@ -195,13 +202,7 @@ export function WrappedStories({
       <View style={[styles.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
         <View style={styles.bars}>
           {stories.map((s, k) => (
-            <View key={s.key} style={styles.barTrack}>
-              {k < index ? (
-                <View style={[styles.barFill, { width: '100%' }]} />
-              ) : k === index ? (
-                <Animated.View style={[styles.barFill, barStyle]} />
-              ) : null}
-            </View>
+            <Bar key={s.key} k={k} progress={progress} />
           ))}
         </View>
         <View style={styles.chipRow}>
@@ -265,13 +266,27 @@ export function WrappedStories({
       {/* On every story, so a screenshot of any of them says where it came from. */}
       <View style={[styles.foot, { bottom: insets.bottom + 14 }]} pointerEvents="none">
         <View style={styles.brand}>
-          <View style={styles.tile}>
-            <Text style={styles.tileText}>{String(stats.year).slice(2)}</Text>
-          </View>
+          <Image source={APP_ICON} style={styles.icon} />
           <Text style={styles.brandText}>Resonus</Text>
         </View>
         <Text style={styles.serverText}>{server}</Text>
       </View>
+    </View>
+  );
+}
+
+/**
+ * One story's bar. All of them read one clock, the story's index plus how far
+ * it has run, so the bar of a story that just came in never shows the full
+ * width the one before it ended on.
+ */
+function Bar({ k, progress }: { k: number; progress: SharedValue<number> }) {
+  const fill = useAnimatedStyle(() => ({
+    width: `${Math.min(1, Math.max(0, progress.value - k)) * 100}%`,
+  }));
+  return (
+    <View style={styles.barTrack}>
+      <Animated.View style={[styles.barFill, fill]} />
     </View>
   );
 }
@@ -335,16 +350,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  tile: {
-    width: 20,
-    height: 20,
-    borderRadius: 5,
-    backgroundColor: LIME,
-    transform: [{ rotate: '-6deg' }],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tileText: { color: '#0b0b0b', fontSize: 9, fontWeight: '900' },
+  icon: { width: 20, height: 20, borderRadius: 5 },
   brandText: {
     color: '#fff',
     fontSize: 12,
