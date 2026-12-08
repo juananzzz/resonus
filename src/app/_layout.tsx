@@ -388,10 +388,11 @@ export default function RootLayout() {
             <Stack
               screenOptions={{
                 headerShown: false,
-                // Fast crossfade between screens: on Android native transition
-                // durations can't be adjusted and lateral pushes
-                // (slide/ios_from_right) felt sluggish.
-                animation: 'fade',
+                // The platform's own push: on Android 14+ the system
+                // transition, a short slide in from the right with a fade, so
+                // going in and coming back look different. It was 'fade',
+                // which looks the same both ways.
+                animation: 'default',
                 // A screen you have navigated away from stops re-rendering
                 // until you come back. It stays mounted either way, which is
                 // the point of a stack, but without this every screen still

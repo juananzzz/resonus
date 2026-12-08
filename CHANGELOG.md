@@ -15,6 +15,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Changed
 
+- Screens open with Android's own transition, a short slide in from the right, instead of a plain fade, so going in and going back look different.
 - Wrapped: the top artist story ranks the next four too, as the top songs story does.
 - Chips are a little taller and wider across the app, so they are easier to tap.
 - Queue: with previous tracks shown, it opens on the song playing, the earlier ones a scroll up away ([#391](https://github.com/juananzzz/resonus/issues/391)).
