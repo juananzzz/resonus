@@ -129,7 +129,7 @@ export default function ServicesSettings() {
                 />
                 <SelectList
                   label={t('Beside your name')}
-                  description={t('What the member list shows next to your name. Your profile shows everything either way.')}
+                  description={t('What comes after “Listening to”, beside your name and on top of your profile card.')}
                   options={[
                     { value: 'song', label: t('Song') },
                     { value: 'artist', label: t('Artist') },

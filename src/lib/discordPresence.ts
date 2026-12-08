@@ -226,6 +226,14 @@ export function startDiscordPresence(): () => void {
     void cover.then((image) => {
       if (mine !== seq) return;
       native?.setActivity(DISCORD_APP_ID, {
+        // What comes after "Listening to" on top of the profile card, the
+        // same choice as the line beside the name in the member list.
+        name:
+          discordStatusDisplay === 'song'
+            ? song.title
+            : discordStatusDisplay === 'artist'
+              ? song.artist || song.title
+              : 'Resonus',
         title: song.title,
         artist,
         album: song.album,

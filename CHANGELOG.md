@@ -16,6 +16,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Changed
 
+- Discord: the top of your profile card says "Listening to" the song or the artist, whichever you picked for beside your name, instead of always Resonus.
 - Screens open with Android's own transition, a short slide in from the right, instead of a plain fade, so going in and going back look different.
 - Wrapped: the top artist story ranks the next four too, as the top songs story does.
 - Chips are a little taller and wider across the app, so they are easier to tap.

@@ -1244,7 +1244,7 @@ you are actually typing into, which is easier than reading it here.
 | `The song stays on your profile, marked as paused, instead of disappearing until you play again.` |  |
 | `Wait before showing` |  |
 | `Waiting for something to play.` |  |
-| `What the member list shows next to your name. Your profile shows everything either way.` | The line under “Beside your name”, explaining it |
+| `What comes after “Listening to”, beside your name and on top of your profile card.` | The line under “Beside your name”, explaining it |
 | `What you play appears on your Discord profile. Needs the Discord app on this phone.` | The line under “Show on Discord”, explaining it |
 
 ## Shortcut
