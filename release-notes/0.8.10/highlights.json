@@ -2,13 +2,13 @@
   "highlights": [
     {
       "image": "discord.webp",
-      "title": "Discord your way",
-      "body": "Keep podcasts and radio off your profile, hide the cover, wait a few seconds before a new song shows, and pick what comes after Listening to."
+      "title": "More Discord options",
+      "body": "Hide podcasts and radio, hide the cover, wait a few seconds before a new song shows, and choose what comes after \"Listening to\"."
     },
     {
       "image": "recent-songs.webp",
       "title": "Recently played songs",
-      "body": "A new row on Home with the songs you played last on this phone. Move it or hide it in Settings › Home & tabs."
+      "body": "A new row on Home with the songs you played last on this phone. You can move it or hide it in Settings › Home & tabs."
     }
   ]
 }
