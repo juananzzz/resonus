@@ -12,7 +12,7 @@ index 36a19f2d9c4a979a940ab681a1fb844ce45f7c75..3509de4747f3ebdda1a014f05fb02f07
 +  <uses-permission android:name="android.permission.WAKE_LOCK" />
  </manifest>
 diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61cf3d322b8 100644
+index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..1ec592df140555b5bb12f7f38daa61561692f672 100644
 --- a/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -18,6 +18,7 @@ import androidx.media3.common.C.CONTENT_TYPE_HLS
@@ -40,7 +40,47 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61c
    private var focusAcquired = false
    private var interruptionMode: InterruptionMode? = null
    private var allowsBackgroundRecording = false
-@@ -140,6 +144,17 @@ class AudioModule : Module() {
+@@ -96,19 +100,15 @@ class AudioModule : Module() {
+         }
+ 
+         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+-          if (interruptionMode == InterruptionMode.DUCK_OTHERS) {
+-            allPlayables.forEach { playable ->
+-              if (playable.previousVolume != playable.volume) {
+-                playable.previousVolume = playable.volume
+-              }
+-              playable.setVolume(playable.previousVolume * 0.5f)
+-            }
+-          } else {
+-            allPlayables.forEach { playable ->
+-              if (playable.isPlaying) {
+-                playable.isPaused = true
+-                playable.pause()
+-              }
++          // CAN_DUCK is what a notification sound asks for: keep playing,
++          // quieter. Upstream paused here unless the mode was DUCK_OTHERS, so
++          // every WhatsApp or Gmail notification stopped the music for a few
++          // seconds. The player's volume is set directly: setVolume would
++          // store the ducked level as previousVolume, which GAIN restores, so
++          // a second CAN_DUCK would duck again from the ducked level.
++          allPlayables.forEach { playable ->
++            if (!playable.isMuted) {
++              playable.player.volume = playable.previousVolume * 0.5f
+             }
+           }
+         }
+@@ -121,7 +121,9 @@ class AudioModule : Module() {
+           }
+ 
+           allPlayables.forEach { playable ->
+-            playable.setVolume(playable.previousVolume)
++            if (!playable.isMuted) {
++              playable.player.volume = playable.previousVolume
++            }
+             if (playable.isPaused) {
+               playable.isPaused = false
+               playable.play()
+@@ -140,6 +142,17 @@ class AudioModule : Module() {
      return playsInSilentMode || audioManager.ringerMode == AudioManager.RINGER_MODE_NORMAL
    }
  
@@ -58,7 +98,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61c
    private fun requestAudioFocus() {
      if (focusAcquired || !audioEnabled || interruptionMode == InterruptionMode.MIX_WITH_OTHERS) {
        return
-@@ -148,14 +163,23 @@ class AudioModule : Module() {
+@@ -148,14 +161,23 @@ class AudioModule : Module() {
      val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
        val requestType = interruptionMode?.let {
          if (it == InterruptionMode.DO_NOT_MIX) {
@@ -84,7 +124,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61c
              .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
              .build()
          )
-@@ -169,7 +193,7 @@ class AudioModule : Module() {
+@@ -169,7 +191,7 @@ class AudioModule : Module() {
      } else {
        @Suppress("DEPRECATION")
        val requestType = if (interruptionMode == InterruptionMode.DO_NOT_MIX) {
@@ -93,7 +133,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61c
        } else {
          AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
        }
-@@ -363,7 +387,16 @@ class AudioModule : Module() {
+@@ -363,7 +385,16 @@ class AudioModule : Module() {
              bufferDurationMs
            )
            player.onPlaybackStateChange = { isPlaying ->
@@ -111,7 +151,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61c
                releaseAudioFocus()
              }
            }
-@@ -376,6 +409,15 @@ class AudioModule : Module() {
+@@ -376,6 +407,15 @@ class AudioModule : Module() {
          player.id
        }
  
@@ -127,7 +167,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61c
        Property("isBuffering") { player ->
          runOnMain {
            player.ref.playbackState == Player.STATE_BUFFERING
-@@ -507,6 +549,27 @@ class AudioModule : Module() {
+@@ -507,6 +547,27 @@ class AudioModule : Module() {
          }
        }
  
@@ -155,7 +195,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61c
        Function("setActiveForLockScreen") { ref: AudioPlayer, active: Boolean, metadata: Metadata?, options: AudioLockScreenOptions? ->
          runOnMain {
            ref.setActiveForLockScreen(active, metadata, options)
-@@ -519,12 +582,26 @@ class AudioModule : Module() {
+@@ -519,12 +580,26 @@ class AudioModule : Module() {
          }
        }
  
@@ -182,7 +222,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61c
        Function("setAudioSamplingEnabled") { player: AudioPlayer, enabled: Boolean ->
          runOnMain {
            player.setSamplingEnabled(enabled)
-@@ -685,7 +762,16 @@ class AudioModule : Module() {
+@@ -685,7 +760,16 @@ class AudioModule : Module() {
            }
            playlist.loadInitialPlaylist()
            playlist.onPlaybackStateChange = { isPlaying ->
@@ -200,7 +240,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61c
                releaseAudioFocus()
              }
            }
-@@ -860,13 +946,29 @@ class AudioModule : Module() {
+@@ -860,13 +944,29 @@ class AudioModule : Module() {
  
    private fun createMediaItem(source: AudioSource?): MediaSource? = source?.uri?.let { uriString ->
      val uri = uriString.toUri()
@@ -231,7 +271,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61c
  
      val preloadedBytes = AudioPreloadManager.get(uriString)
      val factory: DataSource.Factory = if (preloadedBytes != null) {
-@@ -914,10 +1016,32 @@ class AudioModule : Module() {
+@@ -914,10 +1014,32 @@ class AudioModule : Module() {
      }
    }
  
@@ -265,7 +305,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..4ab89564158370534b36e9ceb73ca61c
    }
  
    private fun retrieveStreamType(uri: Uri): Int = Util.inferContentType(uri)
-@@ -931,7 +1055,7 @@ class AudioModule : Module() {
+@@ -931,7 +1053,7 @@ class AudioModule : Module() {
        CONTENT_TYPE_SS -> SsMediaSource.Factory(factory)
        CONTENT_TYPE_DASH -> DashMediaSource.Factory(factory)
        CONTENT_TYPE_HLS -> HlsMediaSource.Factory(factory)
