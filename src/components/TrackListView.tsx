@@ -51,7 +51,7 @@ import { listPerf, reorderListPerf } from '@/lib/listPerf';
 import { applyDrag } from '@/lib/listOrder';
 import { useArtistPicker } from '@/store/artistPicker';
 import { usePlayerStore } from '@/store/player';
-import { colors, fontSize, radius, spacing, themed, tracking } from '@/theme';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, tracking } from '@/theme';
 import { motion } from '@/theme/motion';
 import { BackChevron } from './BackChevron';
 import { TopBarBackground, TopBarPaint } from './BarBlur';
@@ -1889,8 +1889,8 @@ const styles = themed((colors) => ({
   genres: { flexGrow: 0, marginTop: spacing.sm },
   genresContent: { gap: spacing.sm, paddingRight: spacing.lg },
   genreChip: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
+    paddingVertical: CHIP_PAD_V,
+    paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHighlight,
   },

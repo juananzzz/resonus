@@ -20,7 +20,7 @@ import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { centredPadding, useScreenSize } from '@/hooks/useScreenSize';
 import { useT } from '@/i18n';
 import { useAuthStore } from '@/store/auth';
-import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 /** The preview's share of the screen; the chips and their rows get the rest. */
 const STAGE_SHARE = 0.38;
@@ -191,8 +191,8 @@ const styles = themed((colors) => ({
   chipRow: { flexGrow: 0, flexShrink: 0, marginVertical: spacing.sm },
   chips: { gap: spacing.sm },
   chip: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
+    paddingVertical: CHIP_PAD_V,
+    paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHighlight,
   },

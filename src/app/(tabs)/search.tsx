@@ -41,7 +41,7 @@ import { useRecentSearches, type RecentItem } from '@/store/recentSearches';
 import { useSettings } from '@/store/settings';
 import { commaArtists } from '@/lib/artistSeparators';
 import { useAccent } from '@/hooks/useAccent';
-import { colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { centredPadding, columnsFor, useScreenSize } from '@/hooks/useScreenSize';
 
@@ -640,8 +640,8 @@ const styles = themed((colors) => ({
     paddingBottom: spacing.md,
   },
   filter: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
+    paddingVertical: CHIP_PAD_V,
+    paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHighlight,
   },

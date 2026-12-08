@@ -53,7 +53,7 @@ import { useT } from '@/i18n';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, useDownloads } from '@/store/downloads';
 import { useSettings, type ExploreSectionKey } from '@/store/settings';
-import { colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
 
 type Section = Exclude<ExploreSectionKey, 'downloaded'>;
 
@@ -352,8 +352,8 @@ const styles = themed((colors) => ({
   segments: { flexGrow: 0, paddingBottom: spacing.md },
   segmentsContent: { gap: spacing.sm, paddingHorizontal: spacing.lg },
   segment: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
+    paddingVertical: CHIP_PAD_V,
+    paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHighlight,
   },
@@ -361,8 +361,8 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingVertical: spacing.xs - 1,
-    paddingHorizontal: spacing.md,
+    paddingVertical: CHIP_PAD_V - 1,
+    paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.textMuted,

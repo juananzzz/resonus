@@ -55,6 +55,8 @@ import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import {
   colors,
+  CHIP_PAD_H,
+  CHIP_PAD_V,
   fontSize,
   radius,
   spacing,
@@ -730,9 +732,9 @@ const styles = themed((colors) => ({
   chip: {
     // Asymmetric padding on purpose: even without includeFontPadding, glyphs
     // end up ~1dp low relative to the pill center (same as the browse chips).
-    paddingTop: spacing.xs - 1,
-    paddingBottom: spacing.xs + 1,
-    paddingHorizontal: spacing.md,
+    paddingTop: CHIP_PAD_V - 1,
+    paddingBottom: CHIP_PAD_V + 1,
+    paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHighlight,
     justifyContent: 'center',

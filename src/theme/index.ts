@@ -851,6 +851,14 @@ export type BorderStyle = 'round' | 'pointier';
 
 /** This ladder: sm 6, md 10, lg 16, xl 24, sheets 32. */
 const RADIUS_ROUND = { sm: 6, md: 10, lg: 16, xl: 24, xxl: 32, pill: 999 };
+
+/**
+ * The padding of a chip, the pills that filter and switch views. A little
+ * over the spacing it used to take (4 and 12), so a chip is some 32 points
+ * tall instead of 26 and a thumb lands on it rather than beside it.
+ */
+export const CHIP_PAD_V = 7;
+export const CHIP_PAD_H = 14;
 /** The flatter ladder: 4/8/12, then 12 everywhere but pills. */
 const RADIUS_POINTIER = { sm: 4, md: 8, lg: 12, xl: 12, xxl: 12, pill: 999 };
 
