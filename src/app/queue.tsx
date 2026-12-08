@@ -18,8 +18,8 @@
  */
 import Icon from '@/components/Icon';
 import { useRouter } from 'expo-router';
-import { memo, useMemo, useRef } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { type FlatList, Pressable, Text, View } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import ReorderableList, {
@@ -233,6 +233,8 @@ export default function QueueScreen() {
    * behind the cursor too, which is why that section isn't called "played".
    */
   const start = showPrevious ? 0 : index;
+
+
   // Memoised: `data` changing identity on every render re-renders every row.
   const rows = useMemo(() => queue.slice(start), [queue, start]);
   /**
@@ -322,6 +324,68 @@ export default function QueueScreen() {
     return contextHeader;
   };
 
+  /**
+   * With the previous ones shown, the screen opens on the current song and
+   * they wait above it, a scroll up away (#391): opening at the top meant
+   * scrolling past every song already played to get back to the one playing.
+   * The list stays hidden until it has got there, so the top never flashes.
+   */
+  const listRef = useRef<FlatList<Song>>(null);
+  const [placed, setPlaced] = useState(() => start >= index);
+  /**
+   * Getting there exactly takes the rows' heights: a jump by index or offset
+   * goes by estimates for the rows not drawn yet and lands short in a long
+   * queue. Every row is as tall as its cover, and every section title adds the
+   * same, plus the gap above it after the first. So the first two rows, the
+   * ones the list draws on opening, give them all: the first carries a title,
+   * the second, still behind the cursor, does not (#391).
+   */
+  const tops = useRef<number[]>([]);
+  const [sizes, setSizes] = useState<{ first: number; plain: number } | null>(null);
+  const ahead = index - start;
+  const measured = (abs: number, height: number) => {
+    if (sizes || abs > 1) return;
+    tops.current[abs] = height;
+    const [first, plain] = tops.current;
+    if (!first) return;
+    if (ahead === 1) {
+      // The second row is the current one: it starts right under the first.
+      listRef.current?.scrollToOffset({ offset: first, animated: false });
+      requestAnimationFrame(() => setPlaced(true));
+    } else if (plain) setSizes({ first, plain });
+  };
+  // Where each row starts. Kept after the list is placed: without it the list
+  // goes back to guessing where the rows it has not drawn are, and the guess
+  // moves the rows on screen away from where the jump put them.
+  const layout = (() => {
+    if (!sizes) return null;
+    const title = sizes.first - sizes.plain;
+    const offsets: number[] = [];
+    const lengths: number[] = [];
+    let at = 0;
+    for (let rel = 0; rel < rows.length; rel++) {
+      const abs = start + rel;
+      const titled = abs === start || abs === index || headerFor(abs) != null;
+      const length = sizes.plain + (titled ? title + (abs !== start ? spacing.lg : 0) : 0);
+      offsets.push(at);
+      lengths.push(length);
+      at += length;
+    }
+    return { offsets, lengths };
+  })();
+  const target = layout?.offsets[ahead];
+  useEffect(() => {
+    if (target == null || placed) return;
+    const to = () => listRef.current?.scrollToOffset({ offset: target, animated: false });
+    to();
+    // Once more after the rows there are drawn, then it shows.
+    const id = setTimeout(() => {
+      to();
+      requestAnimationFrame(() => setPlaced(true));
+    }, 80);
+    return () => clearTimeout(id);
+  }, [target, placed]);
+
   // The title is centred over the whole bar, so it has to stay clear of the
   // icons on both sides: as much room on the left as the right side takes,
   // or a long word slides under them (#232).
@@ -405,6 +469,17 @@ export default function QueueScreen() {
       {current ? (
         <ReorderableList
           {...reorderListPerf}
+          ref={listRef}
+          style={!placed && { opacity: 0 }}
+          getItemLayout={
+            layout
+              ? (_: unknown, i: number) => ({
+                  length: layout.lengths[i] ?? 0,
+                  offset: layout.offsets[i] ?? 0,
+                  index: i,
+                })
+              : undefined
+          }
           panGesture={listPan}
           data={rows}
           // The cursor is not in `data`: without this, advancing a track would
@@ -415,7 +490,10 @@ export default function QueueScreen() {
             const abs = start + rel;
             const header = headerFor(abs);
             return (
-              <View style={styles.cell}>
+              <View
+                style={styles.cell}
+                onLayout={sizes ? undefined : (e) => measured(abs, e.nativeEvent.layout.height)}
+              >
                 {/* No gap above the first one: it is already at the top. */}
                 {header ? <SectionHeader title={header} gap={abs !== start} /> : null}
                 <QueueRow
