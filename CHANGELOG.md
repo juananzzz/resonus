@@ -9,6 +9,10 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+### Changed
+
+- Wrapped: the poster is shared as make a wrapped draws it, which now signs it with Resonus itself.
+
 ## [0.8.9] - 2026-12-08
 
 ### Added
