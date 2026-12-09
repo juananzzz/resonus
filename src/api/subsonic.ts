@@ -1350,17 +1350,34 @@ export interface ArtistInfo {
   similarArtists: Artist[];
 }
 
+/** Where a cover can come from without handing out the server's credentials. */
+export interface PublicAlbumArt {
+  url?: string;
+  /** The album's MusicBrainz release, for the Cover Art Archive. */
+  musicBrainzId?: string;
+}
+
 /**
  * An address for the album's cover that carries no credentials: Navidrome
  * answers `getAlbumInfo2` with a signed `/share/img` link, the one Feishin
  * hands to Discord too. Other servers may send an outside image or nothing.
+ * The smallest size first: Navidrome draws it on the first request, and a big
+ * one can take longer than Discord waits, which leaves an empty square.
  */
-export async function getPublicAlbumArt(auth: SubsonicAuth, id: string): Promise<string | undefined> {
+export async function getPublicAlbumArt(auth: SubsonicAuth, id: string): Promise<PublicAlbumArt> {
   const res = await request<{
-    albumInfo?: { largeImageUrl?: string; mediumImageUrl?: string; smallImageUrl?: string };
+    albumInfo?: {
+      largeImageUrl?: string;
+      mediumImageUrl?: string;
+      smallImageUrl?: string;
+      musicBrainzId?: string;
+    };
   }>(auth, 'getAlbumInfo2.view', { id });
   const info = res.albumInfo ?? {};
-  return [info.largeImageUrl, info.mediumImageUrl, info.smallImageUrl].find((u) => u?.startsWith('http'));
+  return {
+    url: [info.smallImageUrl, info.mediumImageUrl, info.largeImageUrl].find((u) => u?.startsWith('http')),
+    musicBrainzId: info.musicBrainzId || undefined,
+  };
 }
 
 /** Extended artist info (bio, photo and similars) from getArtistInfo2. */

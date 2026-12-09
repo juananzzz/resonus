@@ -12,6 +12,11 @@ Releases before 0.2.1 are only listed on the
 ### Fixed
 
 - Discord: what shows beside your name, the card title and the wait before showing are kept after closing the app.
+- Discord: covers from Navidrome show up instead of an empty square, and a cover from iTunes is only used when it is the same album.
+
+### Added
+
+- Discord: the cover comes from the Cover Art Archive when the server's own link can't be reached and the album is tagged with MusicBrainz.
 
 ## [0.8.10] - 2026-12-08
 

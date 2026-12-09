@@ -32,6 +32,7 @@ import {
   type GuestAlbum,
   type MusicFolder,
   type PlaybackState,
+  type PublicAlbumArt,
   type Playlist,
   type RadioStation,
   type SavedQueue,
@@ -721,8 +722,8 @@ export async function getAppearsOn(
 }
 
 /** Jellyfin serves item images without a token, so the plain path is already public. */
-export function getPublicAlbumArt(auth: SubsonicAuth, id: string): Promise<string | undefined> {
-  return Promise.resolve(`${auth.serverUrl}/Items/${encodeURIComponent(id)}/Images/Primary?maxHeight=512`);
+export function getPublicAlbumArt(auth: SubsonicAuth, id: string): Promise<PublicAlbumArt> {
+  return Promise.resolve({ url: `${auth.serverUrl}/Items/${encodeURIComponent(id)}/Images/Primary?maxHeight=300` });
 }
 
 export async function getArtistInfo(auth: SubsonicAuth, id: string): Promise<ArtistInfo> {

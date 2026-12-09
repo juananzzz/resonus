@@ -5,6 +5,7 @@
  *
  * The cover never goes out as a server address with credentials in it: the
  * server's public link when it has one and Discord can reach it, otherwise the
+ * Cover Art Archive when the album is tagged with MusicBrainz, otherwise the
  * album's artwork in the iTunes catalogue, otherwise none (Discord shows the
  * app's icon).
  */
@@ -112,15 +113,45 @@ function publicServerArt(found: string): string | undefined {
   return origin ? found.replace(/^https?:\/\/[^/]+/i, origin) : undefined;
 }
 
+/** Lowercase, no "(Deluxe Edition)", "[Remastered]" or " - EP", letters and digits only. */
+function plain(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/\s+-\s+(single|ep)$/, '')
+    .replace(/[([{][^)\]}]*[)\]}]/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/** The front cover from MusicBrainz's archive, as the address it finally lands on. */
+async function coverArchiveArt(releaseId: string): Promise<string | undefined> {
+  const res = await fetch(`https://coverartarchive.org/release/${encodeURIComponent(releaseId)}/front-250`, {
+    method: 'HEAD',
+  });
+  return res.ok ? res.url : undefined;
+}
+
+/**
+ * The album in the iTunes catalogue, only when it is the same artist and the
+ * same album: the first hit alone is often someone else's record.
+ */
 async function itunesArt(song: Song): Promise<string | undefined> {
-  const term = [song.artist, song.album].filter(Boolean).join(' ');
-  if (!term) return undefined;
+  const artist = plain(song.albumArtists?.[0]?.name ?? song.artist ?? '');
+  const album = plain(song.album ?? '');
+  if (!artist || !album) return undefined;
   const res = await fetch(
-    `https://itunes.apple.com/search?entity=album&limit=1&term=${encodeURIComponent(term)}`,
+    `https://itunes.apple.com/search?entity=album&limit=10&term=${encodeURIComponent(`${artist} ${album}`)}`,
   );
   if (!res.ok) return undefined;
-  const json = (await res.json()) as { results?: { artworkUrl100?: string }[] };
-  return json.results?.[0]?.artworkUrl100?.replace('100x100bb', '512x512bb');
+  const json = (await res.json()) as {
+    results?: { artistName?: string; collectionName?: string; artworkUrl100?: string }[];
+  };
+  const hit = json.results?.find((r) => {
+    const a = plain(r.artistName ?? '');
+    const c = plain(r.collectionName ?? '');
+    return !!a && (a === artist || a.includes(artist) || artist.includes(a)) && c === album;
+  });
+  return hit?.artworkUrl100?.replace('100x100bb', '300x300bb');
 }
 
 const artCache = new Map<string, string | null>();
@@ -136,7 +167,8 @@ async function coverFor(song: Song): Promise<string | undefined> {
   const a = useAuthStore.getState().auth;
   if (a && song.albumId && !song.podcastChannelId) {
     const found = await getPublicAlbumArt(a, song.albumId).catch(() => undefined);
-    url = found ? publicServerArt(found) : undefined;
+    url = found?.url ? publicServerArt(found.url) : undefined;
+    if (!url && found?.musicBrainzId) url = await coverArchiveArt(found.musicBrainzId).catch(() => undefined);
   }
   if (!url && !song.podcastChannelId) url = await itunesArt(song).catch(() => undefined);
   artCache.set(key, url ?? null);
