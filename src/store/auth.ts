@@ -331,6 +331,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Moves the chosen profile to the front (last-used ordering).
     const reordered = [profile, ...get().profiles.filter((p) => !same(p, profile))];
     if (profile._type === 'offline') {
+      // The server session goes from storage too, not only from memory. The
+      // profile's effects read the session back from storage on every switch,
+      // and a server account left there came back as that account in offline
+      // mode, with its downloads, under the local profile's name.
+      await deleteItem(ACTIVE_KEY);
       await setItem(OFFLINE_KEY, '1');
       await deleteItem(OFFLINE_AUTO_KEY);
       await setItem(OFFLINE_SOURCE_KEY, JSON.stringify(profile.source));

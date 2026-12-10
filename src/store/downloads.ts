@@ -1507,13 +1507,12 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       const run = ++hydrateRun;
       const files: Record<string, string> = {};
       const dlBitRates: Record<string, number> = {};
-      // The active profile's catalog, or every one of them while there isn't
-      // one yet (this runs before the session is restored, and runs again once
-      // it is). Reading them all was three files and thirty three seconds on an
-      // install that had been signed in more than once, for songs belonging to
-      // accounts that aren't playing (#50).
+      // The active profile's catalog and nobody else's. This runs once the
+      // session is restored, so no account means the local profile (or nobody
+      // signed in), and a server's downloads are not theirs: it used to read
+      // every account's then, which put them all under the local profile.
       const active = activeServerDir();
-      const dirs = active ? [active] : await serverDirs().catch(() => []);
+      const dirs = active ? [active] : [];
       for (const dir of dirs) {
         try {
           // Two columns out of the database, not every song parsed out of a file.
