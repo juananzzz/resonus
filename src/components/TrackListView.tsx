@@ -333,17 +333,27 @@ export function TrackListView({
     Animated.timing(tintIn, { toValue: 1, duration: motion.duration.fade, useNativeDriver: true }).start();
   }, [tint.known, tintIn]);
   const headerColor = accentColor ?? dominant;
-  // The wash over the blurred cover. Under the dark appearance its text is
-  // light, and a fixed wash over a nearly white cover left it on mid grey:
-  // the lighter the cover, the darker the wash, so what sits behind the text
-  // never gets brighter than a dark grey. Darker covers keep the usual one.
+  // The wash over the blurred cover, there so the text keeps its contrast.
+  // A fixed one was not enough at the ends: under the dark appearance a nearly
+  // white cover left light text on mid grey, and under the light one a nearly
+  // black cover left grey text on grey. The further the cover is from the
+  // page's own side, the stronger the wash; covers already near it keep the
+  // usual one.
   const backdropBrightness = useCoverBrightness(blurredBackdrop);
   const darkMode = useThemeMode() === 'dark';
   const washStyle = useMemo(() => {
-    if (!darkMode || backdropBrightness <= 0) return styles.backdropWash;
-    // Washed by `a`, a colour's luminance drops roughly by (1 - a)^2.2.
-    const a = Math.min(0.8, Math.max(0.42, 1 - Math.pow(BACKDROP_CEILING / backdropBrightness, 1 / 2.2)));
-    return [styles.backdropWash, { backgroundColor: `rgba(0,0,0,${a.toFixed(2)})` }];
+    if (!backdropBrightness) return styles.backdropWash;
+    if (darkMode) {
+      // Washed black by `a`, a luminance drops roughly by (1 - a)^2.2.
+      const l = backdropBrightness.lightest;
+      if (l <= 0) return styles.backdropWash;
+      const a = Math.min(0.8, Math.max(0.42, 1 - Math.pow(DARK_BACKDROP_CEILING / l, 1 / 2.2)));
+      return [styles.backdropWash, { backgroundColor: `rgba(0,0,0,${a.toFixed(2)})` }];
+    }
+    // Washed white by `a`, a channel v (gamma encoded) becomes v + (1 - v) a.
+    const v = Math.pow(backdropBrightness.darkest, 1 / 2.2);
+    const a = v >= LIGHT_BACKDROP_FLOOR ? 0.5 : Math.min(0.85, Math.max(0.5, (LIGHT_BACKDROP_FLOOR - v) / (1 - v)));
+    return [styles.backdropWash, { backgroundColor: `rgba(255,255,255,${a.toFixed(2)})` }];
   }, [darkMode, backdropBrightness]);
   const shuffle = usePlayerStore((s) => s.shuffle);
   // This page is what is playing (it started the queue): the big button is the
@@ -1735,7 +1745,10 @@ function DiscHeader({ label }: { label: string }) {
 
 /** Brightest the blurred cover may show through its wash under the dark
  *  appearance (relative luminance): white text keeps about 7:1 on it. */
-const BACKDROP_CEILING = 0.1;
+const DARK_BACKDROP_CEILING = 0.1;
+/** Darkest it may show under the light appearance, as a gamma-encoded
+ *  channel (0.82 is about #d1d1d1): the grey secondary text still reads. */
+const LIGHT_BACKDROP_FLOOR = 0.82;
 
 const styles = themed((colors) => ({
   root: {

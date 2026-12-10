@@ -759,6 +759,7 @@
     "Scheduled": "A theme mode: light from one hour of the day, dark from another",
     "Light from": "With the scheduled theme, the hour light starts. Followed by a time such as 07:00",
     "Dark from": "With the scheduled theme, the hour dark starts. Followed by a time such as 21:00",
+    "Only for the dark theme": "Under the Pure black switch when the Light theme is picked, which greys it out.",
 
     // ── Home sections ──────────────────────────────────────────────────────
     "Random songs": "A section of Home: songs picked at random from the library",

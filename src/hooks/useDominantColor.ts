@@ -350,19 +350,26 @@ function lum(hex: string | undefined): number {
   return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
 }
 
-const brightness = new Map<string, number>();
+/** The lightest and the darkest of a cover's average and most common colour. */
+export interface CoverBrightness {
+  lightest: number;
+  darkest: number;
+}
+
+const brightness = new Map<string, CoverBrightness>();
 
 /**
  * How light a cover is, 0..1, for whatever is drawn over a blurred copy of it:
- * the lighter of its average colour and its most common one, so a mostly white
- * cover with a dark figure in the middle still counts as light. 0 until read,
- * and for a cover that cannot be read. Same small copy and same cached palette
- * as the tint, so it costs no second download.
+ * its average colour and its most common one, the lighter and the darker of
+ * the two. Light text over it minds the lightest (a mostly white cover with a
+ * dark figure in the middle still counts as light), dark text the darkest.
+ * Null until read, and for a cover that cannot be read. Same small copy and
+ * same cached palette as the tint, so it costs no second download.
  */
-export function useCoverBrightness(uri?: string): number {
+export function useCoverBrightness(uri?: string): CoverBrightness | null {
   const readable = !!uri && !uri.startsWith(CACHED_COVER);
   const src = readable ? paletteUri(uri) : undefined;
-  const [read, setRead] = useState<{ src: string; v: number } | undefined>(undefined);
+  const [read, setRead] = useState<{ src: string; v: CoverBrightness } | undefined>(undefined);
   useEffect(() => {
     if (!src || brightness.has(src)) return;
     let active = true;
@@ -375,7 +382,9 @@ export function useCoverBrightness(uri?: string): number {
         if (res.platform === 'android') found = [res.average, res.dominant];
         else if (res.platform === 'ios') found = [res.background];
         else if (res.platform === 'web') found = [res.dominant];
-        const v = Math.max(0, ...found.map(lum));
+        const lums = found.filter(Boolean).map(lum);
+        if (lums.length === 0) return;
+        const v = { lightest: Math.max(...lums), darkest: Math.min(...lums) };
         brightness.set(src, v);
         if (active) setRead({ src, v });
       } catch {
@@ -386,6 +395,6 @@ export function useCoverBrightness(uri?: string): number {
       active = false;
     };
   }, [src]);
-  if (!src) return 0;
-  return read?.src === src ? read.v : brightness.get(src) ?? 0;
+  if (!src) return null;
+  return read?.src === src ? read.v : brightness.get(src) ?? null;
 }

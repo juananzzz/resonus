@@ -644,6 +644,7 @@
   "Wrong username or password": "Usuari o contrasenya incorrectes",
   "Unexpected server response": "Resposta inesperada del servidor",
   "Pure black": "Negre pur",
+  "Only for the dark theme": "Només per al tema fosc",
   "System": "Sistema",
   "MP3, AAC, Opus and other lossy files are downloaded as they are. Only files like FLAC are transcoded.": "Els MP3, AAC, Opus i altres fitxers amb pèrdua es baixen tal com són. Només es transcodifiquen fitxers com FLAC.",
   "Song cache": "Memòria cau de cançons",

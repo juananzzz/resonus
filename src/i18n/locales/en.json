@@ -688,6 +688,7 @@
   "Wrong username or password": "Wrong username or password",
   "Unexpected server response": "Unexpected server response",
   "Pure black": "Pure black",
+  "Only for the dark theme": "Only for the dark theme",
   "MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.": "MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.",
   "MP3, AAC, Opus and other lossy files are downloaded as they are. Only files like FLAC are transcoded.": "MP3, AAC, Opus and other lossy files are downloaded as they are. Only files like FLAC are transcoded.",
   "Song cache": "Song cache",

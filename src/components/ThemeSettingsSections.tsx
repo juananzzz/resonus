@@ -246,8 +246,12 @@ export function ThemeSettings() {
           options={[
             {
               label: t('Pure black'),
+              // It only changes the dark theme: with Light picked it has
+              // nothing to do, so it greys out and says why (#114).
+              description: themeMode === 'light' ? t('Only for the dark theme') : undefined,
               value: pureBlack,
               onChange: setPureBlack,
+              disabled: themeMode === 'light',
             },
           ]}
         />

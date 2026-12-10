@@ -2,13 +2,13 @@
 import Icon from '@/components/Icon';
 import { Image, type ImageContentFit, type ImageStyle } from 'expo-image';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { AppState, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AppState, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { CACHED_COVER, COVER } from '@/api/data';
 import { cacheWrite } from '@/lib/boundedCache';
 import { bump } from '@/lib/perfLog';
 import { useSettings, type CoverCorners } from '@/store/settings';
-import { colors, radius } from '@/theme';
+import { colors, radius, useThemeMode } from '@/theme';
 
 /**
  * The corner of a cover of this size (Settings › Appearance › Cover corners).
@@ -377,6 +377,11 @@ export function Cover({
   const redraw = useRedrawOnReturn(imageRef, shown);
   const corner = useCoverRadius(size);
   const borderRadius = rounded ? radius.pill : corner;
+  // On the light page a white or pale cover had no edge at all and ran into
+  // the background (the player, a grid of cards). A hairline of shade gives it
+  // one; on the dark page covers already stand out, and it would read as a
+  // grey rim instead.
+  const edge = useThemeMode() === 'light' ? styles.edge : null;
   if (!shown || failed) {
     return (
       <View
@@ -405,7 +410,7 @@ export function Cover({
       key={redraw.nonce}
       ref={imageRef}
       source={{ uri: shown }}
-      style={[{ width: size, height: size, borderRadius }, style as StyleProp<ImageStyle>]}
+      style={[{ width: size, height: size, borderRadius }, edge, style as StyleProp<ImageStyle>]}
       contentFit={contentFit}
       transition={transition}
       recyclingKey={shown}
@@ -426,3 +431,7 @@ export function Cover({
     />
   );
 }
+
+const styles = StyleSheet.create({
+  edge: { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.12)' },
+});

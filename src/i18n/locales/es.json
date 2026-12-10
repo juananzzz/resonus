@@ -657,6 +657,7 @@
   "Wrong username or password": "Usuario o contraseña incorrectos",
   "Unexpected server response": "Respuesta inesperada del servidor",
   "Pure black": "Negro puro",
+  "Only for the dark theme": "Solo para el tema oscuro",
   "System": "Sistema",
   "MP3, AAC, Opus and other lossy files are downloaded as they are. Only files like FLAC are transcoded.": "Los MP3, AAC, Opus y demás archivos con pérdida se descargan tal cual. Solo se transcodifican archivos como FLAC.",
   "Song cache": "Caché de canciones",
