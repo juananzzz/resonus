@@ -85,10 +85,15 @@ export default function CachedSongsScreen() {
             accessibilityRole="button"
             accessibilityLabel={t('Clear song cache')}
             onPress={() => setConfirmClear(true)}
+            style={styles.barSlot}
           >
             <Icon name="trash-outline" size={22} color={colors.textSecondary} />
           </Pressable>
-        ) : null}
+        ) : (
+          // The bin's room, kept: the title stays in the middle, as on every
+          // other settings screen.
+          <View style={styles.barSlot} />
+        )}
       </View>
 
       {rows && list.length === 0 ? (
@@ -187,8 +192,10 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
+  barSlot: { width: 28, alignItems: 'flex-end' },
   barTitle: {
     flex: 1,
+    textAlign: 'center',
     color: colors.text,
     fontSize: fontSize.lg,
     letterSpacing: tracking.heading,
