@@ -307,12 +307,16 @@ export async function radioTracks(def: RadioDef, ownSongs?: Song[]): Promise<Son
   }
 
   // Last resort, and only when the neighbourhood came up short: whatever is
-  // left of the two filler pools, unfiltered - one track per artist at most,
-  // and never two in a row. A filler with no artist to its name is skipped:
-  // unattributed is exactly the untrustworthy kind.
+  // left of the two filler pools - one track per artist at most, and never
+  // two in a row. A filler with no artist to its name is skipped:
+  // unattributed is exactly the untrustworthy kind. When the seed's songs
+  // say what style they are, an outsider has to share it: unfiltered, this
+  // is where a pop song landed in the middle of a rap radio.
   if (picked.length < MIN_RADIO_TRACKS) {
     const outsiders = new Set<string>();
-    for (const s of shuffled([...extras, ...random])) {
+    const styles = new Set(seedTop.flatMap(genresOf));
+    const fits = (s: Song) => styles.size === 0 || genresOf(s).some((g) => styles.has(g));
+    for (const s of shuffled([...extras, ...random]).filter(fits)) {
       if (picked.length >= RADIO_TARGET) break;
       if (!s.id || s.url || seen.has(s.id)) continue;
       const artist = artistOf(s);
@@ -324,6 +328,14 @@ export async function radioTracks(def: RadioDef, ownSongs?: Song[]): Promise<Son
     }
   }
   return picked;
+}
+
+/** Every genre a song says it is, lowercased: the OpenSubsonic list, or the one field. */
+function genresOf(song: Song): string[] {
+  const list = song.genres?.map((g) => g.name) ?? [];
+  return (list.length ? list : song.genre ? [song.genre] : [])
+    .map((g) => g.trim().toLowerCase())
+    .filter(Boolean);
 }
 
 /** Fewer similar artists than a mix can be made of. */

@@ -160,6 +160,7 @@ export default function ArtistRadioScreen() {
         tracks.length > 0 && def ? (
           <SuggestedTracks
             songs={tracks}
+            related={[def.seed.name, ...def.similar.map((a) => a.name)]}
             subtitle={t('Based on the tracks in this radio')}
             addLabel={t('Add to queue')}
             onAdd={async (song) => {

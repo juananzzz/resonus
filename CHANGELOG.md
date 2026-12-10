@@ -22,6 +22,7 @@ Releases before 0.2.1 are only listed on the
 - Switching to the local profile no longer opens the last server account offline, with its downloads; the local profile only shows music on the phone.
 - Home: "Recently played songs" no longer blinks out and back when a song starts, which made everything under it jump (#398).
 - Suggested tracks say that a tap plays a preview, and the row shows it while it plays, so it no longer looks like the player lost the song (#381).
+- Suggested tracks only offer songs by the list's artists or in its genres, and a radio short of songs fills up with its own genre, instead of songs from anywhere in the library.
 
 ## [0.8.10] - 2026-12-08
 

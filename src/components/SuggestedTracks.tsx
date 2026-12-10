@@ -25,7 +25,7 @@ import { colors, fontSize, spacing, themed, tracking } from '@/theme';
 /** How many of the list's own songs are drawn from, and how many songs each
  *  seed is asked for. */
 const SEED_COUNT = 5;
-const SIMILAR_PER_SEED = 3;
+const SIMILAR_PER_SEED = 6;
 /** How many suggestions are shown at most. */
 const SUGGESTION_MAX = 5;
 const SEEDS_AT_ONCE = 2;
@@ -33,6 +33,41 @@ const SEEDS_AT_ONCE = 2;
 /** Stops the preview playing on whichever list screen started it, so a
  *  second screen never plays over the first. */
 let activePreview: { player: AudioPlayer; stop: () => void } | null = null;
+
+/** Lowercase and trimmed, so "Hip-Hop " and "hip-hop" are one genre. */
+const norm = (v: string) => v.trim().toLowerCase();
+
+/** Every genre a song says it is: the OpenSubsonic list, or the one field. */
+function genresOf(song: Song): string[] {
+  const list = song.genres?.map((g) => g.name) ?? [];
+  return (list.length ? list : song.genre ? [song.genre] : []).map(norm).filter(Boolean);
+}
+
+/**
+ * What a suggestion has to have in common with the list to be offered.
+ *
+ * `getSimilarSongs2` answers with whatever the server has, and a server with
+ * no Last.fm behind it, or an artist Last.fm barely knows, sends songs from
+ * anywhere in the library: a Spanish pop song under a rap radio. So a
+ * suggestion is kept when it is by an artist of the list (or one the caller
+ * names as related), or when it shares a genre with the list. A list that
+ * carries no genres at all has nothing to compare against, and only then
+ * is everything let through, as before.
+ */
+function neighbourhood(songs: Song[], related: string[]): (song: Song) => boolean {
+  const artists = new Set<string>(related.map(norm));
+  const genres = new Set<string>();
+  for (const s of songs) {
+    if (s.artist) artists.add(norm(s.artist));
+    for (const a of s.artists ?? []) artists.add(norm(a.name));
+    for (const g of genresOf(s)) genres.add(g);
+  }
+  if (genres.size === 0) return () => true;
+  return (song) =>
+    (!!song.artist && artists.has(norm(song.artist))) ||
+    !!song.artists?.some((a) => artists.has(norm(a.name))) ||
+    genresOf(song).some((g) => genres.has(g));
+}
 
 /**
  * Two seeds at a time, and only until there are enough.
@@ -46,9 +81,11 @@ let activePreview: { player: AudioPlayer; stop: () => void } | null = null;
 async function fetchSuggestions(
   songs: Song[],
   existingIds: Set<string>,
+  related: string[],
   stale: () => boolean,
 ): Promise<Song[]> {
   if (songs.length === 0) return [];
+  const fits = neighbourhood(songs, related);
   const shuffled = songs.slice().sort(() => Math.random() - 0.5);
   const seeds = shuffled.slice(0, SEED_COUNT);
   const seen = new Set<string>();
@@ -61,7 +98,7 @@ async function fetchSuggestions(
         .map((seed) => getSimilarSongs(seed.id, SIMILAR_PER_SEED).catch(() => [] as Song[])),
     );
     for (const song of lists.flat()) {
-      if (!seen.has(song.id) && !existingIds.has(song.id)) {
+      if (!seen.has(song.id) && !existingIds.has(song.id) && fits(song)) {
         seen.add(song.id);
         out.push(song);
         if (out.length >= SUGGESTION_MAX) return out;
@@ -76,8 +113,12 @@ export function SuggestedTracks({
   subtitle,
   addLabel,
   onAdd,
+  related,
 }: {
   songs: Song[];
+  /** Artists that belong with the list without being in it (a radio's
+   *  similar artists): their songs are always fair suggestions. */
+  related?: string[];
   /** Under the heading: what the suggestions are drawn from. */
   subtitle: string;
   /** Accessibility label on the add button, for where this is being shown. */
@@ -100,6 +141,8 @@ export function SuggestedTracks({
   songsRef.current = songs;
   const existingRef = useRef(existingIds);
   existingRef.current = existingIds;
+  const relatedRef = useRef(related ?? []);
+  relatedRef.current = related ?? [];
   // Only the latest request may land; an older one finishing late is dropped.
   const requestRef = useRef(0);
   const unmountedRef = useRef(false);
@@ -124,6 +167,7 @@ export function SuggestedTracks({
     const result = await fetchSuggestions(
       songsRef.current,
       existingRef.current,
+      relatedRef.current,
       () => request !== requestRef.current,
     );
     if (request !== requestRef.current) return;
