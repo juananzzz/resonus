@@ -201,6 +201,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Fetch missing covers",
+    "screen": "downloads",
+    "root": "downloads",
+    "path": [
+      "Downloads & offline"
+    ]
+  },
+  {
     "label": "Delete all downloads",
     "screen": "downloads",
     "root": "downloads",

@@ -13,6 +13,7 @@ Releases before 0.2.1 are only listed on the
 
 - Queue: swipe a song you already heard to the right to play it next again (#399).
 - Discord: the cover comes from the Cover Art Archive when the server's own link can't be reached and the album is tagged with MusicBrainz.
+- Downloads & offline: "Fetch missing covers" downloads again the covers of downloaded music that are no longer on the phone (#386).
 
 ### Fixed
 

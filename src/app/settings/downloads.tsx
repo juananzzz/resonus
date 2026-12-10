@@ -27,7 +27,7 @@ import { clearTemporaryData } from '@/lib/clearCache';
 import { formatBytes } from '@/lib/format';
 import { isManualOffline } from '@/api/netGate';
 import { useAuthStore } from '@/store/auth';
-import { useDownloads } from '@/store/downloads';
+import { fetchMissingCovers, useDownloads } from '@/store/downloads';
 import { useLibraryMirror, type MirrorStats } from '@/store/libraryMirror';
 import {
   BITRATE_OPTIONS,
@@ -97,6 +97,8 @@ export default function DownloadsSettings() {
   // still steer transfers while the server is merely not answering.
   const downloadsLive = !isManualOffline();
   const offlineNow = useAuthStore((s) => s.offline);
+  const hasServer = useAuthStore((s) => !!s.auth);
+  const [fetchingCovers, setFetchingCovers] = useState(false);
   const lang = useSettings((s) => s.language);
   // From the store, not `colors.accent`: without subscription the space bar
   // would keep the previous accent while the screen stays mounted.
@@ -385,6 +387,25 @@ export default function DownloadsSettings() {
             toast(t('Temporary data cleared'));
           }}
         />
+        {/* Covers of downloads can go missing from disk and nothing brings
+            them back by itself (#386): this fetches only the missing ones,
+            into the files the downloads already point at. */}
+        {count > 0 && hasServer ? (
+          <SettingRow
+            icon="image-outline"
+            label={t('Fetch missing covers')}
+            disabled={offlineNow || fetchingCovers}
+            onPress={async () => {
+              setFetchingCovers(true);
+              try {
+                const n = await fetchMissingCovers();
+                toast(n > 0 ? t('Covers fetched: {n}', { n }) : t('No covers were missing'));
+              } finally {
+                setFetchingCovers(false);
+              }
+            }}
+          />
+        ) : null}
         {count > 0 ? (
           <SettingRow
             icon="trash-outline"
