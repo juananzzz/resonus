@@ -1157,6 +1157,9 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** The cover goes on the profile, from the server when it is public or
    *  looked up on iTunes. Off, Discord shows the app's icon instead. */
   discordShowCover: boolean;
+  /** The Wrapped poster may be drawn by make a wrapped. Off until the person
+   *  says yes on the poster story: the numbers leave the phone to draw it. */
+  wrappedPosterConsent: boolean;
   /** Subtle vibration on key actions (favorite, long-press, drag…). */
   hapticsEnabled: boolean;
   /** How long pause and resume take to fade the volume, in ms; 0 cuts dead.
@@ -1560,6 +1563,7 @@ const DEFAULTS = {
   discordShowPodcasts: true,
   discordDelaySec: 0,
   discordShowCover: true,
+  wrappedPosterConsent: false,
   hapticsEnabled: false,
   pauseFadeMs: 300,
   saveSearchHistory: true,

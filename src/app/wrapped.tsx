@@ -3,12 +3,12 @@
  * as stories (`components/wrapped`), and end on the poster drawn by make a
  * wrapped, by DevMatei, which that story credits.
  */
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { prefetchPosters, WrappedPosters } from '@/components/wrapped/WrappedPosters';
+import { WrappedPosters } from '@/components/wrapped/WrappedPosters';
 import { WrappedLoading } from '@/components/wrapped/WrappedLoading';
 import { WrappedStories } from '@/components/wrapped/WrappedStories';
 import { useT } from '@/i18n';
@@ -31,11 +31,8 @@ export default function WrappedScreen() {
   });
   const data = stats.data;
   const empty = !!data && !data.played.length;
-  // The poster is drawn while the stories play, ready by the last one.
-  const client = useQueryClient();
-  useEffect(() => {
-    if (data?.played.length) void prefetchPosters(client, data).catch(() => {});
-  }, [client, data]);
+  // Nothing is sent to draw the poster before the person gets to it and says
+  // yes there (#396): the stories are drawn here, from the phone alone.
   const poster = useCallback(() => (data ? <WrappedPosters stats={data} /> : null), [data]);
 
   if (data && !empty) {

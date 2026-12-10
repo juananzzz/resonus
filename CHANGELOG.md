@@ -14,6 +14,7 @@ Releases before 0.2.1 are only listed on the
 - Discord: what shows beside your name, the card title and the wait before showing are kept after closing the app.
 - Discord: covers from Navidrome show up instead of an empty square, and a cover from iTunes is only used when it is the same album.
 - Switching to the local profile no longer opens the last server account offline, with its downloads; the local profile only shows music on the phone.
+- Wrapped: nothing is sent to make a wrapped until you ask for the poster; the last story says what goes there first (#396).
 
 ### Added
 

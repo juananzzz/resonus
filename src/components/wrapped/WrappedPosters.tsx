@@ -4,7 +4,7 @@
  * through, one in view and the next ones peeking. Each is drawn once it comes
  * near and kept, so a swipe lands on one already drawn.
  */
-import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useMemo, useState } from 'react';
@@ -41,6 +41,7 @@ import {
   type WrappedTemplate,
 } from '@/lib/wrapped';
 import { profileScopeId } from '@/store/auth';
+import { useSettings } from '@/store/settings';
 
 import { LIME } from './stories';
 
@@ -67,25 +68,6 @@ function inOrder(list: WrappedTemplate[]): WrappedTemplate[] {
   );
 }
 
-/**
- * Starts drawing the posters the last story opens on while the stories are
- * still playing, so it is there when the person gets to it.
- */
-export async function prefetchPosters(client: QueryClient, stats: WrappedStats) {
-  const list = await client.fetchQuery({
-    queryKey: ['wrappedTemplates'],
-    queryFn: wrappedTemplates,
-    staleTime: 60 * 60_000,
-  });
-  for (const tpl of inOrder(list).slice(0, NEAR + 1))
-    void client.prefetchQuery({
-      queryKey: posterKey(stats, tpl.slug),
-      queryFn: () => renderWrapped(stats, tpl.slug),
-      staleTime: Infinity,
-      gcTime: 30 * 60_000,
-    });
-}
-
 function usePoster(stats: WrappedStats, slug: string, active: boolean) {
   return useQuery({
     queryKey: posterKey(stats, slug),
@@ -102,10 +84,15 @@ export function WrappedPosters({ stats }: { stats: WrappedStats }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [index, setIndex] = useState(0);
+  // The poster is drawn on make a wrapped's server, so nothing goes there,
+  // not even the request for its templates, until the person agrees (#396).
+  const consent = useSettings((s) => s.wrappedPosterConsent);
+  const setConsent = useSettings((s) => s.setWrappedPosterConsent);
   const catalog = useQuery({
     queryKey: ['wrappedTemplates'],
     queryFn: wrappedTemplates,
     staleTime: 60 * 60_000,
+    enabled: consent,
   });
   const templates = useMemo(() => inOrder(catalog.data ?? []), [catalog.data]);
   const current = templates[index];
@@ -144,7 +131,22 @@ export function WrappedPosters({ stats }: { stats: WrappedStats }) {
     <View style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.root, behind]}>
         <View style={{ height: insets.top + 104 }} />
-        {templates.length ? (
+        {!consent ? (
+          <View style={[styles.ask, { minHeight: posterH }]}>
+            <Text style={styles.askText}>
+              {t(
+                'The poster is drawn by make a wrapped, on wrapped.devmatei.com. To draw it, Resonus sends your top artists, songs and albums, your minutes, your top genre and one picture. Nothing else leaves your phone.',
+              )}
+            </Text>
+            <Pressable
+              onPress={() => setConsent(true)}
+              style={({ pressed }) => [styles.share, pressed && { opacity: 0.6 }]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.shareText}>{t('Draw the poster')}</Text>
+            </Pressable>
+          </View>
+        ) : templates.length ? (
           <Animated.View entering={ZoomIn.delay(2500).duration(600)}>
             <ScrollView
               horizontal
@@ -192,15 +194,17 @@ export function WrappedPosters({ stats }: { stats: WrappedStats }) {
           </View>
         </View>
         <View style={[styles.actions, { bottom: insets.bottom + 46 }]}>
-          <Pressable
-            disabled={!poster.data}
-            onPress={() => void share()}
-            style={({ pressed }) => [styles.share, (!poster.data || pressed) && { opacity: 0.6 }]}
-            accessibilityRole="button"
-          >
-            <Icon name="share-social-outline" size={22} color="#0b0b0b" />
-            <Text style={styles.shareText}>{t('Share')}</Text>
-          </Pressable>
+          {consent ? (
+            <Pressable
+              disabled={!poster.data}
+              onPress={() => void share()}
+              style={({ pressed }) => [styles.share, (!poster.data || pressed) && { opacity: 0.6 }]}
+              accessibilityRole="button"
+            >
+              <Icon name="share-social-outline" size={22} color="#0b0b0b" />
+              <Text style={styles.shareText}>{t('Share')}</Text>
+            </Pressable>
+          ) : null}
           <Pressable
             onPress={() => void Linking.openURL(WRAPPED_REPO_URL)}
             accessibilityRole="link"
@@ -309,6 +313,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   loading: { alignItems: 'center', justifyContent: 'center' },
+  ask: { justifyContent: 'center', gap: 28, paddingHorizontal: 32 },
+  askText: { color: 'rgba(255,255,255,0.85)', fontSize: 16, lineHeight: 23, textAlign: 'center' },
   page: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#1a1a1a' },
   fill: { width: '100%', height: '100%' },
   overlay: {

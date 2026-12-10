@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1008 of them.
+Every string the app can show, under the screen it shows up on. 1010 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1273,6 +1273,7 @@ you are actually typing into, which is easier than reading it here.
 | `by {count} artists` |  |
 | `Couldn't read your plays from the server.` |  |
 | `Counting every play…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
+| `Draw the poster` | Wrapped, last story: button that agrees to send the numbers and draws the poster |
 | `Dusting off your albums…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `Explorer` | The other end of the scale under the listening type |
 | `Hearted` | Label: songs marked as favourite (with the heart) this year |
@@ -1299,6 +1300,7 @@ you are actually typing into, which is easier than reading it here.
 | `The Explorer` | Listening type: plays spread over many artists. Title case, like a character name |
 | `The latest: {title} · {artist}` | The most recent song given a heart this year: its title and artist |
 | `The Loyal Fan` | Listening type: most plays went to a few artists. Title case, like a character name |
+| `The poster is drawn by make a wrapped, on wrapped.devmatei.com. To draw it, Resonus sends your top artists, songs and albums, your minutes, your top genre and one picture. Nothing else leaves your phone.` | Wrapped, last story: asks before anything is sent to the outside service that draws the poster. Keep 'make a wrapped' and the address as they are |
 | `Top artist` |  |
 | `Top genre` |  |
 | `Top songs` |  |
