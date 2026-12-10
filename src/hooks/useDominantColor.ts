@@ -337,3 +337,55 @@ export function useDominantColor(uri?: string, vivid = false): string {
   if (known && color !== last) setLast(color);
   return known ? color : last;
 }
+
+/** Relative luminance of a `#rrggbb` colour, 0..1; anything else reads as 0. */
+function lum(hex: string | undefined): number {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex ?? '');
+  if (!m) return 0;
+  const n = parseInt(m[1], 16);
+  const ch = (v: number) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+}
+
+const brightness = new Map<string, number>();
+
+/**
+ * How light a cover is, 0..1, for whatever is drawn over a blurred copy of it:
+ * the lighter of its average colour and its most common one, so a mostly white
+ * cover with a dark figure in the middle still counts as light. 0 until read,
+ * and for a cover that cannot be read. Same small copy and same cached palette
+ * as the tint, so it costs no second download.
+ */
+export function useCoverBrightness(uri?: string): number {
+  const readable = !!uri && !uri.startsWith(CACHED_COVER);
+  const src = readable ? paletteUri(uri) : undefined;
+  const [read, setRead] = useState<{ src: string; v: number } | undefined>(undefined);
+  useEffect(() => {
+    if (!src || brightness.has(src)) return;
+    let active = true;
+    (async () => {
+      try {
+        const { getColors } = await import('react-native-image-colors');
+        const fallback = '#000000';
+        const res = await getColors(src, { fallback, cache: true, key: src, quality: 'high' });
+        let found: (string | undefined)[] = [];
+        if (res.platform === 'android') found = [res.average, res.dominant];
+        else if (res.platform === 'ios') found = [res.background];
+        else if (res.platform === 'web') found = [res.dominant];
+        const v = Math.max(0, ...found.map(lum));
+        brightness.set(src, v);
+        if (active) setRead({ src, v });
+      } catch {
+        // Unreadable: the plain wash, as before.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [src]);
+  if (!src) return 0;
+  return read?.src === src ? read.v : brightness.get(src) ?? 0;
+}

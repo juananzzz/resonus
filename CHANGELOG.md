@@ -25,6 +25,7 @@ Releases before 0.2.1 are only listed on the
 - Home: "Recently played songs" no longer blinks out and back when a song starts, which made everything under it jump (#398).
 - Tapping a suggested track plays it in the player, right after the current song, instead of a short preview the player knew nothing about (#381).
 - Suggested tracks only offer songs by the list's artists or in its genres, and a radio short of songs fills up with its own genre, instead of songs from anywhere in the library.
+- Album pages: with the blurred cover background in the dark theme, a very light cover no longer leaves the text on a light grey; the lighter the cover, the darker the wash over it.
 
 ## [0.8.10] - 2026-12-08
 

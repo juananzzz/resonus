@@ -38,7 +38,7 @@ import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimate
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { type Song, type StarType } from '@/api/subsonic';
-import { useCoverTint } from '@/hooks/useDominantColor';
+import { useCoverBrightness, useCoverTint } from '@/hooks/useDominantColor';
 import { useInsets } from '@/hooks/useInsets';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { centredPadding, useScreenSize } from '@/hooks/useScreenSize';
@@ -51,7 +51,7 @@ import { listPerf, reorderListPerf } from '@/lib/listPerf';
 import { applyDrag } from '@/lib/listOrder';
 import { useArtistPicker } from '@/store/artistPicker';
 import { usePlayerStore } from '@/store/player';
-import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, tracking } from '@/theme';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, tracking, useThemeMode } from '@/theme';
 import { motion } from '@/theme/motion';
 import { BackChevron } from './BackChevron';
 import { TopBarBackground, TopBarPaint } from './BarBlur';
@@ -333,6 +333,18 @@ export function TrackListView({
     Animated.timing(tintIn, { toValue: 1, duration: motion.duration.fade, useNativeDriver: true }).start();
   }, [tint.known, tintIn]);
   const headerColor = accentColor ?? dominant;
+  // The wash over the blurred cover. Under the dark appearance its text is
+  // light, and a fixed wash over a nearly white cover left it on mid grey:
+  // the lighter the cover, the darker the wash, so what sits behind the text
+  // never gets brighter than a dark grey. Darker covers keep the usual one.
+  const backdropBrightness = useCoverBrightness(blurredBackdrop);
+  const darkMode = useThemeMode() === 'dark';
+  const washStyle = useMemo(() => {
+    if (!darkMode || backdropBrightness <= 0) return styles.backdropWash;
+    // Washed by `a`, a colour's luminance drops roughly by (1 - a)^2.2.
+    const a = Math.min(0.8, Math.max(0.42, 1 - Math.pow(BACKDROP_CEILING / backdropBrightness, 1 / 2.2)));
+    return [styles.backdropWash, { backgroundColor: `rgba(0,0,0,${a.toFixed(2)})` }];
+  }, [darkMode, backdropBrightness]);
   const shuffle = usePlayerStore((s) => s.shuffle);
   // This page is what is playing (it started the queue): the big button is the
   // player's own play/pause then, rather than starting the list over.
@@ -1378,7 +1390,7 @@ export function TrackListView({
       {blurredBackdrop ? (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Image source={{ uri: blurredBackdrop }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} transition={motion.duration.fade} />
-          <View style={styles.backdropWash} />
+          <View style={washStyle} />
         </View>
       ) : null}
       {/* Dominant color gradient; scrolls with 1:1 parallax. Hidden in search
@@ -1659,7 +1671,7 @@ export function TrackListView({
                   contentFit="cover"
                   blurRadius={60}
                 />
-                <View style={styles.backdropWash} />
+                <View style={washStyle} />
               </Animated.View>
             ) : (
               <TopBarBackground color={headerColor} opacity={barBgOpacity} />
@@ -1720,6 +1732,10 @@ function DiscHeader({ label }: { label: string }) {
     </View>
   );
 }
+
+/** Brightest the blurred cover may show through its wash under the dark
+ *  appearance (relative luminance): white text keeps about 7:1 on it. */
+const BACKDROP_CEILING = 0.1;
 
 const styles = themed((colors) => ({
   root: {
