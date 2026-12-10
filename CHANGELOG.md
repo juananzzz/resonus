@@ -30,6 +30,7 @@ Releases before 0.2.1 are only listed on the
 - Wrapped: while it loads, the old and new lines no longer stack up and push the song count down.
 - Settings: the Cached songs title is centred like on the other screens.
 - Playback speed: the seven presets fit on one line instead of leaving 2× alone on a second one.
+- Queue: "Delete queue" in the menu is now "Remove from saved queues", with its own icon: it only takes the queue off Home, and next to the bin that clears the queue the two read as the same thing.
 - Song menu: "Go to album" and "Go to artist" are left out on that album's or artist's own page, where they only reopened the same page.
 - Light theme: the artist photo no longer fades into a milky grey; its foot darkens under a white name, and the status bar icons turn white over it. Once the bar is up, the back arrow drops its dark circle, as on album and playlist pages.
 - Light theme: covers get a thin edge, so a white cover no longer runs into the page.

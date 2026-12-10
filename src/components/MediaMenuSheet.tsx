@@ -403,7 +403,7 @@ export function MediaMenuSheet() {
                                   optimistically and comes back with one tap. */}
               <Action
                 icon="trash-outline"
-                label={t('Delete queue')}
+                label={t('Remove from saved queues')}
                 onPress={() => {
                   const undo = useSavedQueues.getState().remove(queue.id);
                   close();

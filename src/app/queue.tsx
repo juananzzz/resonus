@@ -643,8 +643,10 @@ export default function QueueScreen() {
                   if (undo) toast(t('Queue removed'), { label: t('Undo'), run: undo });
                 }}
               >
-                <Icon name="trash-outline" size={24} color={colors.text} />
-                <Text style={styles.actionText}>{t('Delete queue')}</Text>
+                {/* Not the bin: that one is Clear queue, in the header, and the
+                    two read as the same thing. This only takes it off Home. */}
+                <Icon name="bookmark-outline" size={24} color={colors.text} />
+                <Text style={styles.actionText}>{t('Remove from saved queues')}</Text>
               </Pressable>
             ) : null}
           </>

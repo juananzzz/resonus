@@ -238,6 +238,7 @@
     "Queue brought over": "The toast that says it worked",
     "The server has no saved queue": "The toast when the server had nothing to bring over",
     "Clear queue": "Menu action: empty the list of what is coming",
+    "Remove from saved queues": "Queue menu action: takes the queue on screen off the saved queues on Home. The songs keep playing.",
     "Queue cleared": "Toast",
     "Removed from queue": "Toast",
     "The mix won't grow any further": "Toast after stopping the mix: what is in the queue stays, nothing new is added",
