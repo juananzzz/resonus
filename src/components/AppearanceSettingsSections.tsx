@@ -77,8 +77,9 @@ export function ListSettings() {
       <SelectList<ListDensity>
         label={t('Density')}
         options={[
-          { value: 'comfortable', label: t('Comfortable') },
           { value: 'compact', label: t('Compact') },
+          { value: 'comfortable', label: t('Comfortable') },
+          { value: 'spacious', label: t('Spacious') },
         ]}
         value={listDensity}
         onChange={setListDensity}

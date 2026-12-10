@@ -18,7 +18,9 @@ import { openArtistMenu } from './ArtistMenuSheet';
 import { Cover } from './Cover';
 
 export function ArtistRow({ artist, sub }: { artist: Artist; sub?: string }) {
-  const coverSize = useSettings((s) => (s.listDensity === 'compact' ? 44 : 56));
+  const coverSize = useSettings((s) =>
+    s.listDensity === 'compact' ? 44 : s.listDensity === 'spacious' ? 64 : 56,
+  );
   bump('render · ArtistRow');
   const lang = useSettings((s) => s.language);
   const press = usePressFeedback();

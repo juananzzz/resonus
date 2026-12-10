@@ -182,8 +182,8 @@ function TrackRowBase({
   useTheme();
   const showDuration = useSettings((s) => s.showSongDuration);
   const showRating = useSettings((s) => s.showListRating);
-  const compact = useSettings((s) => s.listDensity === 'compact');
-  const art = compact ? ART_COMPACT : ART;
+  const density = useSettings((s) => s.listDensity);
+  const art = density === 'compact' ? ART_COMPACT : density === 'spacious' ? ART_SPACIOUS : ART;
   const swipeAction = useSettings((s) => s.swipeAction);
   const swipeLeftAction = useSettings((s) => s.swipeLeftAction);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
@@ -309,7 +309,8 @@ function TrackRowBase({
       // the press style sets opacity too, and after `dimmed` it undid it.
       style={[
         styles.row,
-        compact && styles.rowCompact,
+        density === 'compact' && styles.rowCompact,
+        density === 'spacious' && styles.rowSpacious,
         unavailable && !selecting ? styles.dimmed : press.style,
       ]}
       onPressIn={() => {
@@ -642,9 +643,10 @@ function ArtworkPlaying({ size }: { size: number }) {
   );
 }
 
-/** Cover size in a row, comfortable and compact. */
+/** Cover size in a row: comfortable, compact and spacious. */
 const ART = 48;
 const ART_COMPACT = 40;
+const ART_SPACIOUS = 56;
 
 const styles = themed((colors) => ({
   row: {
@@ -660,6 +662,10 @@ const styles = themed((colors) => ({
   // fitting more songs on a screen.
   rowCompact: {
     paddingVertical: spacing.xs,
+  },
+  // ...and roomier, with a bigger cover, for whoever finds the rows small.
+  rowSpacious: {
+    paddingVertical: spacing.md,
   },
   queueAction: {
     justifyContent: 'center',

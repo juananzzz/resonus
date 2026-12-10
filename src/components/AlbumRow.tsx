@@ -33,7 +33,9 @@ interface Props {
 }
 
 export function AlbumRow({ album, pinned, sub, dimmed, downloaded }: Props) {
-  const coverSize = useSettings((s) => (s.listDensity === 'compact' ? 44 : 56));
+  const coverSize = useSettings((s) =>
+    s.listDensity === 'compact' ? 44 : s.listDensity === 'spacious' ? 64 : 56,
+  );
   bump('render · AlbumRow');
   const openMenu = useMediaMenu((s) => s.open);
   // Subscribed, not read straight off `colors`: without it the pin would keep

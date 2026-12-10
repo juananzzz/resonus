@@ -133,7 +133,7 @@ export function AlbumPagePreview({
   const borderStyle = useSettings((s) => s.borderStyle);
   const swipeRight = useSettings((s) => s.swipeAction);
   const swipeLeft = useSettings((s) => s.swipeLeftAction);
-  const compact = useSettings((s) => s.listDensity === 'compact');
+  const density = useSettings((s) => s.listDensity);
   const canRate = useAuthStore((s) => !!s.auth && s.auth.serverType !== 'jellyfin');
 
   const album = kind === 'album';
@@ -173,7 +173,7 @@ export function AlbumPagePreview({
   const { region, nonce } = useChangedRegion({
     cover: `${coverCorners}|${fullBleed}|${blurred}|${borderStyle}`,
     header: `${showArtistPhoto}|${showGenres}|${showDescription}`,
-    rows: `${showArtwork}|${showDuration}|${showRating}|${showExplicit}|${showDiscs}|${compact}`,
+    rows: `${showArtwork}|${showDuration}|${showRating}|${showExplicit}|${showDiscs}|${density}`,
     swipes: `${swipeRight}|${swipeLeft}`,
   });
 
@@ -202,7 +202,8 @@ export function AlbumPagePreview({
           <View
             style={[
               styles.row,
-              compact && styles.rowCompact,
+              density === 'compact' && styles.rowCompact,
+              density === 'spacious' && styles.rowSpacious,
               // Over the blurred cover a row is see-through, as on the page; one
               // slid aside still covers the swipe's strip under it.
               backdrop && offset === 0 && styles.rowClear,
@@ -212,7 +213,7 @@ export function AlbumPagePreview({
             {/* As TrackListView sets it: an album is numbered and shows no
                 covers, a playlist shows them when the setting says so. */}
             {!album && showArtwork ? (
-              <Art art={sample ? sampleCover(i + 1) : songCoverUrl(s, COVER.thumb)} size={compact ? 40 : 48} />
+              <Art art={sample ? sampleCover(i + 1) : songCoverUrl(s, COVER.thumb)} size={density === 'compact' ? 40 : density === 'spacious' ? 56 : 48} />
             ) : album ? (
               <View style={styles.position}>
                 <Text style={[styles.positionText, s.id === song?.id && { color: accent }]}>{s.track ?? i + 1}</Text>
@@ -415,6 +416,7 @@ const styles = themed((colors) => ({
     backgroundColor: colors.background,
   },
   rowCompact: { paddingVertical: spacing.xs },
+  rowSpacious: { paddingVertical: spacing.md },
   rowClear: { backgroundColor: 'transparent' },
   position: { width: 30, alignItems: 'center' },
   positionText: { color: colors.textMuted, fontSize: fontSize.sm },

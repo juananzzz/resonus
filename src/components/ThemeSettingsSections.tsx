@@ -16,7 +16,7 @@ import { SelectList, SettingRow, SettingsGroup, SwitchList } from '@/components/
 import { useT } from '@/i18n';
 import { importCustomFont, removeCustomFontFiles } from '@/lib/customFont';
 import { systemAccentAvailable } from '@/lib/materialYou';
-import { ACCENT_OPTIONS, APP_FONT_LABELS, type AppFont, useSettings } from '@/store/settings';
+import { ACCENT_OPTIONS, APP_FONT_LABELS, type AppFont, type TextSize, useSettings } from '@/store/settings';
 import {
   BACKGROUND_TINTS,
   fontSize,
@@ -325,6 +325,8 @@ export function FontSettings() {
   const customFontFamily = useSettings((s) => s.customFontFamily);
   const customFontUri = useSettings((s) => s.customFontUri);
   const setCustomFont = useSettings((s) => s.setCustomFont);
+  const textSize = useSettings((s) => s.textSize);
+  const setTextSize = useSettings((s) => s.setTextSize);
   const [picking, setPicking] = useState(false);
 
   const options: { value: AppFont; label: string }[] = (
@@ -369,6 +371,20 @@ export function FontSettings() {
 
   return (
     <>
+        <SettingsGroup>
+          <SelectList<TextSize>
+            label={t('Text size')}
+            description={t("On top of your phone's own text size.")}
+            options={[
+              { value: 'small', label: t('Small::text size') },
+              { value: 'normal', label: `${t('Normal')} (${t('default')})` },
+              { value: 'large', label: t('Large::text size') },
+              { value: 'xlarge', label: t('Extra large') },
+            ]}
+            value={textSize}
+            onChange={setTextSize}
+          />
+        </SettingsGroup>
         <SelectList options={options} value={appFont} onChange={setAppFont} collapsible={false} />
         <SettingsGroup>
           <SettingRow

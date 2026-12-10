@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1011 of them.
+Every string the app can show, under the screen it shows up on. 1015 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1025,6 +1025,7 @@ you are actually typing into, which is easier than reading it here.
 | `Density` | List row height setting in Appearance › Lists. Options: Comfortable / Compact. |
 | `Disc {n}` | Heading over the songs of one disc of a multi-disc album. `{n}` is its number |
 | `Edit custom color` |  |
+| `Extra large` | Text size option, the biggest one. |
 | `Font` |  |
 | `Full-bleed album artwork` | Album detail layout: cover spans the screen width and fades into the background; not an audio effect. |
 | `Gestures` |  |
@@ -1037,6 +1038,8 @@ you are actually typing into, which is easier than reading it here.
 | `Make sure the file is a valid .ttf or .otf font.` | Line under that toast, explaining what might be wrong |
 | `Mode` | Heading over the two appearances on the Theme screen. Not a playback mode and not a profile: dark or light. It is called this and not "Appearance" because Appearance is the settings screen one level up |
 | `More rounded` | Corners of the cover art: rounder than the usual |
+| `Normal` | A lyrics size, the default one |
+| `On top of your phone's own text size.` | Description under Text size: the app's choice multiplies the phone's system text size. |
 | `Palette` |  |
 | `Pointier` | One of the values of “Rest of the app” |
 | `Pure black` |  |
@@ -1053,10 +1056,12 @@ you are actually typing into, which is easier than reading it here.
 | `Show genres` | Whether a song row says its genre |
 | `Show rating` |  |
 | `Show song duration` | Whether a song row says how long the song is |
+| `Spacious` | List density option: roomier rows with bigger covers. |
 | `Square` | Corners of the cover art: sharp, not rounded at all |
 | `Swipe left` | What dragging a song to the left in a list does |
 | `Swipe right` | What dragging a song to the right in a list does. Its values are the actions listed under it |
 | `System` | Two places: a theme setting (use whichever appearance the phone itself is set to, light or dark), and `System::section`, the heading in Settings › Quality & playback over Keep screen on and the battery warning. Add `System::section` to your file if one word cannot do both |
+| `Text size` | Settings > Appearance > Font: picker that scales the app's text. |
 | `The accent Android takes from the wallpaper` | The line under “Use the system colors”, explaining it |
 | `Theme` | The screen where the appearance and the accent colour are chosen, and the name of the row that opens it |
 | `Use the system colors` |  |

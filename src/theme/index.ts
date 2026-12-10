@@ -23,6 +23,8 @@ import { useSyncExternalStore } from 'react';
 import { Appearance, AppState, Platform } from 'react-native';
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
+import { setTextScale } from '@/lib/appFont';
+
 /** Default accent (Spotify green). */
 export const DEFAULT_ACCENT = '#1DB954';
 
@@ -886,6 +888,16 @@ let borderStyle: BorderStyle = 'round';
 export function applyBorderStyle(style: BorderStyle): void {
   borderStyle = style;
   Object.assign(radius, style === 'round' ? RADIUS_ROUND : RADIUS_POINTIER);
+  rebuild();
+}
+
+/**
+ * Settings › Appearance › Text size: hands the factor to the text wrapper and
+ * repaints everyone, the same wake-up as a theme change, so the rows that are
+ * memoised and only listen to the theme pick it up too.
+ */
+export function applyTextScale(scale: number): void {
+  setTextScale(scale);
   rebuild();
 }
 

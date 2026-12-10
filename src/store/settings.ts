@@ -16,6 +16,7 @@ import {
   applyAccents,
   applyBackgroundTint,
   applyBorderStyle,
+  applyTextScale,
   applyPureBlack,
   BACKGROUND_TINTS,
   applyThemePreference,
@@ -1199,6 +1200,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   coverCorners: CoverCorners;
   /** Which corner ladder the app draws: this one or the flatter one. */
   borderStyle: BorderStyle;
+  /** Size of the text inside the app, on top of the phone's own setting. */
+  textSize: TextSize;
   /** When a downloaded song plays from disk instead of being streamed. */
   preferDownloads: PreferDownloads;
   /** Circular artist photo next to the name on the album screen. */
@@ -1452,6 +1455,7 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   setPureBlack: (value: boolean) => void;
   setBackgroundTint: (value: BackgroundTint) => void;
   setBorderStyle: (value: BorderStyle) => void;
+  setTextSize: (value: TextSize) => void;
   setCustomFont: (fontFamily: string | null, uri: string | null) => void;
   /** Resets to factory defaults (language is preserved). */
   resetToDefaults: () => void;
@@ -1495,8 +1499,19 @@ function snapshot(get: () => SettingsState): Persisted {
 /** Lengths offered for the pause and resume fade, in ms. 0 is off. */
 export const PAUSE_FADE_OPTIONS = [0, 150, 300, 600] as const;
 
-/** Rows as they have always been, or tighter to fit more on a screen. */
-export type ListDensity = 'comfortable' | 'compact';
+/** Rows as they have always been, tighter to fit more on a screen, or roomier
+ *  with bigger covers for whoever finds the usual ones small. */
+export type ListDensity = 'comfortable' | 'compact' | 'spacious';
+
+/** Settings › Theme › Text size, for whoever finds the text small but does
+ *  not want the whole phone bigger. */
+export type TextSize = 'small' | 'normal' | 'large' | 'xlarge';
+export const TEXT_SCALE: Record<TextSize, number> = {
+  small: 0.9,
+  normal: 1,
+  large: 1.15,
+  xlarge: 1.3,
+};
 
 const DEFAULTS = {
   playerFullBleed: false,
@@ -1582,6 +1597,7 @@ const DEFAULTS = {
   showRemainingTime: false,
   coverCorners: 'rounded' as CoverCorners,
   borderStyle: 'round' as BorderStyle,
+  textSize: 'normal' as TextSize,
   preferDownloads: 'always' as PreferDownloads,
   showArtistPhoto: true,
   showDiscHeaders: true,
@@ -1742,6 +1758,7 @@ function applyFactoryLook() {
   applyPureBlack(DEFAULTS.pureBlack);
   applyBackgroundTint(DEFAULTS.backgroundTint);
   applyBorderStyle(DEFAULTS.borderStyle);
+  applyTextScale(TEXT_SCALE[DEFAULTS.textSize]);
 }
 
 /**
@@ -1874,7 +1891,11 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   if ((DISCORD_DELAY_OPTIONS as readonly number[]).includes(parsed.discordDelaySec as number)) {
     set({ discordDelaySec: parsed.discordDelaySec as number });
   }
-  if (parsed.listDensity === 'comfortable' || parsed.listDensity === 'compact') {
+  if (
+    parsed.listDensity === 'comfortable' ||
+    parsed.listDensity === 'compact' ||
+    parsed.listDensity === 'spacious'
+  ) {
     set({ listDensity: parsed.listDensity });
   }
   if (typeof parsed.crossfadeSec === 'number' && parsed.crossfadeSec >= 0) {
@@ -1951,6 +1972,10 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   if (oneOf(parsed.borderStyle, ['round', 'pointier'] as const)) {
     set({ borderStyle: parsed.borderStyle });
     applyBorderStyle(parsed.borderStyle);
+  }
+  if (oneOf(parsed.textSize, ['small', 'normal', 'large', 'xlarge'] as const)) {
+    set({ textSize: parsed.textSize });
+    applyTextScale(TEXT_SCALE[parsed.textSize]);
   }
   if (
     parsed.preferDownloads === 'always' ||
@@ -2379,6 +2404,12 @@ export const useSettings = create<SettingsState>((set, get) => ({
     persist(snapshot(get));
   },
 
+  setTextSize: (textSize) => {
+    applyTextScale(TEXT_SCALE[textSize]);
+    set({ textSize });
+    persist(snapshot(get));
+  },
+
   setCustomFont: (fontFamily, uri) => {
     set({ customFontFamily: fontFamily, customFontUri: uri });
     persist(snapshot(get));
@@ -2545,6 +2576,7 @@ export const LIST_LOOK_KEYS = [
   'albumBlurredCover',
   'coverCorners',
   'borderStyle',
+  'textSize',
   'swipeAction',
   'swipeLeftAction',
   'listDensity',

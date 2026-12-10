@@ -27,7 +27,9 @@ interface Props {
 }
 
 export function PlaylistRow({ playlist, sub, pinned, dimmed, downloaded }: Props) {
-  const coverSize = useSettings((s) => (s.listDensity === 'compact' ? 44 : 56));
+  const coverSize = useSettings((s) =>
+    s.listDensity === 'compact' ? 44 : s.listDensity === 'spacious' ? 64 : 56,
+  );
   bump('render · PlaylistRow');
   const openMenu = useMediaMenu((s) => s.open);
   const { accent } = useTheme();
