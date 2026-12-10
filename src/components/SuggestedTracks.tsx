@@ -1,24 +1,18 @@
 /**
  * "Suggested tracks": a short list of similar songs drawn beside a list -
- * a playlist's own, or a radio's - with a preview on tap and a button that
+ * a playlist's own, or a radio's - that play on a tap, and a button that
  * hands the song to wherever it is being shown.
  *
- * The suggestions come two seeds at a time (see `fetchSuggestions`), and the
- * preview is a shared, single player for every screen this is mounted on, so
- * two of them never play over each other.
+ * The suggestions come two seeds at a time (see `fetchSuggestions`).
  */
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, Text, View } from 'react-native';
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { Pressable, Text, View } from 'react-native';
 
 import { COVER, getSimilarSongs, songCoverUrl } from '@/api/data';
-import { streamUrl } from '@/api/backend';
 import type { Song } from '@/api/subsonic';
 import { Cover } from './Cover';
 import Icon from './Icon';
 import { useT } from '@/i18n';
-import { useAuthStore } from '@/store/auth';
 import { usePlayerStore } from '@/store/player';
 import { colors, fontSize, spacing, themed, tracking } from '@/theme';
 
@@ -29,10 +23,6 @@ const SIMILAR_PER_SEED = 6;
 /** How many suggestions are shown at most. */
 const SUGGESTION_MAX = 5;
 const SEEDS_AT_ONCE = 2;
-
-/** Stops the preview playing on whichever list screen started it, so a
- *  second screen never plays over the first. */
-let activePreview: { player: AudioPlayer; stop: () => void } | null = null;
 
 /** Lowercase and trimmed, so "Hip-Hop " and "hip-hop" are one genre. */
 const norm = (v: string) => v.trim().toLowerCase();
@@ -128,12 +118,7 @@ export function SuggestedTracks({
   onAdd: (song: Song) => Promise<boolean>;
 }) {
   const t = useT();
-  const auth = useAuthStore((s) => s.auth);
   const [suggestions, setSuggestions] = useState<Song[]>([]);
-  const [previewing, setPreviewing] = useState<string | null>(null);
-  const previewPlayer = useRef<AudioPlayer | null>(null);
-  const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const wasPlayingRef = useRef(false);
   const existingIds = useMemo(() => new Set(songs.map((s) => s.id)), [songs]);
   // Read by `refresh` without being a dependency: adding a suggestion refetches
   // the list, and that must not throw away and redraw the other suggestions.
@@ -145,19 +130,9 @@ export function SuggestedTracks({
   relatedRef.current = related ?? [];
   // Only the latest request may land; an older one finishing late is dropped.
   const requestRef = useRef(0);
-  const unmountedRef = useRef(false);
-
-  /** Puts the music back the way the preview found it. Sets, never toggles:
-   *  if the listener pressed play meanwhile, it is already playing. */
-  const resumeMusic = useCallback(() => {
-    if (!wasPlayingRef.current) return;
-    wasPlayingRef.current = false;
-    if (!usePlayerStore.getState().isPlaying) usePlayerStore.getState().toggle();
-  }, []);
 
   useEffect(() => {
     return () => {
-      unmountedRef.current = true;
       requestRef.current++;
     };
   }, []);
@@ -192,79 +167,15 @@ export function SuggestedTracks({
     [onAdd],
   );
 
-  // `remove()` alone leaves the native player sounding until it is collected.
-  const stopPreview = useCallback(() => {
-    if (previewTimer.current) {
-      clearTimeout(previewTimer.current);
-      previewTimer.current = null;
-    }
-    const p = previewPlayer.current;
-    previewPlayer.current = null;
-    if (p && activePreview?.player === p) activePreview = null;
-    if (!unmountedRef.current) setPreviewing(null);
-    if (p) {
-      try {
-        p.pause();
-        p.remove();
-      } catch {}
-    }
-    resumeMusic();
-  }, [resumeMusic]);
-
-  // Leaving the screen, or the app, ends the preview.
-  const focusedRef = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      focusedRef.current = true;
-      const sub = AppState.addEventListener('change', (state) => {
-        if (state === 'background') stopPreview();
-      });
-      return () => {
-        focusedRef.current = false;
-        sub.remove();
-        stopPreview();
-      };
-    }, [stopPreview]),
-  );
-
-  // The music starting some other way ends the preview, and it stays playing.
-  useEffect(
-    () =>
-      usePlayerStore.subscribe((s, prev) => {
-        if (s.isPlaying && !prev.isPlaying && previewPlayer.current) {
-          wasPlayingRef.current = false;
-          stopPreview();
-        }
-      }),
-    [stopPreview],
-  );
-
-  const previewSong = useCallback(
-    (song: Song) => {
-      if (previewing === song.id) {
-        stopPreview();
-        return;
-      }
-      activePreview?.stop();
-      stopPreview();
-      if (!auth) return;
-      const url = song.url || streamUrl(auth, song.id);
-      if (!url) return;
-      wasPlayingRef.current = usePlayerStore.getState().isPlaying;
-      if (wasPlayingRef.current) usePlayerStore.getState().toggle();
-      // No precise timing: the preview only has to land near second 38, and on
-      // iOS the exact seek scans the whole file first, which is the wait.
-      const player = createAudioPlayer({ uri: url, preferPreciseTiming: false });
-      previewPlayer.current = player;
-      activePreview = { player, stop: stopPreview };
-      player.play();
-      const startSec = (song.duration ?? 0) > 38 ? 38 : 0;
-      if (startSec > 0) player.seekTo(startSec);
-      setPreviewing(song.id);
-      previewTimer.current = setTimeout(stopPreview, 45_000);
-    },
-    [auth, previewing, stopPreview],
-  );
+  // A tap plays the song for real (#381): straight after the one playing, and
+  // on to it, so the queue that was going carries on behind it.
+  const playSong = useCallback((song: Song) => {
+    const player = usePlayerStore.getState();
+    player.playNext(song);
+    const st = usePlayerStore.getState();
+    const at = st.queue.findIndex((q, i) => i > st.index && q.id === song.id);
+    if (at >= 0) st.jumpTo(at);
+  }, []);
 
   // What was added some other way meanwhile is no longer a suggestion.
   const visible = suggestions.filter((s) => !existingIds.has(s.id));
@@ -273,29 +184,17 @@ export function SuggestedTracks({
   return (
     <View style={styles.section}>
       <Text style={styles.title}>{t('Suggested tracks')}</Text>
-      {/* A tap is a preview beside the music, not playback: the player stays
-          on its own song and picks it up again once the preview ends (#381),
-          so the list says so up front and the row says so while it plays. */}
-      <Text style={styles.subtitle}>
-        {subtitle} · {t('Tap one to hear a preview')}
-      </Text>
+      <Text style={styles.subtitle}>{subtitle}</Text>
       {visible.map((song) => (
-        <Pressable key={song.id} style={styles.row} onPress={() => previewSong(song)}>
+        <Pressable key={song.id} style={styles.row} onPress={() => playSong(song)}>
           <View style={styles.artwork}>
             <Cover uri={songCoverUrl(song, COVER.thumb)} size={48} />
           </View>
           <View style={styles.info}>
-            <Text
-              style={[styles.songTitle, previewing === song.id && { color: colors.accent }]}
-              numberOfLines={1}
-            >
+            <Text style={styles.songTitle} numberOfLines={1}>
               {song.title}
             </Text>
-            {previewing === song.id ? (
-              <Text style={[styles.artist, { color: colors.accent }]} numberOfLines={1}>
-                {t('Preview, tap to stop')}
-              </Text>
-            ) : song.artist ? (
+            {song.artist ? (
               <Text style={styles.artist} numberOfLines={1}>
                 {song.artist}
               </Text>
