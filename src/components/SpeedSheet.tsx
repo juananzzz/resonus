@@ -153,10 +153,15 @@ const styles = themed((colors) => ({
   },
   // Wraps: seven chips do not fit across a phone, and the second line is where
   // the fast half of the range lands, which is the half used least.
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2 },
+  // Shared out across the width rather than at their own size: at their own
+  // size the seven of them came one short of a line, and 2× sat alone on a
+  // second one.
   chip: {
+    flexGrow: 1,
+    alignItems: 'center',
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.xs,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHighlight,
   },
