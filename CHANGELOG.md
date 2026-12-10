@@ -9,6 +9,11 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+### Added
+
+- Queue: swipe a song you already heard to the right to play it next again (#399).
+- Discord: the cover comes from the Cover Art Archive when the server's own link can't be reached and the album is tagged with MusicBrainz.
+
 ### Fixed
 
 - Discord: what shows beside your name, the card title and the wait before showing are kept after closing the app.
@@ -16,10 +21,6 @@ Releases before 0.2.1 are only listed on the
 - Switching to the local profile no longer opens the last server account offline, with its downloads; the local profile only shows music on the phone.
 - Wrapped: nothing is sent to make a wrapped until you ask for the poster; the last story says what goes there first (#396).
 - Home: "Recently played songs" no longer blinks out and back when a song starts, which made everything under it jump (#398).
-
-### Added
-
-- Discord: the cover comes from the Cover Art Archive when the server's own link can't be reached and the album is tagged with MusicBrainz.
 
 ## [0.8.10] - 2026-12-08
 

@@ -21,7 +21,10 @@ import { useRouter } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { type FlatList, Pressable, Text, View } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
-import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import ReanimatedSwipeable, {
+  SwipeDirection,
+  type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
 import ReorderableList, {
   useReorderableDrag,
   type ReorderableListReorderEvent,
@@ -95,10 +98,12 @@ const QueueRow = memo(function QueueRow({
 }) {
   const jumpTo = usePlayerStore((s) => s.jumpTo);
   const removeAt = usePlayerStore((s) => s.removeAt);
+  const playNext = usePlayerStore((s) => s.playNext);
   const showListArtwork = useSettings((s) => s.showListArtwork);
   const toast = useToast((s) => s.show);
   const t = useT();
   const drag = useReorderableDrag();
+  const swipeRef = useRef<SwipeableMethods>(null);
   // Memoised, so it has to ask for a repaint on a theme change itself.
   useTheme();
   const current = state === 'current';
@@ -144,28 +149,60 @@ const QueueRow = memo(function QueueRow({
     </View>
   );
 
+  // A song already heard can come round again: a swipe to the right puts it
+  // straight after the one playing, as in any other list (#399). Ahead of the
+  // cursor it would only be a second copy of what is coming anyway.
+  const again = () => {
+    haptic('light');
+    playNext(item);
+    toast(t('Playing next'));
+  };
+
   // A swipe to the left removes the row, with Undo in the toast: what the X
   // beside the grip used to do, without a second control on every row. The
   // strip that peeks out says what letting go will do. Screen readers keep a
   // named action for it, since a swipe is not something they can make.
   return (
     <ReanimatedSwipeable
+      ref={swipeRef}
       renderRightActions={() => (
         <View style={styles.removeStrip}>
           <Icon name="trash-outline" size={22} color={colors.onAccent} />
         </View>
       )}
+      renderLeftActions={
+        state === 'previous'
+          ? () => (
+              <View style={[styles.removeStrip, styles.againStrip]}>
+                <Icon name="play-forward" size={22} color={colors.onAccent} />
+              </View>
+            )
+          : undefined
+      }
       dragOffsetFromRightEdge={30}
+      dragOffsetFromLeftEdge={30}
       rightThreshold={90}
+      leftThreshold={90}
       friction={1}
       overshootRight={false}
-      onSwipeableWillOpen={() => void remove()}
+      overshootLeft={false}
+      onSwipeableWillOpen={(direction) => {
+        // The gesture's direction: a swipe to the right arrives as RIGHT.
+        if (direction === SwipeDirection.RIGHT) {
+          swipeRef.current?.close();
+          again();
+        } else void remove();
+      }}
     >
       <View
         accessible={false}
-        accessibilityActions={[{ name: 'remove', label: t('Remove from queue') }]}
+        accessibilityActions={[
+          { name: 'remove', label: t('Remove from queue') },
+          ...(state === 'previous' ? [{ name: 'again', label: t('Play next') }] : []),
+        ]}
         onAccessibilityAction={(e) => {
           if (e.nativeEvent.actionName === 'remove') void remove();
+          else if (e.nativeEvent.actionName === 'again') again();
         }}
       >
         {row}
@@ -688,4 +725,5 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     backgroundColor: colors.accent,
   },
+  againStrip: { alignItems: 'flex-start' },
 }));
