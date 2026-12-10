@@ -87,6 +87,7 @@ export default function EqualizerSettings() {
                 ...presets.map((name, i) => ({ value: i, label: name })),
               ]}
               value={preset}
+              disabled={!enabled}
               onChange={(v) => {
                 setPreset(v);
                 if (v >= 0) applyPreset(v);
@@ -107,6 +108,9 @@ export default function EqualizerSettings() {
               // 1 dB steps: the range comes in millibels.
               step={100}
               formatValue={formatGain}
+              // Off, the bands still hold their gains but are not heard:
+              // greyed out like any setting another one has turned off.
+              disabled={!enabled}
               onChange={(v) => {
                 setPreset(-1);
                 setBandLevel(band.index, v);
@@ -118,6 +122,7 @@ export default function EqualizerSettings() {
         <SettingRow
           icon="arrow-undo-outline"
           label={t('Reset bands')}
+          disabled={!enabled}
           onPress={() => {
             setPreset(-1);
             reset();
