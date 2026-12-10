@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1010 of them.
+Every string the app can show, under the screen it shows up on. 1012 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -236,10 +236,12 @@ you are actually typing into, which is easier than reading it here.
 | `Couldn't refresh the radio` |  |
 | `Go to artist` | Leave this sheet and open the artist |
 | `Playlist created` | The toast after making one |
+| `Preview, tap to stop` | Replaces the artist under a suggested song while its short sample plays |
 | `Radio updated` |  |
 | `Refresh this radio` |  |
 | `Save as playlist` |  |
 | `Suggested tracks` | Section heading at the bottom of a playlist: songs the server recommends based on what is already in the playlist |
+| `Tap one to hear a preview` | Under Suggested tracks, after "Based on the tracks in this playlist": tapping a suggestion plays a short sample, not the song in the player |
 | `With {artists} and more` |  |
 
 ## Browse › Albums
@@ -558,10 +560,12 @@ you are actually typing into, which is easier than reading it here.
 | `Playlist deleted` | Toast, with an undo button |
 | `Playlist updated` | Toast after saving a change |
 | `Playlists are not available in offline mode.` | Shown instead of a playlist when there is no connection |
+| `Preview, tap to stop` | Replaces the artist under a suggested song while its short sample plays |
 | `Public playlist` | Toggle that makes a playlist public on the server |
 | `Remove cover` | Screen reader label for the small x on a chosen picture |
 | `Removed from playlist` | Toast, with an undo button next to it |
 | `Suggested tracks` | Section heading at the bottom of a playlist: songs the server recommends based on what is already in the playlist |
+| `Tap one to hear a preview` | Under Suggested tracks, after "Based on the tracks in this playlist": tapping a suggestion plays a short sample, not the song in the player |
 | `This playlist is empty` | Empty state heading |
 | `Turn on` | The confirm button of that question |
 | `Turn on auto-download?` | Asks whether new songs added to this playlist should download by themselves from now on |

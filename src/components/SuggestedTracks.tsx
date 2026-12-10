@@ -229,7 +229,12 @@ export function SuggestedTracks({
   return (
     <View style={styles.section}>
       <Text style={styles.title}>{t('Suggested tracks')}</Text>
-      <Text style={styles.subtitle}>{subtitle}</Text>
+      {/* A tap is a preview beside the music, not playback: the player stays
+          on its own song and picks it up again once the preview ends (#381),
+          so the list says so up front and the row says so while it plays. */}
+      <Text style={styles.subtitle}>
+        {subtitle} · {t('Tap one to hear a preview')}
+      </Text>
       {visible.map((song) => (
         <Pressable key={song.id} style={styles.row} onPress={() => previewSong(song)}>
           <View style={styles.artwork}>
@@ -242,7 +247,11 @@ export function SuggestedTracks({
             >
               {song.title}
             </Text>
-            {song.artist ? (
+            {previewing === song.id ? (
+              <Text style={[styles.artist, { color: colors.accent }]} numberOfLines={1}>
+                {t('Preview, tap to stop')}
+              </Text>
+            ) : song.artist ? (
               <Text style={styles.artist} numberOfLines={1}>
                 {song.artist}
               </Text>

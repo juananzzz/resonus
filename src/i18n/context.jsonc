@@ -649,6 +649,8 @@
     "{n} of {songs}": "Beside a playlist in the add to playlist sheet, when it holds only some of the songs being added. `{songs}` already reads as a count, so it is like \"3 of 12 songs\"",
     "Added to “{name}”": "Toast. `{name}` is the playlist's name",
     "Suggested tracks": "Section heading at the bottom of a playlist: songs the server recommends based on what is already in the playlist",
+    "Tap one to hear a preview": "Under Suggested tracks, after \"Based on the tracks in this playlist\": tapping a suggestion plays a short sample, not the song in the player",
+    "Preview, tap to stop": "Replaces the artist under a suggested song while its short sample plays",
     "Based on the tracks in this playlist": "Subtitle under the suggested tracks heading",
     "Delete": "The confirm button of a delete dialog, for a playlist or a radio station",
     "Updated": "Toast after a change went through",
