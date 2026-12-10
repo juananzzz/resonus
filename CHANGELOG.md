@@ -20,7 +20,6 @@ Releases before 0.2.1 are only listed on the
 - Discord: what shows beside your name, the card title and the wait before showing are kept after closing the app.
 - Discord: covers from Navidrome show up instead of an empty square, and a cover from iTunes is only used when it is the same album.
 - Switching to the local profile no longer opens the last server account offline, with its downloads; the local profile only shows music on the phone.
-- Wrapped: nothing is sent to make a wrapped until you ask for the poster; the last story says what goes there first (#396).
 - Home: "Recently played songs" no longer blinks out and back when a song starts, which made everything under it jump (#398).
 - Suggested tracks say that a tap plays a preview, and the row shows it while it plays, so it no longer looks like the player lost the song (#381).
 
