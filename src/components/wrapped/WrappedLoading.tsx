@@ -130,14 +130,21 @@ export function WrappedLoading({
         {message ? (
           <Text style={styles.line}>{message}</Text>
         ) : (
-          <Animated.Text
-            key={line}
-            entering={FadeInDown.duration(380)}
-            exiting={FadeOutUp.duration(300)}
-            style={styles.line}
-          >
-            {t(LINES[line])}
-          </Animated.Text>
+          // The line going and the line coming are both on screen for a moment:
+          // in the column they stood one over the other and pushed the count
+          // down. Stacked in one place instead, over an invisible copy of the
+          // current line that gives the place its height.
+          <View>
+            <Text style={[styles.line, styles.hidden]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{t(LINES[line])}</Text>
+            <Animated.Text
+              key={line}
+              entering={FadeInDown.duration(380)}
+              exiting={FadeOutUp.duration(300)}
+              style={[styles.line, styles.stacked]}
+            >
+              {t(LINES[line])}
+            </Animated.Text>
+          </View>
         )}
         {!message && read > 0 ? <Text style={styles.count}>{songsLabel(read, lang)}</Text> : null}
         {onRetry ? (
@@ -191,6 +198,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     letterSpacing: -0.5,
   },
+  hidden: { opacity: 0 },
+  stacked: { position: 'absolute', left: 0, right: 0, top: 0 },
   count: { color: LIME, fontSize: 15, fontWeight: '800' },
   retry: {
     marginTop: 8,
