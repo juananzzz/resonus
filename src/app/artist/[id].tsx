@@ -202,6 +202,7 @@ export default function ArtistScreen() {
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
+  const discOpacity = barBgOpacity.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
   const nameOpacity = scrollY.interpolate({
     inputRange: [0, headerH * 0.55],
     outputRange: [1, 0],
@@ -787,7 +788,23 @@ export default function ArtistScreen() {
         {/* White on its own dark disc, in both appearances: the disc is what
             makes it visible over a photo, and it stays there once the bar has
             gone solid. */}
-        <BackChevron size={28} color={colors.onArtwork} style={styles.back} label={t('Close')} />
+        {lightHero ? (
+          // Light theme: the bar goes a pale tint, and a dark disc on it read
+          // as a stain. The disc and its white chevron fade out as the bar
+          // fills in, and the plain dark chevron of the album and playlist
+          // bars fades in on top (it takes the touch all along: a view at
+          // opacity 0 still answers it).
+          <View style={styles.backSlot}>
+            <Animated.View pointerEvents="none" style={[styles.back, StyleSheet.absoluteFill, { opacity: discOpacity }]}>
+              <Icon name="chevron-back" size={28} color={colors.onArtwork} />
+            </Animated.View>
+            <Animated.View style={[StyleSheet.absoluteFill, styles.backPlain, { opacity: barBgOpacity }]}>
+              <BackChevron size={28} color={colors.text} label={t('Close')} />
+            </Animated.View>
+          </View>
+        ) : (
+          <BackChevron size={28} color={colors.onArtwork} style={styles.back} label={t('Close')} />
+        )}
         {/* The play button is wider than the chevron, so the right end takes
             more room than the left leaves: the same extra on the left puts the
             name back in the middle of the screen, and it still stops short of
@@ -1123,6 +1140,8 @@ const styles = themed((colors) => ({
     fontWeight: '500',
     textAlign: 'center',
   },
+  backSlot: { width: 36, height: 36 },
+  backPlain: { alignItems: 'center', justifyContent: 'center' },
   back: {
     width: 36,
     height: 36,

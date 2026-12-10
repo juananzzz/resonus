@@ -26,7 +26,7 @@ Releases before 0.2.1 are only listed on the
 - Tapping a suggested track plays it in the player, right after the current song, instead of a short preview the player knew nothing about (#381).
 - Suggested tracks only offer songs by the list's artists or in its genres, and a radio short of songs fills up with its own genre, instead of songs from anywhere in the library.
 - Album pages: with the blurred cover background, a cover far from the theme's own side gets a stronger wash, so the text keeps its contrast: a light cover under the dark theme, a dark one under the light theme.
-- Light theme: the artist photo no longer fades into a milky grey; its foot darkens under a white name, and the status bar icons turn white over it.
+- Light theme: the artist photo no longer fades into a milky grey; its foot darkens under a white name, and the status bar icons turn white over it. Once the bar is up, the back arrow drops its dark circle, as on album and playlist pages.
 - Light theme: covers get a thin edge, so a white cover no longer runs into the page.
 - Light theme: "Pure black" is greyed out, since it only changes the dark theme.
 
