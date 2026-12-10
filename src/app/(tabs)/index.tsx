@@ -1,6 +1,6 @@
 /** Spotify-style Home: quick access tiles + album carousels. */
 import Icon from '@/components/Icon';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, router } from 'expo-router';
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import {
@@ -495,6 +495,10 @@ function RecentSongsSection({ title }: { title: string }) {
     queryKey: ['browseSongs', 'recent', MOST_PLAYED_SONGS, lastPlayedAt],
     queryFn: () => getSongList('recent', MOST_PLAYED_SONGS),
     enabled: canFetch,
+    // Every play is a new key. Without the last answer standing in while the
+    // new one is read, the row vanished for that moment and everything under
+    // it jumped up and back down: the flicker of #398.
+    placeholderData: keepPreviousData,
   });
 
   if (!data || data.length === 0) return null;
