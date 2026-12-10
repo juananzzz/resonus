@@ -1,7 +1,7 @@
 /** Bottom sheet with actions for a song (⋯ menu). */
 import Icon from '@/components/Icon';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter, useSegments } from 'expo-router';
+import { usePathname, useRouter, useSegments } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   Platform,
@@ -148,11 +148,16 @@ export function SongMenuSheet() {
   // Read here, before the early return below: what is on top decides whether
   // detail screens push or replace the modal (see `goDetail`).
   const top = useSegments()[0];
+  // The page the menu was opened over, to leave out a "Go to" that would open
+  // that same page.
+  const pathname = usePathname();
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
   const radiosEnabled = useSettings((s) => s.radiosEnabled);
   const queryClient = useQueryClient();
   const song = useSongMenu((s) => s.song);
+  const ownArtists = song ? artistTargets(song) : [];
+  const onOwnArtistPage = ownArtists.length === 1 && pathname === `/artist/${ownArtists[0].id}`;
   const context = useSongMenu((s) => s.context);
   const showLyrics = useSongMenu((s) => s.showLyrics);
   const startInSleep = useSongMenu((s) => s.sleep);
@@ -663,7 +668,9 @@ export function SongMenuSheet() {
                         onPress={() => goDetail(close, `/podcast/${song.podcastChannelId}`)}
                       />
                     ) : null}
-                    {!song.podcastChannelId && (song.albumId || song.album) ? (
+                    {/* Not from the album's own page: it would open the page you
+                        are already on. Same for the artist below. */}
+                    {!song.podcastChannelId && (song.albumId || song.album) && !(song.albumId && pathname === `/album/${song.albumId}`) ? (
                       <Action
                         icon="disc-outline"
                         label={t('Go to album')}
@@ -676,7 +683,7 @@ export function SongMenuSheet() {
                         }}
                       />
                     ) : null}
-                    {!song.podcastChannelId && (song.artistId || song.artist) ? (
+                    {!song.podcastChannelId && (song.artistId || song.artist) && !onOwnArtistPage ? (
                       <Action
                         icon="person-outline"
                         label={t('Go to artist')}
