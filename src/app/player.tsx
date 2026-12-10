@@ -57,7 +57,7 @@ import { useArtworkEdgeColor } from '@/hooks/useArtworkEdgeColor';
 import { useAnimatedCover } from '@/hooks/useAnimatedCover';
 import { useAnimatedArtwork } from '@/hooks/useAnimatedArtwork';
 import { useAudioRoute } from '@/hooks/useAudioRoute';
-import { toneOf, useDominantColor } from '@/hooks/useDominantColor';
+import { toneOf, useCoverWash, useDominantColor } from '@/hooks/useDominantColor';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useLyrics } from '@/hooks/useLyrics';
@@ -496,6 +496,7 @@ export default function PlayerScreen() {
     BACKDROP_FADE,
   );
   const backdrop = useRedrawOnReturn(backdropRef, backdropSource.shown);
+  const wash = useCoverWash(backdropSource.shown);
   const animatedBg = useRedrawOnReturn(animatedBgRef, isAnimatedCover ? cover : undefined);
   // The full-screen animated cover needs the colour too, whatever the
   // background setting says: the gradient under it fades into that colour.
@@ -1282,7 +1283,7 @@ export default function PlayerScreen() {
                 would swallow the text. It darkens under the dark appearance
                 and lightens under the light one, since what has to survive it
                 is the page's own text colour either way. */}
-            <View style={styles.coverScrim} />
+            <View style={[styles.coverScrim, { backgroundColor: wash }]} />
           </>
         ) : null}
         {/* Only the lower half, where the controls are: the top is left to

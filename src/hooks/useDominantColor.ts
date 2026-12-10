@@ -398,3 +398,43 @@ export function useCoverBrightness(uri?: string): CoverBrightness | null {
   if (!src) return null;
   return read?.src === src ? read.v : brightness.get(src) ?? null;
 }
+
+/** Brightest a blurred cover may show through its wash under the dark
+ *  appearance (relative luminance): white text keeps about 7:1 on it. */
+const DARK_WASH_CEILING = 0.1;
+/** Darkest it may show under the light appearance, as a gamma-encoded channel
+ *  (0.82 is about #d1d1d1): the grey secondary text still reads. */
+const LIGHT_WASH_FLOOR = 0.82;
+/** How far a patch of the blurred cover strays from the palette's reading. */
+const LOCAL_SPREAD = 2;
+
+/**
+ * The wash over a blurred cover (album pages, the player, the lyrics), there
+ * so the page's text keeps its contrast. A fixed one was not enough at the
+ * ends: under the dark appearance a nearly white cover left light text on mid
+ * grey, and under the light one a nearly black cover left grey text on grey.
+ * The further the cover is from the page's own side, the stronger the wash;
+ * covers already near it keep `colors.coverWash`, which is also the answer
+ * until the cover has been read.
+ */
+export function useCoverWash(uri?: string): string {
+  const b = useCoverBrightness(uri);
+  const mode = useThemeMode();
+  if (!b) return theme.coverWash;
+  // The palette reads the whole cover, but blurred over a screen its light and
+  // dark parts spread out unevenly: a white cover with a dark pattern measured
+  // a third of the brightness its white corners showed through the wash. So
+  // the brightest patch is taken as twice the reading, the darkest as half.
+  const lightest = Math.min(1, b.lightest * LOCAL_SPREAD);
+  const darkest = b.darkest / LOCAL_SPREAD;
+  if (mode === 'dark') {
+    // Washed black by `a`, a luminance drops roughly by (1 - a)^2.2.
+    if (lightest <= 0) return theme.coverWash;
+    const a = Math.min(0.8, Math.max(0.42, 1 - Math.pow(DARK_WASH_CEILING / lightest, 1 / 2.2)));
+    return `rgba(0,0,0,${a.toFixed(2)})`;
+  }
+  // Washed white by `a`, a channel v (gamma encoded) becomes v + (1 - v) a.
+  const v = Math.pow(darkest, 1 / 2.2);
+  const a = v >= LIGHT_WASH_FLOOR ? 0.5 : Math.min(0.85, Math.max(0.5, (LIGHT_WASH_FLOOR - v) / (1 - v)));
+  return `rgba(255,255,255,${a.toFixed(2)})`;
+}

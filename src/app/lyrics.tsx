@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COVER, songCoverUrl } from '@/api/data';
 import { SyncedLyricsView, useLyricsLineStyle } from '@/components/LyricsCard';
 import { SeekBar } from '@/components/SeekBar';
-import { useDominantColor } from '@/hooks/useDominantColor';
+import { useCoverWash, useDominantColor } from '@/hooks/useDominantColor';
 import { useLyrics } from '@/hooks/useLyrics';
 import { useT } from '@/i18n';
 import { currentSong, usePlayerStore } from '@/store/player';
@@ -66,6 +66,7 @@ export default function LyricsScreen() {
   const customFont = appFont === 'custom' && !!customFontFamily;
   const background = useSettings((s) => s.lyricsBackground);
   const cover = song ? songCoverUrl(song, COVER.card) : undefined;
+  const wash = useCoverWash(cover);
   // Only extract the palette when it's actually going to be used.
   const dominant = useDominantColor(background === 'color' ? cover : undefined);
   const bg = background === 'color' ? dominant : colors.background;
@@ -94,7 +95,7 @@ export default function LyricsScreen() {
           </Text>
         </ScrollView>
       ) : (
-        <Text style={styles.empty}>{t('No lyrics available for this song.')}</Text>
+        <Text style={[styles.empty, background === 'cover' && [styles.onCover, styles.emptyOnCover]]}>{t('No lyrics available for this song.')}</Text>
       )}
     </View>
   );
@@ -115,7 +116,7 @@ export default function LyricsScreen() {
           {/* Same wash as the player: blur alone doesn't guarantee the lyrics
               stay readable over a bright cover, and which way it washes
               follows the appearance. */}
-          <View style={styles.coverScrim} />
+          <View style={[styles.coverScrim, { backgroundColor: wash }]} />
         </>
       ) : null}
       <View style={[styles.safe, { paddingTop: topPad, paddingBottom: insets.bottom }]}>
@@ -128,7 +129,7 @@ export default function LyricsScreen() {
             {song?.title ?? t('Lyrics')}
           </Text>
           {song?.artist ? (
-            <Text style={styles.artist} numberOfLines={1}>
+            <Text style={[styles.artist, background === 'cover' && styles.onCover]} numberOfLines={1}>
               {song.artist}
             </Text>
           ) : null}
@@ -198,6 +199,9 @@ export default function LyricsScreen() {
   );
 }
 
+/** Height of the fade at the top of the lyrics over the cover. */
+const MASK_FADE = 72;
+
 const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.background },
   safe: { flex: 1 },
@@ -219,9 +223,14 @@ const styles = themed((colors) => ({
   body: { flex: 1 },
   bodyContent: { flex: 1 },
   lyricsMask: { flex: 1 },
-  lyricsMaskFade: { height: 72 },
+  lyricsMaskFade: { height: MASK_FADE },
   lyricsMaskSolid: { flex: 1, backgroundColor: '#000' },
   plainContent: { paddingVertical: spacing.lg, paddingBottom: spacing.xxl },
+  // Over the blurred cover the page's grey is too close to the cover's own
+  // greys: the text colour, only softened.
+  onCover: { color: colors.text, opacity: 0.8 },
+  // Below the mask's fade, which otherwise left the message half see-through.
+  emptyOnCover: { marginTop: MASK_FADE + spacing.md },
   empty: {
     color: colors.textSecondary,
     fontSize: fontSize.md,
