@@ -39,7 +39,7 @@ export default function ScrobblingSettings() {
           value={scrobblePercent}
           max={100}
           step={5}
-          formatValue={(v) => (v === 0 ? t('Off') : `${v} %`)}
+          formatValue={(v) => (v === 0 ? t('Off') : `${v}%`)}
           fineTune={{ step: 1, doneLabel: t('Done') }}
           onChange={setScrobblePercent}
         />

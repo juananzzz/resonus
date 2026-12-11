@@ -1366,8 +1366,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "path": []
   },
   {
-    "label": "Scrobbling",
-    "screen": "scrobbling",
+    "label": "When a song counts as played",
+    "screen": "services",
     "root": "services",
     "path": [
       "Connected services"

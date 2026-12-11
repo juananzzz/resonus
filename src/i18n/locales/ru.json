@@ -384,7 +384,6 @@
   "Address added": "Адрес добавлен",
   "Automatic URL switching": "Автоматическое переключение адреса",
   "Couldn't reach this address with your account.": "Не удалось подключиться по адресу с этим аккаунтом.",
-  "Current server address": "Текущий адрес сервера",
   "Network": "Сеть",
   "Add your outside address too, so the server works away from home.": "При необходимости, Вы можете добавить локальный (домашний) адрес сервера помимо внешнего, чтобы подключаться из любого места без проблем",
   "Remote": "Удалённый",

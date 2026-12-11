@@ -1480,17 +1480,20 @@ export async function setRating(auth: SubsonicAuth, id: string, rating: number):
 export interface ScanStatus {
   scanning: boolean;
   count: number;
+  /** When the last scan finished, ISO. Navidrome sends it, plain Subsonic does not. */
+  lastScan?: string;
 }
 
 /** Status of the server library scan. */
 export async function getScanStatus(auth: SubsonicAuth): Promise<ScanStatus> {
-  const res = await request<{ scanStatus?: { scanning?: boolean; count?: number } }>(
+  const res = await request<{ scanStatus?: { scanning?: boolean; count?: number; lastScan?: string } }>(
     auth,
     'getScanStatus.view',
   );
   return {
     scanning: res.scanStatus?.scanning ?? false,
     count: res.scanStatus?.count ?? 0,
+    lastScan: res.scanStatus?.lastScan,
   };
 }
 

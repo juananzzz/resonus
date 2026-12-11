@@ -1156,12 +1156,17 @@ export async function reorderPlaylist(
 interface JfTask {
   Key?: string;
   State?: string;
+  LastExecutionResult?: { EndTimeUtc?: string };
 }
 
 export async function getScanStatus(auth: SubsonicAuth): Promise<ScanStatus> {
   const tasks = await request<JfTask[]>(auth, '/ScheduledTasks');
   const refresh = tasks.find((t) => t.Key === 'RefreshLibrary');
-  return { scanning: refresh?.State === 'Running', count: 0 };
+  return {
+    scanning: refresh?.State === 'Running',
+    count: 0,
+    lastScan: refresh?.LastExecutionResult?.EndTimeUtc,
+  };
 }
 
 export async function startScan(auth: SubsonicAuth): Promise<ScanStatus> {

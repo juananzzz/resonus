@@ -14,6 +14,12 @@ Releases before 0.2.1 are only listed on the
 - Dialogs (download, remove, new playlist, rename and the rest) rise from the bottom like the menus, with full-width buttons: the answer in colour, Cancel under it.
 - Quality and downloads: "transcode" is now "convert" throughout, so the rows and their descriptions use the same word.
 - A font that can't be loaded is told in the app's own sheet, with a button to choose another file, instead of the system's alert.
+- Connected services: Scrobbling and Discord have their own titles, and Discord's connection state sits right under its switch, with the rest dimmed while there is no Discord app.
+- Network: the address in use is shown once, in the list, saying whether it answers.
+- Info rows (scan status, sign-in method, version) read like the other rows: the name on the left, the value on the right.
+- Sliders that can be fine-tuned show their value on a chip instead of two small arrows.
+- Library: the scan status, the date of the last scan and Scan now are in one card.
+- Language: the language in use comes first in the list.
 
 ### Fixed
 

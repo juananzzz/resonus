@@ -469,7 +469,6 @@
   "Address updated": "Adressen har uppdaterats",
   "Automatic URL switching": "Automatiskt adressbyte",
   "Couldn't reach this address with your account.": "Det gick inte att ansluta till den här adressen med ditt konto.",
-  "Current server address": "Aktuell serveradress",
   "Network": "Nätverk",
   "Add your outside address too, so the server works away from home.": "Lägg till adressen du använder utanför hemmet utöver den du använder hemma, så fungerar servern var du än är.",
   "Remote": "Extern",

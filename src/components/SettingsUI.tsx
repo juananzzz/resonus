@@ -552,28 +552,16 @@ export function SliderRow({
           {description ? <Text style={settingsStyles.rowDescription}>{description}</Text> : null}
         </View>
         {fineTune && !disabled ? (
-          // The double chevron is the whole hint that the number opens
-          // something: same grey as the value, and the same idea as the arrow
-          // a SelectList row carries, which is where anyone reading this
-          // screen has already learnt what it means.
+          // A pill is the whole hint that the number opens something: the
+          // value sits on a filled chip, like the chips everywhere else that
+          // can be pressed, instead of next to a pair of tiny arrows.
           <Pressable
             accessibilityRole="button"
-            hitSlop={12}
+            hitSlop={8}
             style={({ pressed }) => [settingsStyles.tunableValue, pressed && { opacity: 0.6 }]}
             onPress={() => setTuning(true)}
           >
-            <Text style={settingsStyles.rowValue}>{formatValue(shown)}</Text>
-            {/* Two separate icons rather than `chevron-expand`, whose pair sits
-                too tight to read as two directions at a glance. */}
-            <View style={settingsStyles.tunableArrows}>
-              <Icon name="chevron-up" size={12} color={colors.textMuted} />
-              <Icon
-                name="chevron-down"
-                size={12}
-                color={colors.textMuted}
-                style={{ marginTop: -1 }}
-              />
-            </View>
+            <Text style={[settingsStyles.rowValue, { color: colors.text }]}>{formatValue(shown)}</Text>
           </Pressable>
         ) : (
           <Text style={settingsStyles.rowValue}>{formatValue(shown)}</Text>
@@ -885,12 +873,19 @@ export function TextRow({
   );
 }
 
+/**
+ * A fact, not a setting: the name on the left and the value in grey on the
+ * right, like any other row. It used to be a small label over a large value,
+ * the other way round from every row around it, and it looked like something
+ * to press.
+ */
 export function Field({ label, value }: { label: string; value: string }) {
   const box = useCardBox();
   return (
-    <View style={[box, settingsStyles.field]}>
-      <Text style={settingsStyles.fieldLabel}>{label}</Text>
-      <Text style={settingsStyles.fieldValue} numberOfLines={1}>
+    <View style={[box, settingsStyles.row]}>
+      <FocusFlash label={label} />
+      <Text style={settingsStyles.rowLabel}>{label}</Text>
+      <Text style={[settingsStyles.rowValue, settingsStyles.fieldValue]} numberOfLines={2}>
         {value}
       </Text>
     </View>
@@ -1050,8 +1045,13 @@ export const settingsStyles = themed((colors) => ({
   },
   // A slider value that opens the pad: the number keeps its own style and the
   // chevron sits next to it, shrinking last so the number never gets clipped.
-  tunableValue: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
-  tunableArrows: { alignItems: 'center' },
+  tunableValue: {
+    flexShrink: 1,
+    backgroundColor: colors.surfaceHighlight,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
   // Pad that nudges a slider's value one step at a time.
   padBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.backdropStrong },
   padCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -1112,9 +1112,7 @@ export const settingsStyles = themed((colors) => ({
   // flexShrink (not flex: 1, whose flex-basis:0 collapses the text and wraps it
   // aggressively): the menu hugs the widest label instead of squeezing it.
   menuItemText: { color: colors.text, fontSize: fontSize.sm, flexShrink: 1 },
-  field: { paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
-  fieldLabel: { color: colors.textMuted, fontSize: fontSize.xs, marginBottom: 2 },
-  fieldValue: { color: colors.text, fontSize: fontSize.md },
+  fieldValue: { flex: 1, textAlign: 'right' },
   // Centered white pill button (Spotify's "Log out").
   pillButton: {
     alignSelf: 'center',

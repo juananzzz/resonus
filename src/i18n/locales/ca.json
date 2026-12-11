@@ -474,7 +474,6 @@
   "Address updated": "Adreça actualitzada",
   "Automatic URL switching": "Canvi automàtic d'URL",
   "Couldn't reach this address with your account.": "No s'ha pogut connectar a aquesta adreça amb el teu compte.",
-  "Current server address": "Adreça actual del servidor",
   "Network": "Xarxa",
   "Add your outside address too, so the server works away from home.": "Afegeix també l'adreça de fora, perquè el servidor funcioni lluny de casa.",
   "Remote": "Remota",
@@ -1016,5 +1015,10 @@
   "Wait before showing": "Espera abans de mostrar",
   "So skipping through songs doesn't show each one.": "Així, si vas passant cançons, no hi apareix cadascuna.",
   "Card title": "Títol de la targeta",
-  "What comes after “Listening to” on top of your profile card.": "El que surt després d'“Escoltant” a dalt de la targeta del teu perfil."
+  "What comes after “Listening to” on top of your profile card.": "El que surt després d'“Escoltant” a dalt de la targeta del teu perfil.",
+  "When a song counts as played": "Quan compta una cançó com a escoltada",
+  "Checking…": "Comprovant…",
+  "In use": "En ús",
+  "Not responding": "No respon",
+  "Uses the first address that answers, the local one first.": "Fa servir la primera adreça que respongui, primer la local."
 }

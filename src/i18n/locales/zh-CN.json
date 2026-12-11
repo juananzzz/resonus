@@ -424,7 +424,6 @@
   "Address updated": "地址已更新",
   "Automatic URL switching": "自动切换 URL",
   "Couldn't reach this address with your account.": "无法使用你的账号连接此地址。",
-  "Current server address": "当前服务器地址",
   "Network": "网络",
   "Add your outside address too, so the server works away from home.": "将外网访问地址与家庭网络地址一并添加，这样无论身处何处都能连接服务器。",
   "Remote": "远程",

@@ -1,4 +1,5 @@
 /** Language picker — list with a radio on the active language. */
+import { useState } from 'react';
 import { Linking, Text } from 'react-native';
 
 import { SettingsScroll, SelectList, SettingRow, SettingsPage, settingsStyles } from '@/components/SettingsUI';
@@ -29,12 +30,19 @@ export default function LanguageSettings() {
   const t = useT();
   const language = useSettings((s) => s.language);
   const setLanguage = useSettings((s) => s.setLanguage);
+  // The one in use first, so it is there on opening instead of somewhere down
+  // a list of fourteen. Taken once: picking another does not move it up, or
+  // the rows would jump under the finger.
+  const [options] = useState(() => [
+    ...LANGUAGE_OPTIONS.filter((o) => o.value === language),
+    ...LANGUAGE_OPTIONS.filter((o) => o.value !== language),
+  ]);
 
   return (
     <SettingsPage title={t('Language')}>
       <SettingsScroll>
         <SelectList
-          options={LANGUAGE_OPTIONS}
+          options={options}
           value={language}
           onChange={setLanguage}
           collapsible={false}

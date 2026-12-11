@@ -546,7 +546,6 @@
 
     // ── Settings › Network ───────────────────────────────────────────────────
     "Server addresses": "Section header: a profile can have several addresses for the same account, one at home and one from outside",
-    "Current server address": "The one being used right now, of those",
     "Automatic URL switching": "Try the addresses and use whichever answers, so leaving the house needs nothing done by hand",
     "Add address": "The button. `Add server address` is the title of what it opens",
 

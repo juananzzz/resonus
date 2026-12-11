@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { localInfo, rescanLocal } from '@/api/data';
 import { getScanStatus, startScan } from '@/api/backend';
-import { SettingsScroll, Field, SettingRow, SettingsPage, SwitchList, settingsStyles } from '@/components/SettingsUI';
+import { SettingsScroll, Field, SettingRow, SettingsGroup, SettingsPage, SwitchList, settingsStyles } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
 import { clearTemporaryData } from '@/lib/clearCache';
 import { formatCount, formatDateTime } from '@/lib/format';
@@ -203,11 +203,19 @@ export default function LibrarySettings() {
           <>
             {/* The first title sticks to the header (no section margin). */}
             <Text style={[settingsStyles.sectionTitle, { marginTop: 0 }]}>{t('Scan')}</Text>
-            <Field
-              label={t('Scan status')}
-              value={scan?.scanning ? t('Scanning…') : t('{n} items', { n: formatCount(scan?.count ?? 0, lang) })}
-            />
-            <SettingRow icon="refresh" label={t('Scan now')} onPress={scanNow} />
+            {/* One card: what the server has, when it last looked, and the
+                button to make it look again. Two loose boxes over an empty
+                screen read as two unrelated things. */}
+            <SettingsGroup>
+              <Field
+                label={t('Scan status')}
+                value={scan?.scanning ? t('Scanning…') : t('{n} items', { n: formatCount(scan?.count ?? 0, lang) })}
+              />
+              {scan?.lastScan && !scan.scanning && Number.isFinite(Date.parse(scan.lastScan)) ? (
+                <Field label={t('Last scan')} value={formatDateTime(Date.parse(scan.lastScan), lang)} />
+              ) : null}
+              <SettingRow icon="refresh" label={t('Scan now')} onPress={scanNow} />
+            </SettingsGroup>
 
             {folders.length >= 2 ? (
               <>

@@ -520,7 +520,6 @@
   "Address updated": "Address updated",
   "Automatic URL switching": "Automatic URL switching",
   "Couldn't reach this address with your account.": "Couldn't reach this address with your account.",
-  "Current server address": "Current server address",
   "Network": "Network",
   "Add your outside address too, so the server works away from home.": "Add your outside address too, so the server works away from home.",
   "Remote": "Remote",
@@ -1013,5 +1012,10 @@
   "Wait before showing": "Wait before showing",
   "So skipping through songs doesn't show each one.": "So skipping through songs doesn't show each one.",
   "Card title": "Card title",
-  "What comes after “Listening to” on top of your profile card.": "What comes after “Listening to” on top of your profile card."
+  "What comes after “Listening to” on top of your profile card.": "What comes after “Listening to” on top of your profile card.",
+  "When a song counts as played": "When a song counts as played",
+  "Checking…": "Checking…",
+  "In use": "In use",
+  "Not responding": "Not responding",
+  "Uses the first address that answers, the local one first.": "Uses the first address that answers, the local one first."
 }

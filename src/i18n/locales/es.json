@@ -495,7 +495,6 @@
   "Address updated": "Dirección actualizada",
   "Automatic URL switching": "Cambio automático de URL",
   "Couldn't reach this address with your account.": "No se pudo conectar a esta dirección con tu cuenta.",
-  "Current server address": "Dirección actual del servidor",
   "Network": "Red",
   "Add your outside address too, so the server works away from home.": "Añade también la dirección de fuera, para que el servidor funcione lejos de casa.",
   "Remote": "Remota",
@@ -1016,5 +1015,10 @@
   "Wait before showing": "Esperar antes de mostrar",
   "So skipping through songs doesn't show each one.": "Así, si vas pasando canciones, no aparece cada una.",
   "Card title": "Título de la tarjeta",
-  "What comes after “Listening to” on top of your profile card.": "Lo que sale después de “Escuchando” arriba en la tarjeta de tu perfil."
+  "What comes after “Listening to” on top of your profile card.": "Lo que sale después de “Escuchando” arriba en la tarjeta de tu perfil.",
+  "When a song counts as played": "Cuándo cuenta una canción como escuchada",
+  "Checking…": "Comprobando…",
+  "In use": "En uso",
+  "Not responding": "No responde",
+  "Uses the first address that answers, the local one first.": "Usa la primera dirección que responda, primero la local."
 }

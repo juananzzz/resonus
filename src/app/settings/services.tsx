@@ -6,6 +6,7 @@
  */
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 
 import {
   Field,
@@ -15,6 +16,7 @@ import {
   SettingsPage,
   SettingsScroll,
   SwitchList,
+  settingsStyles,
 } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
 import {
@@ -75,9 +77,17 @@ export default function ServicesSettings() {
     <SettingsPage title={t('Connected services')}>
       <SettingsScroll>
         {/* Its own screen: two sliders and a line of explanation. */}
+        <Text style={[settingsStyles.sectionTitle, { marginTop: 0 }]}>{t('Scrobbling')}</Text>
         <SettingsGroup>
-          <SettingRow label={t('Scrobbling')} chevron onPress={() => router.push('/settings/scrobbling')} />
+          <SettingRow
+            label={t('When a song counts as played')}
+            chevron
+            onPress={() => router.push('/settings/scrobbling')}
+          />
         </SettingsGroup>
+        {discordPresenceSupported() ? (
+          <Text style={settingsStyles.sectionTitle}>Discord</Text>
+        ) : null}
         {discordPresenceSupported() ? (
           <SettingsGroup>
             <SwitchList
@@ -90,11 +100,18 @@ export default function ServicesSettings() {
                 },
               ]}
             />
-            {/* Only once it is on. The connection line is last: for somebody
-                who turned it on and sees nothing on their profile, it is the
-                reason - the silence #369 was reported as. */}
+            {/* Only once it is on. The connection line comes straight after the
+                switch: for somebody who turned it on and sees nothing on their
+                profile, it is the reason - the silence #369 was reported as -
+                and at the bottom it sat under a column of switches that all
+                looked like they were working. */}
             {discordPresence ? (
-              <>
+              <Field label={t('Connection')} value={discordLine(discordState, t)} />
+            ) : null}
+            {discordPresence ? (
+              // With no Discord app there is nothing for these to change yet:
+              // dimmed, still there to set up beforehand.
+              <View style={discordState === 'noDiscord' ? { opacity: 0.5 } : null}>
                 <SwitchList
                   options={[
                     {
@@ -151,8 +168,7 @@ export default function ServicesSettings() {
                   value={discordCardTitle}
                   onChange={setDiscordCardTitle}
                 />
-                <Field label={t('Connection')} value={discordLine(discordState, t)} />
-              </>
+              </View>
             ) : null}
           </SettingsGroup>
         ) : null}

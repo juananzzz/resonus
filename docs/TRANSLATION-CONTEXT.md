@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1015 of them.
+Every string the app can show, under the screen it shows up on. 1019 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -992,14 +992,17 @@ you are actually typing into, which is easier than reading it here.
 | `Address updated` | Toast |
 | `Automatic URL switching` | Try the addresses and use whichever answers, so leaving the house needs nothing done by hand |
 | `Back online` | The toast shown when the server answers again and the app comes out of offline mode |
+| `Checking…` |  |
 | `Couldn't reach this address with your account.` | Validation message: nothing answered there, or the account was refused |
-| `Current server address` | The one being used right now, of those |
 | `Edit server address` | Title of the same dialog when changing one |
+| `In use` |  |
 | `Local` | An address on the same network (LAN). Nothing to do with the local profile |
 | `Network` |  |
+| `Not responding` |  |
 | `Remote` | An address reachable from outside the home network |
 | `Server addresses` | Section header: a profile can have several addresses for the same account, one at home and one from outside |
 | `This address is already in the list.` | Validation message: that one is already there |
+| `Uses the first address that answers, the local one first.` | The line under “Automatic URL switching”, explaining it |
 
 ## Settings › Personalization
 
@@ -1258,6 +1261,7 @@ you are actually typing into, which is easier than reading it here.
 | `Wait before showing` |  |
 | `Waiting for something to play.` |  |
 | `What comes after “Listening to” on top of your profile card.` | The line under “Card title”, explaining it |
+| `When a song counts as played` |  |
 
 ## Shortcut
 
