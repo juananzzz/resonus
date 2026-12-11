@@ -1,19 +1,22 @@
 /**
- * Simple modal dialog: title, message or optional text field, and
- * Cancel/Confirm buttons. Used for create/rename (with input) and to confirm
- * destructive actions (without input).
+ * The app's question: a title, a message or a text field, and an answer.
+ * Used to create and rename (with a field) and to confirm what downloads,
+ * removes or stops something (without).
+ *
+ * It rises from the bottom like the menus (`SheetModal`), so it slides,
+ * drags away and sits on the same surface as they do, and the answer is under
+ * the thumb: a full-width pill in the accent (red when it takes something
+ * away), Cancel in grey under it.
+ *
+ * Callers keep driving it with `visible`: opening follows it, and when they
+ * turn it off the sheet slides out first. Closing it by swiping or tapping
+ * outside is a Cancel.
  */
 import Icon from '@/components/Icon';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Keyboard, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
+import { SheetModal } from '@/components/SheetModal';
 import { useT } from '@/i18n';
 import { colors, fontSize, radius, spacing, themed, tracking } from '@/theme';
 
@@ -59,122 +62,175 @@ export function Dialog({
 }: Props) {
   const t = useT();
   const [value, setValue] = useState(input?.initialValue ?? '');
+  const [focused, setFocused] = useState(false);
   const inputRef = useRef<TextInput>(null);
+  // Up from when it is asked for until it has slid out, which outlasts
+  // `visible`: callers turn that off the moment an answer is given.
+  const [open, setOpen] = useState(visible);
+  if (visible && !open) setOpen(true);
+  const closeRef = useRef<(after?: () => void) => void>(() => {});
+  const visibleRef = useRef(visible);
+  useEffect(() => {
+    visibleRef.current = visible;
+  }, [visible]);
 
   // Reset the text every time it opens.
   useEffect(() => {
     if (visible) setValue(input?.initialValue ?? '');
   }, [visible, input?.initialValue]);
 
+  // The caller answered: slide out, then go.
+  useEffect(() => {
+    if (!visible && open) closeRef.current();
+  }, [visible, open]);
+
+  // A dialog that asks for a word opens ready to be typed in. Not `autoFocus`:
+  // the field is attached before the modal's window takes the focus, and the
+  // keyboard had nowhere to rise. Once the sheet is up, it does.
+  useEffect(() => {
+    if (!visible || !input) return;
+    const id = setTimeout(() => inputRef.current?.focus(), 260);
+    return () => clearTimeout(id);
+  }, [visible, input]);
+
+  // The keyboard. Whether the window shrinks for it depends on the platform
+  // and the Android version, so the sheet looks: if its bottom ends up under
+  // the keyboard's top, it rises by the difference, and by nothing otherwise.
+  const bodyRef = useRef<View>(null);
+  const [lift, setLift] = useState(0);
+  const liftRef = useRef(0);
+  useEffect(() => {
+    if (!input) return;
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
+      bodyRef.current?.measureInWindow((_x, y, _w, h) => {
+        const bottom = y + h + liftRef.current;
+        const next = Math.max(0, bottom - e.endCoordinates.screenY + spacing.md);
+        liftRef.current = next;
+        setLift(next);
+      });
+    });
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => {
+      liftRef.current = 0;
+      setLift(0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [input]);
+
   const canConfirm = input ? value.trim().length > 0 : true;
 
   return (
-    <Modal
-      transparent
-      visible={visible}
-      animationType="fade"
-      onRequestClose={onCancel}
-      // A dialog that asks for a word opens ready to be typed in. Focusing
-      // once it is on screen, and not with `autoFocus`: a modal lives in a
-      // window of its own, and the field is attached to it before that window
-      // takes the focus, so Android had nowhere to raise the keyboard for and
-      // the caret sat in a field that needed tapping. By `onShow` the window
-      // is up and it does. Anything else that focuses inside a modal has the
-      // same problem.
-      onShow={() => inputRef.current?.focus()}
+    <SheetModal
+      visible={open}
+      onClosed={() => {
+        setOpen(false);
+        // Swiped away or tapped outside, with the caller still asking.
+        if (visibleRef.current) onCancel();
+      }}
     >
-      <Pressable style={styles.backdrop} onPress={onCancel} />
-      <View style={styles.center} pointerEvents="box-none">
-        <View style={styles.card}>
-          <Text style={styles.title}>{title}</Text>
-          {message ? <Text style={styles.message}>{message}</Text> : null}
-          {children}
-          {input ? (
-            <TextInput
-              ref={inputRef}
-              style={styles.input}
-              placeholder={input.placeholder}
-              placeholderTextColor={colors.textMuted}
-              value={value}
-              onChangeText={setValue}
-              secureTextEntry={input.secure}
-            />
-          ) : null}
-          {neutral ? (
-            <Pressable
-              hitSlop={8}
-              style={[
-                styles.neutral,
-                neutral.align === 'end' && { alignSelf: 'flex-end' },
-              ]}
-              onPress={neutral.onPress}
-            >
-              <Text style={styles.cancel}>{neutral.label}</Text>
-              {neutral.icon ? (
-                <Icon name={neutral.icon} size={15} color={colors.textSecondary} />
-              ) : null}
-            </Pressable>
-          ) : null}
-          <View style={styles.actions}>
-            <Pressable hitSlop={8} onPress={onCancel}>
-              <Text style={styles.cancel}>{t('Cancel')}</Text>
-            </Pressable>
-            <Pressable
-              hitSlop={8}
-              disabled={!canConfirm}
-              onPress={() => onConfirm(value.trim())}
-            >
-              <Text
-                style={[
-                  styles.confirm,
-                  { color: colors.accent },
-                  destructive && { color: colors.danger },
+      {(close) => {
+        closeRef.current = close;
+        return (
+          <View ref={bodyRef} style={[styles.body, lift > 0 && { marginBottom: lift }]}>
+            <Text style={styles.title}>{title}</Text>
+            {message ? <Text style={styles.message}>{message}</Text> : null}
+            {children}
+            {input ? (
+              <TextInput
+                ref={inputRef}
+                style={[styles.input, focused && { borderColor: colors.accent }]}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                placeholder={input.placeholder}
+                placeholderTextColor={colors.textMuted}
+                value={value}
+                onChangeText={setValue}
+                secureTextEntry={input.secure}
+                returnKeyType="done"
+                onSubmitEditing={() => canConfirm && onConfirm(value.trim())}
+              />
+            ) : null}
+            {neutral ? (
+              <Pressable
+                hitSlop={8}
+                style={[styles.neutral, neutral.align === 'end' && { alignSelf: 'flex-end' }]}
+                onPress={neutral.onPress}
+              >
+                <Text style={styles.neutralText}>{neutral.label}</Text>
+                {neutral.icon ? (
+                  <Icon name={neutral.icon} size={15} color={colors.textSecondary} />
+                ) : null}
+              </Pressable>
+            ) : null}
+            <View style={styles.actions}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={!canConfirm}
+                onPress={() => onConfirm(value.trim())}
+                style={({ pressed }) => [
+                  styles.button,
+                  { backgroundColor: destructive ? colors.danger : colors.accent },
                   !canConfirm && { opacity: 0.4 },
+                  pressed && { opacity: 0.8 },
                 ]}
               >
-                {confirmLabel}
-              </Text>
-            </Pressable>
+                <Text
+                  style={[styles.confirmText, !destructive && { color: colors.onAccent }]}
+                  numberOfLines={1}
+                >
+                  {confirmLabel}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onCancel}
+                style={({ pressed }) => [styles.button, styles.cancelButton, pressed && { opacity: 0.7 }]}
+              >
+                <Text style={styles.cancelText} numberOfLines={1}>
+                  {t('Cancel')}
+                </Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
-      </View>
-    </Modal>
+        );
+      }}
+    </SheetModal>
   );
 }
 
 const styles = themed((colors) => ({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.backdropStrong },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
-  card: {
-    width: '100%',
-    backgroundColor: colors.surfaceHighlight,
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  title: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
-  message: { color: colors.textSecondary, fontSize: fontSize.md },
+  body: { gap: spacing.md, paddingHorizontal: spacing.xs, paddingBottom: spacing.sm },
+  title: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '700' },
+  message: { color: colors.textSecondary, fontSize: fontSize.md, lineHeight: 22 },
   input: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceHighlight,
     color: colors.text,
     borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    height: 50,
     fontSize: fontSize.md,
   },
-  actions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: spacing.xl,
-    marginTop: spacing.sm,
+  actions: { gap: spacing.sm, marginTop: spacing.sm },
+  button: {
+    height: 52,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
   },
+  cancelButton: { backgroundColor: colors.surfaceHighlight },
+  cancelText: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
+  confirmText: { color: '#FFFFFF', fontSize: fontSize.md, fontWeight: '700' },
   neutral: {
     alignSelf: 'flex-start',
-    marginTop: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
   },
-  cancel: { color: colors.textSecondary, fontSize: fontSize.md, fontWeight: '500' },
-  confirm: { color: colors.accent, fontSize: fontSize.md, fontWeight: '600' },
+  neutralText: { color: colors.textSecondary, fontSize: fontSize.md, fontWeight: '500' },
 }));
