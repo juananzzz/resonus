@@ -214,7 +214,7 @@ export default function DownloadsSettings() {
               {
                 label: t('Transcode lossless files only (downloads)'),
                 description: t(
-                  'MP3, AAC, Opus and other lossy files are downloaded as they are. Only files like FLAC are transcoded.',
+                  'Only lossless files like FLAC are converted. MP3, AAC and Opus are downloaded as they are.',
                 ),
                 value: downloadLosslessOnly,
                 onChange: setDownloadLosslessOnly,
@@ -247,7 +247,7 @@ export default function DownloadsSettings() {
               {
                 label: t('Cache songs you play'),
                 description: t(
-                  'Songs you stream are kept on this phone and play from it next time, with or without a connection. The next song in the queue is fetched ahead, so it is not streamed at all. When the cache is full, the songs played longest ago make room.',
+                  'Songs you play are saved on this phone and play from there next time, even offline. When it\'s full, the ones played longest ago make room.',
                 ),
                 value: songCache,
                 onChange: setSongCache,

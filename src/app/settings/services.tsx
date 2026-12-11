@@ -84,7 +84,7 @@ export default function ServicesSettings() {
               options={[
                 {
                   label: t('Show on Discord'),
-                  description: t('What you play appears on your Discord profile. Needs the Discord app on this phone.'),
+                  description: t('Needs the Discord app on this phone.'),
                   value: discordPresence,
                   onChange: setDiscordPresence,
                 },
@@ -100,7 +100,7 @@ export default function ServicesSettings() {
                     {
                       label: t('Show while paused'),
                       description: t(
-                        'The song stays on your profile, marked as paused, instead of disappearing until you play again.',
+                        'The song stays on your profile, marked as paused.',
                       ),
                       value: discordShowPaused,
                       onChange: setDiscordShowPaused,
@@ -121,7 +121,7 @@ export default function ServicesSettings() {
                 />
                 <SelectList
                   label={t('Wait before showing')}
-                  description={t('A new song goes on your profile once it has played this long, so skipping through songs does not show each one.')}
+                  description={t('So skipping through songs doesn\'t show each one.')}
                   options={DISCORD_DELAY_OPTIONS.map((sec) => ({
                     value: sec,
                     label: sec === 0 ? t('Off') : `${sec} s`,
@@ -131,7 +131,7 @@ export default function ServicesSettings() {
                 />
                 <SelectList
                   label={t('Beside your name')}
-                  description={t('What the member list shows next to your name. Your profile shows everything either way.')}
+                  description={t('Shown next to your name in member lists.')}
                   options={[
                     { value: 'song', label: t('Song') },
                     { value: 'artist', label: t('Artist') },

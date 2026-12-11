@@ -605,7 +605,7 @@
     "Pre-amp": "A gain in decibels applied on top of normalization, for when everything ends up too quiet",
     "Autoplay": "When the queue runs out, keep playing with similar songs instead of stopping",
     "Scrobbling": "Reporting a song as played, to the user's own server and from there to Last.fm or ListenBrainz. The title of its own screen and the row that opens it. The word comes from Last.fm and most languages keep it; use whatever those services call it in yours if they do",
-    "How far into a song it counts as played. Whichever of the two comes first.": "At the top of the `Scrobbling` screen, over the two rows below it",
+    "A song counts as played at whichever comes first.": "At the top of the `Scrobbling` screen, over the two rows below it",
     "Part of the song": "How much of a song must have played before it counts, as a percentage. One of the two scrobble rules, and it can be `Off`",
     "Time played": "How long a song must have played before it counts, as a time. The other scrobble rule, and it can be `Off` too. Whichever of the two comes first is the one that counts",
     "With both off nothing is reported, not even to your own server.": "Shown only when both scrobble rules are `Off`, since that also stops the play counts on the user's own server",

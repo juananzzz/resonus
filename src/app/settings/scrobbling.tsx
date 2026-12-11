@@ -32,7 +32,7 @@ export default function ScrobblingSettings() {
     <SettingsPage title={t('Scrobbling')}>
       <SettingsScroll>
         <Text style={settingsStyles.sectionDescription}>
-          {t('How far into a song it counts as played. Whichever of the two comes first.')}
+          {t('A song counts as played at whichever comes first.')}
         </Text>
         <SliderRow
           label={t('Part of the song')}

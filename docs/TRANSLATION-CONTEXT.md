@@ -831,10 +831,10 @@ you are actually typing into, which is easier than reading it here.
 | `Hide unavailable songs` |  |
 | `Library metadata copy` | The offline copy of the library: the album, artist and playlist lists kept so the app works with no connection. Not the songs themselves, which are the downloads |
 | `Local library index` | A line of the storage breakdown: what the app remembers about the phone's own music files. A size, not a setting |
-| `MP3, AAC, Opus and other lossy files are downloaded as they are. Only files like FLAC are transcoded.` |  |
 | `No covers were missing` | Toast after Fetch missing covers when every cover was already there |
 | `Not used` | Replaces the codec's value when that network's quality is `Original`. Nothing is transcoded then, so the codec setting has nothing to do and the row is greyed out |
 | `Offline library` | In the storage bar: the room the offline copy of the library takes. The same thing the line under it calls `Library metadata copy`, so the two should agree |
+| `Only lossless files like FLAC are converted. MP3, AAC and Opus are downloaded as they are.` |  |
 | `Original` | Quality option: the file exactly as it is on the server, nothing transcoded. It also appears in quotes inside two descriptions on those screens, so use the same wording in all three |
 | `Other` | Two places, and the same word does for both: in that storage bar, the space used by things other than downloads; and on an artist's page, the last shelf of the discography, holding the records that fit none of the kinds above it |
 | `Pending changes` | A line of the storage breakdown: favourites and edits made offline, waiting to go up to the server |
@@ -843,7 +843,7 @@ you are actually typing into, which is easier than reading it here.
 | `Radio station art` | A line of the storage breakdown: the pictures of radio stations. A size, not a setting |
 | `Simultaneous downloads` |  |
 | `Song cache` | Copies of streamed songs the app keeps by itself and deletes to make room. Not the same as Downloads, which the person chose |
-| `Songs you stream are kept on this phone and play from it next time, with or without a connection. The next song in the queue is fetched ahead, so it is not streamed at all. When the cache is full, the songs played longest ago make room.` |  |
+| `Songs you play are saved on this phone and play from there next time, even offline. When it's full, the ones played longest ago make room.` |  |
 | `Storage used` | Section header over the bar showing what is taking up room on the phone |
 | `Temporary data cleared` | Toast: what was remembered from the server was thrown away. Downloads are untouched |
 | `Transcode lossless files only (downloads)` |  |
@@ -921,7 +921,7 @@ you are actually typing into, which is easier than reading it here.
 | `Solid` | One of the values of “Navigation bar style” |
 | `Start on your playlists` | A switch: with it on, Your library with no chip pressed shows the Favorites entry and the playlists, the way it used to, instead of albums, artists and playlists mixed together |
 | `With more than five tabs, only the icons are shown.` | Description under Show tab names in Home & tabs: tab names are hidden when the bar has six or more tabs. |
-| `With no chip pressed, Your library shows Favorites and your playlists instead of everything mixed together.` |  |
+| `With no chip selected, shows Favorites and your playlists, not everything mixed.` |  |
 | `Your library` | The tab with your albums, artists and playlists |
 | `Your library chips` |  |
 
@@ -976,10 +976,10 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
-| `Asked from the top down until one has the lyrics. Drag to change the order.` |  |
 | `Finds the song by its ISRC code. Often timed word by word.` |  |
 | `Providers` |  |
 | `Searches by artist and title.` |  |
+| `Tried from the top down. Drag to reorder.` |  |
 
 ## Settings › Network
 
@@ -987,7 +987,7 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `Add address` | The button. `Add server address` is the title of what it opens |
 | `Add server address` | Title of the dialog for adding another address for this account |
-| `Add the address you use from outside next to the one you use at home, so the server works wherever you are.` |  |
+| `Add your outside address too, so the server works away from home.` |  |
 | `Address added` | Toast |
 | `Address updated` | Toast |
 | `Automatic URL switching` | Try the addresses and use whichever answers, so leaving the house needs nothing done by hand |
@@ -1072,8 +1072,6 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `Always` | A value of when a downloaded song is played from the file instead of streamed |
-| `Asks the file for frame-exact seeks and durations before playing. On a stream with no index that means scanning it first, which is the wait before a track starts. Off, tracks start at once: the clock still follows the audio, seeks may land a fraction of a second off.` |  |
-| `Asks the server for the next songs ahead of time, for slow servers and proxies. Nothing is kept on the phone.` |  |
 | `At “Original” quality nothing is transcoded.` |  |
 | `Automatic` | A value of `Normalize volume`: let the app decide between per track and per album |
 | `Autoplay` | When the queue runs out, keep playing with similar songs instead of stopping |
@@ -1082,23 +1080,24 @@ you are actually typing into, which is easier than reading it here.
 | `Crossfade` | One song fading into the next |
 | `Done` | The button that accepts a fine-tuned number |
 | `Equalizer` |  |
+| `Exact seeking, but some tracks take a moment to start. Off, they start at once and a seek may land slightly off.` |  |
 | `Fade on pause and resume` | Setting: the volume ramps down/up briefly when pausing or resuming, instead of cutting. Options are Off or a length in ms. |
+| `For slow servers. Nothing is saved on the phone.` |  |
 | `Keep playing when a radio ends` |  |
 | `Mobile data` | Group header under `Streaming`: the settings that apply on mobile data, as opposed to Wi-Fi |
-| `MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.` |  |
 | `Never` | A value of `Play downloaded songs from the phone`: always stream, never use the file on the phone. The share sheet's own "never expires" is a separate key, `Never::expiry`, so a language that needs two different words can have them |
 | `Normalize volume` |  |
 | `Not used` | Replaces the codec's value when that network's quality is `Original`. Nothing is transcoded then, so the codec setting has nothing to do and the row is greyed out |
 | `On mobile data only` | A value of when a downloaded song is played from the file instead of streamed |
-| `On opening with nothing playing, take the newer queue another player left on the server.` |  |
+| `On opening with nothing playing, continue where another player left off.` |  |
 | `Only from the app: the notification and headphones stay instant.` | The line under “Fade on pause and resume”, explaining it |
 | `Only if it is the original file` | One of the values of “Play downloaded songs from the phone” |
+| `Only lossless files like FLAC are converted. MP3, AAC and Opus stream as they are.` |  |
 | `Original` | Quality option: the file exactly as it is on the server, nothing transcoded. It also appears in quotes inside two descriptions on those screens, so use the same wording in all three |
 | `Pick up the queue from other players` | A switch: whether to take the queue another player left on the server when the app is opened with nothing playing |
 | `Play downloaded songs from the phone` |  |
 | `Play similar songs when the queue ends. Mixes always do.` | The line under “Autoplay”, explaining it |
 | `Playback` |  |
-| `Playing the file costs no data. Choose otherwise if your downloads are smaller copies. Offline, the file is always used.` |  |
 | `Pre-amp` | A gain in decibels applied on top of normalization, for when everything ends up too quiet |
 | `Precise timing` |  |
 | `Preload upcoming tracks` |  |
@@ -1110,6 +1109,7 @@ you are actually typing into, which is easier than reading it here.
 | `Streaming quality (mobile data)` |  |
 | `Streaming quality (Wi-Fi)` |  |
 | `Transcode lossless files only (streaming)` |  |
+| `Uses no data. Choose otherwise if your downloads are smaller copies. Offline they always play from the phone.` |  |
 | `Uses your files' ReplayGain tags.` | The line under “Normalize volume”, explaining it |
 | `When its songs run out, another round from the same artists.` | The line under “Keep playing when a radio ends”, explaining it |
 | `Your server must support it.` |  |
@@ -1223,8 +1223,8 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `A song counts as played at whichever comes first.` | At the top of the `Scrobbling` screen, over the two rows below it |
 | `Done` | The button that accepts a fine-tuned number |
-| `How far into a song it counts as played. Whichever of the two comes first.` | At the top of the `Scrobbling` screen, over the two rows below it |
 | `Part of the song` | How much of a song must have played before it counts, as a percentage. One of the two scrobble rules, and it can be `Off` |
 | `Scrobbling` | Reporting a song as played, to the user's own server and from there to Last.fm or ListenBrainz. The title of its own screen and the row that opens it. The word comes from Last.fm and most languages keep it; use whatever those services call it in yours if they do |
 | `Time played` | How long a song must have played before it counts, as a time. The other scrobble rule, and it can be `Off` too. Whichever of the two comes first is the one that counts |
@@ -1234,7 +1234,6 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
-| `A new song goes on your profile once it has played this long, so skipping through songs does not show each one.` | The line under “Wait before showing”, explaining it |
 | `Beside your name` |  |
 | `Card title` |  |
 | `Connected services` |  |
@@ -1242,6 +1241,7 @@ you are actually typing into, which is easier than reading it here.
 | `Connecting…` |  |
 | `Connection` |  |
 | `Discord didn't answer.` |  |
+| `Needs the Discord app on this phone.` | The line under “Show on Discord”, explaining it |
 | `No Discord app found on this phone.` |  |
 | `Off, only music goes on your profile.` | The line under “Show podcasts and radio”, explaining it |
 | `Off, your profile shows the Resonus icon instead of the album's cover.` | The line under “Show the cover”, explaining it |
@@ -1251,12 +1251,12 @@ you are actually typing into, which is easier than reading it here.
 | `Show podcasts and radio` |  |
 | `Show the cover` |  |
 | `Show while paused` |  |
-| `The song stays on your profile, marked as paused, instead of disappearing until you play again.` |  |
+| `Shown next to your name in member lists.` | The line under “Beside your name”, explaining it |
+| `So skipping through songs doesn't show each one.` | The line under “Wait before showing”, explaining it |
+| `The song stays on your profile, marked as paused.` |  |
 | `Wait before showing` |  |
 | `Waiting for something to play.` |  |
 | `What comes after “Listening to” on top of your profile card.` | The line under “Card title”, explaining it |
-| `What the member list shows next to your name. Your profile shows everything either way.` | The line under “Beside your name”, explaining it |
-| `What you play appears on your Discord profile. Needs the Discord app on this phone.` | The line under “Show on Discord”, explaining it |
 
 ## Shortcut
 

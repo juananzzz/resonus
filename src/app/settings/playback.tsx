@@ -126,7 +126,7 @@ export default function PlaybackSettings() {
               <SelectList
                 label={t('Play downloaded songs from the phone')}
                 description={t(
-                  'Playing the file costs no data. Choose otherwise if your downloads are smaller copies. Offline, the file is always used.',
+                  'Uses no data. Choose otherwise if your downloads are smaller copies. Offline they always play from the phone.',
                 )}
                 options={[
                   { value: 'always', label: t('Always') },
@@ -143,7 +143,7 @@ export default function PlaybackSettings() {
                   {
                     label: t('Preload upcoming tracks'),
                     description: t(
-                      'Asks the server for the next songs ahead of time, for slow servers and proxies. Nothing is kept on the phone.',
+                      'For slow servers. Nothing is saved on the phone.',
                     ),
                     value: preloadUpcoming,
                     onChange: setPreloadUpcoming,
@@ -155,7 +155,7 @@ export default function PlaybackSettings() {
                         {
                           label: t('Precise timing'),
                           description: t(
-                            'Asks the file for frame-exact seeks and durations before playing. On a stream with no index that means scanning it first, which is the wait before a track starts. Off, tracks start at once: the clock still follows the audio, seeks may land a fraction of a second off.',
+                            'Exact seeking, but some tracks take a moment to start. Off, they start at once and a seek may land slightly off.',
                           ),
                           value: preferPreciseTiming,
                           onChange: setPreferPreciseTiming,
@@ -166,7 +166,7 @@ export default function PlaybackSettings() {
                   {
                     label: t('Transcode lossless files only (streaming)'),
                     description: t(
-                      'MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.',
+                      'Only lossless files like FLAC are converted. MP3, AAC and Opus stream as they are.',
                     ),
                     value: streamLosslessOnly,
                     onChange: setStreamLosslessOnly,
@@ -321,7 +321,7 @@ export default function PlaybackSettings() {
                       {
                         label: t('Pick up the queue from other players'),
                         description: t(
-                          'On opening with nothing playing, take the newer queue another player left on the server.',
+                          'On opening with nothing playing, continue where another player left off.',
                         ),
                         value: syncQueueFromServer,
                         onChange: setSyncQueueFromServer,

@@ -17,6 +17,10 @@ Releases before 0.2.1 are only listed on the
 - Appearance › Font: "Text size" makes the app's text smaller or bigger (up to Extra large), on top of the phone's own text size.
 - Appearance › Lists: a "Spacious" density, with taller rows and bigger covers.
 
+### Changed
+
+- Settings: shorter descriptions on fifteen rows (Discord, downloads, playback, scrobbling, lyrics, addresses), saying what the setting does without how it works inside.
+
 ### Fixed
 
 - Discord: what shows beside your name, the card title and the wait before showing are kept after closing the app.

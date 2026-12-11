@@ -75,7 +75,7 @@ export default function LyricsProvidersSettings() {
     <SettingsSafeArea>
       <ScreenHeader title={t('Providers')} />
       <Text style={styles.hint}>
-        {t('Asked from the top down until one has the lyrics. Drag to change the order.')}
+        {t('Tried from the top down. Drag to reorder.')}
       </Text>
       <ReorderableList
         data={providers}

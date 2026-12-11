@@ -121,7 +121,7 @@ export default function NetworkSettings() {
         <Text style={settingsStyles.sectionTitle}>{t('Server addresses')}</Text>
         <Text style={settingsStyles.sectionDescription}>
           {t(
-            'Add the address you use from outside next to the one you use at home, so the server works wherever you are.',
+            'Add your outside address too, so the server works away from home.',
           )}
         </Text>
         <View style={settingsStyles.cardBox}>

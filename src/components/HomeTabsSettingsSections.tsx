@@ -454,7 +454,7 @@ export function LibrarySettings() {
           {
             label: t('Start on your playlists'),
             description: t(
-              'With no chip pressed, Your library shows Favorites and your playlists instead of everything mixed together.',
+              'With no chip selected, shows Favorites and your playlists, not everything mixed.',
             ),
             value: st.libraryShowsPlaylists,
             onChange: st.setLibraryShowsPlaylists,
