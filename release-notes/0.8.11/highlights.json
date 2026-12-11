@@ -1,0 +1,19 @@
+{
+  "highlights": [
+    {
+      "image": "text-size.webp",
+      "title": "Text size",
+      "body": "Make the app's text smaller or bigger, on top of your phone's own text size. In Settings › Appearance › Font."
+    },
+    {
+      "image": "spacious-lists.webp",
+      "title": "Spacious lists",
+      "body": "A new list density with taller rows and bigger covers. In Settings › Appearance › Lists."
+    },
+    {
+      "image": "queue-swipe.webp",
+      "title": "Play a song again",
+      "body": "In the queue, swipe a song you already heard to the right to play it next."
+    }
+  ]
+}

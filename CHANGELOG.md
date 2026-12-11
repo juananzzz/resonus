@@ -9,6 +9,8 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+## [0.8.11] - 2026-12-11
+
 ### Added
 
 - Queue: swipe a song you already heard to the right to play it next again (#399).
