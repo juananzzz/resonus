@@ -198,7 +198,7 @@ export default function DownloadsSettings() {
             description={
               downloadBitRate > 0
                 ? t('Your server must support it.')
-                : t('At “Original” quality nothing is transcoded.')
+                : t('At “Original” quality nothing is converted.')
             }
             options={TRANSCODE_FORMATS.map((v) => ({
               value: v,
@@ -212,7 +212,7 @@ export default function DownloadsSettings() {
           <SwitchList
             options={[
               {
-                label: t('Transcode lossless files only (downloads)'),
+                label: t('Convert lossless files only (downloads)'),
                 description: t(
                   'Only lossless files like FLAC are converted. MP3, AAC and Opus are downloaded as they are.',
                 ),

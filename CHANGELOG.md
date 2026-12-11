@@ -12,6 +12,12 @@ Releases before 0.2.1 are only listed on the
 ### Changed
 
 - Dialogs (download, remove, new playlist, rename and the rest) rise from the bottom like the menus, with full-width buttons: the answer in colour, Cancel under it.
+- Quality and downloads: "transcode" is now "convert" throughout, so the rows and their descriptions use the same word.
+- A font that can't be loaded is told in the app's own sheet, with a button to choose another file, instead of the system's alert.
+
+### Fixed
+
+- Diagnostics: the section titles line up with the lines under them.
 
 ## [0.8.11] - 2026-12-11
 

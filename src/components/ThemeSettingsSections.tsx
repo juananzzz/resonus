@@ -8,9 +8,10 @@
 import * as DocumentPicker from 'expo-document-picker';
 import * as Font from 'expo-font';
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { ColorPickerDialog } from '@/components/ColorPickerDialog';
+import { Dialog } from '@/components/Dialog';
 import Icon from '@/components/Icon';
 import { SelectList, SettingRow, SettingsGroup, SwitchList } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
@@ -332,6 +333,7 @@ export function FontSettings() {
   const textSize = useSettings((s) => s.textSize);
   const setTextSize = useSettings((s) => s.setTextSize);
   const [picking, setPicking] = useState(false);
+  const [fontError, setFontError] = useState(false);
 
   const options: { value: AppFont; label: string }[] = (
     (Object.keys(APP_FONT_LABELS) as AppFont[]).filter((v) => v !== 'custom')
@@ -357,7 +359,7 @@ export function FontSettings() {
       setCustomFont(family, file);
       setAppFont('custom');
     } catch {
-      Alert.alert(t("Couldn't load the font"), t('Make sure the file is a valid .ttf or .otf font.'));
+      setFontError(true);
     } finally {
       setPicking(false);
     }
@@ -410,6 +412,18 @@ export function FontSettings() {
             />
           ) : null}
         </SettingsGroup>
+        <Dialog
+          visible={fontError}
+          title={t("Couldn't load the font")}
+          message={t('Make sure the file is a valid .ttf or .otf font.')}
+          confirmLabel={t('Choose another file')}
+          onCancel={() => setFontError(false)}
+          onConfirm={() => {
+            setFontError(false);
+            // Once the sheet is out of the way of the picker.
+            setTimeout(() => void pickFont(), 200);
+          }}
+        />
     </>
   );
 }

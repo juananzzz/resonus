@@ -158,7 +158,7 @@
   "Streaming codec (mobile data)": "Codec de streaming (dados móveis)",
   "Server default": "Padrão do servidor",
   "Your server must support it.": "Seu servidor precisa ter suporte.",
-  "At “Original” quality nothing is transcoded.": "Na qualidade “Original” nada é convertido.",
+  "At “Original” quality nothing is converted.": "Na qualidade “Original” nada é convertido.",
   "Not used": "Não usado",
   "Download removed": "Download removido",
   "Download “{name}”?": "Baixar “{name}”?",

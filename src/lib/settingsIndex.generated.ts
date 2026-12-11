@@ -129,7 +129,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Transcode lossless files only (downloads)",
+    "label": "Convert lossless files only (downloads)",
     "screen": "downloads",
     "root": "downloads",
     "path": [
@@ -825,7 +825,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
-    "label": "Transcode lossless files only (streaming)",
+    "label": "Convert lossless files only (streaming)",
     "screen": "playback",
     "root": "playback",
     "path": [

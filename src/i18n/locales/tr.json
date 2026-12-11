@@ -158,7 +158,7 @@
   "Streaming codec (mobile data)": "Akış codec'i (mobil veri)",
   "Server default": "Sunucu varsayılanı",
   "Your server must support it.": "Sunucunuz bunu desteklemelidir.",
-  "At “Original” quality nothing is transcoded.": "“Orijinal” kalitede hiçbir şey dönüştürülmez.",
+  "At “Original” quality nothing is converted.": "“Orijinal” kalitede hiçbir şey dönüştürülmez.",
   "Not used": "Kullanılmıyor",
   "Download removed": "İndirme kaldırıldı",
   "Download “{name}”?": "“{name}” indirilsin mi?",

@@ -164,7 +164,7 @@ export default function PlaybackSettings() {
                       ]
                     : []),
                   {
-                    label: t('Transcode lossless files only (streaming)'),
+                    label: t('Convert lossless files only (streaming)'),
                     description: t(
                       'Only lossless files like FLAC are converted. MP3, AAC and Opus stream as they are.',
                     ),
@@ -205,7 +205,7 @@ export default function PlaybackSettings() {
                   description={
                     maxBitRate > 0
                       ? t('Your server must support it.')
-                      : t('At “Original” quality nothing is transcoded.')
+                      : t('At “Original” quality nothing is converted.')
                   }
                   options={codecOptions}
                   value={streamFormat}
@@ -228,7 +228,7 @@ export default function PlaybackSettings() {
                   description={
                     maxBitRateCellular > 0
                       ? t('Your server must support it.')
-                      : t('At “Original” quality nothing is transcoded.')
+                      : t('At “Original” quality nothing is converted.')
                   }
                   options={codecOptions}
                   value={streamFormatCellular}

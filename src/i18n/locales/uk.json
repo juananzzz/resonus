@@ -168,7 +168,7 @@
   "Streaming codec (mobile data)": "Кодек потоку (мобільні дані)",
   "Server default": "За замовчуванням сервера",
   "Your server must support it.": "Ваш сервер повинен це підтримувати.",
-  "At “Original” quality nothing is transcoded.": "За якості «Оригінал» нічого не перекодовується.",
+  "At “Original” quality nothing is converted.": "За якості «Оригінал» нічого не перекодовується.",
   "Not used": "Не використовується",
   "Download removed": "Завантаження видалено",
   "Download “{name}”?": "Завантажити «{name}»?",

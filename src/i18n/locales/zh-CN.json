@@ -617,7 +617,7 @@
   "Headphones": "耳机",
   "Car": "车载音响",
   "Your server must support it.": "需要服务器支持此功能。",
-  "At “Original” quality nothing is transcoded.": "使用“原始”音质时不会进行转码。",
+  "At “Original” quality nothing is converted.": "使用“原始”音质时不会进行转码。",
   "Uses your files' ReplayGain tags.": "使用音乐文件中的 ReplayGain 标签。",
   "Providers": "歌词提供方",
   "Tried from the top down. Drag to reorder.": "按从上到下的顺序逐个查询，直到找到歌词。拖动可调整顺序。",

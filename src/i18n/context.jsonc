@@ -729,8 +729,9 @@
     "Installing updates needs permission": "Shown when the user came back from Android's «install unknown apps» screen without granting it",
 
     // ── Custom font ────────────────────────────────────────────────────────
-    "Couldn't load the font": "Toast when the chosen file could not be loaded as a font",
-    "Make sure the file is a valid .ttf or .otf font.": "Line under that toast, explaining what might be wrong",
+    "Couldn't load the font": "Title of the sheet shown when the chosen file could not be loaded as a font",
+    "Make sure the file is a valid .ttf or .otf font.": "Line under that title, explaining what might be wrong",
+    "Choose another file": "Button under that line: opens the file picker again for another font",
     "Loaded": "Toast after a custom font was loaded successfully",
     "Load a .ttf or .otf file": "Button on the font picker screen to import a custom font file",
     "Active": "Label showing which custom font is currently applied",

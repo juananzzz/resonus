@@ -672,7 +672,7 @@
   "Playing on other devices": "In riproduzione su altri dispositivi",
   "Left on {player}": "Rimasto su {player}",
   "Your server must support it.": "Il tuo server deve supportarlo.",
-  "At “Original” quality nothing is transcoded.": "Alla qualità “Originale” non viene transcodificato nulla.",
+  "At “Original” quality nothing is converted.": "Alla qualità “Originale” non viene transcodificato nulla.",
   "Uses your files' ReplayGain tags.": "Usa i tag ReplayGain dei tuoi file.",
   "Play similar songs when the queue ends. Mixes always do.": "Riproduce brani simili quando la coda finisce. I mix lo fanno sempre.",
   "Uses no data. Choose otherwise if your downloads are smaller copies. Offline they always play from the phone.": "Riprodurre il file non costa dati. Scegli diversamente se i tuoi download sono copie più piccole. Offline viene sempre usato il file.",

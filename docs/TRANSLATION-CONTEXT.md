@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1014 of them.
+Every string the app can show, under the screen it shows up on. 1015 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -808,12 +808,13 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `All downloaded music will be removed from this device.` |  |
 | `Applies to new downloads only.` | The line under “Download quality”, explaining it |
-| `At “Original” quality nothing is transcoded.` |  |
+| `At “Original” quality nothing is converted.` |  |
 | `Automatic offline mode` | Fall into offline mode by itself when the server cannot be reached, and come back when it can |
 | `Cache size` |  |
 | `Cache songs you play` |  |
 | `Cached songs` |  |
 | `Clear temporary data` | Throw away what was remembered from the server. Downloads are not touched |
+| `Convert lossless files only (downloads)` |  |
 | `Cover art` | Three places, one word: a section header in Settings › Player, a line of the storage bar in Settings › Downloads, and what the screen reader calls the picture in the song information sheet |
 | `Covers fetched: {n}` | Toast after Fetch missing covers: how many pictures came back |
 | `Delete` | The confirm button of a delete dialog, for a playlist or a radio station |
@@ -846,7 +847,6 @@ you are actually typing into, which is easier than reading it here.
 | `Songs you play are saved on this phone and play from there next time, even offline. When it's full, the ones played longest ago make room.` |  |
 | `Storage used` | Section header over the bar showing what is taking up room on the phone |
 | `Temporary data cleared` | Toast: what was remembered from the server was thrown away. Downloads are untouched |
-| `Transcode lossless files only (downloads)` |  |
 | `Your server must support it.` |  |
 
 ## Settings › Equalizer
@@ -1012,10 +1012,11 @@ you are actually typing into, which is easier than reading it here.
 | `Appearance` |  |
 | `Background` | Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover` |
 | `Blurred cover background` | Album page switch: the album cover, blurred, fills the page behind the songs, as on the player. |
+| `Choose another file` | Button under that line: opens the file picker again for another font |
 | `Comfortable` | List density option: the normal, roomier rows. Feminine in Spanish/Catalan agrees with 'densidad'. |
 | `Compact` | List density option: tighter rows, more per screen. |
 | `Corners` |  |
-| `Couldn't load the font` | Toast when the chosen file could not be loaded as a font |
+| `Couldn't load the font` | Title of the sheet shown when the chosen file could not be loaded as a font |
 | `Covers` | Under the Corners tab of Settings › Appearance: the corners of every cover art picture in the app, whose choices are Square, Rounded and More rounded |
 | `Create custom color` |  |
 | `Custom color` |  |
@@ -1035,7 +1036,7 @@ you are actually typing into, which is easier than reading it here.
 | `Lists` |  |
 | `Load a .ttf or .otf file` | Button on the font picker screen to import a custom font file |
 | `Loaded` | Toast after a custom font was loaded successfully |
-| `Make sure the file is a valid .ttf or .otf font.` | Line under that toast, explaining what might be wrong |
+| `Make sure the file is a valid .ttf or .otf font.` | Line under that title, explaining what might be wrong |
 | `Mode` | Heading over the two appearances on the Theme screen. Not a playback mode and not a profile: dark or light. It is called this and not "Appearance" because Appearance is the settings screen one level up |
 | `More rounded` | Corners of the cover art: rounder than the usual |
 | `Normal` | A lyrics size, the default one |
@@ -1072,11 +1073,12 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `Always` | A value of when a downloaded song is played from the file instead of streamed |
-| `At “Original” quality nothing is transcoded.` |  |
+| `At “Original” quality nothing is converted.` |  |
 | `Automatic` | A value of `Normalize volume`: let the app decide between per track and per album |
 | `Autoplay` | When the queue runs out, keep playing with similar songs instead of stopping |
 | `By album` | Volume normalization (ReplayGain) mode: even out loudness album by album |
 | `By track` | Volume normalization (ReplayGain) mode: even out loudness track by track |
+| `Convert lossless files only (streaming)` |  |
 | `Crossfade` | One song fading into the next |
 | `Done` | The button that accepts a fine-tuned number |
 | `Equalizer` |  |
@@ -1108,7 +1110,6 @@ you are actually typing into, which is easier than reading it here.
 | `Streaming codec (Wi-Fi)` |  |
 | `Streaming quality (mobile data)` |  |
 | `Streaming quality (Wi-Fi)` |  |
-| `Transcode lossless files only (streaming)` |  |
 | `Uses no data. Choose otherwise if your downloads are smaller copies. Offline they always play from the phone.` |  |
 | `Uses your files' ReplayGain tags.` | The line under “Normalize volume”, explaining it |
 | `When its songs run out, another round from the same artists.` | The line under “Keep playing when a radio ends”, explaining it |
