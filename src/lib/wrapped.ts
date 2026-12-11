@@ -16,7 +16,6 @@ import {
 } from '@/api/data';
 import type { Song } from '@/api/subsonic';
 
-export const WRAPPED_REPO_URL = 'https://github.com/DevMatei/make-a-wrapped';
 /** How many songs each request reads. */
 const PAGE = 500;
 /** A plain Subsonic server is read whole; past this it stops. */

@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1016 of them.
+Every string the app can show, under the screen it shows up on. 1015 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1296,7 +1296,6 @@ you are actually typing into, which is easier than reading it here.
 | `No plays in {year} yet.` |  |
 | `of your plays went to these ten artists` |  |
 | `plays` | Count of times songs were played, after a number: '1,203 plays' |
-| `Poster design from make a wrapped, by DevMatei` | Credit under the poster. 'make a wrapped' is the name of DevMatei's project, lower case, not translated |
 | `Previous story` |  |
 | `Resonus Wrapped` | Name of the feature, shown on its first story. Usually left as is |
 | `Rewinding your year…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |

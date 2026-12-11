@@ -7,7 +7,6 @@ import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Linking,
   PixelRatio,
   Pressable,
   StyleSheet,
@@ -30,7 +29,7 @@ import { captureRef } from 'react-native-view-shot';
 import Icon from '@/components/Icon';
 import { YearTile } from '@/components/WrappedCard';
 import { useT } from '@/i18n';
-import { WRAPPED_REPO_URL, type WrappedStats } from '@/lib/wrapped';
+import type { WrappedStats } from '@/lib/wrapped';
 
 import { PosterArt, POSTER_H, POSTER_W, posterArtwork, usePosterFonts } from './PosterArt';
 import { LIME } from './stories';
@@ -118,12 +117,6 @@ export function WrappedPosters({ stats }: { stats: WrappedStats }) {
             <Icon name="share-social-outline" size={22} color="#0b0b0b" />
             <Text style={styles.shareText}>{t('Share')}</Text>
           </Pressable>
-          <Pressable
-            onPress={() => void Linking.openURL(WRAPPED_REPO_URL)}
-            accessibilityRole="link"
-          >
-            <Text style={styles.credit}>{t('Poster design from make a wrapped, by DevMatei')}</Text>
-          </Pressable>
         </View>
       </Animated.View>
       <Animated.View
@@ -188,5 +181,4 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   shareText: { color: '#0b0b0b', fontSize: 17, fontWeight: '800' },
-  credit: { color: 'rgba(255,255,255,0.6)', fontSize: 11, textAlign: 'center' },
 });
