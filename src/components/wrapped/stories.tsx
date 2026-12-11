@@ -33,7 +33,7 @@ import { COVER, coverArtUrl } from '@/api/data';
 import Icon from '@/components/Icon';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { YearTile } from '@/components/WrappedCard';
-import { artistsLabel, songsLabel, useT } from '@/i18n';
+import { albumsLabel, artistsLabel, songsLabel, useCountWord, useT } from '@/i18n';
 import { useSettings } from '@/store/settings';
 import type { WrappedStats, WrappedTrack } from '@/lib/wrapped';
 
@@ -557,6 +557,7 @@ function Intro({ stats }: { stats: WrappedStats }) {
 
 function Minutes({ stats, song }: { stats: WrappedStats; song?: WrappedTrack }) {
   const t = useT();
+  const word = useCountWord();
   const { width } = useWindowDimensions();
   const art = cover(song?.coverArt, COVER.thumb);
   // The colour of the record on the turntable.
@@ -602,8 +603,8 @@ function Minutes({ stats, song }: { stats: WrappedStats; song?: WrappedTrack }) 
         />
         {stats.minutes >= 1440 ? (
           <Line delay={900}>
-            {t("That's {count} full days of music", {
-              count: fmt(Math.round(stats.minutes / 1440)),
+            {t("That's {days} of music", {
+              days: `${fmt(Math.round(stats.minutes / 1440))} ${word('full day', Math.round(stats.minutes / 1440))}`,
             })}
           </Line>
         ) : null}
@@ -614,6 +615,7 @@ function Minutes({ stats, song }: { stats: WrappedStats; song?: WrappedTrack }) 
 
 function Variety({ stats }: { stats: WrappedStats }) {
   const t = useT();
+  const lang = useSettings((s) => s.language);
   const { width } = useWindowDimensions();
   const covers = [...new Set(stats.played.map((p) => p.coverArt).filter(Boolean))].slice(
     0,
@@ -654,7 +656,9 @@ function Variety({ stats }: { stats: WrappedStats }) {
           value={stats.songs}
           style={[styles.giant, { fontSize: width * 0.28, color: LIME }]}
         />
-        <Line>{t('by {count} artists', { count: fmt(stats.artistCount) })}</Line>
+        <Line>{t('by {artists}', {
+            artists: artistsLabel(stats.artistCount, lang, fmt(stats.artistCount)),
+          })}</Line>
       </View>
     </Frame>
   );
@@ -806,6 +810,7 @@ function TasteAge({ stats }: { stats: WrappedStats }) {
 
 function Artist({ stats }: { stats: WrappedStats }) {
   const t = useT();
+  const word = useCountWord();
   const { width } = useWindowDimensions();
   const a = stats.artists[0];
   const fallback = cover(
@@ -851,7 +856,7 @@ function Artist({ stats }: { stats: WrappedStats }) {
           {a.name}
         </Animated.Text>
         <Line>
-          <Text style={{ color: LIME, fontWeight: '800' }}>{fmt(a.plays)}</Text> {t('plays')} ·{' '}
+          <Text style={{ color: LIME, fontWeight: '800' }}>{fmt(a.plays)}</Text> {word('play', a.plays)} ·{' '}
           {pct}%
         </Line>
         {rest.length ? (
@@ -874,7 +879,7 @@ function Artist({ stats }: { stats: WrappedStats }) {
                     {x.name}
                   </Text>
                   <Text style={styles.restArtist} numberOfLines={1}>
-                    {fmt(x.plays)} {t('plays')}
+                    {fmt(x.plays)} {word('play', x.plays)}
                   </Text>
                 </View>
               </Animated.View>
@@ -914,6 +919,7 @@ function Step({
 /** The year's top songs: the three most played on a podium, third first, the next two under it. */
 function Songs({ stats }: { stats: WrappedStats }) {
   const t = useT();
+  const word = useCountWord();
   const { width, height } = useWindowDimensions();
   const [first, second, third, ...rest] = stats.tracks;
   const col = (width - 52 - 20) / 3;
@@ -954,7 +960,7 @@ function Songs({ stats }: { stats: WrappedStats }) {
               <Step height={h} delay={delay} color={color}>
                 <Text style={styles.stepNumber}>{n}</Text>
                 <Text style={styles.stepPlays} numberOfLines={1}>
-                  {fmt(tr.plays)} {t('plays')}
+                  {fmt(tr.plays)} {word('play', tr.plays)}
                 </Text>
               </Step>
             </View>
@@ -1213,6 +1219,7 @@ function FanOut({
 
 function Album({ stats }: { stats: WrappedStats }) {
   const t = useT();
+  const word = useCountWord();
   const { width } = useWindowDimensions();
   const al = stats.albums[0];
   const side = [stats.albums[1], stats.albums[2]];
@@ -1261,7 +1268,7 @@ function Album({ stats }: { stats: WrappedStats }) {
         </Animated.Text>
         <Line>
           {al.artist ? `${al.artist} · ` : ''}
-          <Text style={{ color: LIME, fontWeight: '800' }}>{fmt(al.plays)}</Text> {t('plays')}
+          <Text style={{ color: LIME, fontWeight: '800' }}>{fmt(al.plays)}</Text> {word('play', al.plays)}
         </Line>
       </View>
     </Frame>
@@ -1441,6 +1448,8 @@ function Hearted({ stats }: { stats: WrappedStats }) {
 
 function Library({ stats }: { stats: WrappedStats }) {
   const t = useT();
+  const word = useCountWord();
+  const lang = useSettings((s) => s.language);
   const { width } = useWindowDimensions();
   const g = stats.growth!;
   if (g.hearted > 0) return <Hearted stats={stats} />;
@@ -1460,7 +1469,10 @@ function Library({ stats }: { stats: WrappedStats }) {
           prefix="+"
           style={[styles.giant, { fontSize: width * 0.26, color: LIME }]}
         />
-        <Line>{t('songs, on {count} albums', { count: fmt(g.albums) })}</Line>
+        <Line>{t('{songs}, on {albums}', {
+            songs: word('song', g.songs),
+            albums: albumsLabel(g.albums, lang, fmt(g.albums)),
+          })}</Line>
       </View>
     </Frame>
   );

@@ -64,6 +64,8 @@ const PLURALS: Record<string, Partial<Record<Language, string[]>>> = {
   download: { es: ['descarga', 'descargas'], en: ['download', 'downloads'], ca: ['baixada', 'baixades'], ro: ['descărcare', 'descărcări', 'de descărcări'] },
   second: { en: ['second', 'seconds'], es: ['segundo', 'segundos'], ca: ['segon', 'segons'], de: ['Sekunde', 'Sekunden'], fr: ['seconde', 'secondes'], it: ['secondo', 'secondi'], pl: ['s', 's', 's'], 'pt-BR': ['segundo', 'segundos'], ro: ['secundă', 'secunde', 'de secunde'], ru: ['сек.', 'сек.', 'сек.'], sv: ['sekund', 'sekunder'], tr: ['saniye', 'saniye'], uk: ['с', 'с', 'с'], 'zh-CN': ['秒', '秒'] },
   minute: { en: ['minute', 'minutes'], es: ['minuto', 'minutos'], ca: ['minut', 'minuts'], de: ['Minute', 'Minuten'], fr: ['minute', 'minutes'], it: ['minuto', 'minuti'], pl: ['minuta', 'minuty', 'minut'], 'pt-BR': ['minuto', 'minutos'], ro: ['minut', 'minute', 'de minute'], ru: ['мин.', 'мин.', 'мин.'], sv: ['min', 'min'], tr: ['dakika', 'dakika'], uk: ['хв', 'хв', 'хв'], 'zh-CN': ['分钟', '分钟'] },
+  play: { en: ['play', 'plays'], es: ['escucha', 'escuchas'], ca: ['escolta', 'escoltes'], ro: ['redare', 'redări', 'de redări'] },
+  'full day': { en: ['full day', 'full days'], es: ['día entero', 'días enteros'], ca: ['dia sencer', 'dies sencers'], ro: ['zi întreagă', 'zile întregi', 'de zile întregi'] },
 };
 
 /**
@@ -115,16 +117,23 @@ function pluralIndex(lang: Language, n: number): number {
   return rule ? rule(n) : n === 1 ? 0 : 1;
 }
 
-function countLabel(
-  kind: keyof typeof PLURALS,
-  n: number,
-  lang: Language,
-  shown = String(n),
-): string {
+export type CountKind = keyof typeof PLURALS;
+
+/** The word alone, for a count written apart from it ("1,203" in bold, then "plays"). */
+export function countWord(kind: CountKind, n: number, lang: Language): string {
   const forms = PLURALS[kind][lang] ?? PLURALS[kind].en!;
   // Clamp in case the rule asks for an index that language didn't fill in.
-  const idx = Math.min(pluralIndex(lang, n), forms.length - 1);
-  return `${shown} ${forms[idx]}`;
+  return forms[Math.min(pluralIndex(lang, n), forms.length - 1)];
+}
+
+/** `countWord`, bound to the current language. */
+export function useCountWord(): (kind: CountKind, n: number) => string {
+  const lang = useSettings((s) => s.language);
+  return useCallback((kind: CountKind, n: number) => countWord(kind, n, lang), [lang]);
+}
+
+function countLabel(kind: CountKind, n: number, lang: Language, shown = String(n)): string {
+  return `${shown} ${countWord(kind, n, lang)}`;
 }
 
 /** "N song/songs" (or equivalent) per language. */
@@ -144,8 +153,8 @@ export function minutesLabel(n: number, lang: Language): string {
 }
 
 /** "N album/albums" (or equivalent) per language. */
-export function albumsLabel(n: number, lang: Language): string {
-  return countLabel('album', n, lang);
+export function albumsLabel(n: number, lang: Language, shown?: string): string {
+  return countLabel('album', n, lang, shown);
 }
 
 /** "N playlist/playlists" (or equivalent) per language. */

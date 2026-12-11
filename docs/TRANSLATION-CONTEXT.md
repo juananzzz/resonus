@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1015 of them.
+Every string the app can show, under the screen it shows up on. 1014 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1275,11 +1275,12 @@ you are actually typing into, which is easier than reading it here.
 | `{pct}% lossless, mostly at {quality}` | Small line: share of plays in a lossless format; {quality} is like '24-bit · 96 kHz' |
 | `{pct}% of your plays` | Under the format name: the share of this year's plays in that format |
 | `{songs} and {artists}. Here we go.` | Under the year on the first Wrapped story. {songs} and {artists} come with their word: '1,137 songs', '308 artists' |
+| `{songs}, on {albums}` | Wrapped, under '+N' songs added this year: {songs} is the word alone ('songs', after that number), {albums} the number with its word ('12 albums') |
 | `Album of the year` |  |
 | `Almost there, warming up the speakers…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `And {count} new songs in your library` | Small line: how many songs were added to the user's library this year; {count} comes with a plus sign, like +1,234 |
 | `Asking your server nicely…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
-| `by {count} artists` |  |
+| `by {artists}` | Wrapped, under the number of genres: {artists} is the number with its word, '308 artists' |
 | `Couldn't read your plays from the server.` |  |
 | `Counting every play…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `Dusting off your albums…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
@@ -1295,14 +1296,12 @@ you are actually typing into, which is easier than reading it here.
 | `Next story` |  |
 | `No plays in {year} yet.` |  |
 | `of your plays went to these ten artists` |  |
-| `plays` | Count of times songs were played, after a number: '1,203 plays' |
 | `Previous story` |  |
 | `Resonus Wrapped` | Name of the feature, shown on its first story. Usually left as is |
 | `Rewinding your year…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `songs got a heart from you this year` | Under the big number of songs the user marked as favourite (heart) this year |
 | `Songs played` |  |
-| `songs, on {count} albums` |  |
-| `That's {count} full days of music` | Under the minutes listened this year: the same time in whole days |
+| `That's {days} of music` | Under the minutes listened this year: the same time in whole days. {days} is the number with its word, '3 full days' |
 | `the average year of what you played` | Under a big year: the average release year of the songs played this year |
 | `The Explorer` | Listening type: plays spread over many artists. Title case, like a character name |
 | `The latest: {title} · {artist}` | The most recent song given a heart this year: its title and artist |
