@@ -147,6 +147,11 @@ export function GlobalTabBar() {
     router.navigate(href);
   };
 
+  // Faded out, it goes. Left at opacity 0 it came back over the queue opened
+  // from the player on Android, where the opacity did not reach the redrawn
+  // bar, and it sat there over the list with nothing to press.
+  if (!shown && !blurOn) return null;
+
   return (
     <Animated.View
       // Nothing to press once it is on its way out, so a tap meant for the
