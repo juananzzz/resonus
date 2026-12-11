@@ -378,6 +378,20 @@ export default function QueueScreen() {
    * the second, still behind the cursor, does not (#391).
    */
   const tops = useRef<number[]>([]);
+  /**
+   * With few songs after the current one the list cannot scroll far enough to
+   * put it at the top, and stopping wherever the scroll ends cut the row there
+   * in half. Then it stops on the last whole row that fits instead.
+   */
+  const viewHeight = useRef(0);
+  const contentHeight = useRef(0);
+  const wholeRow = (offset: number, rowTops: number[]): number => {
+    const max = contentHeight.current - viewHeight.current;
+    if (!viewHeight.current || !contentHeight.current || offset <= max) return offset;
+    let best = 0;
+    for (const top of rowTops) if (top <= max && top > best) best = top;
+    return best;
+  };
   const [sizes, setSizes] = useState<{ first: number; plain: number } | null>(null);
   const ahead = index - start;
   const measured = (abs: number, height: number) => {
@@ -387,8 +401,14 @@ export default function QueueScreen() {
     if (!first) return;
     if (ahead === 1) {
       // The second row is the current one: it starts right under the first.
-      listRef.current?.scrollToOffset({ offset: first, animated: false });
-      requestAnimationFrame(() => setPlaced(true));
+      const to = () =>
+        listRef.current?.scrollToOffset({ offset: wholeRow(first, [0, first]), animated: false });
+      to();
+      // Again once the list knows its own height and its content's.
+      setTimeout(() => {
+        to();
+        requestAnimationFrame(() => setPlaced(true));
+      }, 80);
     } else if (plain) setSizes({ first, plain });
   };
   // Where each row starts. Kept after the list is placed: without it the list
@@ -411,9 +431,15 @@ export default function QueueScreen() {
     return { offsets, lengths };
   })();
   const target = layout?.offsets[ahead];
+  // For the effect below, which runs once per target and not on every render.
+  const rowTops = useRef<number[]>([]);
+  useEffect(() => {
+    rowTops.current = layout?.offsets ?? [];
+  });
   useEffect(() => {
     if (target == null || placed) return;
-    const to = () => listRef.current?.scrollToOffset({ offset: target, animated: false });
+    const to = () =>
+      listRef.current?.scrollToOffset({ offset: wholeRow(target, rowTops.current), animated: false });
     to();
     // Once more after the rows there are drawn, then it shows.
     const id = setTimeout(() => {
@@ -544,6 +570,12 @@ export default function QueueScreen() {
           }}
           onReorder={({ from, to }: ReorderableListReorderEvent) => {
             moveTrack(start + from, start + to);
+          }}
+          onLayout={(e) => {
+            viewHeight.current = e.nativeEvent.layout.height;
+          }}
+          onContentSizeChange={(_w: number, h: number) => {
+            contentHeight.current = h;
           }}
           contentContainerStyle={[styles.list, { paddingHorizontal: listPad }]}
         />
