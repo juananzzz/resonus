@@ -1296,7 +1296,7 @@ you are actually typing into, which is easier than reading it here.
 | `No plays in {year} yet.` |  |
 | `of your plays went to these ten artists` |  |
 | `plays` | Count of times songs were played, after a number: '1,203 plays' |
-| `Poster made with make a wrapped, by DevMatei` | Credit under the poster. 'make a wrapped' is the name of DevMatei's project, lower case, not translated |
+| `Poster design from make a wrapped, by DevMatei` | Credit under the poster. 'make a wrapped' is the name of DevMatei's project, lower case, not translated |
 | `Previous story` |  |
 | `Resonus Wrapped` | Name of the feature, shown on its first story. Usually left as is |
 | `Rewinding your year…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |

@@ -1,14 +1,14 @@
 /**
  * The year's Wrapped: the numbers come from the server (`lib/wrapped`), told
- * as stories (`components/wrapped`), and end on the poster drawn by make a
- * wrapped, by DevMatei, which that story credits.
+ * as stories (`components/wrapped`), and end on a poster drawn on the phone
+ * from the make a wrapped template that story credits.
  */
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { prefetchPosters, WrappedPosters } from '@/components/wrapped/WrappedPosters';
+import { prefetchPoster, WrappedPosters } from '@/components/wrapped/WrappedPosters';
 import { WrappedLoading } from '@/components/wrapped/WrappedLoading';
 import { WrappedStories } from '@/components/wrapped/WrappedStories';
 import { useT } from '@/i18n';
@@ -32,10 +32,9 @@ export default function WrappedScreen() {
   const data = stats.data;
   const empty = !!data && !data.played.length;
   // The poster is drawn while the stories play, ready by the last one.
-  const client = useQueryClient();
   useEffect(() => {
-    if (data?.played.length) void prefetchPosters(client, data).catch(() => {});
-  }, [client, data]);
+    if (data?.played.length) prefetchPoster(data);
+  }, [data]);
   const poster = useCallback(() => (data ? <WrappedPosters stats={data} /> : null), [data]);
 
   if (data && !empty) {

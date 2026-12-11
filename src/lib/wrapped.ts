@@ -1,18 +1,14 @@
 /**
- * The year's Wrapped: a poster of the year's top artists, songs, minutes and
- * genre, drawn by make a wrapped (https://github.com/DevMatei/make-a-wrapped,
- * by DevMatei) through its public API.
+ * The year's Wrapped: the numbers behind the stories and the poster of the
+ * year's top artists, songs, minutes and genre.
  *
- * The numbers are worked out here, from the server, the way that site does it
+ * The numbers are worked out here, from the server, the way make a wrapped does it
  * for Navidrome: every song last played this year counts with all its plays.
  * Servers keep a count and a last date per song, not a log of every play, so
- * that is as close as any of them can get. Only the finished numbers and one
- * picture leave the phone; the server's address and password never do.
+ * that is as close as any of them can get. Nothing leaves the phone: the
+ * poster is drawn here too (`components/wrapped/PosterArt`).
  */
-import { File, Paths } from 'expo-file-system';
-
 import {
-  coverArtUrl,
   getAlbumList,
   getArtistInfo,
   getStarred,
@@ -20,7 +16,6 @@ import {
 } from '@/api/data';
 import type { Song } from '@/api/subsonic';
 
-const API = 'https://wrapped.devmatei.com/api/v1';
 export const WRAPPED_REPO_URL = 'https://github.com/DevMatei/make-a-wrapped';
 /** How many songs each request reads. */
 const PAGE = 500;
@@ -335,134 +330,4 @@ export async function collectWrapped(
   }
   const growth = await libraryGrowth(year).catch(() => undefined);
   return withArtistImage(computeWrapped(year, songs, (s) => s.playCount ?? 0, growth));
-}
-
-/** Names the app to the API, which make a wrapped asks of every client. */
-const CLIENT = { 'X-Wrapped-Client': 'resonus' };
-
-/** One of the poster designs the API offers. */
-export interface WrappedTemplate {
-  slug: string;
-  name: string;
-  preview: string;
-}
-
-/** The templates, most used first. */
-export async function wrappedTemplates(): Promise<WrappedTemplate[]> {
-  const res = await fetch(`${API}/templates?limit=30&sort=popular`, { headers: CLIENT });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const body = (await res.json()) as {
-    templates?: { slug: string; name: string; links?: { preview?: string } }[];
-  };
-  return (body.templates ?? []).map((t) => ({
-    slug: t.slug,
-    name: t.name,
-    preview: `${t.links?.preview ?? `${API}/templates/${t.slug}/preview.png`}&size=sm`.replace(
-      /^([^?]*)&/,
-      '$1?',
-    ),
-  }));
-}
-
-/** What the API takes as artwork, by the file's first bytes; null for anything else. */
-function imageType(b: Uint8Array): string | null {
-  if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg';
-  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
-  if (b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 && b[9] === 0x45) return 'image/webp';
-  return null;
-}
-
-/** The picture for the poster's artwork slot: the top artist, else the top album. */
-async function artwork(stats: WrappedStats): Promise<{ bytes: Uint8Array; type: string } | null> {
-  const urls: string[] = [];
-  const first = stats.artists[0];
-  if (first?.image) urls.push(first.image);
-  const cover = coverArtUrl(stats.albums[0]?.coverArt, 1000);
-  if (cover) urls.push(cover);
-  for (const url of urls) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) continue;
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      const type = imageType(bytes);
-      if (type) return { bytes, type };
-    } catch {
-      // The next one.
-    }
-  }
-  return null;
-}
-
-const BOUNDARY = 'resonus-wrapped-boundary';
-
-/**
- * The stats and the picture as one multipart body, by hand: the fetch Expo
- * installs takes no file by uri in a FormData, and bytes go up as they are.
- */
-function multipart(payload: string, image: Uint8Array, type: string): Uint8Array {
-  const enc = new TextEncoder();
-  const head = enc.encode(
-    `--${BOUNDARY}\r\nContent-Disposition: form-data; name="payload"\r\n\r\n${payload}\r\n` +
-      `--${BOUNDARY}\r\nContent-Disposition: form-data; name="artwork"; filename="artwork"\r\n` +
-      `Content-Type: ${type}\r\n\r\n`,
-  );
-  const tail = enc.encode(`\r\n--${BOUNDARY}--\r\n`);
-  const out = new Uint8Array(head.length + image.length + tail.length);
-  out.set(head, 0);
-  out.set(image, head.length);
-  out.set(tail, head.length + image.length);
-  return out;
-}
-
-/** Thrown with the API's own message, which says what was wrong. */
-export class WrappedError extends Error {}
-
-/** Draws the poster and returns the PNG file's uri. */
-export async function renderWrapped(stats: WrappedStats, template: string): Promise<string> {
-  const payload = {
-    template,
-    data: {
-      artists: stats.artists.slice(0, TOP).map((a) => a.name.slice(0, 120)),
-      tracks: stats.tracks.map((t) => t.title.slice(0, 120)),
-      albums: stats.albums.map((a) => a.name.slice(0, 120)),
-      minutes: stats.minutes.toLocaleString('en-US'),
-      ...(stats.genre ? { genre: stats.genre.slice(0, 120) } : {}),
-      period: { label: String(stats.year) },
-    },
-    format: 'png',
-  };
-  const art = await artwork(stats).catch(() => null);
-  const res = art
-    ? await fetch(`${API}/wrapped`, {
-        method: 'POST',
-        headers: {
-          ...CLIENT,
-          'Content-Type': `multipart/form-data; boundary=${BOUNDARY}`,
-        },
-        body: multipart(JSON.stringify(payload), art.bytes, art.type).buffer as ArrayBuffer,
-      })
-    : await fetch(`${API}/wrapped`, {
-        method: 'POST',
-        headers: { ...CLIENT, 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as {
-      error?: { message?: string };
-    } | null;
-    throw new WrappedError(body?.error?.message ?? `HTTP ${res.status}`);
-  }
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  // A new name each time: the image view caches by address, and a poster
-  // drawn again under the same name kept showing the one before.
-  // The ones before for this template go; the other templates' stay, since
-  // the screen goes back to them without drawing them again.
-  const prefix = `resonus-wrapped-${stats.year}-${template}-`;
-  for (const f of Paths.cache.list()) {
-    if (f.name.startsWith(prefix)) f.delete();
-  }
-  const out = new File(Paths.cache, `${prefix}${Date.now()}.png`);
-  out.create();
-  out.write(bytes);
-  return out.uri;
 }

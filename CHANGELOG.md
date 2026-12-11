@@ -20,6 +20,7 @@ Releases before 0.2.1 are only listed on the
 ### Changed
 
 - Settings: shorter descriptions on fifteen rows (Discord, downloads, playback, scrobbling, lyrics, addresses), saying what the setting does without how it works inside.
+- Wrapped: the poster is drawn on the phone, in the Hologram design only, so nothing is sent to make a wrapped any more.
 
 ### Fixed
 

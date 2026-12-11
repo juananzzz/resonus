@@ -854,7 +854,7 @@
     "On top of your phone's own text size.": "Description under Text size: the app's choice multiplies the phone's system text size.",
     "Fade on pause and resume": "Setting: the volume ramps down/up briefly when pausing or resuming, instead of cutting. Options are Off or a length in ms.",
     "Your {year} Wrapped": "Card on Home and screen title: a poster of the year's top artists and songs. Keep 'Wrapped' as is, it is the name people know these recaps by",
-    "Poster made with make a wrapped, by DevMatei": "Credit under the poster. 'make a wrapped' is the name of DevMatei's project, lower case, not translated",
+    "Poster design from make a wrapped, by DevMatei": "Credit under the poster. 'make a wrapped' is the name of DevMatei's project, lower case, not translated",
     "Fetch missing covers": "Downloads & offline: button that downloads again the album covers of downloaded music that are no longer on the phone",
     "Covers fetched: {n}": "Toast after Fetch missing covers: how many pictures came back",
     "No covers were missing": "Toast after Fetch missing covers when every cover was already there",
