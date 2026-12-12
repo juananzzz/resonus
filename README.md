@@ -49,13 +49,17 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 
 ## Screenshots
 
-| Home | Player | Lyrics | Album | Artist |
-| :---: | :---: | :---: | :---: | :---: |
-| <img src="./assets/screenshots/framed/dark-home.webp" width="160" alt="Home" /> | <img src="./assets/screenshots/framed/dark-player.webp" width="160" alt="Player" /> | <img src="./assets/screenshots/framed/lyrics.webp" width="160" alt="Synced lyrics" /> | <img src="./assets/screenshots/framed/dark-album.webp" width="160" alt="Album" /> | <img src="./assets/screenshots/framed/artist.webp" width="160" alt="Artist" /> |
+| Home | Player | Lyrics | Album |
+| :---: | :---: | :---: | :---: |
+| <img src="./assets/screenshots/framed/dark-home.webp" width="220" alt="Home" /> | <img src="./assets/screenshots/framed/dark-player.webp" width="220" alt="Player" /> | <img src="./assets/screenshots/framed/lyrics.webp" width="220" alt="Synced lyrics" /> | <img src="./assets/screenshots/framed/dark-album.webp" width="220" alt="Album" /> |
 
-| Library | Queue | Wrapped | Appearance | Servers |
-| :---: | :---: | :---: | :---: | :---: |
-| <img src="./assets/screenshots/framed/dark-library.webp" width="160" alt="Library" /> | <img src="./assets/screenshots/framed/queue.webp" width="160" alt="Queue" /> | <img src="./assets/screenshots/framed/wrapped.webp" width="160" alt="Your year's Wrapped" /> | <img src="./assets/screenshots/framed/appearance.webp" width="160" alt="Appearance settings" /> | <img src="./assets/screenshots/framed/servers.webp" width="160" alt="Supported servers" /> |
+| Artist | Library | Queue |
+| :---: | :---: | :---: |
+| <img src="./assets/screenshots/framed/artist.webp" width="220" alt="Artist" /> | <img src="./assets/screenshots/framed/dark-library.webp" width="220" alt="Library" /> | <img src="./assets/screenshots/framed/queue.webp" width="220" alt="Queue" /> |
+
+| Wrapped | Appearance | Servers |
+| :---: | :---: | :---: |
+| <img src="./assets/screenshots/framed/wrapped.webp" width="220" alt="Your year's Wrapped" /> | <img src="./assets/screenshots/framed/appearance.webp" width="220" alt="Appearance settings" /> | <img src="./assets/screenshots/framed/servers.webp" width="220" alt="Supported servers" /> |
 
 ## Features
 
