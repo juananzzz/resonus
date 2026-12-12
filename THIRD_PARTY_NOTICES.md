@@ -72,8 +72,7 @@ Taken from commit b262ea0ebd872506f790fa9005b9fa59fea63806 (2026-12-09) of
 https://github.com/DevMatei/make-a-wrapped, when the project was licensed under
 AGPL-3.0. `holo-2026.jpg` is that commit's `static/img/holo_2026.jpg`, byte for
 byte (git blob c2f8633468a57490144bf0b5c170d641b45f9996), and the layout is its
-`static/templates/holo-2026.json`. The AGPL-3.0 grant is irrevocable (section
-2), so a later change of license in make a wrapped does not apply to this copy.
+`static/templates/holo-2026.json`.
 
 ## Geist
 
