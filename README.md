@@ -67,7 +67,8 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 
 ### Listening
 
-- **Playback**: gapless, crossfade, built-in equalizer, ReplayGain normalization, playback speed, sleep timer, queue with undo, shuffle, repeat, background & lock-screen controls
+- **Sound**: gapless, crossfade, built-in equalizer, ReplayGain normalization, playback speed
+- **Controls**: queue with undo, shuffle, repeat, sleep timer, background & lock-screen controls
 - **Autoplay & mixes**: keep the music going with similar songs, or start a mix from any track
 - **Synced lyrics**: karaoke view with tap-to-seek, word-by-word highlighting (TTML and enhanced LRC), full-screen mode, optional lookup on [LRCLIB](https://lrclib.net) and [lrc.red](https://lrc.red)
 - **Internet radio**: browse and manage your stations
