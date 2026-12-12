@@ -106,9 +106,7 @@ Android Auto. The app links to it too, from Settings › About.
 
 ## Translations
 
-More languages are welcome via pull request. See
-[TRANSLATING.md](./TRANSLATING.md) for how to add one, plus context for the
-trickier strings.
+New languages are welcome, see [TRANSLATING.md](./TRANSLATING.md).
 
 <a href="./TRANSLATING.md"><img src="https://raw.githubusercontent.com/juananzzz/resonus/i18n-status/translations.svg" alt="Translation progress per language" /></a>
 
