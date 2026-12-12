@@ -28,16 +28,6 @@
 
 ---
 
-## Screenshots
-
-| Home | Player | Album | Library |
-| :---: | :---: | :---: | :---: |
-| <img src="./assets/screenshots/framed/dark-home.webp" width="200" alt="Home, dark" /> | <img src="./assets/screenshots/framed/dark-player.webp" width="200" alt="Player, dark" /> | <img src="./assets/screenshots/framed/dark-album.webp" width="200" alt="Album, dark" /> | <img src="./assets/screenshots/framed/dark-library.webp" width="200" alt="Library, dark" /> |
-
-| Artist | Lyrics | Queue | Servers |
-| :---: | :---: | :---: | :---: |
-| <img src="./assets/screenshots/framed/artist.webp" width="200" alt="Artist" /> | <img src="./assets/screenshots/framed/lyrics.webp" width="200" alt="Synced lyrics" /> | <img src="./assets/screenshots/framed/queue.webp" width="200" alt="Queue" /> | <img src="./assets/screenshots/framed/servers.webp" width="200" alt="Supported servers" /> |
-
 ## Download
 
 You need a Navidrome, OpenSubsonic, Jellyfin or Ampache server, or just music files on your device.
@@ -56,6 +46,16 @@ page and sideload it with AltStore, Sideloadly or similar, or
 to get updates. The build is unsigned, so it is not on the App Store or TestFlight.
 
 Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
+
+## Screenshots
+
+| Home | Player | Album | Library |
+| :---: | :---: | :---: | :---: |
+| <img src="./assets/screenshots/framed/dark-home.webp" width="200" alt="Home, dark" /> | <img src="./assets/screenshots/framed/dark-player.webp" width="200" alt="Player, dark" /> | <img src="./assets/screenshots/framed/dark-album.webp" width="200" alt="Album, dark" /> | <img src="./assets/screenshots/framed/dark-library.webp" width="200" alt="Library, dark" /> |
+
+| Artist | Lyrics | Queue | Servers |
+| :---: | :---: | :---: | :---: |
+| <img src="./assets/screenshots/framed/artist.webp" width="200" alt="Artist" /> | <img src="./assets/screenshots/framed/lyrics.webp" width="200" alt="Synced lyrics" /> | <img src="./assets/screenshots/framed/queue.webp" width="200" alt="Queue" /> | <img src="./assets/screenshots/framed/servers.webp" width="200" alt="Supported servers" /> |
 
 ## Features
 
