@@ -49,13 +49,13 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 
 ## Screenshots
 
-| Home | Player | Album | Library |
-| :---: | :---: | :---: | :---: |
-| <img src="./assets/screenshots/framed/dark-home.webp" width="200" alt="Home, dark" /> | <img src="./assets/screenshots/framed/dark-player.webp" width="200" alt="Player, dark" /> | <img src="./assets/screenshots/framed/dark-album.webp" width="200" alt="Album, dark" /> | <img src="./assets/screenshots/framed/dark-library.webp" width="200" alt="Library, dark" /> |
+| Home | Player | Lyrics | Album | Artist |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="./assets/screenshots/framed/dark-home.webp" width="160" alt="Home" /> | <img src="./assets/screenshots/framed/dark-player.webp" width="160" alt="Player" /> | <img src="./assets/screenshots/framed/lyrics.webp" width="160" alt="Synced lyrics" /> | <img src="./assets/screenshots/framed/dark-album.webp" width="160" alt="Album" /> | <img src="./assets/screenshots/framed/artist.webp" width="160" alt="Artist" /> |
 
-| Artist | Lyrics | Queue | Servers |
-| :---: | :---: | :---: | :---: |
-| <img src="./assets/screenshots/framed/artist.webp" width="200" alt="Artist" /> | <img src="./assets/screenshots/framed/lyrics.webp" width="200" alt="Synced lyrics" /> | <img src="./assets/screenshots/framed/queue.webp" width="200" alt="Queue" /> | <img src="./assets/screenshots/framed/servers.webp" width="200" alt="Supported servers" /> |
+| Library | Queue | Wrapped | Appearance | Servers |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="./assets/screenshots/framed/dark-library.webp" width="160" alt="Library" /> | <img src="./assets/screenshots/framed/queue.webp" width="160" alt="Queue" /> | <img src="./assets/screenshots/framed/wrapped.webp" width="160" alt="Your year's Wrapped" /> | <img src="./assets/screenshots/framed/appearance.webp" width="160" alt="Appearance settings" /> | <img src="./assets/screenshots/framed/servers.webp" width="160" alt="Supported servers" /> |
 
 ## Features
 
