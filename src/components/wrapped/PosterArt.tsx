@@ -1,7 +1,8 @@
 /**
  * The poster itself, drawn here on the phone: the Hologram (2026) template of
- * make a wrapped (https://github.com/DevMatei/make-a-wrapped), its background
- * and layout, in Geist (OFL-1.1, see THIRD_PARTY_NOTICES.md).
+ * make a wrapped (https://github.com/DevMatei/make-a-wrapped, by DevMatei,
+ * AGPL-3.0), its background and layout, in Geist (OFL-1.1). See
+ * THIRD_PARTY_NOTICES.md.
  *
  * Laid out on the template's 1080×1920 canvas and drawn at `scale`, so the
  * same view is the preview on screen and, at full size, the PNG that is shared.

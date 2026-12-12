@@ -56,6 +56,18 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## make a wrapped
+
+The Wrapped poster in `src/components/wrapped/PosterArt.tsx` is the Hologram
+(2026) template of make a wrapped (https://github.com/DevMatei/make-a-wrapped):
+its layout, and its background, `assets/wrapped/holo-2026.jpg`.
+
+Copyright DevMatei
+
+GNU Affero General Public License v3.0
+(https://www.gnu.org/licenses/agpl-3.0.html). Section 13 of the GPL-3.0 that
+covers Resonus allows combining it with AGPL-3.0 work.
+
 ## Geist
 
 The poster's font, `assets/wrapped/Geist-*.ttf`, is Geist
