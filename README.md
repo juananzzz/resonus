@@ -74,6 +74,9 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 - **Podcasts**: search for a show or paste its feed, no server needed; download episodes, favorite them and queue them
 - **Cast to speakers**: UPnP/DLNA renderers and Sonos, with room grouping; local music streams to them too
 - **Android Auto** (experimental)
+- **Scrobbling**: plays reach Last.fm or ListenBrainz through your server, with your own rules for when a song counts
+- **Discord**: show what you're playing on your Discord profile
+- **Home screen widget** with the current song and controls
 
 ### Library and downloads
 
@@ -84,9 +87,10 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 
 ### Personalization
 
-- **Themes**: dark, light, the phone's own or on a schedule, with a palette of accent colors or one of your own
+- **Themes**: dark, light, the phone's own or on a schedule, with a palette of accent colors, one of your own or your wallpaper's (Material You)
 - **Make it yours**: reorder and show/hide Home sections, chips and tabs, app fonts, lyrics size, mini player buttons, swipe actions and more
 - **Landscape and tablet layouts**
+- **Updates from the app**: it tells you when a new version is out and installs it, with what's new
 - **In 14 languages**: English, Spanish, German, Catalan, Russian, Italian, Simplified Chinese, Ukrainian, Polish, Swedish, Brazilian Portuguese, Turkish, French, Romanian
 
 ## FAQ
