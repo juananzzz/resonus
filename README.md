@@ -49,17 +49,17 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 
 ## Screenshots
 
-| Home | Player | Lyrics | Album |
-| :---: | :---: | :---: | :---: |
-| <img src="./assets/screenshots/framed/dark-home.webp" width="220" alt="Home" /> | <img src="./assets/screenshots/framed/dark-player.webp" width="220" alt="Player" /> | <img src="./assets/screenshots/framed/lyrics.webp" width="220" alt="Synced lyrics" /> | <img src="./assets/screenshots/framed/dark-album.webp" width="220" alt="Album" /> |
-
-| Artist | Library | Queue |
+| Home | Player | Lyrics |
 | :---: | :---: | :---: |
-| <img src="./assets/screenshots/framed/artist.webp" width="220" alt="Artist" /> | <img src="./assets/screenshots/framed/dark-library.webp" width="220" alt="Library" /> | <img src="./assets/screenshots/framed/queue.webp" width="220" alt="Queue" /> |
+| <img src="./assets/screenshots/framed/dark-home.webp" width="250" alt="Home" /> | <img src="./assets/screenshots/framed/dark-player.webp" width="250" alt="Player" /> | <img src="./assets/screenshots/framed/lyrics.webp" width="250" alt="Synced lyrics" /> |
 
-| Wrapped | Appearance | Servers |
+| Album | Artist | Library |
 | :---: | :---: | :---: |
-| <img src="./assets/screenshots/framed/wrapped.webp" width="220" alt="Your year's Wrapped" /> | <img src="./assets/screenshots/framed/appearance.webp" width="220" alt="Appearance settings" /> | <img src="./assets/screenshots/framed/servers.webp" width="220" alt="Supported servers" /> |
+| <img src="./assets/screenshots/framed/dark-album.webp" width="250" alt="Album" /> | <img src="./assets/screenshots/framed/artist.webp" width="250" alt="Artist" /> | <img src="./assets/screenshots/framed/dark-library.webp" width="250" alt="Library" /> |
+
+| Queue | Wrapped | Appearance |
+| :---: | :---: | :---: |
+| <img src="./assets/screenshots/framed/queue.webp" width="250" alt="Queue" /> | <img src="./assets/screenshots/framed/wrapped.webp" width="250" alt="Your year's Wrapped" /> | <img src="./assets/screenshots/framed/appearance.webp" width="250" alt="Appearance settings" /> |
 
 ## Features
 
