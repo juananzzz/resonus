@@ -156,9 +156,16 @@ async function itunesArt(song: Song): Promise<string | undefined> {
 
 const artCache = new Map<string, string | null>();
 
+/** Discord's limit for an image URL; a longer one is dropped, so the next source gets a go. */
+const MAX_IMAGE_URL = 300;
+
+function fits(url: string | undefined): string | undefined {
+  return url && url.length <= MAX_IMAGE_URL ? url : undefined;
+}
+
 async function coverFor(song: Song): Promise<string | undefined> {
   // A podcast's picture is the publisher's own, public already.
-  if (song.coverArt && /^https:\/\//i.test(song.coverArt)) return song.coverArt;
+  if (song.coverArt && /^https:\/\//i.test(song.coverArt)) return fits(song.coverArt);
   const key = song.albumId ?? `${song.artist ?? ''}|${song.album ?? ''}`;
   const cached = artCache.get(key);
   if (cached !== undefined) return cached ?? undefined;
@@ -167,10 +174,12 @@ async function coverFor(song: Song): Promise<string | undefined> {
   const a = useAuthStore.getState().auth;
   if (a && song.albumId && !song.podcastChannelId) {
     const found = await getPublicAlbumArt(a, song.albumId).catch(() => undefined);
-    url = found?.url ? publicServerArt(found.url) : undefined;
-    if (!url && found?.musicBrainzId) url = await coverArchiveArt(found.musicBrainzId).catch(() => undefined);
+    url = fits(found?.url ? publicServerArt(found.url) : undefined);
+    if (!url && found?.musicBrainzId) {
+      url = fits(await coverArchiveArt(found.musicBrainzId).catch(() => undefined));
+    }
   }
-  if (!url && !song.podcastChannelId) url = await itunesArt(song).catch(() => undefined);
+  if (!url && !song.podcastChannelId) url = fits(await itunesArt(song).catch(() => undefined));
   artCache.set(key, url ?? null);
   return url;
 }

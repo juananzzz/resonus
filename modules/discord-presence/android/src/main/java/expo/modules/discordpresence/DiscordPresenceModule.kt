@@ -226,7 +226,7 @@ class DiscordPresenceModule : Module() {
           val start = (it["start"] as? Number)?.toLong()
           val end = (it["end"] as? Number)?.toLong()
           if (start != null && end != null) put("timestamps", JSONObject().put("start", start).put("end", end))
-          val image = field(it["image"])
+          val image = imageField(it["image"])
           val album = field(it["album"])
           if (image != null || album != null) {
             put(
@@ -250,11 +250,18 @@ class DiscordPresenceModule : Module() {
     return s.padEnd(2, ' ').take(128)
   }
 
+  /** Discord takes image URLs up to 300 characters; a cut one never loads, so it goes. */
+  private fun imageField(v: Any?): String? {
+    val s = (v as? String)?.trim().orEmpty()
+    return s.takeIf { it.isNotEmpty() && it.length <= MAX_IMAGE_URL }
+  }
+
   private companion object {
     const val SERVICE_ACTION = "com.discord.socialsdk.rpc.IDiscordRpcService"
     /** The official app first, then the client mods antisocialcord knows of. */
     val DISCORD_PACKAGES = listOf("com.discord", "app.revenge", "cocobo1.pupu.app")
     const val RPC_VERSION = "1"
+    const val MAX_IMAGE_URL = 300
     const val LISTENING = 2
     /** Discord's `status_display_type`: which line names the activity. */
     const val DISPLAY_NAME = 0

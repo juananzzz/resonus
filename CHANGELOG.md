@@ -24,6 +24,7 @@ Releases before 0.2.1 are only listed on the
 ### Fixed
 
 - Diagnostics: the section titles line up with the lines under them.
+- Discord: album covers show for most songs again; their links were cut short and most never loaded.
 
 ## [0.8.11] - 2026-12-11
 
