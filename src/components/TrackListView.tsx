@@ -1463,6 +1463,13 @@ export function TrackListView({
       {reorderEngine ? (
         <ReorderableList
           {...reorderListPerf}
+          // A row held at the edge carries the list along one small step a
+          // frame (#336). The library's own way, an animated 80 px scroll
+          // started again 50 ms after each one began, cut every one short:
+          // the list went in jolts with stops between. Its scroll is made a
+          // plain one in patches/react-native-reorderable-list.patch.
+          autoscrollDelay={16}
+          autoscrollSpeedScale={0.12}
           ref={dragListRef}
           onScroll={dragScroll}
           dragEnabled={dragging}
