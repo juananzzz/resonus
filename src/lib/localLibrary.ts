@@ -11,6 +11,7 @@
 import { File as FsFile } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import { StorageAccessFramework } from 'expo-file-system/legacy';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 /**
  * The legacy entry point, spelled out, and it has to stay spelled out.
  *
@@ -951,6 +952,8 @@ interface FolderFile {
   dirUri: string;
   /** The `artist.jpg` of the nearest folder above that has one. */
   artistImage?: string;
+  /** Its date as the native listing brought it, in ms; absent without one. */
+  mtime?: number;
 }
 
 interface FolderListing {
@@ -976,19 +979,59 @@ function leafName(uri: string): string {
  * Walks one folder over SAF: the music in it, and what lies beside the music.
  * No file is opened, so this is also what a check for new music costs.
  */
+const safTree = requireOptionalNativeModule<{
+  list(treeUri: string, maxDepth: number): Promise<{ dirs: string[]; parent: number[]; uris: string[]; mtimes: number[] }>;
+}>('SafTree');
+
+interface Tree {
+  children: Map<string, string[]>;
+  mtimes: Map<string, number>;
+}
+
+/**
+ * The whole tree in one native call, a query per folder with each file's date
+ * in it (#402). Null on a build without the module, or if it fails: then the
+ * walk asks folder by folder as before.
+ */
+async function readTree(treeUri: string): Promise<Tree | null> {
+  if (!safTree) return null;
+  try {
+    const t = await safTree.list(treeUri, MAX_DEPTH);
+    const children = new Map<string, string[]>(t.dirs.map((d) => [d, []]));
+    const mtimes = new Map<string, number>();
+    for (let i = 0; i < t.uris.length; i++) {
+      children.get(t.dirs[t.parent[i]])!.push(t.uris[i]);
+      // The same sum getInfoAsync's date goes through, so a stored date
+      // compares equal and nothing is read again for nothing.
+      mtimes.set(t.uris[i], 0.001 * t.mtimes[i] * 1000);
+    }
+    return { children, mtimes };
+  } catch {
+    return null;
+  }
+}
+
+const MAX_DEPTH = 10;
+
 async function listFolder(treeUri: string, found?: (n: number) => void): Promise<FolderListing> {
   const listing: FolderListing = { files: [], covers: new Map(), playlists: [] };
+  const tree = await readTree(treeUri);
 
   async function walk(dirUri: string, depth: number, artistImage?: string, above?: string): Promise<void> {
     // Ten deep, for the same reason: Genre/Artist/Album/Disc is five before
     // anybody has done anything unusual, and a folder that falls outside is
     // music that silently is not there.
-    if (depth > 10 || listing.files.length >= MAX_SCAN_SONGS) return;
+    if (depth > MAX_DEPTH || listing.files.length >= MAX_SCAN_SONGS) return;
     let entries: string[];
-    try {
-      entries = await StorageAccessFramework.readDirectoryAsync(dirUri);
-    } catch {
-      return;
+    if (tree) {
+      // Not in the tree is not a folder: a file with no extension.
+      entries = tree.children.get(dirUri) ?? [];
+    } else {
+      try {
+        entries = await StorageAccessFramework.readDirectoryAsync(dirUri);
+      } catch {
+        return;
+      }
     }
     const names = entries.map(leafName);
     const cover =
@@ -1006,6 +1049,7 @@ async function listFolder(treeUri: string, found?: (n: number) => void): Promise
           uri: entryUri,
           dirUri,
           artistImage: artist,
+          mtime: tree?.mtimes.get(entryUri),
         });
       } else if (PLAYLIST_FILE.test(names[i])) {
         listing.playlists.push(entryUri);
@@ -1052,7 +1096,7 @@ async function scanFolder(
       if (known && previous?.force) {
         // SAF gives no date with the listing, so noticing a retag is one stat
         // per file; the tag read is what is skipped (#338).
-        if (songNeedsReread(known, await readMtime(raw.uri))) known = undefined;
+        if (songNeedsReread(known, raw.mtime ?? (await readMtime(raw.uri)))) known = undefined;
       }
       let song: Song;
       if (known) {
@@ -1062,7 +1106,7 @@ async function scanFolder(
         let mtime = 0;
         try {
           // SAF gives no mtime in readDirectoryAsync; it is read alongside the tags.
-          [tags, mtime] = await Promise.all([readTags(raw.uri, TEXT_TAG_BYTES), readMtime(raw.uri)]);
+          [tags, mtime] = await Promise.all([readTags(raw.uri, TEXT_TAG_BYTES), raw.mtime ?? readMtime(raw.uri)]);
         } catch {
           // If the ID3 read fails, the filename will have to do.
         }

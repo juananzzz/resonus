@@ -1,0 +1,7 @@
+{
+  "name": "saf-tree",
+  "version": "0.0.1",
+  "description": "Lists a whole SAF folder tree in one call, with dates, for Resonus (local Expo module)",
+  "main": "index.ts",
+  "private": true
+}
