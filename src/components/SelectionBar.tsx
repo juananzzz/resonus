@@ -1,6 +1,7 @@
 /**
- * Floating action bar for multi-select, above the mini player and at the same
- * height as the toast. Shared so every screen with selection shows the same
+ * Floating action bar for multi-select, in the mini player's place: the mini
+ * player steps aside while the bar is up (see `store/selectionBar`), so the
+ * end of the list stays clear of both. Shared so every screen with selection shows the same
  * bar in the same place: it lives here rather than in `TrackListView` because
  * screens that build their own list (a genre's songs) need it too.
  *
@@ -10,25 +11,23 @@
  * in both places: a row repeating a button right above it is a row to read and
  * discard.
  *
- * How high is not a number of its own but `useFloatingBottom`, which is what
- * "clear of the mini player while there is one, and of the navigation bar
- * where there is one" means in one place. It used to be a constant, and it was
- * 24 px short of the mini player once the navigation bar was on: the actions
- * were there and partly behind it, which is the combination people actually
- * run. Then it followed the padding the lists reserve, which always keeps the
- * mini player's room whether or not anything is playing, and on a quiet screen
- * left the bar floating with a hole under it.
+ * How high is `useMiniPlayerBottom`, the mini player's own line, and the
+ * bar is as tall as the mini player. The lists always keep that room free at
+ * their end, so the last row clears the bar. It used to float above the mini
+ * player, past the room the lists keep, and covered the last row.
  *
  * With nothing marked the actions stay visible but dimmed and disabled: they
  * say what selecting is FOR, which an empty bar wouldn't.
  */
 import Icon from '@/components/Icon';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { useFloatingBottom } from '@/hooks/useScreenBottomPadding';
+import { useMiniPlayerBottom } from '@/hooks/useScreenBottomPadding';
+import { CONTENT_MAX_WIDTH, useScreenSize } from '@/hooks/useScreenSize';
 import { useT } from '@/i18n';
-import { colors, fontSize, radius, spacing, themed } from '@/theme';
+import { useSelectionBar } from '@/store/selectionBar';
+import { colors, fontSize, MINI_PLAYER_HEIGHT, radius, restyled, spacing, themed } from '@/theme';
 import { SheetModal } from './SheetModal';
 
 export interface SelectionAction {
@@ -48,8 +47,13 @@ export function SelectionBar({
   menu?: SelectionAction[];
   count: number;
 }) {
-  const bottom = useFloatingBottom();
+  const bottom = useMiniPlayerBottom();
+  const { wide } = useScreenSize();
   const t = useT();
+  useEffect(() => {
+    useSelectionBar.getState().add();
+    return () => useSelectionBar.getState().remove();
+  }, []);
   const openMenu = useRef<() => void>(() => {});
   // Chosen in the sheet, run once it is off screen: an action clears the
   // selection, and that unmounts this bar with the sheet still inside it.
@@ -61,7 +65,8 @@ export function SelectionBar({
 
   return (
     <>
-      <View style={[styles.bar, { bottom }]}>
+      <View style={[styles.slot, { bottom }]} pointerEvents="box-none">
+      <View style={[styles.bar, wide && styles.narrow]}>
         {shown.map((a) => (
           <BarButton key={a.label} action={a} disabled={count === 0} onPress={a.onPress} />
         ))}
@@ -72,6 +77,7 @@ export function SelectionBar({
             onPress={() => openMenu.current()}
           />
         ) : null}
+      </View>
       </View>
       {hasMenu ? (
         <SheetModal
@@ -123,7 +129,7 @@ function BarButton({
       disabled={disabled}
       onPress={onPress}
     >
-      <Icon name={action.icon} size={22} color={colors.onSnackbar} />
+      <Icon name={action.icon} size={22} color={colors.text} />
       <Text style={styles.label} numberOfLines={1}>
         {action.label}
       </Text>
@@ -132,23 +138,28 @@ function BarButton({
 }
 
 const styles = themed((colors) => ({
+  slot: { position: 'absolute', left: 0, right: 0 },
+  // The mini player's card: its margins, corners, shadow and height, so the
+  // bar reads as standing in its place. The colour is the menus'.
   bar: {
-    position: 'absolute',
-    left: spacing.xl,
-    right: spacing.xl,
+    marginHorizontal: spacing.sm,
+    minHeight: MINI_PLAYER_HEIGHT,
     flexDirection: 'row',
-    backgroundColor: colors.snackbar,
-    borderRadius: radius.lg,
-    paddingVertical: spacing.md,
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: restyled(radius.lg, radius.md),
+    boxShadow: '0px 6px 16px rgba(0, 0, 0, 0.3)',
+    paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
   },
+  narrow: { maxWidth: CONTENT_MAX_WIDTH, width: '100%', alignSelf: 'center' },
   action: {
     flex: 1,
     alignItems: 'center',
     gap: 4,
   },
   label: {
-    color: colors.onSnackbar,
+    color: colors.text,
     fontSize: fontSize.xs,
     fontWeight: '500',
   },

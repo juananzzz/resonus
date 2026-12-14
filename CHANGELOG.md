@@ -12,6 +12,7 @@ Releases before 0.2.1 are only listed on the
 ### Changed
 
 - Language: on a first start the app takes the phone's language, if it is one of its own, until one is picked in Settings.
+- Selecting songs: the action bar takes the mini player's place while it is up, in the colours of the menus, and no longer covers the last song of the list.
 - Dialogs (download, remove, new playlist, rename and the rest) rise from the bottom like the menus, with full-width buttons: the answer in colour, Cancel under it.
 - Quality and downloads: "transcode" is now "convert" throughout, so the rows and their descriptions use the same word.
 - A font that can't be loaded is told in the app's own sheet, with a button to choose another file, instead of the system's alert.

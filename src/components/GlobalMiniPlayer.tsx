@@ -10,6 +10,7 @@ import { Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isBareScreen, NO_MINI_PLAYER, useTabBarBottom, useTabBarHeight, useTabBarShown } from '@/hooks/useTabBar';
+import { useSelectionBarUp } from '@/store/selectionBar';
 import { motion } from '@/theme/motion';
 import { MINI_PLAYER_GAP, spacing } from '@/theme';
 import { MiniPlayer } from './MiniPlayer';
@@ -27,7 +28,9 @@ export function GlobalMiniPlayer() {
   // favorites-add too: its search bar lives at the bottom and the mini would
   // cover it. The list is shared because whatever floats at the bottom (the
   // toast, the multi-select bar) has to know where the mini is not.
-  const visible = !NO_MINI_PLAYER.includes(root as string) && !isBareScreen(segments);
+  // A multi-select bar takes its place for as long as it is up.
+  const selecting = useSelectionBarUp();
+  const visible = !NO_MINI_PLAYER.includes(root as string) && !isBareScreen(segments) && !selecting;
   const bottom = withBar ? barHeight + MINI_PLAYER_GAP + barBottom : insets.bottom + spacing.sm;
 
   // Keep the last visible position so it doesn't jump while fading out
