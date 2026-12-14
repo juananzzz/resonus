@@ -27,6 +27,7 @@ Releases before 0.2.1 are only listed on the
 - Discord: album covers show for most songs again; their links were cut short and most never loaded.
 - Downloads: if the list of downloads can't be read at start, the app tries again instead of showing none for the whole session, and the diagnostic report says so (#389).
 - Equalizer: the first song after opening the app fades in over a fifth of a second, to keep out the loud pop some phones make when the equalizer is on (#393).
+- Local music: scanning a folder is about ten times faster, most of all with M4A and FLAC files (#402).
 
 ## [0.8.11] - 2026-12-11
 

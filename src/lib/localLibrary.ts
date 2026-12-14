@@ -8,6 +8,7 @@
  * cover) and builds a catalog of albums and artists out of them. The catalog is
  * cached in memory so the tags are not read again on every query.
  */
+import { File as FsFile } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import { StorageAccessFramework } from 'expo-file-system/legacy';
 /**
@@ -231,16 +232,52 @@ async function readBytes(uri: string, position: number, length: number): Promise
  * expensive hop into native and is only needed for the ID3v1 fallback, dealt
  * with separately and lazily.
  */
-async function readTagBuffer(uri: string, maxBytes: number): Promise<Uint8Array | null> {
+async function readTagBuffer(src: ByteSource, maxBytes: number): Promise<Uint8Array | null> {
   try {
-    const head = await readBytes(uri, 0, 10);
+    const head = await src.read(0, 10);
     if (head.length < 10 || head[0] !== 0x49 || head[1] !== 0x44 || head[2] !== 0x33) {
       return head;
     }
     const tagSize = ((head[6] & 0x7f) << 21) | ((head[7] & 0x7f) << 14) | ((head[8] & 0x7f) << 7) | (head[9] & 0x7f);
-    return await readBytes(uri, 0, Math.min(10 + tagSize, maxBytes));
+    return await src.read(0, Math.min(10 + tagSize, maxBytes));
   } catch {
     return null;
+  }
+}
+
+/** Positional reads from one file, and letting it go. */
+interface ByteSource {
+  read(position: number, length: number): Promise<Uint8Array>;
+  close(): void;
+}
+
+/**
+ * One file, opened once for every read its tags take.
+ *
+ * Reading through `readAsStringAsync` opens the file again for each piece and
+ * sends it over as base64; an M4A or FLAC tag takes ten or more pieces, and
+ * over SAF each opening is a trip through the document provider. That was most
+ * of the time a scan took (#402). A handle keeps one descriptor and seeks.
+ * Where one cannot be had, it falls back to the old way.
+ */
+function openSource(uri: string): ByteSource {
+  try {
+    const handle = new FsFile(uri).open();
+    return {
+      read: async (position, length) => {
+        handle.offset = position;
+        return handle.readBytes(length);
+      },
+      close: () => {
+        try {
+          handle.close();
+        } catch {
+          // already gone
+        }
+      },
+    };
+  } catch {
+    return { read: (position, length) => readBytes(uri, position, length), close: () => {} };
   }
 }
 
@@ -260,14 +297,23 @@ async function readTagBuffer(uri: string, maxBytes: number): Promise<Uint8Array 
  * to get there.
  */
 export async function readTags(uri: string, maxBytes = TAG_CAP): Promise<ID3Tags | null> {
-  const buf = await readTagBuffer(uri, maxBytes);
+  const src = openSource(uri);
+  try {
+    return await readTagsFrom(src, uri, maxBytes);
+  } finally {
+    src.close();
+  }
+}
+
+async function readTagsFrom(src: ByteSource, uri: string, maxBytes: number): Promise<ID3Tags | null> {
+  const buf = await readTagBuffer(src, maxBytes);
   if (!buf) return null;
   // M4A and FLAC keep their tags in their own way, not in ID3 (#249). The text
   // pass leaves their cover out the same way, for the second pass to fetch.
   if (isMp4(buf) || isFlac(buf)) {
     // A read past the end of the file is an empty one, not a failed scan.
     const read = (position: number, length: number) =>
-      readBytes(uri, position, length).catch(() => new Uint8Array(0));
+      src.read(position, length).catch(() => new Uint8Array(0));
     const withCover = maxBytes > TEXT_TAG_BYTES;
     try {
       return isMp4(buf) ? await readMp4Tags(read, withCover, maxBytes) : await readFlacTags(read, withCover, maxBytes);
@@ -277,7 +323,7 @@ export async function readTags(uri: string, maxBytes = TAG_CAP): Promise<ID3Tags
   }
   let tags = parseID3(buf);
   if (maxBytes < TAG_CAP && tags.cutFrame && (tags.cutFrame !== 'APIC' || !tags.title)) {
-    const full = await readTagBuffer(uri, TAG_CAP);
+    const full = await readTagBuffer(src, TAG_CAP);
     if (full) tags = parseID3(full);
   }
   // Only when ID3v2 gave no title do we go to the end for an ID3v1 tag. That is
@@ -288,7 +334,7 @@ export async function readTags(uri: string, maxBytes = TAG_CAP): Promise<ID3Tags
       const info = await FileSystem.getInfoAsync(uri);
       const fileSize = info.exists ? ((info as any).size as number) || 0 : 0;
       if (fileSize > 128) {
-        const v1 = parseID3(await readBytes(uri, fileSize - 128, 128));
+        const v1 = parseID3(await src.read(fileSize - 128, 128));
         if (v1.title) {
           tags.title = v1.title;
           tags.artist = tags.artist || v1.artist;
