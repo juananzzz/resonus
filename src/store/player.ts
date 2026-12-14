@@ -1271,7 +1271,7 @@ async function loadIndex(index: number, autoplay: boolean): Promise<boolean> {
     p.volume = effectiveVolume(song);
     applySpeed(p, song);
     if (startSec > 0) seekActive(startSec);
-    if (autoplay) p.play();
+    if (autoplay) playWarm(p, effectiveVolume(song));
     applyLockScreen(p, song);
     onTrackChanged(song);
     // `playQueue` installs the queue before this player/source exists, so the
@@ -2768,6 +2768,43 @@ function settleFade() {
     // ignore
   }
   fade.onDone?.();
+}
+
+/** Sessions that have already sounded with the equalizer on. */
+const eqWarmSessions = new Set<number>();
+const EQ_WARMUP_MS = 200;
+
+/**
+ * Plays `p`, rising from silence to `vol` when this is the first sound through
+ * its session with the equalizer on: that first moment can come out as one
+ * loud pop on a cold start (#393). Once per session, and only in the
+ * foreground, where the ramp is sure to finish. `ramping` is for a caller
+ * that already fades in on its own.
+ */
+function playWarm(p: AudioPlayer, vol: number, ramping = false) {
+  const sid = p.audioSessionId;
+  const cold = !!sid && useEqualizer.getState().enabled && !eqWarmSessions.has(sid);
+  if (cold) eqWarmSessions.add(sid);
+  if (!cold || ramping || AppState.currentState !== 'active') {
+    p.play();
+    return;
+  }
+  try {
+    p.volume = 0;
+  } catch {
+    // ignore
+  }
+  p.play();
+  const t0 = Date.now();
+  const timer = setInterval(() => {
+    const x = Math.min(1, (Date.now() - t0) / EQ_WARMUP_MS);
+    try {
+      p.volume = vol * x;
+    } catch {
+      // ignore
+    }
+    if (x >= 1) clearInterval(timer);
+  }, 25);
 }
 
 /** Linear ramp of `p`'s volume from `from` to `to` in `pauseFadeMs()`; when done
@@ -4730,7 +4767,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       } catch {
         // ignore
       }
-      p.play();
+      playWarm(p, vol, ramp);
       set({ isPlaying: true });
       // The press is checked, not trusted: see watchResume (#370).
       watchResume();
