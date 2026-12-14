@@ -3,7 +3,8 @@ import { isAnimatedArtworkMode, savedAnimatedArtworkMode, type AnimatedArtworkMo
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 
-import { isLanguage, LANGUAGE_NAMES, type Language } from '@/i18n/languages';
+import { isLanguage, LANGUAGE_NAMES, LANGUAGES, type Language } from '@/i18n/languages';
+import { matchLanguage, systemLocale } from '@/i18n/systemLanguage';
 import { pushArtworkEncodeFps } from '@/lib/artworkEncode';
 import { type TabSegment } from '@/lib/tabOrigin';
 import { hashKey } from '@/lib/localLibrary';
@@ -1531,7 +1532,8 @@ const DEFAULTS = {
   downloadLosslessOnly: false,
   songCache: false,
   songCacheLimitGb: 4,
-  language: 'en' as Language,
+  // The phone's, until one is picked and saved (see LANG_KEY).
+  language: (matchLanguage(systemLocale(), LANGUAGES.map((l) => l.code)) ?? 'en') as Language,
   showAudioQuality: false,
   showRating: false,
   showAlbumInfo: false,
