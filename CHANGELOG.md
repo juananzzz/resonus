@@ -25,6 +25,7 @@ Releases before 0.2.1 are only listed on the
 
 - Diagnostics: the section titles line up with the lines under them.
 - Discord: album covers show for most songs again; their links were cut short and most never loaded.
+- Downloads: if the list of downloads can't be read at start, the app tries again instead of showing none for the whole session, and the diagnostic report says so (#389).
 
 ## [0.8.11] - 2026-12-11
 

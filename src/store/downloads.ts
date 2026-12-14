@@ -1554,16 +1554,21 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       const active = activeServerDir();
       const dirs = active ? [active] : [];
       for (const dir of dirs) {
-        try {
-          // Two columns out of the database, not every song parsed out of a file.
-          // Timed because offline this is on the way in: nothing is drawn until
-          // the app knows whether there is anything downloaded, and on a library
-          // of fifteen thousand that wait is the whole of the first screen.
-          Object.assign(files, await timed('downloads hydrate', () => Db.downloadedFiles(dir)));
-        } catch {
-          // A catalog that cannot be read leaves this profile without
-          // downloads, not the app without an answer: `hydrated` is what the
-          // queue waits on before restoring itself.
+        // Two columns out of the database, not every song parsed out of a file.
+        // Timed because offline this is on the way in: nothing is drawn until
+        // the app knows whether there is anything downloaded, and on a library
+        // of fifteen thousand that wait is the whole of the first screen.
+        // A failed read reads as "nothing downloaded" for the whole session,
+        // with the files still on disk (#389), so it gets a second go and is
+        // written down for the report.
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            Object.assign(files, await timed('downloads hydrate', () => Db.downloadedFiles(dir)));
+            break;
+          } catch (e) {
+            note(`downloads hydrate failed (try ${attempt}): ${e instanceof Error ? e.message : String(e)}`);
+            if (attempt === 1) await new Promise((r) => setTimeout(r, 1000));
+          }
         }
       }
       // Podcast episode files, for the profile that owns them. There is no
