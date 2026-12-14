@@ -8,6 +8,10 @@ name: Test APK
 # those does not belong on the releases page: a beta is meant to be something a
 # lot of people try, not the fourth attempt at a fix that only one person can
 # reproduce. Run it from the Actions tab, pick the branch, send the link.
+#
+# The x86_64 build is for whoever runs Android on a PC (Fyde OS on a Surface,
+# say). It stays out of the releases: the update check of the versions already
+# out there takes the first APK a release has, and could pick this one.
 
 on:
   workflow_dispatch:
@@ -16,8 +20,15 @@ on:
         description: 'What this build is for (shows in the run title)'
         required: false
         default: ''
+      abi:
+        description: 'Architecture: phones, or x86_64 for a PC, a Chromebook or an emulator'
+        type: choice
+        options:
+          - phones
+          - x86_64
+        default: phones
 
-run-name: Test APK · ${{ github.ref_name }} ${{ inputs.note }}
+run-name: Test APK · ${{ github.ref_name }} ${{ inputs.abi }} ${{ inputs.note }}
 
 jobs:
   build:
@@ -67,15 +78,18 @@ jobs:
           RESONUS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x android/gradlew
-          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+          if [ "${{ inputs.abi }}" = x86_64 ]; then abis=x86_64; else abis=armeabi-v7a,arm64-v8a; fi
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=$abis
 
       - name: Name it after the commit
-        run: cp android/app/build/outputs/apk/release/app-release.apk "resonus-test-${GITHUB_SHA::7}.apk"
+        run: |
+          suffix=""; [ "${{ inputs.abi }}" = x86_64 ] && suffix="-x86_64"
+          cp android/app/build/outputs/apk/release/app-release.apk "resonus-test-${GITHUB_SHA::7}${suffix}.apk"
 
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
-          name: resonus-test-${{ github.sha }}
+          name: resonus-test-${{ github.sha }}${{ inputs.abi == 'x86_64' && '-x86_64' || '' }}
           path: resonus-test-*.apk
           # Long enough to chase something over a few days, short enough not to
           # leave signed builds lying around for ever.
