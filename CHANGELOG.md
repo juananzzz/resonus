@@ -31,6 +31,7 @@ Releases before 0.2.1 are only listed on the
 - Downloads: if the list of downloads can't be read at start, the app tries again instead of showing none for the whole session, and the diagnostic report says so (#389).
 - Equalizer: the first song after opening the app fades in over a fifth of a second, to keep out the loud pop some phones make when the equalizer is on (#393).
 - Local music: scanning a folder is about thirty times faster, most of all with M4A and FLAC files (#402).
+- Player: with gesture navigation the controls no longer leave the gesture bar's height empty above the lyrics card, and with three-button navigation the card shows above the buttons instead of under them (#379).
 
 ## [0.8.11] - 2026-12-11
 

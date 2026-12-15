@@ -155,6 +155,12 @@ getItem(LAYOUT_KEY)
 // How much of the lyrics card peeks below the first page (invites swipe).
 const LYRICS_PEEK = 56;
 /**
+ * Up to this much bottom inset is a gesture handle (24), which may sit on the
+ * peeking card. Above it are buttons (48), which the card has to clear or
+ * they cover its title (#379).
+ */
+const GESTURE_INSET_MAX = 32;
+/**
  * Crossfade between one blurred backdrop and the next. Long on purpose: the
  * background changing is not an event, it is the room's light following the
  * song. Nothing is ever asked to fade while this one is still running (see
@@ -545,6 +551,11 @@ export default function PlayerScreen() {
   // `styles.bottom` below).
   const insets = useSafeAreaInsets();
   const approxPageH = screenH - insets.top;
+  // The card's peek already lies over the navigation bar, so the bar is not
+  // kept clear a second time above it: that took the bar's height from the
+  // cover with gesture navigation and left the card under the buttons with
+  // three-button navigation (#379).
+  const peekRoom = LYRICS_PEEK + (insets.bottom > GESTURE_INSET_MAX ? insets.bottom : 0);
   /** What the open before this one measured, if it was on this screen. */
   const remembered = lastLayout?.for === screenH ? lastLayout : null;
   const [pageH, setPageH] = useState(remembered?.pageH ?? 0);
@@ -1343,7 +1354,7 @@ export default function PlayerScreen() {
             // gap is quiet, the layout jumping on every skip is not. A radio,
             // with no lyrics ever, keeps the room as well (`cardRoom`).
             height:
-              (pageH || approxPageH) - (cardRoom ? LYRICS_PEEK : 0),
+              (pageH || approxPageH) - (cardRoom ? peekRoom : 0),
           }}
         >
         <View style={styles.topBar} onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
@@ -1514,7 +1525,8 @@ export default function PlayerScreen() {
         {/* The bottom inset is kept here rather than on the page: the
             scroll has to reach the bottom edge for the lyrics card, and it is
             this block, the last thing on the first page, that must not end up
-            under the navigation bar. */}
+            under the navigation bar. With a card below, the card's room
+            (`peekRoom`) already holds the bar. */}
         <View
           style={[
             styles.bottom,
@@ -1525,7 +1537,7 @@ export default function PlayerScreen() {
             // controls, which is what reads as one row belonging to the card's
             // edge rather than to the controls (#259).
             {
-              paddingBottom: insets.bottom + (cardRoom ? 0 : spacing.xl),
+              paddingBottom: cardRoom ? 0 : insets.bottom + spacing.xl,
             },
           ]}
         >
