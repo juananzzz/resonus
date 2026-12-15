@@ -941,7 +941,7 @@
   "With more than five tabs, only the icons are shown.": "Au-delà de cinq onglets, seules les icônes sont affichées.",
   "Less": "Moins",
   "Start timer": "Lancer le minuteur",
-  "End of song": "Fin du morceau",
+  "End of song": "À la fin",
   "Listening": "Écoute",
   "Look": "Apparence",
   "A few words about this playlist.": "Quelques mots sur cette playlist.",
@@ -1005,5 +1005,6 @@
   "In use": "Utilisée",
   "Not responding": "Ne répond pas",
   "Uses the first address that answers, the local one first.": "Utilise la première adresse qui répond, la locale d'abord.",
-  "Animated covers": "Pochettes animées"
+  "Animated covers": "Pochettes animées",
+  "Your library::tab": "Bibliothèque"
 }

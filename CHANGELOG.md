@@ -23,6 +23,7 @@ Releases before 0.2.1 are only listed on the
 - Library: the scan status, the date of the last scan and Scan now are in one card.
 - Language: the language in use comes first in the list.
 - Translations: German, French, Italian, Polish, Brazilian Portuguese, Romanian, Russian, Swedish, Turkish, Ukrainian and Simplified Chinese have the strings that were still in English translated.
+- Navigation bar: a language whose name for Your library or Home is too long under the icon uses a shorter one there (German, French, Polish and others were cut off), and "End of song" in the sleep timer fits on one line.
 
 ### Fixed
 

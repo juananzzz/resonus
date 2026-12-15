@@ -954,7 +954,7 @@
   "{n} min": "{n} мин",
   "Less": "Меньше",
   "Start timer": "Запустить таймер",
-  "End of song": "Конец композиции",
+  "End of song": "В конце",
   "Listening": "Прослушивание",
   "Look": "Вид",
   "App": "Приложение",
@@ -1019,5 +1019,6 @@
   "Checking…": "Проверка…",
   "In use": "Используется",
   "Not responding": "Не отвечает",
-  "Uses the first address that answers, the local one first.": "Использует первый ответивший адрес, сначала локальный."
+  "Uses the first address that answers, the local one first.": "Использует первый ответивший адрес, сначала локальный.",
+  "Home::tab": "Главная"
 }

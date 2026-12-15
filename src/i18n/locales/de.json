@@ -938,7 +938,7 @@
   "{n} min": "{n} Min.",
   "Less": "Weniger",
   "Start timer": "Timer starten",
-  "End of song": "Ende des Titels",
+  "End of song": "Titelende",
   "Listening": "Hören",
   "Look": "Aussehen",
   "Animated covers": "Animierte Cover",
@@ -1002,5 +1002,6 @@
   "Checking…": "Prüfe…",
   "In use": "In Verwendung",
   "Not responding": "Antwortet nicht",
-  "Uses the first address that answers, the local one first.": "Nimmt die erste Adresse, die antwortet, die lokale zuerst."
+  "Uses the first address that answers, the local one first.": "Nimmt die erste Adresse, die antwortet, die lokale zuerst.",
+  "Your library::tab": "Bibliothek"
 }

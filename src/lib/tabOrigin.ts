@@ -38,11 +38,17 @@ export type TabIcon =
   | 'headset'
   | 'radio';
 
-/** Route of each tab, and the label to call it by (translated where used). */
-export const TABS: { segment: TabSegment; href: string; label: string; icon: TabIcon }[] = [
-  { segment: 'index', href: '/', label: 'Home', icon: 'home' },
+/**
+ * Route of each tab, and the label to call it by (translated where used).
+ * `bar` is the name under the icon when it differs from `label`: a `::tab`
+ * key, so a language whose name for the screen does not fit under an icon can
+ * give the bar a shorter one ("Deine Bibliothek" was cut off) and keep the long
+ * one everywhere else.
+ */
+export const TABS: { segment: TabSegment; href: string; label: string; bar?: string; icon: TabIcon }[] = [
+  { segment: 'index', href: '/', label: 'Home', bar: 'Home::tab', icon: 'home' },
   { segment: 'search', href: '/search', label: 'Search', icon: 'search' },
-  { segment: 'library', href: '/library', label: 'Your library', icon: 'library' },
+  { segment: 'library', href: '/library', label: 'Your library', bar: 'Your library::tab', icon: 'library' },
   { segment: 'explore', href: '/explore', label: 'Explore', icon: 'albums' },
   // Settings as a tab, off by default. Not `/settings`: that is the screen the
   // gear opens, and this tab shows the same one.

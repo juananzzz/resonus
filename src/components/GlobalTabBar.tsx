@@ -221,7 +221,7 @@ export function GlobalTabBar() {
             </View>
             {showLabels ? (
               <Text style={[styles.label, compact && styles.labelCompact, { color }]} numberOfLines={1}>
-                {t(tab.label)}
+                {t(tab.bar ?? tab.label)}
               </Text>
             ) : null}
           </Pressable>

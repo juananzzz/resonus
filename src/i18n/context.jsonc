@@ -695,6 +695,8 @@
     "Share “{name}”": "The sheet's title, with what is being shared",
     "The link expires in": "Heading over the choices below. They are spans from the moment the link is made, not times of day",
     "Never": "A value of `Play downloaded songs from the phone`: always stream, never use the file on the phone. The share sheet's own \"never expires\" is a separate key, `Never::expiry`, so a language that needs two different words can have them",
+    "Your library::tab": "The name under the icon in the navigation bar, where there is room for about twelve letters. Only add it if your `Your library` gets cut off there; a plain \"Library\" is fine",
+    "Home::tab": "The name under the icon in the navigation bar, where there is room for about twelve letters. Only add it if your `Home` gets cut off there",
     "Never::expiry": "Under `The link expires in`: the shared link never stops working. Its own key, so it need not be the same word as `Never` in the playback settings",
     "Pick a date…": "Opens the calendar to choose the day the link stops working",
     "Allow downloads": "Whether whoever gets the link can download the music, not only listen to it",

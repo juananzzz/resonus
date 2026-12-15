@@ -954,7 +954,7 @@
   "{n} min": "{n} хв",
   "Less": "Менше",
   "Start timer": "Запустити таймер",
-  "End of song": "Кінець пісні",
+  "End of song": "У кінці",
   "Listening": "Прослуховування",
   "Look": "Вигляд",
   "App": "Застосунок",
@@ -1018,5 +1018,6 @@
   "Checking…": "Перевірка…",
   "In use": "Використовується",
   "Not responding": "Не відповідає",
-  "Uses the first address that answers, the local one first.": "Використовує першу адресу, що відповість, спершу локальну."
+  "Uses the first address that answers, the local one first.": "Використовує першу адресу, що відповість, спершу локальну.",
+  "Your library::tab": "Бібліотека"
 }

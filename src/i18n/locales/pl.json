@@ -944,7 +944,7 @@
   "Minutes": "Minuty",
   "Less": "Mniej",
   "Start timer": "Uruchom wyłącznik",
-  "End of song": "Koniec utworu",
+  "End of song": "Na koniec",
   "Listening": "Słuchanie",
   "Look": "Wygląd",
   "App": "Aplikacja",
@@ -1009,5 +1009,6 @@
   "Checking…": "Sprawdzanie…",
   "In use": "W użyciu",
   "Not responding": "Nie odpowiada",
-  "Uses the first address that answers, the local one first.": "Używa pierwszego adresu, który odpowie, najpierw lokalnego."
+  "Uses the first address that answers, the local one first.": "Używa pierwszego adresu, który odpowie, najpierw lokalnego.",
+  "Your library::tab": "Biblioteka"
 }
