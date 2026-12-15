@@ -22,6 +22,7 @@ Releases before 0.2.1 are only listed on the
 - Sliders that can be fine-tuned show their value on a chip instead of two small arrows.
 - Library: the scan status, the date of the last scan and Scan now are in one card.
 - Language: the language in use comes first in the list.
+- Translations: French, Polish, Brazilian Portuguese, Romanian, Swedish, Turkish, Ukrainian and Simplified Chinese have the strings that were still in English translated.
 
 ### Fixed
 
