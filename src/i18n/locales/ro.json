@@ -1016,5 +1016,11 @@
   "Wait before showing": "Așteaptă înainte de afișare",
   "So skipping through songs doesn't show each one.": "Ca să nu apară fiecare melodie când treci rapid prin ele.",
   "Card title": "Titlul cardului",
-  "What comes after “Listening to” on top of your profile card.": "Ce apare după „Ascultă” în partea de sus a cardului de profil."
+  "What comes after “Listening to” on top of your profile card.": "Ce apare după „Ascultă” în partea de sus a cardului de profil.",
+  "Choose another file": "Alege alt fișier",
+  "When a song counts as played": "Când o melodie contează ca ascultată",
+  "Checking…": "Se verifică…",
+  "In use": "În uz",
+  "Not responding": "Nu răspunde",
+  "Uses the first address that answers, the local one first.": "Folosește prima adresă care răspunde, mai întâi pe cea locală."
 }
