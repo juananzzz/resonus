@@ -38,6 +38,7 @@ import { artistTargets } from '@/lib/artistNav';
 import { pushOrReplace } from '@/lib/pushOrReplace';
 import { exportToFolder, shareSongFile } from '@/lib/exportSong';
 import { useSharePicker } from '@/store/sharePicker';
+import { useShareCard } from '@/store/shareCard';
 import { normKey, pickFolder } from '@/lib/localLibrary';
 import { useArtistPicker } from '@/store/artistPicker';
 import { useAuthStore } from '@/store/auth';
@@ -821,6 +822,19 @@ export function SongMenuSheet() {
                         label={t('Share')}
                         onPress={() => {
                           close(() => useSharePicker.getState().open({ id: song.id, name: song.title }));
+                        }}
+                      />
+                    ) : null}
+                    {/* A picture for stories: needs no server, so it is there
+                        offline and on the local profile too. A station has no
+                        song of its own to draw. */}
+                    {!song.url ? (
+                      <Action
+                        icon="image-outline"
+                        label={t('Share as image')}
+                        onPress={() => {
+                          useShareCard.getState().open(song);
+                          close(() => router.push('/share-card'));
                         }}
                       />
                     ) : null}

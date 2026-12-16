@@ -1019,5 +1019,8 @@
   "In use": "Використовується",
   "Not responding": "Не відповідає",
   "Uses the first address that answers, the local one first.": "Використовує першу адресу, що відповість, спершу локальну.",
-  "Your library::tab": "Бібліотека"
+  "Your library::tab": "Бібліотека",
+  "Share as image": "Поділитися як зображенням",
+  "Tap up to four lines to put them on the image.": "Торкніться до чотирьох рядків, щоб додати їх на зображення.",
+  "Couldn't make the image": "Не вдалося створити зображення"
 }

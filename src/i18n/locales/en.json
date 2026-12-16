@@ -1017,5 +1017,8 @@
   "Checking…": "Checking…",
   "In use": "In use",
   "Not responding": "Not responding",
-  "Uses the first address that answers, the local one first.": "Uses the first address that answers, the local one first."
+  "Uses the first address that answers, the local one first.": "Uses the first address that answers, the local one first.",
+  "Share as image": "Share as image",
+  "Tap up to four lines to put them on the image.": "Tap up to four lines to put them on the image.",
+  "Couldn't make the image": "Couldn't make the image"
 }

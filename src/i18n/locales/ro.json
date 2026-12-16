@@ -1022,5 +1022,8 @@
   "Checking…": "Se verifică…",
   "In use": "În uz",
   "Not responding": "Nu răspunde",
-  "Uses the first address that answers, the local one first.": "Folosește prima adresă care răspunde, mai întâi pe cea locală."
+  "Uses the first address that answers, the local one first.": "Folosește prima adresă care răspunde, mai întâi pe cea locală.",
+  "Share as image": "Distribuie ca imagine",
+  "Tap up to four lines to put them on the image.": "Atinge până la patru versuri ca să le pui pe imagine.",
+  "Couldn't make the image": "Imaginea nu a putut fi creată"
 }

@@ -1,0 +1,241 @@
+/**
+ * Share as image: a song as a picture for stories (`ShareCardArt`), with up to
+ * four lines of its lyrics if any are picked, handed to the system share sheet
+ * as a 1080×1920 PNG.
+ *
+ * Opened from the song menu, which sets the song first (`useShareCard`). Works
+ * offline and with no server that mints links: it shares a picture, not the
+ * song, so it needs nothing from anyone.
+ */
+import Icon from '@/components/Icon';
+import * as Sharing from 'expo-sharing';
+import { useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  PixelRatio,
+  Pressable,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { captureRef } from 'react-native-view-shot';
+
+import { CACHED_COVER, COVER, songCoverUrl } from '@/api/data';
+import { CARD_H, CARD_W, ShareCardArt } from '@/components/ShareCardArt';
+import { useAccent } from '@/hooks/useAccent';
+import { useDominantColor } from '@/hooks/useDominantColor';
+import { useLyrics } from '@/hooks/useLyrics';
+import { useT } from '@/i18n';
+import { useShareCard } from '@/store/shareCard';
+import { useToast } from '@/store/toast';
+import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+
+/** More than this and the lines push the cover off a story-sized picture. */
+const MAX_LINES = 4;
+
+export default function ShareCardScreen() {
+  useTheme();
+  const router = useRouter();
+  const t = useT();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const accent = useAccent();
+  const toast = useToast((s) => s.show);
+  const song = useShareCard((s) => s.song);
+
+  // Reopened from history with nothing set (a restored stack): nothing to draw.
+  useEffect(() => {
+    if (!song) router.back();
+  }, [song, router]);
+
+  const rawCover = song ? songCoverUrl(song, COVER.full) : undefined;
+  // Offline, a cover comes marked as cache-only: the image cache knows it by
+  // the plain address, so that is the one to ask for (as the Wrapped does).
+  const cover = rawCover?.startsWith(CACHED_COVER) ? rawCover.slice(CACHED_COVER.length) : rawCover;
+  const color = useDominantColor(rawCover);
+  const { data: lyrics, isLoading } = useLyrics(song ?? undefined);
+  // Only lines with words in them: an instrumental gap is an empty line or a
+  // note symbol, and neither is anything to quote.
+  const lyricLines = useMemo(
+    () => (lyrics?.lines ?? []).map((l) => l.value.trim()).filter((v) => /\p{L}/u.test(v)),
+    [lyrics],
+  );
+  const [picked, setPicked] = useState<number[]>([]);
+  const lines = picked.map((i) => lyricLines[i]).filter(Boolean);
+  const toggle = (i: number) =>
+    setPicked((cur) =>
+      cur.includes(i)
+        ? cur.filter((x) => x !== i)
+        : cur.length >= MAX_LINES
+          ? cur
+          : [...cur, i].sort((a, b) => a - b),
+    );
+
+  const full = useRef<View>(null);
+  const [coverDone, setCoverDone] = useState(!cover);
+  const [sharing, setSharing] = useState(false);
+
+  if (!song) return null;
+
+  const hasLyrics = lyricLines.length > 0;
+  // The picture takes the room the lyrics list does not need.
+  const roomH = height - insets.top - insets.bottom - 56 - 96 - (hasLyrics || isLoading ? height * 0.34 : 0);
+  const previewW = Math.min(width - spacing.xl * 2, (roomH * CARD_W) / CARD_H);
+  const artProps = {
+    cover,
+    color,
+    title: song.title,
+    artist: song.artist,
+    lines,
+  };
+
+  const share = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      if (!(await Sharing.isAvailableAsync())) throw new Error('no share sheet');
+      const uri = await captureRef(full, {
+        format: 'png',
+        result: 'tmpfile',
+        width: CARD_W,
+        height: CARD_H,
+      });
+      await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
+    } catch {
+      toast(t("Couldn't make the image"));
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  return (
+    <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      {/* Drawn at full size, so it can be captured, but nowhere on screen. */}
+      <View ref={full} collapsable={false} style={styles.offscreen} pointerEvents="none">
+        <ShareCardArt {...artProps} scale={1 / PixelRatio.get()} onCover={() => setCoverDone(true)} />
+      </View>
+
+      <View style={styles.header}>
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={t('Close')}
+          style={styles.headerButton}
+        >
+          <Icon name="close" size={26} color={colors.text} />
+        </Pressable>
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {t('Share as image')}
+        </Text>
+        <View style={styles.headerButton} />
+      </View>
+
+      <View style={[styles.preview, { width: previewW, height: (previewW * CARD_H) / CARD_W }]}>
+        <ShareCardArt {...artProps} scale={previewW / CARD_W} />
+      </View>
+
+      {isLoading ? (
+        <ActivityIndicator style={styles.lyricsArea} color={colors.textSecondary} />
+      ) : hasLyrics ? (
+        <View style={styles.lyricsArea}>
+          <Text style={styles.hint}>{t('Tap up to four lines to put them on the image.')}</Text>
+          <ScrollView contentContainerStyle={styles.lyricsList} showsVerticalScrollIndicator={false}>
+            {lyricLines.map((line, i) => {
+              const on = picked.includes(i);
+              return (
+                <Pressable
+                  key={i}
+                  onPress={() => toggle(i)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  style={[styles.lyricRow, on && { backgroundColor: accent }]}
+                >
+                  <Text style={[styles.lyricText, on && { color: colors.onAccent }]}>{line}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : (
+        <View style={styles.spacer} />
+      )}
+
+      <Pressable
+        disabled={!coverDone || sharing}
+        onPress={() => void share()}
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          styles.share,
+          { backgroundColor: accent },
+          (!coverDone || sharing || pressed) && { opacity: 0.6 },
+        ]}
+      >
+        {sharing ? (
+          <ActivityIndicator color={colors.onAccent} />
+        ) : (
+          <>
+            <Icon name="share-social-outline" size={22} color={colors.onAccent} />
+            <Text style={[styles.shareText, { color: colors.onAccent }]}>{t('Share')}</Text>
+          </>
+        )}
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = themed((colors) => ({
+  root: { flex: 1, backgroundColor: colors.background },
+  offscreen: { position: 'absolute', left: -10000, top: 0 },
+  header: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+    color: colors.text,
+    fontSize: fontSize.md,
+    fontWeight: '600',
+  },
+  preview: {
+    alignSelf: 'center',
+    borderRadius: radius.md,
+    overflow: 'hidden',
+    marginTop: spacing.sm,
+  },
+  lyricsArea: { flex: 1, marginTop: spacing.md },
+  spacer: { flex: 1 },
+  hint: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    textAlign: 'center',
+    paddingHorizontal: spacing.xl,
+    marginBottom: spacing.sm,
+  },
+  lyricsList: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: 2 },
+  lyricRow: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+  },
+  lyricText: { color: colors.text, fontSize: fontSize.md },
+  share: {
+    height: 54,
+    borderRadius: 27,
+    marginHorizontal: spacing.xl,
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  shareText: { fontSize: fontSize.md, fontWeight: '700' },
+}));

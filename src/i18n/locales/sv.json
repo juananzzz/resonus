@@ -1009,5 +1009,8 @@
   "Not responding": "Svarar inte",
   "Uses the first address that answers, the local one first.": "Använder den första adressen som svarar, den lokala först.",
   "Podcast": "Podd",
-  "Your library::tab": "Bibliotek"
+  "Your library::tab": "Bibliotek",
+  "Share as image": "Dela som bild",
+  "Tap up to four lines to put them on the image.": "Tryck på upp till fyra rader för att lägga dem på bilden.",
+  "Couldn't make the image": "Det gick inte att skapa bilden"
 }

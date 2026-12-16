@@ -1015,5 +1015,8 @@
   "Checking…": "正在检查…",
   "In use": "使用中",
   "Not responding": "无响应",
-  "Uses the first address that answers, the local one first.": "使用第一个响应的地址，优先本地地址。"
+  "Uses the first address that answers, the local one first.": "使用第一个响应的地址，优先本地地址。",
+  "Share as image": "分享为图片",
+  "Tap up to four lines to put them on the image.": "最多点选四行歌词放到图片上。",
+  "Couldn't make the image": "无法生成图片"
 }

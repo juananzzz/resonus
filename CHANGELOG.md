@@ -9,6 +9,10 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+### Added
+
+- Share as image: from a song's menu, a picture of the song for stories, its cover and name on the cover's colour, with up to four lines of its lyrics if you pick them.
+
 ### Changed
 
 - Language: on a first start the app takes the phone's language, if it is one of its own, until one is picked in Settings.

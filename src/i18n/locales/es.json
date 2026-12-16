@@ -1020,5 +1020,8 @@
   "Checking…": "Comprobando…",
   "In use": "En uso",
   "Not responding": "No responde",
-  "Uses the first address that answers, the local one first.": "Usa la primera dirección que responda, primero la local."
+  "Uses the first address that answers, the local one first.": "Usa la primera dirección que responda, primero la local.",
+  "Share as image": "Compartir como imagen",
+  "Tap up to four lines to put them on the image.": "Toca hasta cuatro líneas para ponerlas en la imagen.",
+  "Couldn't make the image": "No se pudo crear la imagen"
 }

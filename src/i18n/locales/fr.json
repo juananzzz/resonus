@@ -1006,5 +1006,8 @@
   "Not responding": "Ne répond pas",
   "Uses the first address that answers, the local one first.": "Utilise la première adresse qui répond, la locale d'abord.",
   "Animated covers": "Pochettes animées",
-  "Your library::tab": "Bibliothèque"
+  "Your library::tab": "Bibliothèque",
+  "Share as image": "Partager en image",
+  "Tap up to four lines to put them on the image.": "Touchez jusqu'à quatre lignes pour les mettre sur l'image.",
+  "Couldn't make the image": "Impossible de créer l'image"
 }

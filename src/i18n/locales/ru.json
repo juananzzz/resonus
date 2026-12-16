@@ -1020,5 +1020,8 @@
   "In use": "Используется",
   "Not responding": "Не отвечает",
   "Uses the first address that answers, the local one first.": "Использует первый ответивший адрес, сначала локальный.",
-  "Home::tab": "Главная"
+  "Home::tab": "Главная",
+  "Share as image": "Поделиться картинкой",
+  "Tap up to four lines to put them on the image.": "Коснитесь до четырёх строк, чтобы добавить их на картинку.",
+  "Couldn't make the image": "Не удалось создать картинку"
 }

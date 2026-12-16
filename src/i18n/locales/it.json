@@ -1004,5 +1004,8 @@
   "Checking…": "Verifica…",
   "In use": "In uso",
   "Not responding": "Non risponde",
-  "Uses the first address that answers, the local one first.": "Usa il primo indirizzo che risponde, prima quello locale."
+  "Uses the first address that answers, the local one first.": "Usa il primo indirizzo che risponde, prima quello locale.",
+  "Share as image": "Condividi come immagine",
+  "Tap up to four lines to put them on the image.": "Tocca fino a quattro righe per metterle sull'immagine.",
+  "Couldn't make the image": "Impossibile creare l'immagine"
 }

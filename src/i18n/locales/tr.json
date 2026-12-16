@@ -1013,5 +1013,8 @@
   "Checking…": "Kontrol ediliyor…",
   "In use": "Kullanımda",
   "Not responding": "Yanıt vermiyor",
-  "Uses the first address that answers, the local one first.": "Yanıt veren ilk adresi kullanır, önce yerel olanı."
+  "Uses the first address that answers, the local one first.": "Yanıt veren ilk adresi kullanır, önce yerel olanı.",
+  "Share as image": "Görsel olarak paylaş",
+  "Tap up to four lines to put them on the image.": "Görsele eklemek için en fazla dört satıra dokunun.",
+  "Couldn't make the image": "Görsel oluşturulamadı"
 }

@@ -1010,5 +1010,8 @@
   "In use": "W użyciu",
   "Not responding": "Nie odpowiada",
   "Uses the first address that answers, the local one first.": "Używa pierwszego adresu, który odpowie, najpierw lokalnego.",
-  "Your library::tab": "Biblioteka"
+  "Your library::tab": "Biblioteka",
+  "Share as image": "Udostępnij jako obraz",
+  "Tap up to four lines to put them on the image.": "Dotknij maksymalnie czterech wierszy, aby dodać je do obrazu.",
+  "Couldn't make the image": "Nie udało się utworzyć obrazu"
 }

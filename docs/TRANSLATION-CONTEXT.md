@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1019 of them.
+Every string the app can show, under the screen it shows up on. 1022 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -129,6 +129,7 @@ you are actually typing into, which is easier than reading it here.
 | `Sending to another app isn't available on this device` | Toast: this phone has nothing that takes a shared file |
 | `Server didn't allow downloads` | Warning after sharing: the link was made and works, but the call that turns downloading on did not go through |
 | `Share “{name}”` | The sheet's title, with what is being shared |
+| `Share as image` | Song menu, and the title of its screen: makes a picture of the song (cover, name, a few lines of lyrics) to post in stories. Not a link to the song |
 | `Shuffle favorites` | Shortcut on the app's launcher icon (long press). Short: launchers cut long labels |
 | `Size` | The size of the quick grid tiles |
 | `Sleep timer` | Stop playing after a while, for falling asleep to |
@@ -1262,6 +1263,14 @@ you are actually typing into, which is easier than reading it here.
 | `Waiting for something to play.` |  |
 | `What comes after “Listening to” on top of your profile card.` | The line under “Card title”, explaining it |
 | `When a song counts as played` |  |
+
+## Share card
+
+| String | What it is |
+| --- | --- |
+| `Couldn't make the image` | Share as image: the picture could not be drawn or the share sheet could not open |
+| `Share as image` | Song menu, and the title of its screen: makes a picture of the song (cover, name, a few lines of lyrics) to post in stories. Not a link to the song |
+| `Tap up to four lines to put them on the image.` | Share as image screen, over the song's lyrics: each line tapped is quoted on the picture |
 
 ## Shortcut
 
