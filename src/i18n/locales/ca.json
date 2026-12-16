@@ -1040,5 +1040,10 @@
   "Password updated": "Contrasenya actualitzada",
   "Couldn't change the password": "No s'ha pogut canviar la contrasenya",
   "The current password is not right": "La contrasenya actual no és correcta",
-  "Your server doesn't let accounts be changed from apps": "El teu servidor no deixa canviar els comptes des d'aplicacions"
+  "Your server doesn't let accounts be changed from apps": "El teu servidor no deixa canviar els comptes des d'aplicacions",
+  "Link": "Enllaç",
+  "Image for stories": "Imatge per a stories",
+  "Four lines at most: tap one to take it off": "Quatre línies com a màxim: toca'n una per treure-la",
+  "{n} of 4 lines on the image": "{n} de 4 línies a la imatge",
+  "Dark::background": "Fosc"
 }

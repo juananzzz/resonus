@@ -12,10 +12,11 @@ Releases before 0.2.1 are only listed on the
 ### Added
 
 - Account: the profile can change your password on the server (Navidrome, Jellyfin and other Subsonic servers), or just save one you already changed elsewhere, without deleting the profile; on Navidrome it also edits your name and email (#380).
-- Share as image: from a song's menu, a picture of the song for stories, its cover and name on the cover's colour, with up to four lines of its lyrics if you pick them.
+- Share as image: Share in a song's menu offers a link or an image for stories, with the cover and name on the cover's color, the blurred cover or a dark background, and up to four lines of its lyrics if you pick them.
 
 ### Changed
 
+- Settings: password fields have an eye to show what you typed, and the last card of a long page no longer sits right against the mini player.
 - Language: on a first start the app takes the phone's language, if it is one of its own, until one is picked in Settings.
 - Selecting songs: the action bar takes the mini player's place while it is up, in the colours of the menus, and no longer covers the last song of the list.
 - Dialogs (download, remove, new playlist, rename and the rest) rise from the bottom like the menus, with full-width buttons: the answer in colour, Cancel under it.

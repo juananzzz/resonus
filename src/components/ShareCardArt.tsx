@@ -6,9 +6,8 @@
  * the same view is the preview on screen and, at full size off screen, the PNG
  * that is shared (the way the Wrapped poster is made).
  *
- * The background is a gradient of the cover's colour rather than the blurred
- * cover the player uses: a blur is drawn by the GPU and does not always come
- * out in the captured picture, a gradient always does.
+ * Three backgrounds to pick from: a gradient of the cover's colour, the cover
+ * itself blurred, or near black.
  */
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -17,6 +16,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { toneOf } from '@/hooks/useDominantColor';
 
 export const CARD_W = 1080;
+/** What is behind the card: the cover's colour, the cover itself blurred, or near black. */
+export type CardBackground = 'color' | 'blur' | 'dark';
 export const CARD_H = 1920;
 
 const LOGO = require('../../assets/images/icon-transparent.png');
@@ -28,6 +29,7 @@ export function ShareCardArt({
   title,
   artist,
   lines,
+  background = 'color',
   onCover,
 }: {
   scale: number;
@@ -38,6 +40,7 @@ export function ShareCardArt({
   artist?: string;
   /** Lyrics lines to quote, in order; none leaves the cover bigger. */
   lines: string[];
+  background?: CardBackground;
   /** Once the cover is in, or has failed: the picture is complete. */
   onCover?: () => void;
 }) {
@@ -72,7 +75,28 @@ export function ShareCardArt({
 
   return (
     <View style={{ width: s(CARD_W), height: s(CARD_H), overflow: 'hidden' }}>
-      <LinearGradient colors={[top, bottom]} style={StyleSheet.absoluteFill} />
+      {background === 'dark' ? (
+        <LinearGradient colors={['#1c1c1e', '#050505']} style={StyleSheet.absoluteFill} />
+      ) : background === 'blur' && cover ? (
+        <>
+          {/* Blurred on the CPU (`blurRadius`), so it is in the pixels the
+              capture reads, unlike a blur view drawn by the GPU. Scaled with
+              the card so the preview and the PNG look alike. */}
+          <Image
+            source={{ uri: cover }}
+            style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.3 }] }]}
+            contentFit="cover"
+            blurRadius={Math.max(4, s(60))}
+            transition={0}
+          />
+          <LinearGradient
+            colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0.8)']}
+            style={StyleSheet.absoluteFill}
+          />
+        </>
+      ) : (
+        <LinearGradient colors={[top, bottom]} style={StyleSheet.absoluteFill} />
+      )}
       {quoting ? (
         // A lyrics card: the words are the picture, so they get the room, and
         // the song is said small above them, cover beside its name.

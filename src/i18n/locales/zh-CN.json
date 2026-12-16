@@ -1034,5 +1034,10 @@
   "Password updated": "密码已更新",
   "Couldn't change the password": "无法更改密码",
   "The current password is not right": "当前密码不正确",
-  "Your server doesn't let accounts be changed from apps": "你的服务器不允许通过应用修改账户"
+  "Your server doesn't let accounts be changed from apps": "你的服务器不允许通过应用修改账户",
+  "Link": "链接",
+  "Image for stories": "快拍图片",
+  "Four lines at most: tap one to take it off": "最多四行：点按一行即可移除",
+  "{n} of 4 lines on the image": "图片上已有 {n}/4 行",
+  "Dark::background": "深色"
 }

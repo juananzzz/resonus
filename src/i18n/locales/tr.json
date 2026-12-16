@@ -1032,5 +1032,10 @@
   "Password updated": "Şifre güncellendi",
   "Couldn't change the password": "Şifre değiştirilemedi",
   "The current password is not right": "Mevcut şifre doğru değil",
-  "Your server doesn't let accounts be changed from apps": "Sunucunuz hesapların uygulamalardan değiştirilmesine izin vermiyor"
+  "Your server doesn't let accounts be changed from apps": "Sunucunuz hesapların uygulamalardan değiştirilmesine izin vermiyor",
+  "Link": "Bağlantı",
+  "Image for stories": "Hikâyeler için görsel",
+  "Four lines at most: tap one to take it off": "En fazla dört satır: kaldırmak için birine dokunun",
+  "{n} of 4 lines on the image": "Görselde {n}/4 satır",
+  "Dark::background": "Koyu"
 }

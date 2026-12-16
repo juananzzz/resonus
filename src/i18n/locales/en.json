@@ -1036,5 +1036,10 @@
   "Password updated": "Password updated",
   "Couldn't change the password": "Couldn't change the password",
   "The current password is not right": "The current password is not right",
-  "Your server doesn't let accounts be changed from apps": "Your server doesn't let accounts be changed from apps"
+  "Your server doesn't let accounts be changed from apps": "Your server doesn't let accounts be changed from apps",
+  "Link": "Link",
+  "Image for stories": "Image for stories",
+  "Four lines at most: tap one to take it off": "Four lines at most: tap one to take it off",
+  "{n} of 4 lines on the image": "{n} of 4 lines on the image",
+  "Dark::background": "Dark"
 }

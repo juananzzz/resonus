@@ -1038,5 +1038,10 @@
   "Password updated": "Пароль оновлено",
   "Couldn't change the password": "Не вдалося змінити пароль",
   "The current password is not right": "Поточний пароль неправильний",
-  "Your server doesn't let accounts be changed from apps": "Ваш сервер не дозволяє змінювати облікові записи з застосунків"
+  "Your server doesn't let accounts be changed from apps": "Ваш сервер не дозволяє змінювати облікові записи з застосунків",
+  "Link": "Посилання",
+  "Image for stories": "Зображення для історій",
+  "Four lines at most: tap one to take it off": "Не більше чотирьох рядків: торкніться рядка, щоб прибрати його",
+  "{n} of 4 lines on the image": "Рядків на зображенні: {n} з 4",
+  "Dark::background": "Темний"
 }

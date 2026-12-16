@@ -1039,5 +1039,10 @@
   "Password updated": "Пароль обновлён",
   "Couldn't change the password": "Не удалось сменить пароль",
   "The current password is not right": "Текущий пароль неверен",
-  "Your server doesn't let accounts be changed from apps": "Ваш сервер не разрешает менять аккаунты из приложений"
+  "Your server doesn't let accounts be changed from apps": "Ваш сервер не разрешает менять аккаунты из приложений",
+  "Link": "Ссылка",
+  "Image for stories": "Картинка для историй",
+  "Four lines at most: tap one to take it off": "Не больше четырёх строк: коснитесь строки, чтобы убрать её",
+  "{n} of 4 lines on the image": "Строк на картинке: {n} из 4",
+  "Dark::background": "Тёмный"
 }

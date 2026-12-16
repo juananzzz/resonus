@@ -199,7 +199,7 @@ export function SongMenuSheet() {
   const favorited = song ? heartedSong(song, podcastFav, favIds) : false;
   const played = usePodcastPlayedIds(song?.podcastChannelId).has(song?.id ?? '');
 
-  const [mode, setMode] = useState<'actions' | 'sleep' | 'sleepCustom' | 'rating' | 'export'>(
+  const [mode, setMode] = useState<'actions' | 'sleep' | 'sleepCustom' | 'rating' | 'export' | 'share'>(
     'actions',
   );
   // The sleep timer's own number, minutes or songs, when none of the chips is it.
@@ -277,6 +277,13 @@ export function SongMenuSheet() {
     } catch {
       toast(t("Couldn't send the file"));
     }
+  }
+
+  /** Opens the share-as-image screen on this song. */
+  function shareImage(close: (after?: () => void) => void) {
+    if (!song) return;
+    useShareCard.getState().open(song);
+    close(() => router.push('/share-card'));
   }
 
   /** Takes the song out of the playlist it is listed in (its own undo toast).
@@ -527,6 +534,21 @@ export function SongMenuSheet() {
                       close();
                     }}
                   />
+                ) : mode === 'share' ? (
+                  <View>
+                    <Pressable style={styles.action} onPress={() => setMode('actions')}>
+                      <Icon name="chevron-back" size={24} color={colors.text} />
+                      <Text style={styles.actionText}>{t('Share')}</Text>
+                    </Pressable>
+                    <Action
+                      icon="link-outline"
+                      label={t('Link')}
+                      onPress={() => {
+                        close(() => useSharePicker.getState().open({ id: song.id, name: song.title }));
+                      }}
+                    />
+                    <Action icon="image-outline" label={t('Image for stories')} onPress={() => shareImage(close)} />
+                  </View>
                 ) : mode === 'export' ? (
                   <View>
                     <Pressable style={styles.action} onPress={() => setMode('actions')}>
@@ -816,25 +838,18 @@ export function SongMenuSheet() {
                     {/* Only with a server that mints share links (`useCanShare`),
                         and never for a station: its `url` is not the server's to
                         share. */}
-                    {canShare && !song.url ? (
+                    {/* One "Share" for both ways out: a link the server makes,
+                        or a picture for stories, which needs no server and so
+                        is there offline and on the local profile too. With no
+                        link to offer it goes straight to the picture. A station
+                        has no song of its own for either. */}
+                    {!song.url ? (
                       <Action
                         icon="share-social-outline"
                         label={t('Share')}
                         onPress={() => {
-                          close(() => useSharePicker.getState().open({ id: song.id, name: song.title }));
-                        }}
-                      />
-                    ) : null}
-                    {/* A picture for stories: needs no server, so it is there
-                        offline and on the local profile too. A station has no
-                        song of its own to draw. */}
-                    {!song.url ? (
-                      <Action
-                        icon="image-outline"
-                        label={t('Share as image')}
-                        onPress={() => {
-                          useShareCard.getState().open(song);
-                          close(() => router.push('/share-card'));
+                          if (canShare) setMode('share');
+                          else shareImage(close);
                         }}
                       />
                     ) : null}

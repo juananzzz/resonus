@@ -15,7 +15,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-import { SettingsGroup, SettingsPage, SettingsScroll, TextRow, settingsStyles } from '@/components/SettingsUI';
+import { SettingsGroup, SettingsPage, SettingsScroll, TextRow } from '@/components/SettingsUI';
 import { useAccent } from '@/hooks/useAccent';
 import { useT } from '@/i18n';
 import { useAuthStore } from '@/store/auth';
@@ -116,7 +116,7 @@ export default function PasswordScreen() {
         </Pressable>
 
         <Pressable accessibilityRole="button" onPress={switchMode} style={styles.link} hitSlop={8}>
-          <Text style={[settingsStyles.rowDescription, styles.linkText]}>
+          <Text style={[styles.linkText, { color: accent }]}>
             {mode === 'change'
               ? t('Already changed it on the server? Save the new one here')
               : t('Change it on the server instead')}
@@ -151,6 +151,14 @@ const styles = themed((colors) => ({
     justifyContent: 'center',
   },
   buttonText: { fontSize: fontSize.md, fontWeight: '700' },
-  link: { alignSelf: 'center', marginTop: spacing.lg, paddingHorizontal: spacing.lg },
-  linkText: { textAlign: 'center', textDecorationLine: 'underline' },
+  // A second way through the screen, not a footnote: as big as the rows and
+  // in the accent, so it reads as something to tap.
+  link: {
+    alignSelf: 'stretch',
+    marginTop: spacing.md,
+    marginHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  linkText: { textAlign: 'center', fontSize: fontSize.md, fontWeight: '600' },
 }));

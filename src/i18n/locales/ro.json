@@ -1041,5 +1041,10 @@
   "Password updated": "Parolă actualizată",
   "Couldn't change the password": "Parola nu a putut fi schimbată",
   "The current password is not right": "Parola actuală nu este corectă",
-  "Your server doesn't let accounts be changed from apps": "Serverul tău nu permite modificarea conturilor din aplicații"
+  "Your server doesn't let accounts be changed from apps": "Serverul tău nu permite modificarea conturilor din aplicații",
+  "Link": "Link",
+  "Image for stories": "Imagine pentru stories",
+  "Four lines at most: tap one to take it off": "Cel mult patru versuri: atinge unul ca să-l scoți",
+  "{n} of 4 lines on the image": "{n} din 4 versuri pe imagine",
+  "Dark::background": "Întunecat"
 }

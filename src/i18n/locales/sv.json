@@ -1028,5 +1028,10 @@
   "Password updated": "Lösenordet uppdaterat",
   "Couldn't change the password": "Det gick inte att byta lösenord",
   "The current password is not right": "Det nuvarande lösenordet stämmer inte",
-  "Your server doesn't let accounts be changed from apps": "Din server tillåter inte att konton ändras från appar"
+  "Your server doesn't let accounts be changed from apps": "Din server tillåter inte att konton ändras från appar",
+  "Link": "Länk",
+  "Image for stories": "Bild för stories",
+  "Four lines at most: tap one to take it off": "Högst fyra rader: tryck på en för att ta bort den",
+  "{n} of 4 lines on the image": "{n} av 4 rader på bilden",
+  "Dark::background": "Mörk"
 }

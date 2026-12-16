@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1038 of them.
+Every string the app can show, under the screen it shows up on. 1043 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -88,8 +88,10 @@ you are actually typing into, which is easier than reading it here.
 | `Go to artist radio` |  |
 | `Go to Podcast` | Song menu: open the show an episode belongs to. Not the act of broadcasting |
 | `Got it` | Sheet shown after an update: the button that closes it. |
+| `Image for stories` | Song menu, after Share: make a picture of the song to post in Instagram/WhatsApp stories |
 | `Less` | Sleep timer stepper: the minus button, one step fewer minutes or songs. |
 | `Library updated` | Toast after the phone finished going through its own files |
+| `Link` | Song menu, after Share: share a link to the song, made by the server |
 | `Mark as played` |  |
 | `Mark as unplayed` |  |
 | `Minutes` | Sleep timer: heading over the 15/30/45/60 min buttons. |
@@ -129,7 +131,6 @@ you are actually typing into, which is easier than reading it here.
 | `Sending to another app isn't available on this device` | Toast: this phone has nothing that takes a shared file |
 | `Server didn't allow downloads` | Warning after sharing: the link was made and works, but the call that turns downloading on did not go through |
 | `Share “{name}”` | The sheet's title, with what is being shared |
-| `Share as image` | Song menu, and the title of its screen: makes a picture of the song (cover, name, a few lines of lyrics) to post in stories. Not a link to the song |
 | `Shuffle favorites` | Shortcut on the app's launcher icon (long press). Short: launchers cut long labels |
 | `Size` | The size of the quick grid tiles |
 | `Sleep timer` | Stop playing after a while, for falling asleep to |
@@ -442,7 +443,6 @@ you are actually typing into, which is easier than reading it here.
 | `Choose the server type` | The line above the list of server kinds |
 | `Couldn't sign in` | Error when we do not know why it failed |
 | `Couldn't sign in; check the account` | Error when the server answered and refused the credentials |
-| `Hide password` |  |
 | `Instead of your password, a key you create on the server and can revoke at any time. Needs Navidrome 0.65 or newer.` | Description under 'Sign in with an API key'. Keep 'Navidrome 0.65' as is. |
 | `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
 | `Language` |  |
@@ -457,7 +457,6 @@ you are actually typing into, which is easier than reading it here.
 | `Saved profiles` | The accounts already signed in to, to pick one |
 | `Scan the whole phone` | The other way: look everywhere for audio files |
 | `Sends the password directly instead of a salted token. Only enable it if your server sits behind a reverse proxy or SSO that requires it.` |  |
-| `Show password` |  |
 | `Sign in` | The button that signs in. A verb |
 | `Sign in with an API key` | Login › Advanced switch: use a server-issued API key instead of username and password. |
 | `Subsonic server` | The type subtitle under Navidrome's logo, the same kind of line as `Media server` |
@@ -1291,8 +1290,13 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `{n} of 4 lines on the image` | Share as image: how many lyrics lines are picked, out of four |
+| `Blurred cover` | A value of `Background`: the album art, blurred, behind the player |
 | `Couldn't make the image` | Share as image: the picture could not be drawn or the share sheet could not open |
-| `Share as image` | Song menu, and the title of its screen: makes a picture of the song (cover, name, a few lines of lyrics) to post in stories. Not a link to the song |
+| `Cover color` | The colour taken from the cover art |
+| `Dark::background` | Share as image: a background choice, near black (next to Cover color and Blurred cover) |
+| `Four lines at most: tap one to take it off` | Share as image: shown when a fifth lyrics line is tapped |
+| `Share as image` | Title of the screen that makes a picture of the song (cover, name, a few lines of lyrics) to post in stories. Not a link to the song |
 | `Tap up to four lines to put them on the image.` | Share as image screen, over the song's lyrics: each line tapped is quoted on the picture |
 
 ## Shortcut
@@ -1417,6 +1421,7 @@ you are actually typing into, which is easier than reading it here.
 | `Exporting…` | The file is being copied out |
 | `Favorites` | The songs, albums and artists you starred |
 | `Find in playlist` | Placeholder of the search box hidden above a tracklist, for finding a song within it |
+| `Hide password` |  |
 | `Hold to go back to {tab}` | The hint on holding the back arrow. `{tab}` is Home, Search or Library |
 | `Home` | The first tab, and a folder in the car |
 | `Library` | The settings section, and a folder in the car |
@@ -1476,6 +1481,7 @@ you are actually typing into, which is easier than reading it here.
 | `Show all` | Opens the full list of what the row is showing a few of |
 | `Show less` | Folds it back |
 | `Show more` | Unfolds the rest of a text that was cut short |
+| `Show password` |  |
 | `Shuffle` | Play in random order |
 | `Size, weight and alignment` |  |
 | `Song` | In search results, the little word under a result saying what kind of thing it is |

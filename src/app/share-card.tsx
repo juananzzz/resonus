@@ -24,7 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 
 import { CACHED_COVER, COVER, songCoverUrl } from '@/api/data';
-import { CARD_H, CARD_W, ShareCardArt } from '@/components/ShareCardArt';
+import { CARD_H, CARD_W, ShareCardArt, type CardBackground } from '@/components/ShareCardArt';
 import { useAccent } from '@/hooks/useAccent';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { useLyrics } from '@/hooks/useLyrics';
@@ -64,15 +64,14 @@ export default function ShareCardScreen() {
     [lyrics],
   );
   const [picked, setPicked] = useState<number[]>([]);
+  const [background, setBackground] = useState<CardBackground>('color');
   const lines = picked.map((i) => lyricLines[i]).filter(Boolean);
-  const toggle = (i: number) =>
-    setPicked((cur) =>
-      cur.includes(i)
-        ? cur.filter((x) => x !== i)
-        : cur.length >= MAX_LINES
-          ? cur
-          : [...cur, i].sort((a, b) => a - b),
-    );
+  const toggle = (i: number) => {
+    if (picked.includes(i)) setPicked(picked.filter((x) => x !== i));
+    // A fifth tap did nothing before, which reads as the app not listening.
+    else if (picked.length >= MAX_LINES) toast(t('Four lines at most: tap one to take it off'));
+    else setPicked([...picked, i].sort((a, b) => a - b));
+  };
 
   const full = useRef<View>(null);
   const [coverDone, setCoverDone] = useState(!cover);
@@ -82,7 +81,8 @@ export default function ShareCardScreen() {
 
   const hasLyrics = lyricLines.length > 0;
   // The picture takes the room the lyrics list does not need.
-  const roomH = height - insets.top - insets.bottom - 56 - 96 - (hasLyrics || isLoading ? height * 0.34 : 0);
+  const roomH =
+    height - insets.top - insets.bottom - 56 - 96 - 52 - (hasLyrics || isLoading ? height * 0.32 : 0);
   const previewW = Math.min(width - spacing.xl * 2, (roomH * CARD_W) / CARD_H);
   const artProps = {
     cover,
@@ -90,6 +90,7 @@ export default function ShareCardScreen() {
     title: song.title,
     artist: song.artist,
     lines,
+    background,
   };
 
   const share = async () => {
@@ -138,11 +139,38 @@ export default function ShareCardScreen() {
         <ShareCardArt {...artProps} scale={previewW / CARD_W} />
       </View>
 
+      <View style={styles.chips} accessibilityRole="radiogroup">
+        {(
+          [
+            ['color', t('Cover color')],
+            ['blur', t('Blurred cover')],
+            ['dark', t('Dark::background')],
+          ] as const
+        ).map(([value, label]) => {
+          const on = background === value;
+          return (
+            <Pressable
+              key={value}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              onPress={() => setBackground(value)}
+              style={[styles.chip, on && { backgroundColor: accent, borderColor: accent }]}
+            >
+              <Text style={[styles.chipText, on && { color: colors.onAccent }]}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       {isLoading ? (
         <ActivityIndicator style={styles.lyricsArea} color={colors.textSecondary} />
       ) : hasLyrics ? (
         <View style={styles.lyricsArea}>
-          <Text style={styles.hint}>{t('Tap up to four lines to put them on the image.')}</Text>
+          <Text style={styles.hint}>
+            {picked.length
+              ? t('{n} of 4 lines on the image', { n: picked.length })
+              : t('Tap up to four lines to put them on the image.')}
+          </Text>
           <ScrollView contentContainerStyle={styles.lyricsList} showsVerticalScrollIndicator={false}>
             {lyricLines.map((line, i) => {
               const on = picked.includes(i);
@@ -210,7 +238,24 @@ const styles = themed((colors) => ({
     overflow: 'hidden',
     marginTop: spacing.sm,
   },
-  lyricsArea: { flex: 1, marginTop: spacing.md },
+  chips: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  chip: {
+    height: 36,
+    paddingHorizontal: spacing.md,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '600' },
+  lyricsArea: { flex: 1, marginTop: spacing.sm },
   spacer: { flex: 1 },
   hint: {
     color: colors.textSecondary,

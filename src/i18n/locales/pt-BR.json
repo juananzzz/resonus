@@ -1030,5 +1030,10 @@
   "Password updated": "Senha atualizada",
   "Couldn't change the password": "Não foi possível alterar a senha",
   "The current password is not right": "A senha atual não está correta",
-  "Your server doesn't let accounts be changed from apps": "Seu servidor não permite alterar contas por apps"
+  "Your server doesn't let accounts be changed from apps": "Seu servidor não permite alterar contas por apps",
+  "Link": "Link",
+  "Image for stories": "Imagem para stories",
+  "Four lines at most: tap one to take it off": "No máximo quatro linhas: toque em uma para tirá-la",
+  "{n} of 4 lines on the image": "{n} de 4 linhas na imagem",
+  "Dark::background": "Escuro"
 }
