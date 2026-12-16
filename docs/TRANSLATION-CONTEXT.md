@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1019 of them.
+Every string the app can show, under the screen it shows up on. 1043 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -88,8 +88,10 @@ you are actually typing into, which is easier than reading it here.
 | `Go to artist radio` |  |
 | `Go to Podcast` | Song menu: open the show an episode belongs to. Not the act of broadcasting |
 | `Got it` | Sheet shown after an update: the button that closes it. |
+| `Image for stories` | Song menu, after Share: make a picture of the song to post in Instagram/WhatsApp stories |
 | `Less` | Sleep timer stepper: the minus button, one step fewer minutes or songs. |
 | `Library updated` | Toast after the phone finished going through its own files |
+| `Link` | Song menu, after Share: share a link to the song, made by the server |
 | `Mark as played` |  |
 | `Mark as unplayed` |  |
 | `Minutes` | Sleep timer: heading over the 15/30/45/60 min buttons. |
@@ -441,7 +443,6 @@ you are actually typing into, which is easier than reading it here.
 | `Choose the server type` | The line above the list of server kinds |
 | `Couldn't sign in` | Error when we do not know why it failed |
 | `Couldn't sign in; check the account` | Error when the server answered and refused the credentials |
-| `Hide password` |  |
 | `Instead of your password, a key you create on the server and can revoke at any time. Needs Navidrome 0.65 or newer.` | Description under 'Sign in with an API key'. Keep 'Navidrome 0.65' as is. |
 | `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
 | `Language` |  |
@@ -456,7 +457,6 @@ you are actually typing into, which is easier than reading it here.
 | `Saved profiles` | The accounts already signed in to, to pick one |
 | `Scan the whole phone` | The other way: look everywhere for audio files |
 | `Sends the password directly instead of a salted token. Only enable it if your server sits behind a reverse proxy or SSO that requires it.` |  |
-| `Show password` |  |
 | `Sign in` | The button that signs in. A verb |
 | `Sign in with an API key` | Login › Advanced switch: use a server-issued API key instead of username and password. |
 | `Subsonic server` | The type subtitle under Navidrome's logo, the same kind of line as `Media server` |
@@ -1004,6 +1004,23 @@ you are actually typing into, which is easier than reading it here.
 | `This address is already in the list.` | Validation message: that one is already there |
 | `Uses the first address that answers, the local one first.` | The line under “Automatic URL switching”, explaining it |
 
+## Settings › Password
+
+| String | What it is |
+| --- | --- |
+| `Already changed it on the server? Save the new one here` | Change password screen, link under the button: switches to only saving on this phone a password that was changed elsewhere |
+| `Change it on the server instead` | Change password screen, link that switches back to changing the password on the server |
+| `Change password` | Profile row, the title of its screen and its button: changes the account's password on the server |
+| `Changes it on your server, for this account. Your downloads, settings and history stay as they are.` |  |
+| `Couldn't change the password` |  |
+| `Current password` | Change password screen: field for the password in use now, which proves the account is yours |
+| `For a password that was already changed on the server. It is checked with the server and saved on this phone.` |  |
+| `New password` |  |
+| `Password updated` |  |
+| `Repeat the new password` | Change password screen: the new password typed a second time, to catch a typo |
+| `The new password is the same as the current one` |  |
+| `The new passwords don't match` |  |
+
 ## Settings › Personalization
 
 | String | What it is |
@@ -1210,18 +1227,24 @@ you are actually typing into, which is easier than reading it here.
 | `Add a photo` | Profile page: pick a profile photo from the gallery. Kept on this phone only. |
 | `Addresses` | Profile page row: the server addresses (opens Network). |
 | `API key` | Login field placeholder when signing in with an OpenSubsonic API key instead of a password. Keep 'API' as is. |
+| `Change password` | Profile row, the title of its screen and its button: changes the account's password on the server |
 | `Change photo` | Accessibility label of the profile photo when one is set. |
+| `Email` | Profile screen, Account section: the account's email address on the server (Navidrome). Also the title of the dialog that edits it |
 | `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
+| `Name` | The Name field when editing a playlist or a station |
+| `None` | One of the choices for the buttons next to play on the mini player: no button at all |
 | `Profile` | Section header over what kind of server the profile is. Not a user profile |
 | `Profile photo` | Title of the dialog a tap on the profile picture opens when it has one: change it or remove it. |
 | `Remove photo` | Takes the profile picture off (on this phone, and on the server for Jellyfin). |
 | `Remove profile` | Profile page button that deletes this saved profile and its downloads. |
 | `Remove profile?` | Dialog title: take a saved account off this phone |
+| `Saved` | Short toast after a change to the account (name or email) was saved on the server |
 | `Saved on this phone; the server didn't take it` | Toast after picking a profile photo on Jellyfin when the upload failed: the photo is still used on this phone. |
 | `Scan, libraries` | The line under “Library”, explaining it |
 | `Server` | Section title on the Profile page: the server this profile signs in to. |
 | `Session` | Profile page, Signs in with: a Jellyfin session token. |
 | `Signs in with` | Profile page field label; value is Password, API key or Session. |
+| `Username` | The username field |
 
 ## Settings › Scrobbling
 
@@ -1262,6 +1285,19 @@ you are actually typing into, which is easier than reading it here.
 | `Waiting for something to play.` |  |
 | `What comes after “Listening to” on top of your profile card.` | The line under “Card title”, explaining it |
 | `When a song counts as played` |  |
+
+## Share card
+
+| String | What it is |
+| --- | --- |
+| `{n} of 4 lines on the image` | Share as image: how many lyrics lines are picked, out of four |
+| `Blurred cover` | A value of `Background`: the album art, blurred, behind the player |
+| `Couldn't make the image` | Share as image: the picture could not be drawn or the share sheet could not open |
+| `Cover color` | The colour taken from the cover art |
+| `Dark::background` | Share as image: a background choice, near black (next to Cover color and Blurred cover) |
+| `Four lines at most: tap one to take it off` | Share as image: shown when a fifth lyrics line is tapped |
+| `Share as image` | Title of the screen that makes a picture of the song (cover, name, a few lines of lyrics) to post in stories. Not a link to the song |
+| `Tap up to four lines to put them on the image.` | Share as image screen, over the song's lyrics: each line tapped is quoted on the picture |
 
 ## Shortcut
 
@@ -1385,6 +1421,7 @@ you are actually typing into, which is easier than reading it here.
 | `Exporting…` | The file is being copied out |
 | `Favorites` | The songs, albums and artists you starred |
 | `Find in playlist` | Placeholder of the search box hidden above a tracklist, for finding a song within it |
+| `Hide password` |  |
 | `Hold to go back to {tab}` | The hint on holding the back arrow. `{tab}` is Home, Search or Library |
 | `Home` | The first tab, and a folder in the car |
 | `Library` | The settings section, and a folder in the car |
@@ -1444,6 +1481,7 @@ you are actually typing into, which is easier than reading it here.
 | `Show all` | Opens the full list of what the row is showing a few of |
 | `Show less` | Folds it back |
 | `Show more` | Unfolds the rest of a text that was cut short |
+| `Show password` |  |
 | `Shuffle` | Play in random order |
 | `Size, weight and alignment` |  |
 | `Song` | In search results, the little word under a result saying what kind of thing it is |
@@ -1454,6 +1492,7 @@ you are actually typing into, which is easier than reading it here.
 | `Sort by` | Heading over the sort options |
 | `Stop` | Stop a download that is running. Not stop playback |
 | `Stop download?` | Dialog title: stop a download that is running |
+| `The current password is not right` | Change password: the server says the current password typed is wrong; nothing was changed |
 | `The line being sung is the lit one` |  |
 | `These lines stand in for the lyrics` |  |
 | `This song can't be cast` | Toast: the speaker or TV will not take this file |
@@ -1466,3 +1505,4 @@ you are actually typing into, which is easier than reading it here.
 | `Website` | A show's ⋯ sheet: opens the publisher's own web page in the browser. Not the feed file |
 | `Wrong username or password` |  |
 | `You're offline` | Said when a manual 'use no network' refused an action that needs the network |
+| `Your server doesn't let accounts be changed from apps` | Navidrome can turn off account editing for users (EnableUserEditing); shown when it is off |

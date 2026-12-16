@@ -26,6 +26,7 @@ import { Gesture, GestureDetector, ScrollView as GestureScrollView, type Gesture
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccent } from '@/hooks/useAccent';
+import { useT } from '@/i18n';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { CONTENT_MAX_WIDTH } from '@/hooks/useScreenSize';
 import { colors, fontSize, radius, spacing, themed, tracking } from '@/theme';
@@ -132,7 +133,10 @@ export function SettingsScroll({
     );
   }, []);
   const target = useMemo(() => (focus ? { label: focus, reveal } : null), [focus, reveal]);
-  const contentStyle = [settingsStyles.content, { paddingBottom: bottomPad }];
+  // A settings page ends on a card, often a red one (Remove profile): left a
+  // list's 12 px above the MiniPlayer it read as stuck to it. A card's gap
+  // more keeps the last one clear of it, like the gaps between the cards.
+  const contentStyle = [settingsStyles.content, { paddingBottom: bottomPad + spacing.xl }];
   return (
     <FocusContext.Provider value={target}>
       {onPullDown ? (
@@ -830,6 +834,7 @@ export function TextRow({
   onChange,
   keyboardType,
   autoCapitalize,
+  secure,
 }: {
   label: string;
   description?: string;
@@ -839,8 +844,12 @@ export function TextRow({
   onChange: (v: string) => void;
   keyboardType?: 'default' | 'url' | 'email-address' | 'numeric';
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  /** A password: drawn as dots, and offered to the password manager. */
+  secure?: boolean;
 }) {
   const accent = useAccent();
+  const t = useT();
+  const [shown, setShown] = useState(false);
   const near = value.length >= maxLength - 3;
   const box = useCardBox();
   return (
@@ -857,18 +866,35 @@ export function TextRow({
           </Text>
         ) : null}
       </View>
-      <TextInput
-        style={settingsStyles.textInput}
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
-        maxLength={maxLength}
-        autoCorrect={false}
-        autoCapitalize={autoCapitalize ?? 'sentences'}
-        keyboardType={keyboardType ?? 'default'}
-        returnKeyType="done"
-      />
+      <View style={settingsStyles.textInputBox}>
+        <TextInput
+          style={[settingsStyles.textInput, settingsStyles.textInputGrow, secure && { paddingRight: 44 }]}
+          value={value}
+          onChangeText={onChange}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textMuted}
+          maxLength={maxLength}
+          autoCorrect={false}
+          autoCapitalize={secure ? 'none' : (autoCapitalize ?? 'sentences')}
+          keyboardType={keyboardType ?? 'default'}
+          secureTextEntry={secure && !shown}
+          textContentType={secure ? 'password' : undefined}
+          returnKeyType="done"
+        />
+        {/* A password typed blind on a phone keyboard is one typo away from
+            locking the account out: the eye shows what was typed. */}
+        {secure ? (
+          <Pressable
+            onPress={() => setShown((v) => !v)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={shown ? t('Hide password') : t('Show password')}
+            style={settingsStyles.eye}
+          >
+            <Icon name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.textSecondary} />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -1029,6 +1055,9 @@ export const settingsStyles = themed((colors) => ({
   },
   textRow: { paddingVertical: spacing.md, paddingHorizontal: spacing.lg, gap: spacing.sm },
   textRowTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  textInputBox: { flexDirection: 'row', alignItems: 'center' },
+  textInputGrow: { flex: 1 },
+  eye: { position: 'absolute', right: spacing.sm, padding: spacing.xs },
   textInput: {
     color: colors.text,
     fontSize: fontSize.md,

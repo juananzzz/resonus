@@ -488,6 +488,10 @@ export default function RootLayout() {
                 name="lyrics"
                 options={FULL_MODAL}
               />
+              <Stack.Screen
+                name="share-card"
+                options={FULL_MODAL}
+              />
             </Stack>
             </BarBlurTarget>
             {auth || offline ? <AppStartupTab /> : null}

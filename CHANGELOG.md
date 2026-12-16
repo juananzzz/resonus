@@ -9,8 +9,14 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+### Added
+
+- Account: the profile can change your password on the server (Navidrome, Jellyfin and other Subsonic servers), or just save one you already changed elsewhere, without deleting the profile; on Navidrome it also edits your name and email (#380).
+- Share as image: Share in a song's menu offers a link or an image for stories, with the cover and name on the cover's color, the blurred cover or a dark background, and up to four lines of its lyrics if you pick them.
+
 ### Changed
 
+- Settings: password fields have an eye to show what you typed, and the last card of a long page no longer sits right against the mini player.
 - Language: on a first start the app takes the phone's language, if it is one of its own, until one is picked in Settings.
 - Selecting songs: the action bar takes the mini player's place while it is up, in the colours of the menus, and no longer covers the last song of the list.
 - Dialogs (download, remove, new playlist, rename and the rest) rise from the bottom like the menus, with full-width buttons: the answer in colour, Cancel under it.
@@ -22,6 +28,8 @@ Releases before 0.2.1 are only listed on the
 - Sliders that can be fine-tuned show their value on a chip instead of two small arrows.
 - Library: the scan status, the date of the last scan and Scan now are in one card.
 - Language: the language in use comes first in the list.
+- Translations: German, French, Italian, Polish, Brazilian Portuguese, Romanian, Russian, Swedish, Turkish, Ukrainian and Simplified Chinese have the strings that were still in English translated.
+- Navigation bar: a language whose name for Your library or Home is too long under the icon uses a shorter one there (German, French, Polish and others were cut off), and "End of song" in the sleep timer fits on one line.
 
 ### Fixed
 

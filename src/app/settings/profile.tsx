@@ -7,6 +7,10 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { useQuery } from '@tanstack/react-query';
+
+import { accountError } from '@/api/backend';
+import { getOwnAccount, updateOwnAccount } from '@/api/navidrome';
 import { serverVersion } from '@/api/subsonic';
 import { Dialog } from '@/components/Dialog';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
@@ -36,6 +40,27 @@ export default function ProfileScreen() {
   const toast = useToast((s) => s.show);
   async function choose() {
     if ((await pick(key, auth)) === 'local') toast(t("Saved on this phone; the server didn't take it"));
+  }
+
+  // Navidrome's name and email for this account, when it can be asked: a
+  // saved password to sign in to its own API with, and a connection.
+  const ndPassword = auth?.serverType === 'navidrome' ? (auth.ndPassword ?? auth.password) : undefined;
+  const { data: account, refetch: refetchAccount } = useQuery({
+    queryKey: ['nd-account', auth?.serverUrl, auth?.username],
+    queryFn: () => getOwnAccount(auth!),
+    enabled: !!ndPassword && !offline,
+    staleTime: 60_000,
+  });
+  const [editing, setEditing] = useState<'name' | 'email' | null>(null);
+  async function saveAccount(changes: { name?: string; email?: string }) {
+    if (!auth || !ndPassword) return;
+    try {
+      await updateOwnAccount(auth, ndPassword, changes);
+      await refetchAccount();
+      toast(t('Saved'));
+    } catch (e) {
+      toast(accountError(e).message);
+    }
   }
 
   if (!auth) return <SettingsPage title={t('Profile')}>{null}</SettingsPage>;
@@ -89,10 +114,44 @@ export default function ProfileScreen() {
 
         <Text style={settingsStyles.sectionTitle}>{t('Account')}</Text>
         <SettingsGroup>
+          {/* The username stays: the profile's data is filed under it, and
+              the server lets only an admin change it (#380). */}
+          <Field label={t('Username')} value={auth.username} />
+          {/* Navidrome lets a user change their own name and email; the other
+              servers have no way to from an app. */}
+          {account ? (
+            <>
+              <SettingRow
+                label={t('Name')}
+                right={account.name || t('None')}
+                chevron
+                disabled={offline}
+                onPress={() => setEditing('name')}
+              />
+              <SettingRow
+                label={t('Email')}
+                right={account.email || t('None')}
+                chevron
+                disabled={offline}
+                onPress={() => setEditing('email')}
+              />
+            </>
+          ) : null}
           <Field
             label={t('Signs in with')}
             value={auth.apiKey ? t('API key') : auth.jfToken ? t('Session') : t('Password')}
           />
+          {/* An API key has no password to change. Offline too: a password
+              changed elsewhere is what makes every request fail, and saving
+              the new one is how to get back. */}
+          {!auth.apiKey ? (
+            <SettingRow
+              label={t('Change password')}
+              icon="lock-closed-outline"
+              chevron
+              onPress={() => router.push('/settings/password')}
+            />
+          ) : null}
         </SettingsGroup>
 
         <SettingsGroup>
@@ -116,6 +175,21 @@ export default function ProfileScreen() {
         onConfirm={() => {
           setPhotoMenu(false);
           void choose();
+        }}
+      />
+      <Dialog
+        visible={!!editing}
+        title={editing === 'email' ? t('Email') : t('Name')}
+        input={{
+          initialValue: (editing === 'email' ? account?.email : account?.name) ?? '',
+          placeholder: editing === 'email' ? t('Email') : t('Name'),
+        }}
+        confirmLabel={t('Save')}
+        onCancel={() => setEditing(null)}
+        onConfirm={(value) => {
+          const field = editing;
+          setEditing(null);
+          if (field) void saveAccount({ [field]: value.trim() });
         }}
       />
       <Dialog
