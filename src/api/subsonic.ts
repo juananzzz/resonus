@@ -2102,3 +2102,27 @@ export interface PodcastEpisode {
   url?: string;
   mimeType?: string;
 }
+
+/**
+ * Gives the signed-in user a new password (`changePassword`). Any user may
+ * change their own; the server does not ask for the current one, so the caller
+ * checks it against what the profile holds first (`matchesSaved`).
+ */
+export async function changePassword(auth: SubsonicAuth, password: string): Promise<void> {
+  await request(auth, 'changePassword', {
+    username: auth.username,
+    password: `enc:${hexEncodeUtf8(password)}`,
+  });
+}
+
+/**
+ * Whether `password` is the one this profile signs in with, from what it holds:
+ * the cleartext if it keeps one, else the token it was salted into. Undefined
+ * when it holds neither (an API key), so there is nothing to compare.
+ */
+export async function matchesSaved(auth: SubsonicAuth, password: string): Promise<boolean | undefined> {
+  if (auth.password !== undefined) return auth.password === password;
+  if (!auth.token || !auth.salt) return undefined;
+  const token = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.MD5, password + auth.salt);
+  return token === auth.token;
+}

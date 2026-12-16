@@ -1016,5 +1016,21 @@
   "Uses the first address that answers, the local one first.": "Yanıt veren ilk adresi kullanır, önce yerel olanı.",
   "Share as image": "Görsel olarak paylaş",
   "Tap up to four lines to put them on the image.": "Görsele eklemek için en fazla dört satıra dokunun.",
-  "Couldn't make the image": "Görsel oluşturulamadı"
+  "Couldn't make the image": "Görsel oluşturulamadı",
+  "Saved": "Kaydedildi",
+  "Email": "E-posta",
+  "Change password": "Şifreyi değiştir",
+  "Current password": "Mevcut şifre",
+  "New password": "Yeni şifre",
+  "Repeat the new password": "Yeni şifreyi tekrarlayın",
+  "The new passwords don't match": "Yeni şifreler eşleşmiyor",
+  "The new password is the same as the current one": "Yeni şifre mevcut şifreyle aynı",
+  "Changes it on your server, for this account. Your downloads, settings and history stay as they are.": "Bu hesap için sunucunuzda değiştirir. İndirmeleriniz, ayarlarınız ve geçmişiniz olduğu gibi kalır.",
+  "For a password that was already changed on the server. It is checked with the server and saved on this phone.": "Sunucuda zaten değiştirilmiş bir şifre için. Sunucuyla doğrulanır ve bu telefona kaydedilir.",
+  "Already changed it on the server? Save the new one here": "Sunucuda zaten değiştirdiniz mi? Yenisini buraya kaydedin",
+  "Change it on the server instead": "Bunun yerine sunucuda değiştir",
+  "Password updated": "Şifre güncellendi",
+  "Couldn't change the password": "Şifre değiştirilemedi",
+  "The current password is not right": "Mevcut şifre doğru değil",
+  "Your server doesn't let accounts be changed from apps": "Sunucunuz hesapların uygulamalardan değiştirilmesine izin vermiyor"
 }

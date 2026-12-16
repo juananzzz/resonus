@@ -1524,3 +1524,21 @@ export function streamUrl(
     StartTimeTicks: timeOffset > 0 ? Math.round(timeOffset * TICKS_PER_SECOND) : undefined,
   });
 }
+
+/**
+ * Gives the signed-in user a new password. Jellyfin checks the current one
+ * itself and answers 403 when it is wrong.
+ */
+export async function changePassword(auth: SubsonicAuth, current: string, next: string): Promise<void> {
+  try {
+    await request(auth, `/Users/${auth.jfUserId}/Password`, {}, {
+      method: 'POST',
+      body: { CurrentPw: current, NewPw: next },
+    });
+  } catch (e) {
+    if (e instanceof SubsonicRequestError && e.code === 403) {
+      throw new SubsonicRequestError(tg('The current password is not right'), false, 403);
+    }
+    throw e;
+  }
+}

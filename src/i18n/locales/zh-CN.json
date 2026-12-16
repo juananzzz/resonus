@@ -1018,5 +1018,21 @@
   "Uses the first address that answers, the local one first.": "使用第一个响应的地址，优先本地地址。",
   "Share as image": "分享为图片",
   "Tap up to four lines to put them on the image.": "最多点选四行歌词放到图片上。",
-  "Couldn't make the image": "无法生成图片"
+  "Couldn't make the image": "无法生成图片",
+  "Saved": "已保存",
+  "Email": "电子邮箱",
+  "Change password": "更改密码",
+  "Current password": "当前密码",
+  "New password": "新密码",
+  "Repeat the new password": "再次输入新密码",
+  "The new passwords don't match": "两次输入的新密码不一致",
+  "The new password is the same as the current one": "新密码与当前密码相同",
+  "Changes it on your server, for this account. Your downloads, settings and history stay as they are.": "在你的服务器上为此账户更改密码。你的下载、设置和历史记录保持不变。",
+  "For a password that was already changed on the server. It is checked with the server and saved on this phone.": "适用于已在服务器上更改过的密码。会先向服务器验证，再保存到这台手机上。",
+  "Already changed it on the server? Save the new one here": "已在服务器上改过了？在这里保存新密码",
+  "Change it on the server instead": "改为在服务器上更改",
+  "Password updated": "密码已更新",
+  "Couldn't change the password": "无法更改密码",
+  "The current password is not right": "当前密码不正确",
+  "Your server doesn't let accounts be changed from apps": "你的服务器不允许通过应用修改账户"
 }

@@ -1013,5 +1013,21 @@
   "Your library::tab": "Biblioteka",
   "Share as image": "Udostępnij jako obraz",
   "Tap up to four lines to put them on the image.": "Dotknij maksymalnie czterech wierszy, aby dodać je do obrazu.",
-  "Couldn't make the image": "Nie udało się utworzyć obrazu"
+  "Couldn't make the image": "Nie udało się utworzyć obrazu",
+  "Saved": "Zapisano",
+  "Email": "E-mail",
+  "Change password": "Zmień hasło",
+  "Current password": "Obecne hasło",
+  "New password": "Nowe hasło",
+  "Repeat the new password": "Powtórz nowe hasło",
+  "The new passwords don't match": "Nowe hasła nie są takie same",
+  "The new password is the same as the current one": "Nowe hasło jest takie samo jak obecne",
+  "Changes it on your server, for this account. Your downloads, settings and history stay as they are.": "Zmienia je na Twoim serwerze, dla tego konta. Pobrane pliki, ustawienia i historia zostają bez zmian.",
+  "For a password that was already changed on the server. It is checked with the server and saved on this phone.": "Dla hasła, które zostało już zmienione na serwerze. Jest sprawdzane z serwerem i zapisywane na tym telefonie.",
+  "Already changed it on the server? Save the new one here": "Zmieniono już na serwerze? Zapisz tutaj nowe",
+  "Change it on the server instead": "Zamiast tego zmień na serwerze",
+  "Password updated": "Hasło zaktualizowane",
+  "Couldn't change the password": "Nie udało się zmienić hasła",
+  "The current password is not right": "Obecne hasło jest nieprawidłowe",
+  "Your server doesn't let accounts be changed from apps": "Twój serwer nie pozwala zmieniać kont z aplikacji"
 }

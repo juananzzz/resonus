@@ -1012,5 +1012,21 @@
   "Your library::tab": "Bibliotek",
   "Share as image": "Dela som bild",
   "Tap up to four lines to put them on the image.": "Tryck på upp till fyra rader för att lägga dem på bilden.",
-  "Couldn't make the image": "Det gick inte att skapa bilden"
+  "Couldn't make the image": "Det gick inte att skapa bilden",
+  "Saved": "Sparat",
+  "Email": "E-post",
+  "Change password": "Byt lösenord",
+  "Current password": "Nuvarande lösenord",
+  "New password": "Nytt lösenord",
+  "Repeat the new password": "Upprepa det nya lösenordet",
+  "The new passwords don't match": "De nya lösenorden matchar inte",
+  "The new password is the same as the current one": "Det nya lösenordet är samma som det nuvarande",
+  "Changes it on your server, for this account. Your downloads, settings and history stay as they are.": "Byter det på din server, för det här kontot. Nedladdningar, inställningar och historik blir kvar som de är.",
+  "For a password that was already changed on the server. It is checked with the server and saved on this phone.": "För ett lösenord som redan har bytts på servern. Det kontrolleras mot servern och sparas på den här telefonen.",
+  "Already changed it on the server? Save the new one here": "Redan bytt på servern? Spara det nya här",
+  "Change it on the server instead": "Byt det på servern i stället",
+  "Password updated": "Lösenordet uppdaterat",
+  "Couldn't change the password": "Det gick inte att byta lösenord",
+  "The current password is not right": "Det nuvarande lösenordet stämmer inte",
+  "Your server doesn't let accounts be changed from apps": "Din server tillåter inte att konton ändras från appar"
 }

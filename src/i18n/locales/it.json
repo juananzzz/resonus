@@ -1007,5 +1007,21 @@
   "Uses the first address that answers, the local one first.": "Usa il primo indirizzo che risponde, prima quello locale.",
   "Share as image": "Condividi come immagine",
   "Tap up to four lines to put them on the image.": "Tocca fino a quattro righe per metterle sull'immagine.",
-  "Couldn't make the image": "Impossibile creare l'immagine"
+  "Couldn't make the image": "Impossibile creare l'immagine",
+  "Saved": "Salvato",
+  "Email": "Email",
+  "Change password": "Cambia password",
+  "Current password": "Password attuale",
+  "New password": "Nuova password",
+  "Repeat the new password": "Ripeti la nuova password",
+  "The new passwords don't match": "Le nuove password non coincidono",
+  "The new password is the same as the current one": "La nuova password è uguale a quella attuale",
+  "Changes it on your server, for this account. Your downloads, settings and history stay as they are.": "La cambia sul tuo server, per questo account. Download, impostazioni e cronologia restano come sono.",
+  "For a password that was already changed on the server. It is checked with the server and saved on this phone.": "Per una password già cambiata sul server. Viene verificata con il server e salvata su questo telefono.",
+  "Already changed it on the server? Save the new one here": "L'hai già cambiata sul server? Salva qui quella nuova",
+  "Change it on the server instead": "Cambiala invece sul server",
+  "Password updated": "Password aggiornata",
+  "Couldn't change the password": "Impossibile cambiare la password",
+  "The current password is not right": "La password attuale non è corretta",
+  "Your server doesn't let accounts be changed from apps": "Il tuo server non permette di modificare gli account dalle app"
 }

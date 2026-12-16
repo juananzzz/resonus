@@ -1022,5 +1022,21 @@
   "Your library::tab": "Бібліотека",
   "Share as image": "Поділитися як зображенням",
   "Tap up to four lines to put them on the image.": "Торкніться до чотирьох рядків, щоб додати їх на зображення.",
-  "Couldn't make the image": "Не вдалося створити зображення"
+  "Couldn't make the image": "Не вдалося створити зображення",
+  "Saved": "Збережено",
+  "Email": "Ел. пошта",
+  "Change password": "Змінити пароль",
+  "Current password": "Поточний пароль",
+  "New password": "Новий пароль",
+  "Repeat the new password": "Повторіть новий пароль",
+  "The new passwords don't match": "Нові паролі не збігаються",
+  "The new password is the same as the current one": "Новий пароль такий самий, як поточний",
+  "Changes it on your server, for this account. Your downloads, settings and history stay as they are.": "Змінює його на вашому сервері для цього облікового запису. Завантаження, налаштування та історія залишаться як є.",
+  "For a password that was already changed on the server. It is checked with the server and saved on this phone.": "Для пароля, який уже змінено на сервері. Його перевіряють на сервері й зберігають на цьому телефоні.",
+  "Already changed it on the server? Save the new one here": "Уже змінили на сервері? Збережіть новий тут",
+  "Change it on the server instead": "Змінити на сервері",
+  "Password updated": "Пароль оновлено",
+  "Couldn't change the password": "Не вдалося змінити пароль",
+  "The current password is not right": "Поточний пароль неправильний",
+  "Your server doesn't let accounts be changed from apps": "Ваш сервер не дозволяє змінювати облікові записи з застосунків"
 }

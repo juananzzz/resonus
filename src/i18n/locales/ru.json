@@ -1023,5 +1023,21 @@
   "Home::tab": "Главная",
   "Share as image": "Поделиться картинкой",
   "Tap up to four lines to put them on the image.": "Коснитесь до четырёх строк, чтобы добавить их на картинку.",
-  "Couldn't make the image": "Не удалось создать картинку"
+  "Couldn't make the image": "Не удалось создать картинку",
+  "Saved": "Сохранено",
+  "Email": "Эл. почта",
+  "Change password": "Сменить пароль",
+  "Current password": "Текущий пароль",
+  "New password": "Новый пароль",
+  "Repeat the new password": "Повторите новый пароль",
+  "The new passwords don't match": "Новые пароли не совпадают",
+  "The new password is the same as the current one": "Новый пароль совпадает с текущим",
+  "Changes it on your server, for this account. Your downloads, settings and history stay as they are.": "Меняет его на Вашем сервере для этого аккаунта. Загрузки, настройки и история останутся как есть.",
+  "For a password that was already changed on the server. It is checked with the server and saved on this phone.": "Для пароля, который уже изменён на сервере. Он проверяется на сервере и сохраняется на этом телефоне.",
+  "Already changed it on the server? Save the new one here": "Уже сменили на сервере? Сохраните новый здесь",
+  "Change it on the server instead": "Сменить на сервере",
+  "Password updated": "Пароль обновлён",
+  "Couldn't change the password": "Не удалось сменить пароль",
+  "The current password is not right": "Текущий пароль неверен",
+  "Your server doesn't let accounts be changed from apps": "Ваш сервер не разрешает менять аккаунты из приложений"
 }

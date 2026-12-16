@@ -1025,5 +1025,21 @@
   "Uses the first address that answers, the local one first.": "Folosește prima adresă care răspunde, mai întâi pe cea locală.",
   "Share as image": "Distribuie ca imagine",
   "Tap up to four lines to put them on the image.": "Atinge până la patru versuri ca să le pui pe imagine.",
-  "Couldn't make the image": "Imaginea nu a putut fi creată"
+  "Couldn't make the image": "Imaginea nu a putut fi creată",
+  "Saved": "Salvat",
+  "Email": "E-mail",
+  "Change password": "Schimbă parola",
+  "Current password": "Parola actuală",
+  "New password": "Parola nouă",
+  "Repeat the new password": "Repetă parola nouă",
+  "The new passwords don't match": "Parolele noi nu se potrivesc",
+  "The new password is the same as the current one": "Parola nouă este la fel ca cea actuală",
+  "Changes it on your server, for this account. Your downloads, settings and history stay as they are.": "O schimbă pe serverul tău, pentru acest cont. Descărcările, setările și istoricul rămân cum sunt.",
+  "For a password that was already changed on the server. It is checked with the server and saved on this phone.": "Pentru o parolă deja schimbată pe server. Este verificată cu serverul și salvată pe acest telefon.",
+  "Already changed it on the server? Save the new one here": "Ai schimbat-o deja pe server? Salvează aici parola nouă",
+  "Change it on the server instead": "Schimb-o pe server",
+  "Password updated": "Parolă actualizată",
+  "Couldn't change the password": "Parola nu a putut fi schimbată",
+  "The current password is not right": "Parola actuală nu este corectă",
+  "Your server doesn't let accounts be changed from apps": "Serverul tău nu permite modificarea conturilor din aplicații"
 }

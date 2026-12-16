@@ -830,6 +830,7 @@ export function TextRow({
   onChange,
   keyboardType,
   autoCapitalize,
+  secure,
 }: {
   label: string;
   description?: string;
@@ -839,6 +840,8 @@ export function TextRow({
   onChange: (v: string) => void;
   keyboardType?: 'default' | 'url' | 'email-address' | 'numeric';
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  /** A password: drawn as dots, and offered to the password manager. */
+  secure?: boolean;
 }) {
   const accent = useAccent();
   const near = value.length >= maxLength - 3;
@@ -865,8 +868,10 @@ export function TextRow({
         placeholderTextColor={colors.textMuted}
         maxLength={maxLength}
         autoCorrect={false}
-        autoCapitalize={autoCapitalize ?? 'sentences'}
+        autoCapitalize={secure ? 'none' : (autoCapitalize ?? 'sentences')}
         keyboardType={keyboardType ?? 'default'}
+        secureTextEntry={secure}
+        textContentType={secure ? 'password' : undefined}
         returnKeyType="done"
       />
     </View>

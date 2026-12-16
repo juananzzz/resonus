@@ -11,6 +11,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Added
 
+- Account: the profile can change your password on the server (Navidrome, Jellyfin and other Subsonic servers), or just save one you already changed elsewhere, without deleting the profile; on Navidrome it also edits your name and email (#380).
 - Share as image: from a song's menu, a picture of the song for stories, its cover and name on the cover's colour, with up to four lines of its lyrics if you pick them.
 
 ### Changed

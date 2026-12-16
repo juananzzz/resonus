@@ -591,3 +591,108 @@ export async function playlistTrackLibraries(
   }
   return out;
 }
+
+/** The account as Navidrome keeps it; only the fields we change are named. */
+interface NdUser {
+  id: string;
+  name?: string;
+  email?: string;
+  [field: string]: unknown;
+}
+
+/**
+ * Signs in with `password` and reads the account it belongs to. Its own login
+ * rather than `ndLogin`: changing the password has to prove the current one,
+ * and a wrong one says so here, before anything is sent.
+ */
+async function ndSelf(auth: SubsonicAuth, password: string): Promise<{ token: string; user: NdUser }> {
+  assertCanRequest();
+  return ndWithin(async (signal) => {
+    let res: Response;
+    try {
+      res = await fetch(`${auth.serverUrl}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: auth.username, password }),
+        signal,
+      });
+    } catch {
+      throw new NavidromeError('Could not reach the server', 'other');
+    }
+    if (res.status === 401) throw new NavidromeError('Wrong credentials', 'auth');
+    if (!res.ok) throw new NavidromeError(`Server error (${res.status})`, 'other', res.status);
+    const login = (await res.json()) as { token?: string; id?: string };
+    if (!login.token || !login.id) throw new NavidromeError('Unexpected response from the server', 'other');
+    try {
+      res = await fetch(`${auth.serverUrl}/api/user/${encodeURIComponent(login.id)}`, {
+        headers: { 'x-nd-authorization': `Bearer ${login.token}` },
+        signal,
+      });
+    } catch {
+      throw new NavidromeError('Could not reach the server', 'other');
+    }
+    if (!res.ok) throw ndStatusError(res.status);
+    return { token: login.token, user: (await res.json()) as NdUser };
+  });
+}
+
+/** The account's display name and email, as the server has them. */
+export async function getOwnAccount(auth: SubsonicAuth): Promise<{ name: string; email: string }> {
+  const password = auth.ndPassword ?? auth.password;
+  if (!password) throw new NavidromeError('No saved password', 'auth');
+  const { user } = await ndSelf(auth, password);
+  return { name: user.name ?? '', email: user.email ?? '' };
+}
+
+/**
+ * Changes the signed-in user's own account: its display name, its email or its
+ * password. Never the username, which the server keeps as it is for anyone
+ * but an admin and which is what this profile's data is filed under.
+ *
+ * `currentPassword` signs in and, for a new password, is what Navidrome asks
+ * for to prove it is the owner changing it. The whole account goes back as it
+ * was read with only these fields changed: the server writes every column it
+ * is sent, and a field left out would be blanked.
+ *
+ * A server can forbid this (`EnableUserEditing = false`): that is a 403, said
+ * as `forbidden`.
+ */
+export async function updateOwnAccount(
+  auth: SubsonicAuth,
+  currentPassword: string,
+  changes: { name?: string; email?: string; password?: string },
+): Promise<void> {
+  const { token, user } = await ndSelf(auth, currentPassword);
+  const body: NdUser = { ...user };
+  if (changes.name !== undefined) body.name = changes.name;
+  if (changes.email !== undefined) body.email = changes.email;
+  // Only with a new password: Navidrome refuses a current one sent alone.
+  if (changes.password) {
+    body.password = changes.password;
+    body.currentPassword = currentPassword;
+  }
+  netTally('nd /api/user');
+  const res = await ndWithin(async (signal) => {
+    try {
+      return await fetch(`${auth.serverUrl}/api/user/${encodeURIComponent(user.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'x-nd-authorization': `Bearer ${token}` },
+        body: JSON.stringify(body),
+        signal,
+      });
+    } catch {
+      throw new NavidromeError('Could not reach the server', 'other');
+    }
+  });
+  if (res.status === 403) throw new NavidromeError('Account editing is turned off on this server', 'forbidden');
+  if (res.status === 400) {
+    // A validation error names the field: a current password that does not
+    // match is the one a person can do something about.
+    const text = await res.text().catch(() => '');
+    if (text.includes('currentPassword')) throw new NavidromeError('Wrong credentials', 'auth');
+    throw new NavidromeError(`Server error (${res.status})`, 'other', res.status);
+  }
+  if (!res.ok) throw new NavidromeError(`Server error (${res.status})`, 'other', res.status);
+  // A new password retires every token issued under the old one.
+  if (changes.password) cached = null;
+}

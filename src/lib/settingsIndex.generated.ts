@@ -573,6 +573,33 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Current password",
+    "screen": "password",
+    "root": "profile",
+    "path": [
+      "Profile",
+      "Change password"
+    ]
+  },
+  {
+    "label": "New password",
+    "screen": "password",
+    "root": "profile",
+    "path": [
+      "Profile",
+      "Change password"
+    ]
+  },
+  {
+    "label": "Repeat the new password",
+    "screen": "password",
+    "root": "profile",
+    "path": [
+      "Profile",
+      "Change password"
+    ]
+  },
+  {
     "label": "Appearance",
     "screen": "personalization",
     "root": "personalization",
@@ -1311,6 +1338,30 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   {
     "label": "Library",
     "screen": "profile",
+    "root": "profile",
+    "path": [
+      "Profile"
+    ]
+  },
+  {
+    "label": "Name",
+    "screen": "profile",
+    "root": "profile",
+    "path": [
+      "Profile"
+    ]
+  },
+  {
+    "label": "Email",
+    "screen": "profile",
+    "root": "profile",
+    "path": [
+      "Profile"
+    ]
+  },
+  {
+    "label": "Change password",
+    "screen": "password",
     "root": "profile",
     "path": [
       "Profile"
