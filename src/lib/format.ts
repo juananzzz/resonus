@@ -92,11 +92,20 @@ export function formatEpisodeDate(ts: number | undefined, lang: string): string 
 }
 
 /** A count with the language's own thousands separator ("167,275"). */
-export function formatCount(n: number, lang: string): string {
+export function formatCount(n: number, lang: string, options?: Intl.NumberFormatOptions): string {
   try {
-    return new Intl.NumberFormat(lang, { useGrouping: true }).format(n);
+    return new Intl.NumberFormat(lang, { useGrouping: true, ...options }).format(n);
   } catch {
     return String(n);
+  }
+}
+
+/** A rounded percentage already expressed as a number from 0 to 100. */
+export function formatPercent(percent: number, lang: string): string {
+  try {
+    return new Intl.NumberFormat(lang, { style: 'percent' }).format(percent / 100);
+  } catch {
+    return `${percent}%`;
   }
 }
 

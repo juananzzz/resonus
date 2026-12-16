@@ -9,9 +9,10 @@
  *
  * English is the source text (the keys), so it has no dictionary. If a language
  * needs more than 2 plural forms (e.g. Russian), also add its forms in `PLURALS`
- * and its rule in `PLURAL_RULE` (`./index.ts`). See TRANSLATING.md.
+ * and its rule in `PLURAL_RULE` (`./messages.ts`). See TRANSLATING.md.
  */
 import ca from './locales/ca.json';
+import cs from './locales/cs.json';
 import de from './locales/de.json';
 import es from './locales/es.json';
 import ru from './locales/ru.json';
@@ -62,6 +63,7 @@ export const LANGUAGES = [
   { code: 'pt-BR', name: 'Português (Brasil)', dict: ptBR },
   { code: 'tr', name: 'Türkçe', dict: tr },
   { code: 'ro', name: 'Română', dict: ro },
+  { code: 'cs', name: 'Čeština', dict: cs },
 ] as const satisfies readonly LangDef[];
 
 export type Language = (typeof LANGUAGES)[number]['code'];

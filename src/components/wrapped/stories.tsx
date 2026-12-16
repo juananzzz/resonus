@@ -8,7 +8,7 @@
  */
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
 import Animated, {
   defineAnimation,
@@ -34,6 +34,7 @@ import Icon from '@/components/Icon';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { YearTile } from '@/components/WrappedCard';
 import { albumsLabel, artistsLabel, songsLabel, useCountWord, useT } from '@/i18n';
+import { formatCount, formatPercent } from '@/lib/format';
 import { useSettings } from '@/store/settings';
 import type { WrappedStats, WrappedTrack } from '@/lib/wrapped';
 
@@ -111,10 +112,6 @@ function usePause() {
 
 const cover = (id?: string, size: number = COVER.card) => coverArtUrl(id, size);
 
-function fmt(n: number): string {
-  return n.toLocaleString();
-}
-
 /** A number that counts up from zero as its story comes in. */
 /**
  * The size a giant line is drawn at so it fits: the asked size, or smaller
@@ -160,14 +157,16 @@ function Count({
   suffix?: string;
 }) {
   const n = useCountUp(value);
+  const lang = useSettings((s) => s.language);
+  const formatter = useMemo(() => new Intl.NumberFormat(lang, { useGrouping: true }), [lang]);
   const { width } = useWindowDimensions();
   const size = (StyleSheet.flatten(style) as TextStyle).fontSize ?? 64;
   // Sized for the final number, so it holds still while counting up to it.
-  const fontSize = fitSize(`${prefix}${fmt(value)}${suffix}`, size, width);
+  const fontSize = fitSize(`${prefix}${formatter.format(value)}${suffix}`, size, width);
   return (
     <Text style={[style, { fontSize }]} numberOfLines={1}>
       {prefix}
-      {fmt(n)}
+      {formatter.format(n)}
       {suffix}
     </Text>
   );
@@ -546,8 +545,8 @@ function Intro({ stats }: { stats: WrappedStats }) {
       <View style={[styles.bottomBlock, { top: cy + R + size / 2 + 36 }]}>
         <Line delay={900} center>
           {t('{songs} and {artists}. Here we go.', {
-            songs: songsLabel(stats.songs, lang, fmt(stats.songs)),
-            artists: artistsLabel(stats.artistCount, lang, fmt(stats.artistCount)),
+            songs: songsLabel(stats.songs, lang, formatCount(stats.songs, lang)),
+            artists: artistsLabel(stats.artistCount, lang, formatCount(stats.artistCount, lang)),
           })}
         </Line>
       </View>
@@ -558,6 +557,8 @@ function Intro({ stats }: { stats: WrappedStats }) {
 function Minutes({ stats, song }: { stats: WrappedStats; song?: WrappedTrack }) {
   const t = useT();
   const word = useCountWord();
+  const lang = useSettings((s) => s.language);
+  const days = Math.round(stats.minutes / 1440);
   const { width } = useWindowDimensions();
   const art = cover(song?.coverArt, COVER.thumb);
   // The colour of the record on the turntable.
@@ -604,7 +605,7 @@ function Minutes({ stats, song }: { stats: WrappedStats; song?: WrappedTrack }) 
         {stats.minutes >= 1440 ? (
           <Line delay={900}>
             {t("That's {days} of music", {
-              days: `${fmt(Math.round(stats.minutes / 1440))} ${word('full day', Math.round(stats.minutes / 1440))}`,
+              days: `${formatCount(days, lang)} ${word('full day', days)}`,
             })}
           </Line>
         ) : null}
@@ -657,7 +658,7 @@ function Variety({ stats }: { stats: WrappedStats }) {
           style={[styles.giant, { fontSize: width * 0.28, color: LIME }]}
         />
         <Line>{t('by {artists}', {
-            artists: artistsLabel(stats.artistCount, lang, fmt(stats.artistCount)),
+            artists: artistsLabel(stats.artistCount, lang, formatCount(stats.artistCount, lang)),
           })}</Line>
       </View>
     </Frame>
@@ -811,6 +812,7 @@ function TasteAge({ stats }: { stats: WrappedStats }) {
 function Artist({ stats }: { stats: WrappedStats }) {
   const t = useT();
   const word = useCountWord();
+  const lang = useSettings((s) => s.language);
   const { width } = useWindowDimensions();
   const a = stats.artists[0];
   const fallback = cover(
@@ -856,8 +858,8 @@ function Artist({ stats }: { stats: WrappedStats }) {
           {a.name}
         </Animated.Text>
         <Line>
-          <Text style={{ color: LIME, fontWeight: '800' }}>{fmt(a.plays)}</Text> {word('play', a.plays)} ·{' '}
-          {pct}%
+          <Text style={{ color: LIME, fontWeight: '800' }}>{formatCount(a.plays, lang)}</Text> {word('play', a.plays)} ·{' '}
+          {formatPercent(pct, lang)}
         </Line>
         {rest.length ? (
           <View style={{ gap: 10, marginTop: 18 }}>
@@ -879,7 +881,7 @@ function Artist({ stats }: { stats: WrappedStats }) {
                     {x.name}
                   </Text>
                   <Text style={styles.restArtist} numberOfLines={1}>
-                    {fmt(x.plays)} {word('play', x.plays)}
+                    {formatCount(x.plays, lang)} {word('play', x.plays)}
                   </Text>
                 </View>
               </Animated.View>
@@ -920,6 +922,7 @@ function Step({
 function Songs({ stats }: { stats: WrappedStats }) {
   const t = useT();
   const word = useCountWord();
+  const lang = useSettings((s) => s.language);
   const { width, height } = useWindowDimensions();
   const [first, second, third, ...rest] = stats.tracks;
   const col = (width - 52 - 20) / 3;
@@ -960,7 +963,7 @@ function Songs({ stats }: { stats: WrappedStats }) {
               <Step height={h} delay={delay} color={color}>
                 <Text style={styles.stepNumber}>{n}</Text>
                 <Text style={styles.stepPlays} numberOfLines={1}>
-                  {fmt(tr.plays)} {word('play', tr.plays)}
+                  {formatCount(tr.plays, lang)} {word('play', tr.plays)}
                 </Text>
               </Step>
             </View>
@@ -1034,13 +1037,14 @@ const FORMAT_COLORS = [LIME, CYAN, PINK, '#ffffff'];
  */
 function Formats({ stats }: { stats: WrappedStats }) {
   const t = useT();
+  const lang = useSettings((s) => s.language);
   const { width } = useWindowDimensions();
   const top = stats.formats[0];
   const pct = (share: number) => Math.max(1, Math.round(share * 100));
   const lossless = Math.round((stats.lossless ?? 0) * 100);
   const quality = [
     stats.bitDepth ? `${stats.bitDepth}-bit` : null,
-    stats.sampleRate ? `${+(stats.sampleRate / 1000).toFixed(1)} kHz` : null,
+    stats.sampleRate ? `${formatCount(stats.sampleRate / 1000, lang, { maximumFractionDigits: 1 })}\u00a0kHz` : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -1085,7 +1089,7 @@ function Formats({ stats }: { stats: WrappedStats }) {
                 <View key={f.name} style={styles.formatItem}>
                   <View style={[styles.formatDot, { backgroundColor: FORMAT_COLORS[k] }]} />
                   <Text style={styles.formatText}>
-                    {f.name} {pct(f.share)}%
+                    {f.name} {formatPercent(pct(f.share), lang)}
                   </Text>
                 </View>
               ))}
@@ -1106,6 +1110,7 @@ function Formats({ stats }: { stats: WrappedStats }) {
 
 function ListeningType({ stats }: { stats: WrappedStats }) {
   const t = useT();
+  const lang = useSettings((s) => s.language);
   const { width } = useWindowDimensions();
   const loyal = stats.topTenShare >= 0.5;
   const faces = stats.artists
@@ -1162,7 +1167,7 @@ function ListeningType({ stats }: { stats: WrappedStats }) {
           ))}
         </View>
         <Line delay={1000}>
-          <Text style={{ color: LIME, fontWeight: '800' }}>{pct}%</Text>{' '}
+          <Text style={{ color: LIME, fontWeight: '800' }}>{formatPercent(pct, lang)}</Text>{' '}
           {t('of your plays went to these ten artists')}
         </Line>
       </View>
@@ -1220,6 +1225,7 @@ function FanOut({
 function Album({ stats }: { stats: WrappedStats }) {
   const t = useT();
   const word = useCountWord();
+  const lang = useSettings((s) => s.language);
   const { width } = useWindowDimensions();
   const al = stats.albums[0];
   const side = [stats.albums[1], stats.albums[2]];
@@ -1268,7 +1274,7 @@ function Album({ stats }: { stats: WrappedStats }) {
         </Animated.Text>
         <Line>
           {al.artist ? `${al.artist} · ` : ''}
-          <Text style={{ color: LIME, fontWeight: '800' }}>{fmt(al.plays)}</Text> {word('play', al.plays)}
+          <Text style={{ color: LIME, fontWeight: '800' }}>{formatCount(al.plays, lang)}</Text> {word('play', al.plays)}
         </Line>
       </View>
     </Frame>
@@ -1373,6 +1379,7 @@ const RISERS = [
 /** The songs given a heart this year, the latest ones stacked like a hand of cards. */
 function Hearted({ stats }: { stats: WrappedStats }) {
   const t = useT();
+  const lang = useSettings((s) => s.language);
   const { width } = useWindowDimensions();
   const g = stats.growth!;
   const loved = (g.loved ?? []).filter((s) => s.coverArt);
@@ -1438,7 +1445,7 @@ function Hearted({ stats }: { stats: WrappedStats }) {
         ) : null}
         {g.songs > 0 ? (
           <Animated.Text entering={FadeIn.delay(1800)} style={styles.small} numberOfLines={2}>
-            {t('And {count} new songs in your library', { count: `+${fmt(g.songs)}` })}
+            {t('And {count} new songs in your library', { count: `+${formatCount(g.songs, lang)}` })}
           </Animated.Text>
         ) : null}
       </View>
@@ -1471,7 +1478,7 @@ function Library({ stats }: { stats: WrappedStats }) {
         />
         <Line>{t('{songs}, on {albums}', {
             songs: word('song', g.songs),
-            albums: albumsLabel(g.albums, lang, fmt(g.albums)),
+            albums: albumsLabel(g.albums, lang, formatCount(g.albums, lang)),
           })}</Line>
       </View>
     </Frame>
