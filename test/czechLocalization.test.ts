@@ -40,6 +40,18 @@ describe('Czech language registration', () => {
     assert.equal(translate('About::app', 'en'), 'About');
   });
 
+  it('keeps short visual labels and their full Czech counterparts distinct', () => {
+    assert.equal(translate('Home::tab', language), 'Domů');
+    assert.equal(translate('Home', language), 'Domovská stránka');
+    assert.equal(translate('Your library::tab', language), 'Knihovna');
+    assert.equal(translate('Your library', language), 'Vaše knihovna');
+    assert.equal(translate('Dark::background', language), 'Tmavé');
+    assert.equal(translate('Dark', language), 'Tmavý');
+    assert.equal(translate('End of song', language), 'Na konci');
+    assert.equal(translate('When the song ends', language), 'Na konci skladby');
+    assert.equal(translate('Home::tab', 'en'), 'Home');
+  });
+
   it('preserves the ten intentionally identical strings', () => {
     for (const text of ['A-Z', 'AirPlay', 'Album', 'Bluetooth', 'Podcast', 'Resonus Wrapped', 'Server']) {
       assert.equal(translate(text, language), text);
@@ -112,6 +124,11 @@ describe('composed Czech messages', () => {
     assert.equal(translate('{n} of {songs}', language, { n: 1, songs: songsLabel(22, language) }), '1 / 22 skladeb');
     assert.equal(translate('{n} selected::one', language, { n: 1 }), 'Vybráno: 1');
     assert.equal(translate('{n} of {m} songs exported', language, { n: 2, m: 4 }), 'Exportováno skladeb: 2 z 4');
+  });
+
+  it('substitutes the plain count for lyrics selected on the share image', () => {
+    assert.equal(translate('{n} of 4 lines on the image', language, { n: 1 }), 'Řádky na obrázku: 1 ze 4');
+    assert.equal(translate('{n} of 4 lines on the image', language, { n: 4 }), 'Řádky na obrázku: 4 ze 4');
   });
 
   it('composes the podcast dialog, timer, and accessibility text', () => {
