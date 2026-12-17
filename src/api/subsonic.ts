@@ -2113,7 +2113,7 @@ export interface PodcastEpisode {
  * checks it against what the profile holds first (`matchesSaved`).
  */
 export async function changePassword(auth: SubsonicAuth, password: string): Promise<void> {
-  await request(auth, 'changePassword', {
+  await request(auth, 'changePassword.view', {
     username: auth.username,
     password: `enc:${hexEncodeUtf8(password)}`,
   });
