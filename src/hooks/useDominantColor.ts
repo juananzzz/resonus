@@ -376,13 +376,15 @@ export function useCoverBrightness(uri?: string): CoverBrightness | null {
     (async () => {
       try {
         const { getColors } = await import('react-native-image-colors');
-        const fallback = '#000000';
+        // The tint's own fallback, not one of its own: the two share one cached
+        // palette, and the tint tells a swatch the palette did not find by it.
+        const fallback = theme.surfaceHighlight;
         const res = await getColors(src, { fallback, cache: true, key: src, quality: 'high' });
         let found: (string | undefined)[] = [];
         if (res.platform === 'android') found = [res.average, res.dominant];
         else if (res.platform === 'ios') found = [res.background];
         else if (res.platform === 'web') found = [res.dominant];
-        const lums = found.filter(Boolean).map(lum);
+        const lums = found.filter((x): x is string => !!x && x !== fallback).map(lum);
         if (lums.length === 0) return;
         const v = { lightest: Math.max(...lums), darkest: Math.min(...lums) };
         brightness.set(src, v);
