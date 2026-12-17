@@ -31,6 +31,7 @@ Releases before 0.2.1 are only listed on the
 - Language: the language in use comes first in the list.
 - Translations: German, French, Italian, Polish, Brazilian Portuguese, Romanian, Russian, Swedish, Turkish, Ukrainian and Simplified Chinese have the strings that were still in English translated.
 - Navigation bar: a language whose name for Your library or Home is too long under the icon uses a shorter one there (German, French, Polish and others were cut off), and "End of song" in the sleep timer fits on one line.
+- Android: less work in the background. Changing song no longer sends the whole queue to the Android Auto service, its state is only refreshed every second while playing, and the home screen widget no longer wakes the app every second for a button that only exists on iOS.
 
 ### Fixed
 

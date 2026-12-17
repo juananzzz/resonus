@@ -110,6 +110,11 @@ export function setQueue(tracks: CarTrack[], currentIndex: number): void {
   native?.setQueue(JSON.stringify({ tracks, currentIndex }));
 }
 
+/** Moves the car's queue to another song of the same queue. */
+export function setQueueIndex(index: number): void {
+  native?.setQueueIndex?.(index);
+}
+
 export function setPlaybackState(state: {
   isPlaying: boolean;
   positionMs: number;

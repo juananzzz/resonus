@@ -301,7 +301,9 @@ export function initHomeWidget() {
     // intent, and the module below has nothing to take either.
   }
   takeToggle();
-  setInterval(takeToggle, 1000);
+  // Only iOS has a press to take. On Android this woke the app every second,
+  // in the background too, to call a function that is not there.
+  if (typeof native.takePendingPlaybackToggle === 'function') setInterval(takeToggle, 1000);
   installShortcuts();
   // The labels are in the app's language, not the phone's.
   let lang = useSettings.getState().language;

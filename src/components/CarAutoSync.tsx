@@ -22,6 +22,7 @@ import {
   setNowPlaying,
   setPlaybackState,
   setQueue,
+  setQueueIndex,
   type CarTrack,
 } from '@/lib/carAuto';
 import { buildAlbumChildren, buildBrowseTree, buildLatestRecent, handleBrowsePlay } from '@/lib/carAutoTree';
@@ -204,9 +205,15 @@ export function CarAutoSync() {
     pushState();
 
     const unsubPlayer = usePlayerStore.subscribe((state, prev) => {
-      if (state.queue !== prev.queue || state.index !== prev.index) {
+      // The whole queue only when it is another queue. Moving to the next song
+      // is just an index: sending every song again on each track change was
+      // hundreds of KB through the bridge on a long shuffle, car or no car.
+      if (state.queue !== prev.queue) {
         pushNowPlaying();
         pushQueue();
+      } else if (state.index !== prev.index) {
+        setQueueIndex(state.index);
+        pushNowPlaying();
       }
       // A radio changes track without the queue moving: it is one item for the
       // whole broadcast, and only the stream knows when a song ends.
@@ -216,14 +223,20 @@ export function CarAutoSync() {
         state.shuffle !== prev.shuffle ||
         state.repeat !== prev.repeat ||
         state.queue !== prev.queue ||
-        state.index !== prev.index
+        state.index !== prev.index ||
+        // A seek while paused: the tick below only runs while playing.
+        (!state.isPlaying && state.positionSec !== prev.positionSec)
       ) {
         pushState();
       }
     });
     // The heart follows a song starred anywhere in the app.
     const unsubFavorites = onFavoritesChange(pushState);
-    const interval = setInterval(pushState, POSITION_PUSH_MS);
+    // Only the position moves on its own, and only while playing: everything
+    // else is pushed as it changes, above.
+    const interval = setInterval(() => {
+      if (usePlayerStore.getState().isPlaying) pushState();
+    }, POSITION_PUSH_MS);
 
     // ── Events from the car ──
     const playSub = onPlay((e) => {
