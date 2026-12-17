@@ -16,14 +16,14 @@
 </p>
 
 <p align="center">
-  <a href="https://www.navidrome.org"><img src="https://img.shields.io/badge/Navidrome-1F2A44" alt="Works with Navidrome" /></a>
-  <a href="https://opensubsonic.netlify.app"><img src="https://img.shields.io/badge/OpenSubsonic-2E7D32" alt="Works with OpenSubsonic" /></a>
-  <a href="https://jellyfin.org"><img src="https://img.shields.io/badge/Jellyfin-00A4DC" alt="Works with Jellyfin" /></a>
-  <a href="https://ampache.org"><img src="https://img.shields.io/badge/Ampache-E8590C" alt="Works with Ampache" /></a>
+  <a href="https://www.navidrome.org"><img src="https://img.shields.io/badge/Navidrome-1F2A44?style=for-the-badge" alt="Works with Navidrome" /></a>
+  <a href="https://opensubsonic.netlify.app"><img src="https://img.shields.io/badge/OpenSubsonic-2E7D32?style=for-the-badge" alt="Works with OpenSubsonic" /></a>
+  <a href="https://jellyfin.org"><img src="https://img.shields.io/badge/Jellyfin-00A4DC?style=for-the-badge" alt="Works with Jellyfin" /></a>
+  <a href="https://ampache.org"><img src="https://img.shields.io/badge/Ampache-E8590C?style=for-the-badge" alt="Works with Ampache" /></a>
   <br />
-  <a href="https://github.com/juananzzz/resonus/releases"><img src="https://img.shields.io/github/downloads/juananzzz/resonus/total?logo=github&logoColor=white&label=downloads" alt="GitHub downloads" /></a>
-  <a href="https://discord.gg/pecE8MTPVr"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
-  <a href="https://ko-fi.com/juananzzz"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?logo=kofi&logoColor=white" alt="Support on Ko-fi" /></a>
+  <a href="https://github.com/juananzzz/resonus/releases"><img src="https://img.shields.io/github/downloads/juananzzz/resonus/total?style=for-the-badge&logo=github&logoColor=white&label=downloads" alt="GitHub downloads" /></a>
+  <a href="https://discord.gg/pecE8MTPVr"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" /></a>
+  <a href="https://ko-fi.com/juananzzz"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Support on Ko-fi" /></a>
 </p>
 
 ---
