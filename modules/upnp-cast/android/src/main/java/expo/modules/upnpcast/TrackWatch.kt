@@ -31,7 +31,8 @@ internal class TrackWatch(private val clock: () -> Long = System::currentTimeMil
   var stoppedPolls = 0
     private set
 
-  private var lastSeenPositionMs = -1L
+  /** The furthest the clock has got since it was last seen moving on. */
+  private var peakPositionMs = -1L
   private var lastSeenPlayback = ""
   private var frozenSinceMs = 0L
   private var playingSeenAtMs = 0L
@@ -47,7 +48,7 @@ internal class TrackWatch(private val clock: () -> Long = System::currentTimeMil
     lastPositionMs = positionMs.coerceAtLeast(0)
     lastDurationMs = 0
     stoppedPolls = 0
-    lastSeenPositionMs = -1
+    peakPositionMs = -1
     lastSeenPlayback = ""
     frozenSinceMs = 0
   }
@@ -66,16 +67,22 @@ internal class TrackWatch(private val clock: () -> Long = System::currentTimeMil
     }
     if (playback != STOPPED) playingSeenAtMs = if (playback == PLAYING) clock() else 0
 
-    // The clock counts as stuck only for as long as the state holds: a pause
-    // near the end, played again, is not a track that has been over for as
-    // long as it was paused.
-    if (playback == STOPPED || positionMs != lastSeenPositionMs || playback != lastSeenPlayback) {
+    // The clock is stuck for as long as it gets no further than it has been.
+    // A clock that wobbles a second either way at the end, or a renderer that
+    // goes back and forth between playing and loading there, is as stuck as
+    // one that stands still, and counting either as moving kept the queue
+    // there for good (#285). A jump back is a seek, and starts afresh.
+    // Paused and sounding are told apart: a pause near the end, played again,
+    // is not a track that has been over for as long as it was paused.
+    val sounding = if (playback == PAUSED) PAUSED else PLAYING
+    val movedOn = positionMs > peakPositionMs || positionMs < peakPositionMs - SEEK_BACK_MS
+    if (playback == STOPPED || movedOn || sounding != lastSeenPlayback) {
       frozenSinceMs = 0
+      peakPositionMs = positionMs
     } else if (frozenSinceMs == 0L) {
       frozenSinceMs = clock()
     }
-    lastSeenPositionMs = positionMs
-    lastSeenPlayback = playback
+    lastSeenPlayback = sounding
   }
 
   /** Forgets that the track was ever played, so the same stop is not acted on twice. */
@@ -156,6 +163,9 @@ internal class TrackWatch(private val clock: () -> Long = System::currentTimeMil
 
     /** How long past the end a clock stuck short of it would have had to run. */
     const val OVERDUE_MS = 20_000L
+
+    /** How far back the clock has to go to count as a seek rather than a wobble. */
+    const val SEEK_BACK_MS = 2_500L
 
     /** The renderer's own words for its state, in the four above. */
     fun normalize(rendererState: String): String {

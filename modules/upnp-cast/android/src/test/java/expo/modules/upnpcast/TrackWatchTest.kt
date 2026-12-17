@@ -77,6 +77,32 @@ class TrackWatchTest {
     assertEquals(TrackWatch.Verdict.ENDED, verdict("PAUSED"))
   }
 
+  @Test fun aClockWobblingAtTheEndIsTheEnd() {
+    poll("PLAYING", 198_000)
+    repeat(4) {
+      poll("PLAYING", 199_000)
+      poll("PLAYING", 200_000)
+    }
+    assertEquals(TrackWatch.Verdict.ENDED, verdict("PLAYING"))
+  }
+
+  @Test fun aRendererGoingBackAndForthBetweenPlayingAndLoadingAtTheEndIsTheEnd() {
+    poll("PLAYING", 199_000)
+    repeat(4) {
+      poll("TRANSITIONING", 200_000)
+      poll("PLAYING", 200_000)
+    }
+    assertEquals(TrackWatch.Verdict.ENDED, verdict("PLAYING"))
+  }
+
+  @Test fun aSeekBackIsNotAStuckClock() {
+    poll("PLAYING", 196_000)
+    repeat(4) { poll("PLAYING", 197_000) }
+    var position = 100_000L
+    repeat(4) { poll("PLAYING", position); position += 1_000 }
+    assertEquals(TrackWatch.Verdict.NONE, verdict("PLAYING"))
+  }
+
   @Test fun aClockStuckForAMomentIsNothing() {
     poll("PLAYING", 198_000)
     repeat(3) { poll("PLAYING", 199_000) }
