@@ -20,7 +20,8 @@
  * say what selecting is FOR, which an empty bar wouldn't.
  */
 import Icon from '@/components/Icon';
-import { useEffect, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useMiniPlayerBottom } from '@/hooks/useScreenBottomPadding';
@@ -50,10 +51,15 @@ export function SelectionBar({
   const bottom = useMiniPlayerBottom();
   const { wide } = useScreenSize();
   const t = useT();
-  useEffect(() => {
-    useSelectionBar.getState().add();
-    return () => useSelectionBar.getState().remove();
-  }, []);
+  // While this screen is the one in front, not while it is mounted: a stack
+  // keeps a screen left mid-selection alive behind the next one, and the mini
+  // player stayed hidden on every screen until you went back to it.
+  useFocusEffect(
+    useCallback(() => {
+      useSelectionBar.getState().add();
+      return () => useSelectionBar.getState().remove();
+    }, []),
+  );
   const openMenu = useRef<() => void>(() => {});
   // Chosen in the sheet, run once it is off screen: an action clears the
   // selection, and that unmounts this bar with the sheet still inside it.
