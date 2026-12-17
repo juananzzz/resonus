@@ -96,7 +96,7 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 - **Make it yours**: reorder and show/hide Home sections, chips and tabs, app fonts, lyrics size, mini player buttons, swipe actions and more
 - **Landscape and tablet layouts**
 - **Updates from the app**: it tells you when a new version is out and installs it, with what's new
-- **In 14 languages**, see [Translations](#translations)
+- **In 15 languages**, see [Translations](#translations)
 
 ## FAQ
 

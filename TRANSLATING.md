@@ -92,7 +92,7 @@ else.
    source of truth: the type, the settings picker and the persistence all come
    from it, so nothing else needs touching.
 3. Add your language's words for "song", "album", "playlist", "artist" and
-   "episode" to `PLURALS` in `src/i18n/index.ts`. Every language needs them,
+   "episode" to `PLURALS` in `src/i18n/messages.ts`. Every language needs them,
    yours included: see below.
 4. Add your language to the list in `README.md`, and yourself to
    [the table below](#translation-contributors).
@@ -104,7 +104,7 @@ for those five, and we'll add the rows.
 
 Counted strings like "3 songs" are not in your `.json` file. The noun goes with
 the number, so each language keeps its own forms in `PLURALS`
-(`src/i18n/index.ts`), and **every language needs its five entries there**: one
+(`src/i18n/messages.ts`), and **every language needs its five entries there**: one
 each under `song`, `album`, `playlist`, `artist` and `episode`. Without them the
 counts under playlists, artists and downloads stay in English while the rest of
 the app is in your language.
@@ -128,6 +128,11 @@ more than 2 also registers its rule in `PLURAL_RULE`. Russian's looks like this:
 | one  | `n%10 == 1 && n%100 != 11` | 1, 21, 31 |
 | few  | `n%10` in 2–4 && `n%100` not in 12–14 | 2, 3, 4, 22 |
 | many | everything else | 0, 5–20, 25 |
+
+Czech uses `one` for exactly 1, `few` for 2–4, and `other` for the other whole
+counts, including 0, 21 and 22. Fractions use `many`. Czech forms are ordered
+`[one, few, other, many]` for all counters, including times, downloads, plays
+and the full-day label in Wrapped.
 
 If a `{n}` string **baked into the JSON** doesn't inflect correctly in your
 language, say so in your PR and we'll move it into the plural system.
@@ -228,3 +233,4 @@ missing, so it is much better said early than translated around.
 | Türkçe | [Section](https://github.com/sectns) |
 | Français | [Willyflam](https://github.com/Willyflam) |
 | Română | [DevMatei](https://github.com/DevMatei) |
+| Čeština | [johnnyy775](https://github.com/johnnyy775) |
