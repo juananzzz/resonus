@@ -394,8 +394,15 @@ export default function QueueScreen() {
   };
   const [sizes, setSizes] = useState<{ first: number; plain: number } | null>(null);
   const ahead = index - start;
+  /** Placed once: a later re-layout of the first rows (a text size or theme
+   *  change) must not snap the list back to the current song. */
+  const placing = useRef(false);
+  const placeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (placeTimer.current) clearTimeout(placeTimer.current);
+  }, []);
   const measured = (abs: number, height: number) => {
-    if (sizes || abs > 1) return;
+    if (sizes || placing.current || abs > 1) return;
     tops.current[abs] = height;
     const [first, plain] = tops.current;
     if (!first) return;
@@ -403,9 +410,10 @@ export default function QueueScreen() {
       // The second row is the current one: it starts right under the first.
       const to = () =>
         listRef.current?.scrollToOffset({ offset: wholeRow(first, [0, first]), animated: false });
+      placing.current = true;
       to();
       // Again once the list knows its own height and its content's.
-      setTimeout(() => {
+      placeTimer.current = setTimeout(() => {
         to();
         requestAnimationFrame(() => setPlaced(true));
       }, 80);
