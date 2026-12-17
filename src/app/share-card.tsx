@@ -74,7 +74,26 @@ export default function ShareCardScreen() {
   };
 
   const full = useRef<View>(null);
-  const [coverDone, setCoverDone] = useState(!cover);
+  /**
+   * Whether the pictures in the card being captured are drawn. Asked again
+   * whenever its layout changes: quoting lines or not moves the cover to
+   * another place, and another background brings its own picture, and both
+   * are new images that the capture would otherwise take before they drew.
+   */
+  // Each picture is asked about again only when it is a new one: the cover
+  // when the layout moves it, the backdrop when another background is picked.
+  // Asking for one that stayed mounted would wait for a load that never comes.
+  const layout = lines.length > 0 ? 'quote' : 'plain';
+  const [drawn, setDrawn] = useState({ layout, background, cover: !cover, backdrop: false });
+  if (drawn.layout !== layout || drawn.background !== background) {
+    setDrawn({
+      layout,
+      background,
+      cover: drawn.layout === layout ? drawn.cover : !cover,
+      backdrop: drawn.background === background ? drawn.backdrop : false,
+    });
+  }
+  const coverDone = drawn.cover && (background !== 'blur' || !cover || drawn.backdrop);
   const [sharing, setSharing] = useState(false);
 
   if (!song) return null;
@@ -116,7 +135,9 @@ export default function ShareCardScreen() {
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {/* Drawn at full size, so it can be captured, but nowhere on screen. */}
       <View ref={full} collapsable={false} style={styles.offscreen} pointerEvents="none">
-        <ShareCardArt {...artProps} scale={1 / PixelRatio.get()} onCover={() => setCoverDone(true)} />
+        <ShareCardArt {...artProps} scale={1 / PixelRatio.get()} onCover={() => setDrawn((d) => ({ ...d, cover: true }))}
+          onBackdrop={() => setDrawn((d) => ({ ...d, backdrop: true }))}
+        />
       </View>
 
       <View style={styles.header}>

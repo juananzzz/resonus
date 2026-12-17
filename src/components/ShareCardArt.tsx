@@ -31,6 +31,7 @@ export function ShareCardArt({
   lines,
   background = 'color',
   onCover,
+  onBackdrop,
 }: {
   scale: number;
   cover?: string;
@@ -43,6 +44,8 @@ export function ShareCardArt({
   background?: CardBackground;
   /** Once the cover is in, or has failed: the picture is complete. */
   onCover?: () => void;
+  /** The same for the blurred cover behind, when that is the background. */
+  onBackdrop?: () => void;
 }) {
   const s = (n: number) => n * scale;
   const quoting = lines.length > 0;
@@ -88,6 +91,8 @@ export function ShareCardArt({
             contentFit="cover"
             blurRadius={Math.max(4, s(60))}
             transition={0}
+            onLoad={onBackdrop}
+            onError={onBackdrop}
           />
           <LinearGradient
             colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0.8)']}
