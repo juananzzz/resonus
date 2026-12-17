@@ -69,6 +69,15 @@ export function Dialog({
   const [open, setOpen] = useState(visible);
   if (visible && !open) setOpen(true);
   const closeRef = useRef<(after?: () => void) => void>(() => {});
+  /** The caller closed it (it answered), as opposed to a swipe or a tap outside. */
+  const answered = useRef(false);
+  /**
+   * What it says, as of the last moment it was asked for. Callers clear the
+   * state their title and message come from as they answer, and the sheet is
+   * still sliding out then: the words used to change under the finger.
+   */
+  const [words, setWords] = useState({ title, message });
+  if (visible && (words.title !== title || words.message !== message)) setWords({ title, message });
   const visibleRef = useRef(visible);
   useEffect(() => {
     visibleRef.current = visible;
@@ -81,17 +90,24 @@ export function Dialog({
 
   // The caller answered: slide out, then go.
   useEffect(() => {
-    if (!visible && open) closeRef.current();
+    if (!visible && open) {
+      answered.current = true;
+      closeRef.current();
+    }
   }, [visible, open]);
 
   // A dialog that asks for a word opens ready to be typed in. Not `autoFocus`:
   // the field is attached before the modal's window takes the focus, and the
   // keyboard had nowhere to rise. Once the sheet is up, it does.
+  // On whether there is a field, not on the object: callers write it inline,
+  // so it is a new one on every render, and each one focused the field again
+  // and brought back a keyboard that had been put away.
+  const hasInput = !!input;
   useEffect(() => {
-    if (!visible || !input) return;
+    if (!visible || !hasInput) return;
     const id = setTimeout(() => inputRef.current?.focus(), 260);
     return () => clearTimeout(id);
-  }, [visible, input]);
+  }, [visible, hasInput]);
 
   // The keyboard. Whether the window shrinks for it depends on the platform
   // and the Android version, so the sheet looks: if its bottom ends up under
@@ -100,7 +116,7 @@ export function Dialog({
   const [lift, setLift] = useState(0);
   const liftRef = useRef(0);
   useEffect(() => {
-    if (!input) return;
+    if (!hasInput) return;
     const ios = Platform.OS === 'ios';
     const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
       bodyRef.current?.measureInWindow((_x, y, _w, h) => {
@@ -118,7 +134,7 @@ export function Dialog({
       show.remove();
       hide.remove();
     };
-  }, [input]);
+  }, [hasInput]);
 
   const canConfirm = input ? value.trim().length > 0 : true;
 
@@ -127,16 +143,20 @@ export function Dialog({
       visible={open}
       onClosed={() => {
         setOpen(false);
-        // Swiped away or tapped outside, with the caller still asking.
-        if (visibleRef.current) onCancel();
+        // Swiped away or tapped outside, with the caller still asking. Not
+        // after the caller closed it: then it is still asking only because it
+        // asked again while this slid out, and it opens once more instead.
+        const byCaller = answered.current;
+        answered.current = false;
+        if (!byCaller && visibleRef.current) onCancel();
       }}
     >
       {(close) => {
         closeRef.current = close;
         return (
           <View ref={bodyRef} style={[styles.body, lift > 0 && { marginBottom: lift }]}>
-            <Text style={styles.title}>{title}</Text>
-            {message ? <Text style={styles.message}>{message}</Text> : null}
+            <Text style={styles.title}>{words.title}</Text>
+            {words.message ? <Text style={styles.message}>{words.message}</Text> : null}
             {children}
             {input ? (
               <TextInput
