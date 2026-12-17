@@ -1,6 +1,6 @@
 /** Spotify-style Home: quick access tiles + album carousels. */
 import Icon from '@/components/Icon';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, router } from 'expo-router';
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import {
@@ -65,7 +65,7 @@ import { playShuffle } from '@/lib/playShuffle';
 import { shelf, shelfStamp, type SavedQueueEntry } from '@/lib/savedQueues';
 import { refreshRadios } from '@/lib/radioBuild';
 import { requestSearchFocus } from '@/lib/tabOrigin';
-import { useAuthStore } from '@/store/auth';
+import { profileScopeId, useAuthStore } from '@/store/auth';
 import { checkAutoUrlNow } from '@/store/autoUrl';
 import { useLastPlayed } from '@/store/lastPlayed';
 import { usePlayHistory } from '@/store/playHistory';
@@ -491,14 +491,16 @@ function RecentSongsSection({ title }: { title: string }) {
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const currentId = usePlayerStore((s) => s.queue[s.index]?.id);
   const lastPlayedAt = usePlayHistory((s) => s.entries[0]?.playedAt ?? 0);
+  const profile = useAuthStore(() => profileScopeId());
   const { data } = useQuery({
-    queryKey: ['browseSongs', 'recent', MOST_PLAYED_SONGS, lastPlayedAt],
+    queryKey: ['browseSongs', 'recent', MOST_PLAYED_SONGS, lastPlayedAt, profile],
     queryFn: () => getSongList('recent', MOST_PLAYED_SONGS),
     enabled: canFetch,
     // Every play is a new key. Without the last answer standing in while the
     // new one is read, the row vanished for that moment and everything under
-    // it jumped up and back down: the flicker of #398.
-    placeholderData: keepPreviousData,
+    // it jumped up and back down: the flicker of #398. Only the same
+    // profile's, though: after a switch it showed the last one's songs.
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[4] === profile ? prev : undefined),
   });
 
   if (!data || data.length === 0) return null;
