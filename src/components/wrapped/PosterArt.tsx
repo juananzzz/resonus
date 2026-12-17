@@ -6,6 +6,8 @@
  *
  * Laid out on the template's 1080×1920 canvas and drawn at `scale`, so the
  * same view is the preview on screen and, at full size, the PNG that is shared.
+ * So no text here follows the app's or the phone's text size: every one has a
+ * fixed place on that canvas, and a bigger one runs into the next.
  */
 import { Image } from 'expo-image';
 import { useFonts } from 'expo-font';
@@ -73,7 +75,7 @@ export function PosterArt({
   const list = (names: string[], x: number, width: number) => (
     <View style={at(x, 1111, width)}>
       {names.slice(0, TOP).map((name, i) => (
-        <Text key={i} style={item} numberOfLines={1}>
+        <Text allowFontScaling={false} key={i} style={item} numberOfLines={1}>
           {`${i + 1}  ${name}`}
         </Text>
       ))}
@@ -92,17 +94,17 @@ export function PosterArt({
           onError={onArtwork}
         />
       ) : null}
-      <Text style={[label, at(LEFT, 1048)]}>Top Artists</Text>
-      <Text style={[label, at(RIGHT, 1048)]}>Top Songs</Text>
+      <Text allowFontScaling={false} style={[label, at(LEFT, 1048)]}>Top Artists</Text>
+      <Text allowFontScaling={false} style={[label, at(RIGHT, 1048)]}>Top Songs</Text>
       {list(stats.artists.map((a) => a.name), LEFT, 465)}
       {list(stats.tracks.map((t) => t.title), RIGHT, 362)}
-      <Text style={[label, at(LEFT, 1469)]}>Minutes Listened</Text>
-      <Text style={[label, at(RIGHT, 1469)]}>Top Genre</Text>
-      <Text style={[big, at(LEFT, 1532, 420)]} numberOfLines={1}>
+      <Text allowFontScaling={false} style={[label, at(LEFT, 1469)]}>Minutes Listened</Text>
+      <Text allowFontScaling={false} style={[label, at(RIGHT, 1469)]}>Top Genre</Text>
+      <Text allowFontScaling={false} style={[big, at(LEFT, 1532, 420)]} numberOfLines={1}>
         {stats.minutes.toLocaleString('en-US')}
       </Text>
       {stats.genre ? (
-        <Text style={[big, { lineHeight: s(79) }, at(RIGHT, 1532, 420)]} numberOfLines={2}>
+        <Text allowFontScaling={false} style={[big, { lineHeight: s(79) }, at(RIGHT, 1532, 420)]} numberOfLines={2}>
           {stats.genre}
         </Text>
       ) : null}
