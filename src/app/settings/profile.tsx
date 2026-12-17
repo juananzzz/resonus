@@ -183,6 +183,8 @@ export default function ProfileScreen() {
         input={{
           initialValue: (editing === 'email' ? account?.email : account?.name) ?? '',
           placeholder: editing === 'email' ? t('Email') : t('Name'),
+          // An account can go without an email; Navidrome needs a name.
+          optional: editing === 'email',
         }}
         confirmLabel={t('Save')}
         onCancel={() => setEditing(null)}

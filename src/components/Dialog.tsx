@@ -27,7 +27,13 @@ interface Props {
   /** Anything else to show under the message. */
   children?: ReactNode;
   /** If provided, shows a text field initialized with `initialValue`. */
-  input?: { placeholder?: string; initialValue?: string; secure?: boolean };
+  input?: {
+    placeholder?: string;
+    initialValue?: string;
+    secure?: boolean;
+    /** An empty answer is one too (an email taken off an account). */
+    optional?: boolean;
+  };
   confirmLabel: string;
   /** Optional third choice, neither confirm nor cancel (e.g. «Don't remind
    *  me»). Goes on its own line so three labels never crowd one row.
@@ -136,7 +142,7 @@ export function Dialog({
     };
   }, [hasInput]);
 
-  const canConfirm = input ? value.trim().length > 0 : true;
+  const canConfirm = input ? !!input.optional || value.trim().length > 0 : true;
 
   return (
     <SheetModal
