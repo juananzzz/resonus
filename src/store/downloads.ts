@@ -486,14 +486,18 @@ export async function fetchMissingCovers(): Promise<number> {
   const gone = async (uri: string | undefined) =>
     !uri || !(await FileSystem.getInfoAsync(uri).then((i) => i.exists).catch(() => false));
   let fetched = 0;
-  const changed: Db.DlAlbum[] = [];
+  /** Albums whose row still has to be told where its cover now is. */
+  const newUris = new Map<string, string>();
   for (const album of await Db.allAlbums(dir)) {
-    let row = album;
     if (await gone(album.coverUri)) {
       const file = album.coverUri ?? `${dir}covers/${hashKey(album.id)}.jpg`;
-      const art = await downloadArt(auth, dir, file, album.id);
+      // The row keeps the album's id where the server's cover id was, and only
+      // some servers take one for the other: the server is asked for the real
+      // one, the way the download did, before falling back to the id.
+      const coverId = (await getAlbum(auth, album.id).catch(() => null))?.album.coverArt ?? album.id;
+      const art = await downloadArt(auth, dir, file, coverId);
       if (art) {
-        row = { ...row, coverUri: art.uri };
+        if (art.uri !== album.coverUri) newUris.set(album.id, art.uri);
         registerCover(album.id, art.uri);
         fetched++;
       }
@@ -506,9 +510,17 @@ export async function fetchMissingCovers(): Promise<number> {
         fetched++;
       }
     }
-    if (row !== album) changed.push(row);
   }
-  if (changed.length > 0) await Db.addToCatalog(dir, { albums: changed });
+  // Written from the rows as they are now, not as they were read before all
+  // that fetching: a download or a delete in the meantime would otherwise be
+  // undone, or a deleted album put back.
+  if (newUris.size > 0) {
+    await locked(async () => {
+      const now = await Db.albumsByIds(dir, [...newUris.keys()]);
+      const rows = now.map((a) => ({ ...a, coverUri: newUris.get(a.id) }));
+      if (rows.length > 0) await Db.addToCatalog(dir, { albums: rows });
+    });
+  }
   if (fetched > 0) resetCatalogCache();
   return fetched;
 }
