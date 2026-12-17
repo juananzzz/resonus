@@ -34,6 +34,7 @@ Releases before 0.2.1 are only listed on the
 - Android: less work in the background. Changing song no longer sends the whole queue to the Android Auto service, its state is only refreshed every second while playing, and the home screen widget no longer wakes the app every second for a button that only exists on iOS.
 
 ### Fixed
+- Artist page: when the theme switches to dark on its schedule while the page is open, the clock and status icons turn light instead of staying dark on the dark page.
 - Home: after switching profile, Recently played songs no longer shows the previous profile's songs while the new ones load.
 - Radio: in a library where most songs have no genre, a radio no longer comes up with only a handful of songs; untagged songs fill it, still never songs of another style.
 - Discord: on servers other than Navidrome the cover is the largest one the server offers again, not a tiny blurred thumbnail.

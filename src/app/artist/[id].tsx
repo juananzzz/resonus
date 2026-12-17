@@ -56,7 +56,7 @@ import { currentSong, usePlayerStore } from '@/store/player';
 import { usePlaylistPicker } from '@/store/playlistPicker';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, radius, spacing, themed, useTheme, useThemeMode, tracking, transparentOf } from '@/theme';
+import { colors, fontSize, radius, spacing, themed, themeMode, useTheme, useThemeMode, tracking, transparentOf } from '@/theme';
 import { BackChevron } from '@/components/BackChevron';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useScreenSize } from '@/hooks/useScreenSize';
@@ -185,7 +185,10 @@ export default function ArtistScreen() {
     useCallback(() => {
       if (!lightHero) return;
       setStatusBarStyle(photoUnderStatus ? 'light' : 'dark');
-      return () => setStatusBarStyle('dark');
+      // The app's own for the theme it is in by then, not dark regardless: a
+      // scheduled switch to dark runs this on the way, and left dark icons on
+      // the black page.
+      return () => setStatusBarStyle(themeMode() === 'light' ? 'dark' : 'light');
     }, [lightHero, photoUnderStatus]),
   );
   const [overBar, setOverBar] = useState(false);
