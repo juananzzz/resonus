@@ -53,9 +53,11 @@ export function makeAuth(
   serverType?: string,
   plainAuth?: boolean,
   apiKey?: boolean,
+  /** Jellyfin: sign in as this device again rather than as a new one. */
+  deviceId?: string,
 ): Promise<SubsonicAuth> {
   if (apiKey) return Subsonic.makeApiKeyAuth(serverUrl, password, serverType);
-  if (serverType === 'jellyfin') return Jellyfin.makeAuth(serverUrl, username, password);
+  if (serverType === 'jellyfin') return Jellyfin.makeAuth(serverUrl, username, password, deviceId);
   return Subsonic.makeAuth(serverUrl, username, password, serverType, plainAuth);
 }
 

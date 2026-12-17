@@ -538,6 +538,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       password,
       current.serverType,
       current.plainAuth,
+      false,
+      current.jfDeviceId,
     );
     const credentials = renewedCredentials(current, fresh, password);
     const scopeUrl = primaryUrl(current);

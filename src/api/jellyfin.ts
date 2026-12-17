@@ -253,9 +253,12 @@ export async function makeAuth(
   serverUrl: string,
   username: string,
   password: string,
+  /** The profile's own, when it signs in again: a new one each time left the
+   *  server listing one more stale device per password saved. */
+  knownDeviceId?: string,
 ): Promise<SubsonicAuth> {
   const url = normalizeUrl(serverUrl);
-  const deviceId = randomHex(16);
+  const deviceId = knownDeviceId || randomHex(16);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
