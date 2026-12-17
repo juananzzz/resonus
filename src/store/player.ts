@@ -1269,6 +1269,7 @@ async function loadIndex(index: number, autoplay: boolean): Promise<boolean> {
   try {
     applyLoop(p);
     // Effective volume of THIS song (user × ReplayGain).
+    stopWarm();
     p.volume = effectiveVolume(song);
     applySpeed(p, song);
     if (startSec > 0) seekActive(startSec);
@@ -2782,7 +2783,16 @@ const EQ_WARMUP_MS = 200;
  * foreground, where the ramp is sure to finish. `ramping` is for a caller
  * that already fades in on its own.
  */
+/** The warm-up ramp running, so whatever sets the volume next can end it
+ *  rather than have its last tick put back a volume from before. */
+let warmTimer: ReturnType<typeof setInterval> | null = null;
+function stopWarm() {
+  if (warmTimer) clearInterval(warmTimer);
+  warmTimer = null;
+}
+
 function playWarm(p: AudioPlayer, vol: number, ramping = false) {
+  stopWarm();
   const sid = p.audioSessionId;
   const cold = !!sid && useEqualizer.getState().enabled && !eqWarmSessions.has(sid);
   if (cold) eqWarmSessions.add(sid);
@@ -2797,20 +2807,21 @@ function playWarm(p: AudioPlayer, vol: number, ramping = false) {
   }
   p.play();
   const t0 = Date.now();
-  const timer = setInterval(() => {
+  warmTimer = setInterval(() => {
     const x = Math.min(1, (Date.now() - t0) / EQ_WARMUP_MS);
     try {
       p.volume = vol * x;
     } catch {
       // ignore
     }
-    if (x >= 1) clearInterval(timer);
+    if (x >= 1) stopWarm();
   }, 25);
 }
 
 /** Linear ramp of `p`'s volume from `from` to `to` in `pauseFadeMs()`; when done
  *  calls `onDone`. Cancels any previous pause/resume ramp. */
 function fadeVolume(p: AudioPlayer, from: number, to: number, onDone?: () => void) {
+  stopWarm();
   if (pauseFadeTimer) {
     clearInterval(pauseFadeTimer);
     pauseFadeTimer = null;
@@ -4872,6 +4883,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   setVolume: (v) => {
+    stopWarm();
     const volume = Math.max(0, Math.min(1, v));
     set({ volume });
     if (remoteKind()) remoteSetVolume(volume);
