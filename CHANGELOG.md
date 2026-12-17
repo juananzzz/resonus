@@ -34,6 +34,7 @@ Releases before 0.2.1 are only listed on the
 - Android: less work in the background. Changing song no longer sends the whole queue to the Android Auto service, its state is only refreshed every second while playing, and the home screen widget no longer wakes the app every second for a button that only exists on iOS.
 
 ### Fixed
+- Discord: on servers other than Navidrome the cover is the largest one the server offers again, not a tiny blurred thumbnail.
 - Wrapped poster: with a bigger text size, in the app or on the phone, its numbers and lists no longer overflow and run into each other.
 - Album pages and player: a cover with no vivid colour no longer gets a flat grey or black tint when its brightness happened to be read first.
 - Fetch missing covers asks the server for each album's real cover, which some servers other than Navidrome need, and no longer undoes a download or brings back an album deleted while it ran.

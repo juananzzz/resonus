@@ -1374,8 +1374,12 @@ export async function getPublicAlbumArt(auth: SubsonicAuth, id: string): Promise
     };
   }>(auth, 'getAlbumInfo2.view', { id });
   const info = res.albumInfo ?? {};
+  // Small first only for Navidrome's own links. Elsewhere the small one is
+  // usually Last.fm's 34 px thumbnail, which Discord shows as a blur.
+  const sizes = [info.smallImageUrl, info.mediumImageUrl, info.largeImageUrl];
+  const own = sizes.some((u) => u?.includes('/share/img'));
   return {
-    url: [info.smallImageUrl, info.mediumImageUrl, info.largeImageUrl].find((u) => u?.startsWith('http')),
+    url: (own ? sizes : sizes.reverse()).find((u) => u?.startsWith('http')),
     musicBrainzId: info.musicBrainzId || undefined,
   };
 }
