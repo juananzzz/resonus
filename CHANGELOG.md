@@ -12,6 +12,7 @@ Releases before 0.2.1 are only listed on the
 ### Added
 
 - Account: the profile can change your password on the server (Navidrome, Jellyfin and other Subsonic servers), or just save one you already changed elsewhere, without deleting the profile; on Navidrome it also edits your name and email (#380).
+- Czech translation, by @johnnyy775 (#405). Wrapped also writes its numbers and percentages the way each language does.
 - Share as image: Share in a song's menu offers a link or an image for stories, with the cover and name on the cover's color, the blurred cover or a dark background, and up to four lines of its lyrics if you pick them.
 
 ### Changed
