@@ -463,6 +463,8 @@
     // ── Songs, favourites and the queue ──────────────────────────────────────
     "Play next": "Action: put this song right after the one playing, without clearing the rest",
     "Playing next": "The toast that says `Play next` worked. Not the same string, and not a heading",
+    "Queue::quick action": "Short visible label under the queue icon in the song menu. Adds the song at the end of the play queue",
+    "Favorite::quick action": "Short visible label under the heart in the song menu. The same label in both toggle states, with a separate full accessibility label",
     "Add to queue": "Action: put this song at the end of the queue",
     "Added to queue": "The toast that says it worked",
     "Go to album": "Leave this sheet and open the album the song is on",

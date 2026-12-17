@@ -911,13 +911,13 @@
   "Hide": "Skrýt",
   "Hidden. Your Wrapped is still in Settings.": "Skryto. Wrapped najdete v nastavení.",
   "Album of the year": "Album roku",
-  "Explorer": "Průzkumník",
+  "Explorer": "Objevitel",
   "Hearted": "Oblíbené",
   "Loyal Fan": "Věrný fanoušek",
   "Minutes listened": "Minuty poslechu",
   "Mute": "Ztlumit",
   "Songs played": "Přehrané skladby",
-  "The Explorer": "Průzkumník",
+  "The Explorer": "Objevitel",
   "The Loyal Fan": "Věrný fanoušek",
   "Top artist": "Nejposlouchanější umělec",
   "Top genre": "Nejposlouchanější žánr",
@@ -1001,7 +1001,7 @@
   "Dusting off your albums…": "Oprašujeme vaše alba…",
   "Looking for your song of the year…": "Hledáme vaši skladbu roku…",
   "Almost there, warming up the speakers…": "Ještě chvilku, rozehříváme reproduktory…",
-  "{songs} and {artists}. Here we go.": "{songs} a {artists}. Jdeme na to.",
+  "{songs} and {artists}. Here we go.": "{songs} a {artists}. Jdeme na to.",
   "Off, only music goes on your profile.": "Po vypnutí se na profilu zobrazí jen hudba.",
   "Show the cover": "Zobrazovat přebal",
   "Off, your profile shows the Resonus icon instead of the album's cover.": "Po vypnutí se na profilu místo přebalu alba zobrazí ikona Resonus.",
@@ -1038,5 +1038,7 @@
   "Link": "Odkaz",
   "Image for stories": "Obrázek do příběhu",
   "Four lines at most: tap one to take it off": "Nejvýše čtyři řádky. Klepnutím na vybraný řádek jej odeberete.",
-  "{n} of 4 lines on the image": "Řádky na obrázku: {n} ze 4"
+  "{n} of 4 lines on the image": "Řádky na obrázku: {n} ze 4",
+  "Queue::quick action": "Fronta",
+  "Favorite::quick action": "Oblíbené"
 }

@@ -52,6 +52,17 @@ describe('Czech language registration', () => {
     assert.equal(translate('Home::tab', 'en'), 'Home');
   });
 
+  it('keeps quick-action labels short and preserves the full action labels', () => {
+    assert.equal(translate('Queue::quick action', language), 'Fronta');
+    assert.equal(translate('Queue', language), 'Fronta přehrávání');
+    assert.equal(translate('Add to queue', language), 'Přidat do fronty');
+    assert.equal(translate('Favorite::quick action', language), 'Oblíbené');
+    assert.equal(translate('Add to favorites', language), 'Přidat do oblíbených');
+    assert.equal(translate('Remove from favorites', language), 'Odebrat z oblíbených');
+    assert.equal(translate('Queue::quick action', 'en'), 'Queue');
+    assert.equal(translate('Favorite::quick action', 'en'), 'Favorite');
+  });
+
   it('preserves the ten intentionally identical strings', () => {
     for (const text of ['A-Z', 'AirPlay', 'Album', 'Bluetooth', 'Podcast', 'Resonus Wrapped', 'Server']) {
       assert.equal(translate(text, language), text);
@@ -142,8 +153,13 @@ describe('composed Czech messages', () => {
     assert.equal(translate('Next story', language), 'Další příběh');
   });
 
+  it('uses Objevitel for both the Wrapped heading and scale', () => {
+    assert.equal(translate('The Explorer', language), 'Objevitel');
+    assert.equal(translate('Explorer', language), 'Objevitel');
+  });
+
   it('composes Wrapped statistics from a number, a count label, and a standalone noun', () => {
-    assert.equal(translate('{songs} and {artists}. Here we go.', language, { songs: songsLabel(1000, language), artists: artistsLabel(22, language) }), '1\u00a0000 skladeb a 22 umělců. Jdeme na to.');
+    assert.equal(translate('{songs} and {artists}. Here we go.', language, { songs: songsLabel(1000, language), artists: artistsLabel(22, language) }), '1\u00a0000 skladeb a 22 umělců. Jdeme na\u00a0to.');
     assert.equal(translate('And {count} new songs in your library', language, { count: `+${formatCount(1234, language)}` }), 'Nové skladby v knihovně: +1\u00a0234');
     assert.equal(translate('{songs}, on {albums}', language, { songs: countWord('song', 5, language), albums: albumsLabel(2, language) }), 'skladeb · 2 alba');
     assert.equal(translate("That's {days} of music", language, { days: `1 ${countWord('full day', 1, language)}` }), 'Hudby na 1 celý den');

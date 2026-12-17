@@ -623,7 +623,7 @@ export function SongMenuSheet() {
                     />
                     <QuickAction
                       icon="list-outline"
-                      label={t('Queue')}
+                      label={t('Queue::quick action')}
                       a11y={t('Add to queue')}
                       onPress={() => {
                         addToQueue(song);
@@ -634,7 +634,7 @@ export function SongMenuSheet() {
                     <QuickAction
                       icon={favorited ? 'heart' : 'heart-outline'}
                       color={favorited ? accent : undefined}
-                      label={t('Favorite')}
+                      label={t('Favorite::quick action')}
                       a11y={favorited ? t('Remove from favorites') : t('Add to favorites')}
                       onPress={() => {
                         if (song.podcastChannelId) {
