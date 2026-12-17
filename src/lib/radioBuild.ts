@@ -316,8 +316,15 @@ export async function radioTracks(def: RadioDef, ownSongs?: Song[]): Promise<Son
     const outsiders = new Set<string>();
     const styles = new Set(seedTop.flatMap(genresOf));
     const fits = (s: Song) => styles.size === 0 || genresOf(s).some((g) => styles.has(g));
-    for (const s of shuffled([...extras, ...random]).filter(fits)) {
+    // Then, only if that still leaves it short, a song with no genre at all:
+    // never one of another style, but a library that is mostly untagged had
+    // nothing else to fill a radio with.
+    const untagged = (s: Song) => styles.size > 0 && genresOf(s).length === 0;
+    const pool = shuffled([...extras, ...random]);
+    const ordered = [...pool.filter(fits), ...pool.filter(untagged)];
+    for (const s of ordered) {
       if (picked.length >= RADIO_TARGET) break;
+      if (!fits(s) && picked.length >= MIN_RADIO_TRACKS) break;
       if (!s.id || s.url || seen.has(s.id)) continue;
       const artist = artistOf(s);
       if (!artist || outsiders.has(artist)) continue;
