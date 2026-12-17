@@ -452,6 +452,12 @@ export async function albumHasSongs(dir: string, albumId: string): Promise<boole
  * songs, and so did every sort, every search and every artist. These do the
  * walking in SQLite, over indexed columns, and hand back the rows asked for.
  */
+/**
+ * The lists of albums leave out a row with no songs under it: the album of a
+ * download cancelled before its first song, or one whose songs were saved
+ * again under the album's new id. Offline those were albums that opened onto
+ * nothing and could not be deleted, since deleting goes by songs.
+ */
 export async function albumsPage(
   dir: string,
   order: 'name' | 'artist' | 'newest' | 'random',
@@ -467,7 +473,7 @@ export async function albumsPage(
   }[order];
   const rows = await timed('catalog albums page', () =>
     db.getAllAsync<{ data: string }>(
-      `SELECT data FROM albums ORDER BY ${by} LIMIT ? OFFSET ?`,
+      `SELECT data FROM albums WHERE EXISTS (SELECT 1 FROM songs s WHERE s.album_id = albums.id) ORDER BY ${by} LIMIT ? OFFSET ?`,
       [limit, offset],
     ),
   );
@@ -492,7 +498,7 @@ export async function artistAlbums(dir: string, artistId: string): Promise<DlAlb
   const db = await catalogDb(dir);
   const rows = await timed('catalog artist albums', () =>
     db.getAllAsync<{ data: string }>(
-      `SELECT data FROM albums WHERE artist_id = ? ORDER BY added_at DESC, name COLLATE NOCASE`,
+      `SELECT data FROM albums WHERE artist_id = ? AND EXISTS (SELECT 1 FROM songs s WHERE s.album_id = albums.id) ORDER BY added_at DESC, name COLLATE NOCASE`,
       [artistId],
     ),
   );
@@ -542,7 +548,7 @@ export async function searchAlbums(dir: string, text: string, limit: number): Pr
   const like = `%${text}%`;
   const rows = await timed('catalog search albums', () =>
     db.getAllAsync<{ data: string }>(
-      `SELECT data FROM albums WHERE name LIKE ? OR artist LIKE ?
+      `SELECT data FROM albums WHERE (name LIKE ? OR artist LIKE ?) AND EXISTS (SELECT 1 FROM songs s WHERE s.album_id = albums.id)
         ORDER BY name COLLATE NOCASE LIMIT ?`,
       [like, like, limit],
     ),

@@ -34,6 +34,7 @@ Releases before 0.2.1 are only listed on the
 - Android: less work in the background. Changing song no longer sends the whole queue to the Android Auto service, its state is only refreshed every second while playing, and the home screen widget no longer wakes the app every second for a button that only exists on iOS.
 
 ### Fixed
+- Offline: a downloaded album with no songs left under it, from a download cancelled before its first song or songs saved again under the album's new id, no longer shows as an album that opens onto nothing and cannot be deleted.
 
 - Playlists: holding a song at the edge while reordering scrolls the list smoothly instead of in jolts, and the song lands where it was let go (#336).
 - Diagnostics: the section titles line up with the lines under them.

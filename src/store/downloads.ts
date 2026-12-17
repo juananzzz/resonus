@@ -295,7 +295,9 @@ export async function getDownloadShelf(): Promise<Omit<DownloadsCatalog, 'songs'
       shelfReading = {
         dir,
         work: timed('offline shelf', async () => {
-          const [albums, known] = await Promise.all([Db.allAlbums(dir), Db.allArtists(dir)]);
+          const [all, known] = await Promise.all([Db.allAlbums(dir), Db.allArtists(dir)]);
+          // Not an album with nothing under it (see `Db.albumsPage`).
+          const albums = all.filter((a) => (a.songCount ?? 0) > 0);
           return { albums, artists: deriveArtists(albums, new Map(known.map((a) => [a.id, a]))) };
         }),
       };
