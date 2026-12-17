@@ -8,6 +8,7 @@ import {
   dealt,
   indexInOriginal,
   insertNext,
+  insertNow,
   moveIn,
   nextPlayable,
   queuedAfterMove,
@@ -40,6 +41,14 @@ describe('Play next and Add to queue (#184)', () => {
     const st = insertNext(album(), list('x y'));
     const moved = { ...st, index: 2, queuedCount: queuedAfterMove(st, 2) };
     assert.equal(ids(insertNext(moved, [song('z')]).queue), 'a b x y z c d e');
+  });
+
+  it('a song played now goes ahead of the block, which still comes next', () => {
+    const st = insertNow(insertNext(album(), list('x y')), song('s'));
+    assert.equal(ids(st.queue), 'a b s x y c d e');
+    const moved = { ...st, index: 2, queuedCount: queuedAfterMove(st, 2) };
+    assert.equal(moved.queuedCount, 2);
+    assert.equal(ids(moved.queue.slice(moved.index + 1, moved.index + 1 + moved.queuedCount)), 'x y');
   });
 
   it('Add to queue goes to the very end and leaves the block alone', () => {

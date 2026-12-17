@@ -168,13 +168,10 @@ export function SuggestedTracks({
   );
 
   // A tap plays the song for real (#381): straight after the one playing, and
-  // on to it, so the queue that was going carries on behind it.
+  // on to it, so the queue that was going carries on behind it. Ahead of what
+  // was added with Play next, which a jump past it would have left unheard.
   const playSong = useCallback((song: Song) => {
-    const player = usePlayerStore.getState();
-    player.playNext(song);
-    const st = usePlayerStore.getState();
-    const at = st.queue.findIndex((q, i) => i > st.index && q.id === song.id);
-    if (at >= 0) st.jumpTo(at);
+    usePlayerStore.getState().playNow(song);
   }, []);
 
   // What was added some other way meanwhile is no longer a suggestion.

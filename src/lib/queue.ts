@@ -55,6 +55,20 @@ export function insertNext(st: QueueState, songs: Song[]): QueueState {
   };
 }
 
+/**
+ * Straight after the current song and ahead of the Play next block, counted
+ * into it, for a song about to be jumped to: moving one on consumes one, so the
+ * block is left as it was, behind the new song, instead of being skipped over.
+ */
+export function insertNow(st: QueueState, song: Song): QueueState {
+  const at = Math.min(st.index + 1, st.queue.length);
+  return {
+    queue: st.queue.slice(0, at).concat(handAdded(song), st.queue.slice(at)),
+    index: st.index,
+    queuedCount: st.queuedCount + 1,
+  };
+}
+
 export interface Removal {
   state: QueueState;
   /** The caller has to load the song now at `state.index`. */

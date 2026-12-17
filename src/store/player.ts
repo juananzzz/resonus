@@ -78,6 +78,7 @@ import {
   appendEnd,
   dealt,
   insertNext,
+  insertNow,
   moveIn,
   nextPlayable,
   queuedAfterMove,
@@ -4234,6 +4235,9 @@ export interface PlayerState {
   addToQueue: (song: Song) => void;
   /** Straight after the current song, at the front of the "queued" block. */
   playNext: (song: Song) => void;
+  /** Plays `song` now, from wherever, and goes on with the queue after it:
+   *  what was added with Play next still comes next. */
+  playNow: (song: Song) => void;
   /**
    * A whole record's worth at once, in the order given.
    *
@@ -4685,6 +4689,17 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     }
     set(insertNext(st, [song]));
     scheduleSync();
+  },
+
+  playNow: (song) => {
+    const st = get();
+    if (st.queue.length === 0) {
+      void get().playQueue([song], 0);
+      return;
+    }
+    set(insertNow(st, song));
+    scheduleSync();
+    get().jumpTo(st.index + 1);
   },
 
   queueMany: (songs, where) => {
