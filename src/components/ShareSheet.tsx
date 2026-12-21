@@ -181,8 +181,82 @@ export function GlobalShareSheet() {
           <Text style={styles.title} numberOfLines={1}>
             {target.name ? t('Share “{name}”', { name: target.name }) : t('Share')}
           </Text>
+          {/* Above the expiries because choosing one of those IS sharing:
+                what the link will allow has to be settled first. */}
+          {canDownloads ? (
+            <>
+              <Pressable
+                style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: downloads }}
+                onPress={() => setDownloads(!downloads)}
+              >
+                <Text style={styles.rowText}>{t('Allow downloads')}</Text>
+                <Switch
+                  value={downloads}
+                  onValueChange={setDownloads}
+                  trackColor={{ false: colors.control, true: accent }}
+                  thumbColor={colors.knob}
+                />
+              </Pressable>
+              {/* What the songs are converted to on the way out (#276).
+                    Folded away: most links go out as the original file. */}
+              <Pressable
+                style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: pickingQuality }}
+                onPress={() => setPickingQuality(!pickingQuality)}
+              >
+                <Text style={styles.rowText}>{t('Quality')}</Text>
+                <View style={styles.value}>
+                  <Text style={styles.valueText}>
+                    {bitRate > 0 ? `${bitRate} kbps · ${FORMAT_LABELS[format]}` : t('Original')}
+                  </Text>
+                  <Icon
+                    name={pickingQuality ? 'chevron-up' : 'chevron-down'}
+                    size={18}
+                    color={colors.textSecondary}
+                  />
+                </View>
+              </Pressable>
+              {pickingQuality ? (
+                <View style={styles.choices}>
+                  <View style={styles.chips}>
+                    {BITRATE_OPTIONS.map((o) => (
+                      <Chip
+                        key={o.value}
+                        label={o.value === 0 ? t('Original') : o.label}
+                        selected={o.value === bitRate}
+                        accent={accent}
+                        onPress={() => setBitRate(o.value)}
+                      />
+                    ))}
+                  </View>
+                  {bitRate > 0 ? (
+                    <>
+                      <Text style={styles.choicesLabel}>{t('Format')}</Text>
+                      <View style={styles.chips}>
+                        {SHARE_FORMATS.map((f) => (
+                          <Chip
+                            key={f}
+                            label={FORMAT_LABELS[f]}
+                            selected={f === format}
+                            accent={accent}
+                            onPress={() => setFormat(f)}
+                          />
+                        ))}
+                      </View>
+                    </>
+                  ) : null}
+                </View>
+              ) : null}
+              <View style={styles.divider} />
+            </>
+          ) : null}
           <Text style={styles.subtitle}>{t('The link expires in')}</Text>
-          <View style={styles.divider} />
+          {/* With the options above, the line before the heading already
+                separates them; a second one under it would box it in. */}
+          {canDownloads ? null : <View style={styles.divider} />}
           {sharing ? (
             <ActivityIndicator style={{ marginVertical: spacing.xl }} color={accent} />
           ) : (
@@ -213,75 +287,6 @@ export function GlobalShareSheet() {
                 <Text style={styles.rowText}>{t('Pick a date…')}</Text>
                 <Icon name="calendar-outline" size={20} color={colors.textSecondary} />
               </Pressable>
-              {/* Below the line because it is not one of the answers: it does
-                    not share, it decides what the link will allow. */}
-              {canDownloads ? (
-                <>
-                  <View style={styles.divider} />
-                  <Pressable
-                    style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
-                    accessibilityRole="switch"
-                    accessibilityState={{ checked: downloads }}
-                    onPress={() => setDownloads(!downloads)}
-                  >
-                    <Text style={styles.rowText}>{t('Allow downloads')}</Text>
-                    <Switch
-                      value={downloads}
-                      onValueChange={setDownloads}
-                      trackColor={{ false: colors.control, true: accent }}
-                      thumbColor={colors.knob}
-                    />
-                  </Pressable>
-                  {/* What the songs are converted to on the way out (#276).
-                        Folded away: most links go out as the original file. */}
-                  <Pressable
-                    style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: pickingQuality }}
-                    onPress={() => setPickingQuality(!pickingQuality)}
-                  >
-                    <Text style={styles.rowText}>{t('Quality')}</Text>
-                    <View style={styles.value}>
-                      <Text style={styles.valueText}>
-                        {bitRate > 0 ? `${bitRate} kbps · ${FORMAT_LABELS[format]}` : t('Original')}
-                      </Text>
-                      <Icon
-                        name={pickingQuality ? 'chevron-up' : 'chevron-down'}
-                        size={18}
-                        color={colors.textSecondary}
-                      />
-                    </View>
-                  </Pressable>
-                  {pickingQuality ? (
-                    <View style={styles.choices}>
-                      <View style={styles.chips}>
-                        {BITRATE_OPTIONS.map((o) => (
-                          <Chip
-                            key={o.value}
-                            label={o.value === 0 ? t('Original') : o.label}
-                            selected={o.value === bitRate}
-                            accent={accent}
-                            onPress={() => setBitRate(o.value)}
-                          />
-                        ))}
-                      </View>
-                      {bitRate > 0 ? (
-                        <View style={styles.chips}>
-                          {SHARE_FORMATS.map((f) => (
-                            <Chip
-                              key={f}
-                              label={FORMAT_LABELS[f]}
-                              selected={f === format}
-                              accent={accent}
-                              onPress={() => setFormat(f)}
-                            />
-                          ))}
-                        </View>
-                      ) : null}
-                    </View>
-                  ) : null}
-                </>
-              ) : null}
             </>
           )}
         </>
@@ -342,6 +347,7 @@ const styles = themed((colors) => ({
   value: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   valueText: { color: colors.textSecondary, fontSize: fontSize.sm },
   choices: { gap: spacing.sm, paddingBottom: spacing.md },
+  choicesLabel: { color: colors.textSecondary, fontSize: fontSize.sm, paddingTop: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
     paddingHorizontal: spacing.md,
