@@ -1688,6 +1688,7 @@ export default function PlayerScreen() {
               accessibilityLabel={t('Previous')}
               onPress={previous}
               onLongPress={() => holdPeek('previous')}
+              delayLongPress={300}
               onPressOut={() => setPeek(null)}
             >
               <Icon name="play-skip-back" size={34} color={ink} />
@@ -1775,6 +1776,7 @@ export default function PlayerScreen() {
               accessibilityLabel={t('Next')}
               onPress={next}
               onLongPress={() => holdPeek('next')}
+              delayLongPress={300}
               onPressOut={() => setPeek(null)}
             >
               <Icon name="play-skip-forward" size={34} color={ink} />

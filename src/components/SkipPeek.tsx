@@ -18,7 +18,7 @@ export function SkipPeek({ song, dir }: Props) {
   return (
     <View pointerEvents="none" style={styles.anchor}>
       <Animated.View
-        entering={ZoomIn.springify().damping(16).stiffness(260).withInitialValues({ transform: [{ scale: 0.85 }] })}
+        entering={ZoomIn.springify().damping(20).stiffness(520).withInitialValues({ transform: [{ scale: 0.85 }] })}
         exiting={FadeOut.duration(120)}
         style={[styles.card, dir === 'next' ? styles.right : styles.left]}
       >
