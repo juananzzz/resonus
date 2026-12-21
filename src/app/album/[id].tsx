@@ -22,6 +22,7 @@ import { TrackListView } from '@/components/TrackListView';
 import { useDownloadMessage } from '@/hooks/useDownloadMessage';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { songsLabel, useT } from '@/i18n';
+import { albumTitle, splitAlbumVersion } from '@/lib/albumVersion';
 import { formatTotalDuration } from '@/lib/format';
 import { useAuthStore } from '@/store/auth';
 import { groupDownloadState, useDownloads } from '@/store/downloads';
@@ -49,6 +50,7 @@ export default function AlbumScreen() {
   const showArtistPhoto = useSettings((s) => s.showArtistPhoto);
   const showDiscHeaders = useSettings((s) => s.showDiscHeaders);
   const showGenreChips = useSettings((s) => s.showGenreChips);
+  const versionDisplay = useSettings((s) => s.albumVersion);
   const showDescription = useSettings((s) => s.showPlaylistDescription);
   const playing = usePlayerStore(currentSong);
   const playQueue = usePlayerStore((s) => s.playQueue);
@@ -185,7 +187,8 @@ export default function AlbumScreen() {
   return (
     <>
       <TrackListView
-        title={data.album.name}
+        title={albumTitle(data.album, versionDisplay)}
+        titleNote={versionDisplay === 'below' ? splitAlbumVersion(data.album.name, data.album.version).version : undefined}
         subtitle={data.album.artist}
         description={showDescription ? description : undefined}
         artistId={data.album.artistId}

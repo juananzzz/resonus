@@ -718,6 +718,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Album version",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
     "label": "Show artist photo",
     "screen": "personalization",
     "root": "personalization",

@@ -243,6 +243,9 @@ export interface Album {
   artistId?: string;
   /** Album description from the comment tag (OpenSubsonic; Navidrome sends it). */
   comment?: string;
+  /** The edition, such as "Deluxe" or MusicBrainz's disambiguation (OpenSubsonic).
+   *  Navidrome also appends it to `name`; see `lib/albumVersion`. */
+  version?: string;
   /** Album artist list (OpenSubsonic extension; Navidrome sends it). */
   artists?: { id: string; name: string }[];
   coverArt?: string;

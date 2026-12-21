@@ -1,4 +1,5 @@
 /** App settings (persisted): streaming quality and language. */
+import type { AlbumVersionDisplay } from '@/lib/albumVersion';
 import { isAnimatedArtworkMode, savedAnimatedArtworkMode, type AnimatedArtworkMode } from '@/lib/artworkLayout';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
@@ -1232,6 +1233,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   albumFullBleed: boolean;
   /** The album page over its cover, blurred, as the player can be. */
   albumBlurredCover: boolean;
+  /** Where an album's version shows (#406). */
+  albumVersion: AlbumVersionDisplay;
   navbarPills: boolean;
   miniPlayerPills: boolean;
   /** Legacy export compatibility; animatedArtworkMode controls the player. */
@@ -1518,6 +1521,7 @@ const DEFAULTS = {
   playerFullBleed: false,
   albumFullBleed: false,
   albumBlurredCover: false,
+  albumVersion: 'inline' as AlbumVersionDisplay,
   navbarPills: false,
   miniPlayerPills: false,
   maxBitRate: 0,
@@ -1899,6 +1903,9 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     parsed.listDensity === 'spacious'
   ) {
     set({ listDensity: parsed.listDensity });
+  }
+  if (parsed.albumVersion === 'inline' || parsed.albumVersion === 'below' || parsed.albumVersion === 'hide') {
+    set({ albumVersion: parsed.albumVersion });
   }
   if (typeof parsed.crossfadeSec === 'number' && parsed.crossfadeSec >= 0) {
     set({ crossfadeSec: parsed.crossfadeSec });
@@ -2576,6 +2583,7 @@ export const LIST_LOOK_KEYS = [
   'showGenreChips',
   'albumFullBleed',
   'albumBlurredCover',
+  'albumVersion',
   'coverCorners',
   'borderStyle',
   'textSize',

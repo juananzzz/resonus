@@ -62,6 +62,7 @@ import { useMediaMenu } from '@/store/mediaMenu';
 import { usePins } from '@/store/pins';
 import { SORT_LABELS, byCodepoint, byLibraryName, matches, normQ, sortItems } from '@/lib/librarySort';
 import { isMine } from '@/lib/playlistEdits';
+import { useAlbumTitle } from '@/hooks/useAlbumTitle';
 import { useSettings, type LibrarySort } from '@/store/settings';
 import { useAccent } from '@/hooks/useAccent';
 import { episodeUnavailable } from '@/hooks/useEpisodeUnavailable';
@@ -694,6 +695,7 @@ function NoResults({ query }: { query: string }) {
 function AlbumsTab({ query }: { query: string }) {
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const t = useT();
+  const albumTitle = useAlbumTitle();
   const sort = useSettings((s) => s.librarySort);
   const times = useLastPlayed((s) => s.times);
   const pins = usePins((s) => s.pins);
@@ -757,7 +759,7 @@ function AlbumsTab({ query }: { query: string }) {
           <GridCard
             href={`/album/${item.id}`}
             uri={coverArtUrl(item.coverArt ?? item.id, COVER.card)}
-            title={item.name}
+            title={albumTitle(item)}
             subtitle={item.artist}
             pinned={!!pins[`album:${item.id}`]}
             dimmed={availability.unavailable(item)}
@@ -829,6 +831,7 @@ interface LibItem {
 function AllTab({ query, onNew }: { query: string; onNew?: () => void }) {
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const t = useT();
+  const albumTitle = useAlbumTitle();
   const sort = useSettings((s) => s.librarySort);
   const times = useLastPlayed((s) => s.times);
   const { byAlbum, byArtist } = useHistoryTimes();
@@ -1041,7 +1044,7 @@ function AllTab({ query, onNew }: { query: string; onNew?: () => void }) {
             }
             uri={coverArtUrl(item.coverArt ?? item.id, COVER.card)}
             rounded={item.kind === 'artist'}
-            title={item.name}
+            title={item.album ? albumTitle(item.album) : item.name}
             subtitle={label(item)}
             pinned={!!pins[`${item.kind}:${item.id}`]}
             dimmed={

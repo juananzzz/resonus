@@ -19,6 +19,7 @@ import {
   type SwipeAction,
 } from '@/store/settings';
 import { type BorderStyle } from '@/theme';
+import type { AlbumVersionDisplay } from '@/lib/albumVersion';
 
 /**
  * The corners of covers and of everything else, under the Corners chip,
@@ -110,8 +111,20 @@ export function AlbumPageSettings() {
   const setAlbumFullBleed = useSettings((s) => s.setAlbumFullBleed);
   const albumBlurredCover = useSettings((s) => s.albumBlurredCover);
   const setAlbumBlurredCover = useSettings((s) => s.setAlbumBlurredCover);
+  const albumVersion = useSettings((s) => s.albumVersion);
+  const setAlbumVersion = useSettings((s) => s.setAlbumVersion);
   return (
     <SettingsGroup>
+      <SelectList<AlbumVersionDisplay>
+        label={t('Album version')}
+        options={[
+          { value: 'inline', label: t('After the name') },
+          { value: 'below', label: t('Under the name') },
+          { value: 'hide', label: t('Hide') },
+        ]}
+        value={albumVersion}
+        onChange={setAlbumVersion}
+      />
       <SwitchList
         options={[
           { label: t('Show artist photo'), value: showArtistPhoto, onChange: setShowArtistPhoto },

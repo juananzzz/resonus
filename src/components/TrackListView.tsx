@@ -117,6 +117,8 @@ function normQ(s: string): string {
 
 interface Props {
   title: string;
+  /** A muted line right under the title: an album's version (#406). */
+  titleNote?: string;
   subtitle?: string;
   /** If provided, the subtitle links to the artist when tapped. */
   artistId?: string;
@@ -273,6 +275,7 @@ interface Props {
 
 export function TrackListView({
   title,
+  titleNote,
   subtitle,
   artistId,
   artists,
@@ -1173,6 +1176,11 @@ export function TrackListView({
       <Text style={styles.title} numberOfLines={2}>
         {title}
       </Text>
+      {titleNote ? (
+        <Text style={styles.titleNote} numberOfLines={2}>
+          {titleNote}
+        </Text>
+      ) : null}
       {subtitle ? (
         onSubtitlePress ? (
           <Pressable hitSlop={6} style={styles.subtitleRow} onPress={onSubtitlePress}>
@@ -1836,6 +1844,11 @@ const styles = themed((colors) => ({
     color: colors.textSecondary,
     fontSize: fontSize.md,
     marginTop: spacing.xs,
+  },
+  titleNote: {
+    color: colors.textSecondary,
+    fontSize: fontSize.lg,
+    marginTop: 2,
   },
   subtitleLink: {
     color: colors.text,

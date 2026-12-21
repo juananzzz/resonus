@@ -12,6 +12,7 @@ import Animated from 'react-native-reanimated';
 import Icon from '@/components/Icon';
 import { COVER, coverArtUrl, type Album } from '@/api/data';
 import { usePressFeedback } from '@/hooks/usePressFeedback';
+import { useAlbumTitle } from '@/hooks/useAlbumTitle';
 import { haptic } from '@/lib/haptics';
 import { useSettings } from '@/store/settings';
 import { useMediaMenu } from '@/store/mediaMenu';
@@ -42,6 +43,7 @@ export function AlbumRow({ album, pinned, sub, dimmed, downloaded }: Props) {
   // the previous accent while the screen stays mounted.
   const { accent } = useTheme();
   const explicit = useExplicitBadge(album.explicitStatus);
+  const albumTitle = useAlbumTitle();
   const press = usePressFeedback();
   const line = sub ?? album.artist;
 
@@ -63,7 +65,7 @@ export function AlbumRow({ album, pinned, sub, dimmed, downloaded }: Props) {
           <Cover uri={coverArtUrl(album.coverArt ?? album.id, COVER.thumb)} size={coverSize} />
           <View style={styles.info}>
             <Text style={styles.name} numberOfLines={1}>
-              {album.name}
+              {albumTitle(album)}
             </Text>
             {line || pinned || explicit || downloaded ? (
               <View style={styles.subLine}>

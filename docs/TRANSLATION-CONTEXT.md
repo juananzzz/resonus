@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1043 of them.
+Every string the app can show, under the screen it shows up on. 1046 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1027,7 +1027,9 @@ you are actually typing into, which is easier than reading it here.
 | `A few words about this playlist.` | Settings › Appearance preview: sample text standing in for a playlist's description. |
 | `Accent color` | The colour the app uses for buttons, links and anything it wants you to notice |
 | `Active` | Label showing which custom font is currently applied |
+| `After the name` | Option of Album version: in brackets after the album's name, on the same line |
 | `Album pages` |  |
+| `Album version` | Album page setting: where an album's edition shows, such as "Deluxe" or "2011 remaster". Options: After the name / Under the name / Hide |
 | `Appearance` |  |
 | `Background` | Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover` |
 | `Blurred cover background` | Album page switch: the album cover, blurred, fills the page behind the songs, as on the player. |
@@ -1050,6 +1052,7 @@ you are actually typing into, which is easier than reading it here.
 | `Full-bleed album artwork` | Album detail layout: cover spans the screen width and fades into the background; not an audio effect. |
 | `Gestures` |  |
 | `Hex code` |  |
+| `Hide` | Closes the Wrapped card on Home until next year |
 | `Light` | The light appearance, in Settings › Theme |
 | `Light from` | With the scheduled theme, the hour light starts. Followed by a time such as 07:00 |
 | `Lists` |  |
@@ -1085,6 +1088,7 @@ you are actually typing into, which is easier than reading it here.
 | `Text size` | Settings > Appearance > Font: picker that scales the app's text. |
 | `The accent Android takes from the wallpaper` | The line under “Use the system colors”, explaining it |
 | `Theme` | The screen where the appearance and the accent colour are chosen, and the name of the row that opens it |
+| `Under the name` | Option of Album version: on its own line under the album's name |
 | `Use the system colors` |  |
 
 ## Settings › Playback
