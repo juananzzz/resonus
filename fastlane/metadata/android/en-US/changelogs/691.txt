@@ -1,0 +1,7 @@
+Added
+
+- Player: holding next or previous shows the song it would go to, with its cover, until you let go.
+- Settings > Appearance > Album pages > Album version shows an album's edition ("Deluxe", a MusicBrainz disambiguation) after its name, on a line under it, or not at all (#406).
+- Czech translation, by @johnnyy775 (#405). Wrapped also writes its numbers and percentages the way each language does.
+…
+https://github.com/juananzzz/resonus/releases/tag/v0.8.12

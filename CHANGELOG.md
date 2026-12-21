@@ -9,6 +9,8 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+## [0.8.12] - 2026-12-21
+
 ### Added
 
 - Account: the profile can change your password on the server (Navidrome, Jellyfin and other Subsonic servers), or just save one you already changed elsewhere, without deleting the profile; on Navidrome it also edits your name and email (#380).
