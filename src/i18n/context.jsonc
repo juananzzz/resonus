@@ -705,6 +705,7 @@
     "Never::expiry": "Under `The link expires in`: the shared link never stops working. Its own key, so it need not be the same word as `Never` in the playback settings",
     "Pick a date…": "Opens the calendar to choose the day the link stops working",
     "Allow downloads": "Whether whoever gets the link can download the music, not only listen to it",
+    "Quality": "Row in the share sheet: the audio quality of the shared link, the original file or a bitrate and codec it is converted to",
     "Server didn't allow downloads": "Warning after sharing: the link was made and works, but the call that turns downloading on did not go through",
 
     // ── Browsing songs (Home › the Songs chip) ───────────────────────────────

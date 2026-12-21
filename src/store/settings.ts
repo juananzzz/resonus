@@ -234,6 +234,13 @@ export type ShareExpiry = 'hour' | 'day' | 'week' | 'month' | 'never';
 export const SHARE_EXPIRIES: ShareExpiry[] = ['hour', 'day', 'week', 'month', 'never'];
 
 /**
+ * Codecs a shared link can be converted to (#276). No "server default" here:
+ * Navidrome stores the format with the share and wants a real one.
+ */
+export type ShareFormat = 'mp3' | 'opus' | 'aac';
+export const SHARE_FORMATS: ShareFormat[] = ['mp3', 'opus', 'aac'];
+
+/**
  * Maximum length of the Home custom greeting. It easily fits in one line next
  * to the right-side buttons; exceeding that would push them out. It's a sanity
  * cap, not a guarantee: the font is user-chosen and "WWWW" takes much more
@@ -1390,6 +1397,10 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   shareExpiry: ShareExpiry;
   /** Whether the last share allowed downloading (Navidrome only). */
   shareDownloadable: boolean;
+  /** Quality of the last shared link: 0 = the original file (Navidrome only). */
+  shareBitRate: number;
+  /** Codec of the last shared link when it is not the original (Navidrome only). */
+  shareFormat: ShareFormat;
   /**
    * Bring over the queue another player left on the server, on its own.
    *
@@ -1698,6 +1709,9 @@ const DEFAULTS = {
   shareExpiry: 'never' as ShareExpiry,
   // Off: the server has its own default for this and nothing was overriding it.
   shareDownloadable: false,
+  // The original file, which is what every link was before this could be chosen.
+  shareBitRate: 0,
+  shareFormat: 'mp3' as ShareFormat,
   // On. The queue is pushed to the server whether this is on or off (that is
   // what lets any client, this one included, pick up where you left off), so
   // leaving the reading half off by default made the app a writer that never
@@ -2170,6 +2184,12 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   }
   if (SHARE_EXPIRIES.includes(parsed.shareExpiry as ShareExpiry)) {
     set({ shareExpiry: parsed.shareExpiry as ShareExpiry });
+  }
+  if (BITRATE_OPTIONS.some((o) => o.value === parsed.shareBitRate)) {
+    set({ shareBitRate: parsed.shareBitRate as number });
+  }
+  if (SHARE_FORMATS.includes(parsed.shareFormat as ShareFormat)) {
+    set({ shareFormat: parsed.shareFormat as ShareFormat });
   }
   // The light accent falls back to the dark one rather than to the
   // default: every profile that picked a colour before there were two of

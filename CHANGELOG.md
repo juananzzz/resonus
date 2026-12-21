@@ -9,6 +9,10 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+### Added
+
+- On Navidrome, a shared link can be sent at a lower quality: pick a bitrate and a format in the share sheet, and the choice is remembered for the next link (#276).
+
 ### Fixed
 
 - Suggested songs under a playlist keep to the libraries turned on in the profile, instead of suggesting songs from every library on the server (#408).

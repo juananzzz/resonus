@@ -7,8 +7,8 @@
  */
 import { Share } from 'react-native';
 
-import { setShareDownloadable } from '@/api/navidrome';
-import { createShare } from '@/api/subsonic';
+import { createTranscodedShare, setShareDownloadable } from '@/api/navidrome';
+import { createShare, getShareUrl } from '@/api/subsonic';
 import { useAuthStore } from '@/store/auth';
 
 /**
@@ -28,6 +28,12 @@ export interface ShareResult {
   downloadsFailed?: boolean;
 }
 
+/** What the songs behind a link are converted to; null = the original files. */
+export interface ShareQuality {
+  format: string;
+  maxBitRate: number;
+}
+
 /**
  * Creates the link and opens the share sheet. `ok` is false if the server
  * refused to create it (sharing turned off, no permission, no connection), so
@@ -43,9 +49,29 @@ export async function shareItem(
   description?: string,
   expiresAt?: number,
   downloadable?: boolean,
+  quality?: ShareQuality | null,
 ): Promise<ShareResult> {
   const auth = useAuthStore.getState().auth;
   if (!auth) return { ok: false };
+  // A converted link is made in one go, downloads included, through
+  // Navidrome's own API: there is nothing to set afterwards.
+  if (quality && canShareDownloads()) {
+    let url: string;
+    try {
+      const shareId = await createTranscodedShare(auth, {
+        id,
+        description,
+        expiresAt,
+        downloadable: !!downloadable,
+        ...quality,
+      });
+      url = await getShareUrl(auth, shareId);
+    } catch {
+      return { ok: false };
+    }
+    await openShareSheet(url);
+    return { ok: true };
+  }
   let share: { id: string; url: string };
   try {
     share = await createShare(auth, id, description, expiresAt);
@@ -60,12 +86,16 @@ export async function shareItem(
       downloadsFailed = true;
     }
   }
+  await openShareSheet(share.url);
+  return { ok: true, downloadsFailed };
+}
+
+async function openShareSheet(url: string): Promise<void> {
   try {
     // As `message` and not `url`: Android's share sheet ignores `url`, and the
     // apps people send links to (messengers, notes) all read the message.
-    await Share.share({ message: share.url });
+    await Share.share({ message: url });
   } catch {
     // The sheet failed to open or was closed: the link exists either way.
   }
-  return { ok: true, downloadsFailed };
 }

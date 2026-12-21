@@ -2022,6 +2022,18 @@ export async function createShare(
   return { id: share.id, url: share.url };
 }
 
+/** The public link of a share made elsewhere (see `createTranscodedShare`). */
+export async function getShareUrl(auth: SubsonicAuth, id: string): Promise<string> {
+  const res = await request<{ shares?: { share?: { id: string; url?: string }[] } }>(
+    auth,
+    'getShares.view',
+    {},
+  );
+  const url = res.shares?.share?.find((s) => s.id === id)?.url;
+  if (!url) throw new SubsonicRequestError('The server did not return a link', false);
+  return url;
+}
+
 /**
  * Can this user create shares? From the `shareRole` of `getUser`, the same way
  * jukebox is detected. Any failure (endpoint missing, sharing disabled on the

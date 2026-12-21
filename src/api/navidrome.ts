@@ -148,6 +148,40 @@ export async function setShareDownloadable(
   });
 }
 
+/**
+ * Creates a share whose songs are converted on the way out (#276). Subsonic's
+ * `createShare` has no word for that and Navidrome's update leaves both fields
+ * alone, so it has to be the native create, the same one its web UI uses. It
+ * answers with the id only: the link itself is then read back through Subsonic,
+ * which is what knows the public address the server wants handed out.
+ */
+export async function createTranscodedShare(
+  auth: SubsonicAuth,
+  share: {
+    id: string;
+    description?: string;
+    expiresAt?: number;
+    downloadable: boolean;
+    format: string;
+    maxBitRate: number;
+  },
+): Promise<string> {
+  const res = await ndJson<{ id?: string }>(auth, '/api/share', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      resourceIds: share.id,
+      description: share.description ?? '',
+      downloadable: share.downloadable,
+      ...(share.expiresAt ? { expiresAt: new Date(share.expiresAt).toISOString() } : {}),
+      format: share.format,
+      maxBitRate: share.maxBitRate,
+    }),
+  });
+  if (!res?.id) throw new NavidromeError('The server did not return a share', 'other');
+  return res.id;
+}
+
 /** What the image belongs to; both live under the same native API shape. */
 export type CoverKind = 'playlist' | 'radio';
 
@@ -346,7 +380,7 @@ function toSong(m: NdSong): Song {
 }
 
 /** Authenticated GET returning JSON, retrying once with a fresh token. */
-async function ndJson<T>(auth: SubsonicAuth, path: string): Promise<T> {
+async function ndJson<T>(auth: SubsonicAuth, path: string, init: RequestInit = {}): Promise<T> {
   for (const fresh of [false, true]) {
     const token = await ndLogin(auth, fresh);
     // By the endpoint and not by the whole path: the sort and the window are
@@ -357,7 +391,8 @@ async function ndJson<T>(auth: SubsonicAuth, path: string): Promise<T> {
       let res: Response;
       try {
         res = await fetch(`${auth.serverUrl}${path}`, {
-          headers: { 'x-nd-authorization': `Bearer ${token}` },
+          ...init,
+          headers: { ...init.headers, 'x-nd-authorization': `Bearer ${token}` },
           signal,
         });
       } catch {
