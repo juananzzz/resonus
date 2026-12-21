@@ -4344,6 +4344,20 @@ export function currentSong(state: PlayerState): Song | null {
 }
 
 /**
+ * The song a press of next or previous would go to, for the card a long press
+ * shows. Null where previous restarts the song or leaves the queue.
+ */
+export function peekSkip(dir: 'next' | 'previous'): Song | null {
+  const { queue, index, positionSec } = usePlayerStore.getState();
+  if (dir === 'next') {
+    const ni = nextIndex(true);
+    return ni != null && ni !== index ? queue[ni] ?? null : null;
+  }
+  if (useSettings.getState().previousButtonMode !== 'always' && positionSec > 3) return null;
+  return index > 0 ? queue[index - 1] ?? null : null;
+}
+
+/**
  * The song the mix now playing was built from, or null while what plays is
  * still the queue's own album or playlist. Once playback crosses into the block
  * autoplay appended, the header was still naming the album and linking to it

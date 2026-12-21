@@ -15,6 +15,7 @@ Releases before 0.2.1 are only listed on the
 - Czech translation, by @johnnyy775 (#405). Wrapped also writes its numbers and percentages the way each language does.
 - Share as image: Share in a song's menu offers a link or an image for stories, with the cover and name on the cover's color, the blurred cover or a dark background, and up to four lines of its lyrics if you pick them.
 - Settings > Appearance > Album pages > Album version shows an album's edition ("Deluxe", a MusicBrainz disambiguation) after its name, on a line under it, or not at all (#406).
+- Player: holding next or previous shows the song it would go to, with its cover, until you let go.
 
 ### Changed
 

@@ -69,6 +69,7 @@ import { routeLook } from '@/lib/audioRouteTypes';
 import { formatGroupedDeviceLabel } from '@/lib/format';
 import { applyStarChange, resyncFavorites } from '@/lib/favoritesCache';
 import { haptic } from '@/lib/haptics';
+import { SkipPeek } from '@/components/SkipPeek';
 import { localHttpAvailable } from '@/lib/localHttp';
 import { pushOnce } from '@/lib/pushOnce';
 import { pushOrReplace } from '@/lib/pushOrReplace';
@@ -80,6 +81,7 @@ import { useJukebox } from '@/store/jukebox';
 import {
   currentSong,
   mixSeedOf,
+  peekSkip,
   playingQueued,
   SOURCE_FAVORITES,
   SOURCE_HISTORY,
@@ -319,6 +321,14 @@ export default function PlayerScreen() {
   const toggle = usePlayerStore((s) => s.toggle);
   const next = usePlayerStore((s) => s.next);
   const previous = usePlayerStore((s) => s.previous);
+  // Holding next or previous shows where it would go, without going.
+  const [peek, setPeek] = useState<{ song: Song; dir: 'next' | 'previous' } | null>(null);
+  const holdPeek = (dir: 'next' | 'previous') => {
+    const target = peekSkip(dir);
+    if (!target) return;
+    haptic('light');
+    setPeek({ song: target, dir });
+  };
   const seekTo = usePlayerStore((s) => s.seekTo);
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
@@ -1657,7 +1667,9 @@ export default function PlayerScreen() {
               pressed instead of subscribing to it. */}
           <SeekBar duration={duration} style={styles.progress} tint={playFill} />
 
-          <View style={styles.controls}>
+          {/* Lifted while the card is up, which sits over the seek bar. */}
+          <View style={[styles.controls, peek && styles.controlsOver]}>
+            {peek ? <SkipPeek key={`${peek.dir}:${peek.song.id}`} song={peek.song} dir={peek.dir} /> : null}
             <Pressable
               hitSlop={10}
               accessibilityRole="button"
@@ -1675,6 +1687,8 @@ export default function PlayerScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('Previous')}
               onPress={previous}
+              onLongPress={() => holdPeek('previous')}
+              onPressOut={() => setPeek(null)}
             >
               <Icon name="play-skip-back" size={34} color={ink} />
             </Pressable>
@@ -1760,6 +1774,8 @@ export default function PlayerScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('Next')}
               onPress={next}
+              onLongPress={() => holdPeek('next')}
+              onPressOut={() => setPeek(null)}
             >
               <Icon name="play-skip-forward" size={34} color={ink} />
             </Pressable>
@@ -1949,6 +1965,7 @@ const styles = themed((colors) => ({
     justifyContent: 'space-between',
     marginVertical: spacing.sm,
   },
+  controlsOver: { zIndex: 10, elevation: 10 },
   playButton: {
     backgroundColor: colors.text,
     width: 72,
