@@ -1,6 +1,6 @@
 /** The song next or previous would go to, shown while the button is held. */
 import { Text, View } from 'react-native';
-import Animated, { FadeOut, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { COVER, songCoverUrl, type Song } from '@/api/data';
 import { useT } from '@/i18n';
@@ -18,7 +18,7 @@ export function SkipPeek({ song, dir }: Props) {
   return (
     <View pointerEvents="none" style={styles.anchor}>
       <Animated.View
-        entering={ZoomIn.springify().damping(20).stiffness(520).withInitialValues({ transform: [{ scale: 0.85 }] })}
+        entering={FadeIn.duration(150)}
         exiting={FadeOut.duration(120)}
         style={[styles.card, dir === 'next' ? styles.right : styles.left]}
       >
