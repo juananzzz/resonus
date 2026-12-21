@@ -592,6 +592,24 @@ export async function playlistTrackLibraries(
   return out;
 }
 
+/**
+ * Which of these songs live in the given libraries. Subsonic's
+ * `getSimilarSongs2` takes no music folder, so suggestions came from every
+ * library (#408); the native listing filters by id and library in one request.
+ */
+export async function songIdsInLibraries(
+  auth: SubsonicAuth,
+  songIds: string[],
+  libraryIds: string[],
+): Promise<Set<string>> {
+  const q = new URLSearchParams({ _start: '0', _end: String(songIds.length) });
+  for (const id of songIds) q.append('id', id);
+  for (const id of libraryIds) q.append('library_id', id);
+  const rows = await ndJson<{ id?: string }[]>(auth, `/api/song?${q.toString()}`);
+  if (!Array.isArray(rows)) throw new Error('songIdsInLibraries: not a list');
+  return new Set(rows.flatMap((r) => (r?.id ? [r.id] : [])));
+}
+
 /** The account as Navidrome keeps it; only the fields we change are named. */
 interface NdUser {
   id: string;

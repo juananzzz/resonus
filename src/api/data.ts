@@ -989,9 +989,20 @@ export function getTopSongs(
 }
 
 /** Songs similar to a given one (suggestions). Online only. */
-export function getSimilarSongs(id: string, count?: number): Promise<Subsonic.Song[]> {
-  if (isOffline()) return Promise.resolve([]);
-  return Subsonic.getSimilarSongs(auth(), id, count);
+export async function getSimilarSongs(id: string, count?: number): Promise<Subsonic.Song[]> {
+  if (isOffline()) return [];
+  const a = auth();
+  const songs = await Subsonic.getSimilarSongs(a, id, count);
+  // The server answers from every library; keep to the ones turned on (#408).
+  // Only Navidrome can say where a song lives, and not knowing keeps them all.
+  const ids = enabledFolderIds(a);
+  if (!ids || !canListNative(a) || songs.length === 0) return songs;
+  try {
+    const keep = await Navidrome.songIdsInLibraries(a, songs.map((s) => s.id), ids);
+    return songs.filter((s) => keep.has(s.id));
+  } catch {
+    return songs;
+  }
 }
 
 /** Most played songs (composition over "frequent" albums in Subsonic). */

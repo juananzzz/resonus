@@ -9,6 +9,10 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+### Fixed
+
+- Suggested songs under a playlist keep to the libraries turned on in the profile, instead of suggesting songs from every library on the server (#408).
+
 ## [0.8.12] - 2026-12-21
 
 ### Added
