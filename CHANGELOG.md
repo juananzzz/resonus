@@ -9,6 +9,10 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+### Changed
+
+- Home: a new profile starts with Discover, Playlists and Recently added at the top, and the radios further down. A Home that is already set up stays as it is.
+
 ### Fixed
 
 - Playlists: swiping a song sideways works again at any speed; the list was taking the gesture for itself.

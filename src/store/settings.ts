@@ -469,9 +469,8 @@ const HOME_SECTION_KEYS: HomeSectionKey[] = [
  */
 export const DEFAULT_HOME_SECTIONS: HomeSection[] = [
   { key: 'discover', enabled: true },
-  // The personalised artist radios, built from this server's play counts.
-  { key: 'radios', enabled: true },
   { key: 'playlists', enabled: true },
+  { key: 'recentlyAdded', enabled: true },
   // The queues that were listened to. Draws nothing until one has ended, so
   // like the podcasts it costs nobody a row on a first run.
   { key: 'savedQueues', enabled: true },
@@ -481,13 +480,14 @@ export const DEFAULT_HOME_SECTIONS: HomeSection[] = [
   // and the ones to carry on with — draws nothing until a hearted show has
   // something not fully listened, so it costs nobody a row either.
   { key: 'nextEpisode', enabled: true },
-  { key: 'recentlyAdded', enabled: true },
   { key: 'newReleases', enabled: true },
   { key: 'recentlyPlayed', enabled: true },
   { key: 'mostPlayed', enabled: true },
   { key: 'mostPlayedSongs', enabled: true },
   // The songs this phone played last, from its own history: asks nothing.
   { key: 'recentSongs', enabled: true },
+  // The personalised artist radios, built from this server's play counts.
+  { key: 'radios', enabled: true },
   { key: 'randomSongs', enabled: true },
   { key: 'randomAlbums', enabled: true },
   { key: 'randomArtists', enabled: true },
