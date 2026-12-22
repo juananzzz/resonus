@@ -10,7 +10,8 @@
  * request in its own playlist, which the leader reads and applies.
  *
  * Timers stop with the app in the background, the player's heartbeat does not
- * while something sounds: `tick` runs off both.
+ * while something sounds: `tick` runs off both, and off a native beat when the
+ * music is paused.
  */
 import { create } from 'zustand';
 
@@ -22,12 +23,14 @@ import {
   getPlaylist,
   getSong,
   reorderPlaylist,
+  type Playlist,
   type Song,
   type SubsonicAuth,
   SubsonicRequestError,
   writeJamList,
 } from '@/api/subsonic';
 import { tg } from '@/i18n';
+import { startBeat } from '@/lib/backgroundBeat';
 import {
   ALIVE_MS,
   byVotes,
@@ -57,15 +60,24 @@ import {
   writePost,
   writeState,
 } from '@/lib/jam';
-import { asJam, setJamGate } from '@/lib/jamGate';
+import { asJam, jamBeat, setJamGate } from '@/lib/jamGate';
 import { deleteItem, getItem, setItem } from '@/lib/storage';
 import { useAuthStore } from './auth';
 import { currentSong, jamDeck, usePlayerStore } from './player';
 import { useToast } from './toast';
 
 /** How often the leader reads the others, and the others the leader. */
-const LEAD_READ_MS = 3000;
-const GUEST_READ_MS = 1500;
+const READ_MS = 1500;
+/** Every playlist of the server at once, which is how newcomers are found. */
+const READ_ALL_MS = 9000;
+/** The same while alone or with many, when it is not worth asking one by one. */
+const READ_ALL_SOON_MS = 3000;
+const ONE_BY_ONE_MAX = 5;
+/** No answer after this long: timers are stopped in the background, and with
+ *  them the deadline of a request that hangs. */
+const HUNG_MS = 20_000;
+/** Without a network this long, it is over. Less is a tunnel or a lift. */
+const NO_NETWORK_MS = 2 * 60_000;
 /** Said again even with nothing new: it is how a phone is known to be there. */
 const HEARTBEAT_MS = 10_000;
 /** A leader this silent is not coming back: playing, and paused in a pocket. */
@@ -73,6 +85,8 @@ const LOST_MS = 5 * 60_000;
 const LOST_PAUSED_MS = 30 * 60_000;
 /** How far the leader may drift from what it published before saying so. */
 const DRIFT_SEC = 0.05;
+/** The same casting, where the position is only known roughly. */
+const DRIFT_CAST_SEC = 1.5;
 /** Behind by more than this it jumps: a slow correction would take too long. */
 const JUMP_SEC = 0.7;
 /** The same after jumping twice in a song, where jumping is not helping. */
@@ -138,16 +152,21 @@ let unsubscribe: (() => void) | null = null;
 let samples: (ClockSample & { at: number })[] = [];
 let lastWrite = { sent: 0, got: 0 };
 let writing: Promise<void> | null = null;
+let writingSince = 0;
 let writeAgain = false;
-let reading = false;
+let reading: object | null = null;
 let lastRead = 0;
+let lastReadAll = 0;
+let offlineSince = 0;
+let stopBeat: (() => void) | null = null;
 let lastTick = 0;
 
 // Leading.
 let published: JamState | null = null;
 let term = 1;
 let members: JamMember[] = [];
-let away = new Map<string, number>();
+/** The last request dealt with of every phone that has been here. */
+let acks = new Map<string, number>();
 let addedBy = new Map<string, string>();
 let tally = new Map<string, number>();
 let pending: [string, string][] = [];
@@ -214,7 +233,9 @@ function push(): Promise<void> {
   }
   const mine = me;
   if (!mine) return Promise.resolve();
-  writing = (async () => {
+  writingSince = Date.now();
+  let turn: Promise<void> | null = null;
+  turn = (async () => {
     do {
       writeAgain = false;
       if (useJam.getState().role === 'lead' && !handedAt) compose();
@@ -226,11 +247,12 @@ function push(): Promise<void> {
         // The next heartbeat says it again.
         lastWrite = { sent: 0, got: Date.now() };
       }
-    } while (writeAgain && me === mine);
+    } while (writeAgain && me === mine && writing === turn);
   })().finally(() => {
-    writing = null;
+    if (writing === turn) writing = null;
   });
-  return writing;
+  writing = turn;
+  return turn;
 }
 
 /**
@@ -296,21 +318,41 @@ function drifted(): boolean {
   if ((shareable(here) ? here.id : null) !== (published.cur?.[0] ?? null)) return true;
   if (published.cur && p.isPlaying !== published.playing) return true;
   const at = jamDeck.position() ?? p.positionSec;
-  return Math.abs(at - targetPosition(published, jamNow())) > DRIFT_SEC;
+  return Math.abs(at - targetPosition(published, jamNow())) > (jamDeck.casting() ? DRIFT_CAST_SEC : DRIFT_SEC);
+}
+
+/** One phone's playlist; null once it has left and taken it along. */
+async function readList(auth: SubsonicAuth, id: string): Promise<Playlist | null> {
+  try {
+    return (await getPlaylist(auth, id)).playlist;
+  } catch (e) {
+    if (e instanceof SubsonicRequestError && e.code === ERR_NOT_FOUND) return null;
+    throw e;
+  }
 }
 
 async function readAsLeader(mine: Me) {
   const write = lastWrite;
   const quiet = !writing;
-  const lists = await getJamLists(mine.auth);
-  if (me !== mine || useJam.getState().role !== 'lead' || handedAt) return;
-  const own = lists.find((p) => p.id === mine.list);
-  if (!own) {
-    toast(tg('The Jam has ended'));
-    void useJam.getState().leave();
-    return;
+  const leading = () => me === mine && useJam.getState().role === 'lead' && !handedAt;
+  const others = members.slice(1);
+  const few = others.length > 0 && others.length <= ONE_BY_ONE_MAX;
+  const all = Date.now() - lastReadAll >= (few ? READ_ALL_MS : READ_ALL_SOON_MS) - 100;
+  if (!all && !few) return;
+  const lists = all
+    ? await getJamLists(mine.auth)
+    : (await Promise.all(others.map((m) => readList(mine.auth, m.list)))).filter((p) => p !== null);
+  if (!leading()) return;
+  if (all) {
+    lastReadAll = Date.now();
+    const own = lists.find((p) => p.id === mine.list);
+    if (!own) {
+      toast(tg('The Jam has ended'));
+      void useJam.getState().leave();
+      return;
+    }
+    if (quiet) learnClock(write, own.changed);
   }
-  if (quiet) learnClock(write, own.changed);
 
   const now = jamNow();
   const seen: JamMember[] = [members[0]];
@@ -341,20 +383,24 @@ async function readAsLeader(mine: Me) {
       if (known) seen.push(known);
       continue;
     }
-    if (!known) toast(tg('{name} joined the Jam', { name: jamName(user) }));
-    let ack = known?.ack ?? away.get(at.key) ?? 0;
+    // Not again for one that was out of reach for a while.
+    if (!known && !acks.has(at.key)) toast(tg('{name} joined the Jam', { name: jamName(user) }));
+    let ack = Math.max(known?.ack ?? 0, acks.get(at.key) ?? 0);
+    acks.set(at.key, ack);
     for (const ask of [...post.asks].sort((a, b) => a.n - b.n)) {
       if (ask.n <= ack) continue;
+      // With no answer from the server it is left for the next look, along
+      // with what was asked after it.
+      if (!(await attend(mine, user, ask).then(() => true, () => false))) break;
+      if (!leading()) return;
       ack = ask.n;
-      await attend(mine, user, ask);
-      if (me !== mine) return;
+      acks.set(at.key, ack);
     }
     count(post.votes);
     seen.push({ key: at.key, user, list: p.id, ack, paused: post.paused });
   }
-  for (const m of members) if (!seen.some((x) => x.key === m.key)) away.set(m.key, m.ack);
   if (JSON.stringify(seen) !== JSON.stringify(members)) changed = true;
-  members = seen;
+  members = seen.filter((m) => m.key === mine.key || !out.includes(m.user));
   if (JSON.stringify([...votes].sort()) !== JSON.stringify([...tally].sort())) changed = true;
   tally = votes;
   if (sortQueue() || changed) void push();
@@ -364,8 +410,11 @@ async function attend(mine: Me, user: string, ask: JamRequest) {
   const { options } = useJam.getState();
   if ('add' in ask) {
     if (options.add === 'me') return;
-    const song = await getSong(mine.auth, ask.add).catch(() => null);
-    if (!song || me !== mine) return;
+    const song = await getSong(mine.auth, ask.add).catch((e: unknown) => {
+      if (e instanceof SubsonicRequestError && e.network) throw e;
+      return null;
+    });
+    if (!shareable(song) || me !== mine) return;
     useJam.setState((s) => ({ songs: { ...s.songs, [song.id]: song } }));
     if (options.add === 'ask') {
       if (pending.length < 10 && !pending.some(([id]) => id === song.id)) pending = [...pending, [song.id, user]];
@@ -404,14 +453,9 @@ function sortQueue(): boolean {
 // ── Following ───────────────────────────────────────────────────────────────
 
 async function readAsGuest(mine: Me) {
-  let state: JamState | null = null;
-  try {
-    const { playlist } = await getPlaylist(mine.auth, leaderList);
-    state = parseState(playlist.comment);
-    if (state) leaderSeen = serverTime(playlist.changed);
-  } catch (e) {
-    if (!(e instanceof SubsonicRequestError) || e.code !== ERR_NOT_FOUND) throw e;
-  }
+  const list = await readList(mine.auth, leaderList);
+  let state = parseState(list?.comment);
+  if (state) leaderSeen = serverTime(list?.changed);
   if (me !== mine || useJam.getState().role !== 'guest') return;
   if (handedAt && (!state || state.lead === mine.key || state.term < term)) {
     if (Date.now() - handedAt > HANDOVER_MS) takeLead(term + 1, members);
@@ -458,8 +502,11 @@ async function hear(mine: Me, state: JamState) {
   members = state.members;
   const ack = state.members.find((m) => m.key === mine.key)?.ack ?? 0;
   asks = asks.filter((a) => a.n > ack);
-  // A vote is spent once its song sounds.
-  const votes = useJam.getState().votes.filter((id) => id !== state.cur?.[0]);
+  // A vote is spent once its song sounds, or when it is not coming after all.
+  const coming = new Set([...state.next, ...state.pending].map(([id]) => id));
+  for (const a of asks) if ('add' in a) coming.add(a.add);
+  const whole = state.total <= state.next.length;
+  const votes = useJam.getState().votes.filter((id) => id !== state.cur?.[0] && (!whole || coming.has(id)));
   const { open, add, ctl } = state;
   useJam.setState({ state, options: { open, add, ctl }, ...(votes.length !== useJam.getState().votes.length ? { votes } : {}) });
   void fetchSongs(mine, state);
@@ -508,6 +555,11 @@ function follow() {
   }
   const upcoming = line.slice(i + 1).flatMap(([id]) => songs[id] ?? []);
   const here = currentSong(p);
+  if (p.sleepAtSongEnd && state.playing && wantPlaying && !p.isPlaying && !p.isBuffering) {
+    // The sleep timer stopped it here, and the next song is not to undo that.
+    pauseHere();
+    return;
+  }
   if (here?.id !== song.id) {
     if (here && state.playing && p.isPlaying) {
       // A change of song, which each phone gets to within a moment of the
@@ -546,7 +598,7 @@ function follow() {
   if (!p.isPlaying && !p.isBuffering) {
     // Stopped by something here: the headphones, a call, the sleep timer. Not
     // the end of the song, where it stops for a moment on its own.
-    if (p.durationSec - p.positionSec < BOUNDARY_SEC) return;
+    if (p.durationSec - (jamDeck.position() ?? p.positionSec) < 1) return;
     if (!stoppedAt) stoppedAt = Date.now();
     else if (Date.now() - stoppedAt > 1200) pauseHere();
     return;
@@ -561,6 +613,10 @@ function correct(id: string) {
   const at = jamDeck.position();
   if (at === null || !state) return;
   const off = expectedAt(state, jamNow(), lengthOf).pos - at;
+  // The same song twice in a row, and this phone is still in (or already on)
+  // the other time: the end of it puts that right, a jump would not.
+  const { durationSec } = usePlayerStore.getState();
+  if (durationSec > 2 * BOUNDARY_SEC && Math.abs(off) > durationSec - BOUNDARY_SEC) return;
   if (judgeSeek) {
     judgeSeek = false;
     if (Math.abs(off) < 3) seekLead = Math.min(3, Math.max(0, seekLead + off));
@@ -696,6 +752,7 @@ function setGate() {
           },
         },
   );
+  beatWhilePaused();
 }
 
 function tick() {
@@ -704,16 +761,23 @@ function tick() {
   lastTick = Date.now();
   const { role } = useJam.getState();
   if (role === 'off') return; // still joining
-  const every = role === 'lead' ? LEAD_READ_MS : GUEST_READ_MS;
+  if (offlineSince) {
+    if (Date.now() - offlineSince > NO_NETWORK_MS) return ended(tg('The Jam has ended'));
+    if (role === 'guest') follow();
+    return;
+  }
   if (role === 'guest') follow();
-  if (!reading && Date.now() - lastRead >= every - 100) {
-    reading = true;
+  if (writing && Date.now() - writingSince > HUNG_MS) writing = null;
+  if (reading && Date.now() - lastRead > HUNG_MS) reading = null;
+  if (!reading && Date.now() - lastRead >= READ_MS - 100) {
+    const turn = {};
+    reading = turn;
     lastRead = Date.now();
     (role === 'lead' ? readAsLeader(mine) : readAsGuest(mine))
       // No answer: it goes on from what it knew, and asks again.
       .catch(() => {})
       .finally(() => {
-        reading = false;
+        if (reading === turn) reading = null;
       });
   }
   const said = Date.now() - lastWrite.got;
@@ -727,8 +791,29 @@ function tick() {
   }
 }
 
+/** Paused, nothing would reach this phone in the background without it. */
+function beatWhilePaused() {
+  const need = useJam.getState().role !== 'off' && !usePlayerStore.getState().isPlaying;
+  if (need === !!stopBeat) return;
+  stopBeat?.();
+  stopBeat = need ? startBeat(jamBeat, READ_MS, LOST_PAUSED_MS + 60_000) : null;
+}
+
+let saying = false;
+/** Once the change is done, so one made in several steps is said once. Not on
+ *  a timer: those stop in the background. */
+function saySoon() {
+  if (saying) return;
+  saying = true;
+  void Promise.resolve().then(() => {
+    saying = false;
+    void push();
+  });
+}
+
 /** The leader's player moved: said at once, not at the next look. */
 function onPlayer(st: ReturnType<typeof usePlayerStore.getState>, prev: typeof st) {
+  if (st.isPlaying !== prev.isPlaying) beatWhilePaused();
   if (useJam.getState().role !== 'lead' || !me) return;
   const moved =
     st.isPlaying !== prev.isPlaying ||
@@ -743,8 +828,7 @@ function onPlayer(st: ReturnType<typeof usePlayerStore.getState>, prev: typeof s
     const { votes } = useJam.getState();
     if (votes.includes(cur.id)) useJam.setState({ votes: votes.filter((id) => id !== cur.id) });
   }
-  // On the next turn, so a change made in several steps is said once.
-  setTimeout(() => void push(), 0);
+  saySoon();
 }
 
 function takeLead(newTerm: number, who: JamMember[], rest: Song[] = []) {
@@ -756,7 +840,7 @@ function takeLead(newTerm: number, who: JamMember[], rest: Song[] = []) {
     { key: mine.key, user: mine.auth.username, list: mine.list, ack: self?.ack ?? 0 },
     ...who.filter((m) => m.key !== mine.key),
   ];
-  away = new Map();
+  acks = new Map();
   useJam.setState({ role: 'lead', paused: false });
   setGate();
   if (correcting) jamDeck.nudge(1);
@@ -790,11 +874,13 @@ function clear() {
   published = null;
   term = 1;
   members = [];
-  away = new Map();
+  acks = new Map();
   addedBy = new Map();
   tally = new Map();
   pending = [];
   out = [];
+  offlineSince = 0;
+  lastReadAll = 0;
   leaderList = '';
   leaderSeen = 0;
   asks = [];
@@ -948,6 +1034,7 @@ export const useJam = create<JamStore>((set, get) => ({
   remove: (user) => {
     out = [...new Set([...out, user])];
     members = members.filter((m) => m.user !== user || m.key === me?.key);
+    pending = pending.filter(([, by]) => by !== user);
     void push();
   },
 
@@ -1017,6 +1104,12 @@ export async function openJams(auth: SubsonicAuth): Promise<Room[]> {
 useAuthStore.subscribe((s) => {
   const mine = me;
   if (!mine) return;
+  if (s.auth?.username === mine.auth.username && s.offline && s.autoOffline) {
+    // The network went, and may be back in a moment.
+    offlineSince ||= Date.now();
+    return;
+  }
+  offlineSince = 0;
   if (s.auth?.username === mine.auth.username && !s.offline) {
     // The same account by another address (home, away).
     if (s.auth.serverUrl !== mine.auth.serverUrl) mine.auth = s.auth;

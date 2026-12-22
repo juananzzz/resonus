@@ -4579,6 +4579,10 @@ export const jamDeck = {
     return at;
   },
 
+  casting(): boolean {
+    return remoteKind() !== null;
+  },
+
   seek(sec: number) {
     if (remoteKind()) remoteSeek(sec);
     else seekActive(Math.max(0, sec));

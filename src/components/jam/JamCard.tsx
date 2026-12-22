@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COVER, songCoverUrl } from '@/api/data';
 import { getSong } from '@/api/subsonic';
@@ -18,7 +18,9 @@ import { jamAvailable, jamName, leaderOf, openJams, useJam } from '@/store/jam';
 import { useToast } from '@/store/toast';
 import { fontSize, radius, spacing, themed, tracking, useTheme } from '@/theme';
 
-const POLL_MS = 20_000;
+/** It asks for every playlist there is, so not too often. */
+const POLL_MS = 60_000;
+const STALE_MS = 15_000;
 const HEIGHT = 176;
 
 export function JamCards() {
@@ -32,6 +34,11 @@ export function JamCards() {
       return () => setFocused(false);
     }, []),
   );
+  const [awake, setAwake] = useState(true);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => setAwake(st === 'active'));
+    return () => sub.remove();
+  }, []);
   const on = jamAvailable(auth, offline) && off;
   // After a Jam the list is from before it, and may show the one that ended.
   const client = useQueryClient();
@@ -41,10 +48,11 @@ export function JamCards() {
   const { data } = useQuery({
     queryKey: ['openJams'],
     queryFn: () => openJams(auth!),
-    enabled: on,
-    staleTime: POLL_MS,
+    // Asked again on coming back to Home, or to the app.
+    enabled: on && focused && awake,
+    staleTime: STALE_MS,
     retry: false,
-    refetchInterval: focused ? POLL_MS : false,
+    refetchInterval: POLL_MS,
   });
   if (!on || !data) return null;
   return data.slice(0, 3).map((room) => <JamCard key={room.code} room={room} />);
