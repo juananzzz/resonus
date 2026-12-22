@@ -16,6 +16,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- After a server update to Navidrome 0.64 or later, downloads are moved to the new song ids again: the check never concluded the server had changed, so downloaded albums read as not downloaded. Copies downloaded twice, under the old and the new id, no longer stop the repair: the old copy is removed.
 - Casting to a DLNA renderer, the album cover is sent with its DLNA profile, which some renderers need before they show it (#285).
 - Offline, Previous goes back to the last downloaded song in the queue instead of restarting the current one when the song just before it is not downloaded.
 - Offline, Home no longer shows what another device was playing when the server was last reached.

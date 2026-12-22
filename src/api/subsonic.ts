@@ -921,8 +921,13 @@ export async function getAlbumsByGenre(
  */
 export async function getSong(auth: SubsonicAuth, id: string): Promise<Song | null> {
   try {
-    const res = await request<{ song?: Song }>(auth, 'getSong.view', { id });
-    return res.song ?? null;
+    // Without the retry under the migrated id (marked as the retry itself), and
+    // only a song that answers to the id asked. Otherwise an old id came back as
+    // the new song, the probe read the old id as still there next to the new
+    // one, and a migrated server was never concluded to have migrated: its
+    // downloads kept their old ids and read as not downloaded.
+    const res = await request<{ song?: Song }>(auth, 'getSong.view', { id }, false, true);
+    return res.song?.id === id ? res.song : null;
   } catch (e) {
     if (e instanceof SubsonicRequestError && e.code === ERR_NOT_FOUND) return null;
     throw e;

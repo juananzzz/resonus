@@ -780,6 +780,43 @@ export async function setSongBytes(
 
 /* ── Repairing the ids after a server migration ───────────────────────────── */
 
+/** Which of these ids are songs in the catalog and which are albums. */
+export async function catalogKinds(
+  dir: string,
+  ids: string[],
+): Promise<{ songs: string[]; albums: string[] }> {
+  const db = await catalogDb(dir);
+  const songs: string[] = [];
+  const albums: string[] = [];
+  for (const part of chunked(ids)) {
+    const marks = part.map(() => '?').join(',');
+    for (const r of await db.getAllAsync<{ id: string }>(`SELECT id FROM songs WHERE id IN (${marks})`, part)) {
+      songs.push(r.id);
+    }
+    for (const r of await db.getAllAsync<{ id: string }>(`SELECT id FROM albums WHERE id IN (${marks})`, part)) {
+      albums.push(r.id);
+    }
+  }
+  return { songs, albums };
+}
+
+/**
+ * Drops album rows and nothing else: for an album held under its old and its
+ * new id at once, the old row goes and its songs follow the remap to the new.
+ */
+export async function dropAlbumRows(dir: string, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await catalogDb(dir);
+  await serialized(() =>
+    db.withTransactionAsync(async () => {
+      for (const part of chunked(ids)) {
+        const marks = part.map(() => '?').join(',');
+        await db.runAsync(`DELETE FROM albums WHERE id IN (${marks})`, part);
+      }
+    }),
+  );
+}
+
 /**
  * Two ids that would become one. Never seen in practice, and fatal if ignored:
  * rewriting one primary key onto another loses a row, and the failure would
