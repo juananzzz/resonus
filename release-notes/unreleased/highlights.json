@@ -1,0 +1,29 @@
+{
+  "highlights": [
+    {
+      "image": "jam.webp",
+      "title": "Jam",
+      "body": "Listen to the same song at the same time with other people on your Navidrome server, each on their own phone. Start one from the player, or join from Home, with a code, a link or a QR."
+    },
+    {
+      "image": "jam-queue.webp",
+      "title": "Shared queue",
+      "body": "In a Jam, everyone can add songs to the queue and vote for the ones they want to hear next. Whoever leads chooses who can add songs, skip and pause."
+    },
+    {
+      "image": "jam-reactions.webp",
+      "title": "Jam reactions",
+      "body": "Send an emoji that floats over everybody's cover."
+    },
+    {
+      "image": "background.webp",
+      "title": "App background",
+      "body": "Put a photo of your own behind the whole app, with as much blur as you want, or a color, plain or as a gradient. In Settings › Appearance › Background."
+    },
+    {
+      "image": "link-quality.webp",
+      "title": "Quality of shared links",
+      "body": "On Navidrome, choose the bitrate and format of a link when you share it."
+    }
+  ]
+}
