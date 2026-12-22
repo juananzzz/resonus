@@ -17,7 +17,8 @@ Releases before 0.2.1 are only listed on the
 - Speaker delay in a Jam, for Bluetooth speakers that sound late (#90).
 - The sheet shown after an update has a button to the Discord server.
 - Settings: the numbers of songs and downloads on the profile card open those songs.
-- Appearance: a photo of your own, blurred, or a soft colour behind the whole app, with its blur and its intensity.
+- Appearance: a photo of your own, blurred, or a colour behind the whole app, plain or as a gradient.
+- Appearance: the background and the accent colour have tabs of their own.
 - Pressing the tab you are already on scrolls its list back to the top: Home, Explore, Your library and Settings.
 - On Navidrome, a shared link can be sent at a lower quality: pick a bitrate and a format in the share sheet, and the choice is remembered for the next link (#276).
 

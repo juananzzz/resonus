@@ -783,10 +783,12 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `Accent color` | The colour the app uses for buttons, links and anything it wants you to notice |
 | `Add profile` | Add another account, keeping the ones already saved |
 | `Album pages` |  |
 | `Animated covers` | Settings › Player: name of the chip with the settings for covers that move (video artwork). |
 | `App` | Settings home: heading over the group of general categories (General, Language, About). Short, like the other two headings. |
+| `Background` | Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover` |
 | `Background, mini player, cover, buttons, lyrics` |  |
 | `Buttons` | Which player buttons to show |
 | `Corners` |  |
@@ -1160,6 +1162,7 @@ you are actually typing into, which is easier than reading it here.
 | `Font` |  |
 | `Full-bleed album artwork` | Album detail layout: cover spans the screen width and fades into the background; not an audio effect. |
 | `Gestures` |  |
+| `Gradient` | One of the values of “Navigation bar style” |
 | `Hex code` |  |
 | `Hide` | Closes the Wrapped card on Home until next year |
 | `Intensity` | How strongly the photo or colour behind the app shows |
@@ -1171,6 +1174,7 @@ you are actually typing into, which is easier than reading it here.
 | `Make sure the file is a valid .ttf or .otf font.` | Line under that title, explaining what might be wrong |
 | `Mode` | Heading over the two appearances on the Theme screen. Not a playback mode and not a profile: dark or light. It is called this and not "Appearance" because Appearance is the settings screen one level up |
 | `More rounded` | Corners of the cover art: rounder than the usual |
+| `None` | One of the choices for the buttons next to play on the mini player: no button at all |
 | `Normal` | A lyrics size, the default one |
 | `On top of your phone's own text size.` | Description under Text size: the app's choice multiplies the phone's system text size. |
 | `Only for the dark theme` | Under the Pure black switch when the Light theme is picked, which greys it out. |
@@ -1263,6 +1267,7 @@ you are actually typing into, which is easier than reading it here.
 | `Animated covers server` |  |
 | `Arrangement` |  |
 | `As the background` | A value of `Animated artwork`: the animated cover fills the whole player screen behind everything, instead of the square |
+| `Background` | Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover` |
 | `Blur inactive lyrics` | A switch in the Lyrics section: progressively softens synchronized lyric rows away from the current line |
 | `Blurred cover` | A value of `Background`: the album art, blurred, behind the player |
 | `Bold font weight` | A lyrics font weight: bold strokes (700) |

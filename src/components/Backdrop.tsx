@@ -1,6 +1,6 @@
 /**
  * What is behind a screen when it is not a flat colour: a photo of the
- * listener's, blurred, or a wash of one colour (Settings › Appearance).
+ * listener's, blurred, or one colour, flat or as a soft wash (Settings › Appearance).
  *
  * Every screen draws its own rather than all of them showing one underneath:
  * two screens cross each other on the way in and out, and see-through ones
@@ -11,7 +11,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { backdropUri } from '@/lib/backdrop';
 import { useSettings } from '@/store/settings';
-import { useTheme, useThemeMode } from '@/theme';
+import { groundOf, useTheme, useThemeMode } from '@/theme';
 
 /** Dark text on a pale page has less to spare: a photo's shadows eat it. */
 const LIGHT_SHARE = 0.7;
@@ -22,9 +22,14 @@ export function Backdrop() {
   const kind = useSettings((s) => s.backdrop);
   const photo = useSettings((s) => s.backdropPhoto);
   const color = useSettings((s) => s.backdropColor);
+  const flat = useSettings((s) => s.backdropColorStyle) === 'plain';
   const blur = useSettings((s) => s.backdropBlur);
   const intensity = useSettings((s) => s.backdropIntensity);
   if (kind === 'none') return null;
+  // Just the colour, with nothing over it.
+  if (kind === 'color' && flat) {
+    return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: groundOf(color) }]} />;
+  }
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
       <View style={[StyleSheet.absoluteFill, { opacity: (intensity / 100) * (light ? LIGHT_SHARE : 1) }]}>

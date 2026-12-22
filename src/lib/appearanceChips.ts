@@ -6,10 +6,12 @@
  * `test/appearanceChips.test.ts` checks every setting the search knows on that
  * screen is under a chip.
  */
-export type AppearanceChip = 'theme' | 'font' | 'lists' | 'album' | 'corners' | 'gestures';
+export type AppearanceChip = 'theme' | 'background' | 'accent' | 'font' | 'lists' | 'album' | 'corners' | 'gestures';
 
 export const APPEARANCE_CHIPS: { key: AppearanceChip; label: string; settings: string[] }[] = [
-  { key: 'theme', label: 'Theme', settings: ['Light from', 'Dark from', 'Pure black', 'Change photo', 'Blur', 'Intensity', 'Use the system colors'] },
+  { key: 'theme', label: 'Theme', settings: ['Light from', 'Dark from', 'Pure black'] },
+  { key: 'background', label: 'Background', settings: ['Change photo', 'Blur', 'Intensity'] },
+  { key: 'accent', label: 'Accent color', settings: ['Use the system colors'] },
   { key: 'font', label: 'Font', settings: ['Text size', 'Remove custom font'] },
   {
     key: 'lists',

@@ -954,6 +954,7 @@ export const APP_FONT_FAMILY: Record<Exclude<AppFont, 'custom'>, string | undefi
 });
 
 export type BackdropKind = 'none' | 'photo' | 'color';
+export type BackdropColorStyle = 'plain' | 'gradient';
 export const BACKDROP_BLUR_MAX = 80;
 export const BACKDROP_INTENSITY_MIN = 10;
 export const BACKDROP_INTENSITY_MAX = 50;
@@ -1448,6 +1449,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** The photo's file name (see `lib/backdrop`). */
   backdropPhoto: string | null;
   backdropColor: string;
+  /** The colour all over the screen, or as a wash from two corners. */
+  backdropColorStyle: BackdropColorStyle;
   /** Radius of the photo's blur. */
   backdropBlur: number;
   /** How much of it shows, in percent of its opacity. Capped, so text can always be read. */
@@ -1754,6 +1757,7 @@ const DEFAULTS = {
   backdrop: 'none' as BackdropKind,
   backdropPhoto: null as string | null,
   backdropColor: '#A66CFF',
+  backdropColorStyle: 'gradient' as BackdropColorStyle,
   backdropBlur: 40,
   backdropIntensity: 35,
   appFont: 'system' as AppFont,
@@ -2264,6 +2268,7 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   }
   if (typeof parsed.backdropPhoto === 'string') set({ backdropPhoto: parsed.backdropPhoto });
   if (/^#[0-9a-f]{6}$/i.test(String(parsed.backdropColor))) set({ backdropColor: parsed.backdropColor });
+  if (parsed.backdropColorStyle === 'plain') set({ backdropColorStyle: 'plain' });
   if (Number(parsed.backdropBlur) >= 0) set({ backdropBlur: Math.min(BACKDROP_BLUR_MAX, Number(parsed.backdropBlur)) });
   if (Number(parsed.backdropIntensity) > 0) {
     set({

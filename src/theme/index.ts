@@ -559,6 +559,19 @@ function readableOn(hex: string, bg: string, ratio = 4.5): string {
 }
 
 /**
+ * `hex` as the ground of the whole app: the colour itself when the page's text
+ * reads on it, and otherwise the nearest shade of it where it does.
+ */
+export function groundOf(hex: string): string {
+  const light = themeMode() === 'light';
+  let out = hex;
+  for (let i = 0; i < 40 && contrast(colors.textSecondary, out) < 4.5; i++) {
+    out = light ? lighten(out, 0.06) : darken(out, 0.06);
+  }
+  return out;
+}
+
+/**
  * The live palette. Rewritten in place by `rebuild` so that anything holding
  * a reference to it — including code outside React — always reads the current
  * appearance.

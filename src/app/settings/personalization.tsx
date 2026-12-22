@@ -10,7 +10,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { AlbumPagePreview, type AlbumZone } from '@/components/AppearancePreview';
-import { FontSettings, ThemeSettings } from '@/components/ThemeSettingsSections';
+import { AccentSettings, BackgroundSettings, FontSettings, ThemeSettings } from '@/components/ThemeSettingsSections';
 import {
   AlbumPageSettings,
   CornersSettings,
@@ -39,6 +39,8 @@ const CHIP_ZONE: Partial<Record<Chip, AlbumZone | readonly AlbumZone[]>> = {
 
 const SECTION: Record<Chip, () => React.ReactElement> = {
   theme: () => <ThemeSettings />,
+  background: () => <BackgroundSettings />,
+  accent: () => <AccentSettings />,
   font: () => <FontSettings />,
   lists: () => <ListSettings />,
   album: () => <AlbumPageSettings />,
