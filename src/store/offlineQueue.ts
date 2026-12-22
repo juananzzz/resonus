@@ -97,20 +97,21 @@ interface QueueState {
   load: () => Promise<void>;
   /** Records the desired state of a favorite (offline). */
   setFav: (id: string, type: StarType, starred: boolean) => void;
-  /** Clears the favorites queue (after flushing to server). */
-  clearFavs: () => void;
   /** Records the desired rating for a song (offline). */
   setRating: (id: string, rating: number) => void;
-  /** Clears the ratings queue (after flushing to server). */
-  clearRatings: () => void;
   /** Merges changes into the desired state of a playlist. */
   setPlaylist: (id: string, patch: Partial<QueuePlaylist>) => void;
   /** Removes a playlist's queue entry (created-and-deleted, or after sync). */
   removePlaylistEntry: (id: string) => void;
   /** Stores song metadata to display them when editing playlists offline. */
   rememberSongs: (songs: Song[]) => void;
-  /** Clears playlist edits (after flushing to server). */
-  clearPlaylists: () => void;
+  /**
+   * Drops the entries already uploaded, each as it was when it went up: one
+   * changed again since keeps the newer change, which nobody has sent yet.
+   */
+  settle: (part: 'favs' | 'ratings' | 'playlists', done: [string, unknown][]) => void;
+  /** A playlist created offline now exists: what is left of it moves to its real id. */
+  playlistCreated: (id: string, realId: string) => void;
   /** Rewrites every queued id, after the server migrated its own (#5824). */
   remapIds: (f: Remap) => void;
   /** Records a listen that happened offline. */
@@ -220,22 +221,8 @@ export const useOfflineQueue = create<QueueState>((set, get) => {
       persist();
     },
 
-    clearFavs: () => {
-      const { favs, ...rest } = get().data;
-      void favs;
-      set({ data: rest });
-      persist();
-    },
-
     setRating: (id, rating) => {
       set({ data: { ...get().data, ratings: { ...get().data.ratings, [id]: rating } } });
-      persist();
-    },
-
-    clearRatings: () => {
-      const { ratings, ...rest } = get().data;
-      void ratings;
-      set({ data: rest });
       persist();
     },
 
@@ -259,11 +246,21 @@ export const useOfflineQueue = create<QueueState>((set, get) => {
       persist();
     },
 
-    clearPlaylists: () => {
-      const { playlists, songMeta, ...rest } = get().data;
-      void playlists;
-      void songMeta;
-      set({ data: rest });
+    settle: (part, done) => {
+      if (done.length === 0) return;
+      const left: Record<string, unknown> = { ...get().data[part] };
+      for (const [id, sent] of done) if (left[id] === sent) delete left[id];
+      const data: QueueData = { ...get().data, [part]: left };
+      // The songs are only kept to draw the playlists still waiting.
+      if (part === 'playlists' && Object.keys(left).length === 0) delete data.songMeta;
+      set({ data });
+      persist();
+    },
+
+    playlistCreated: (id, realId) => {
+      const { [id]: edit, ...rest } = get().data.playlists ?? {};
+      if (!edit) return;
+      set({ data: { ...get().data, playlists: { ...rest, [realId]: { ...edit, created: false } } } });
       persist();
     },
 

@@ -19,6 +19,8 @@ Releases before 0.2.1 are only listed on the
 - History: a song played in the first moments after opening the app no longer replaces the whole saved history, and opening "Recently played" songs right after starting one no longer drops it.
 - Podcasts: a show whose feed failed once no longer keeps saying it could not be read when the feed has nothing new since.
 - Podcasts: a feed that comes back empty for a moment no longer deletes the show's episodes and their downloads.
+- Offline changes: a favorite, rating or playlist changed while the earlier ones were being sent is no longer lost if the connection drops halfway, and a playlist already created is not created twice.
+- Offline changes to a playlist's name or visibility are dropped once the server no longer has it, instead of being tried again on every reconnection.
 - Removing a server profile also removes its play history, recent searches, last queue, play counts and unsent offline changes.
 - Equalizer: when it is on, the app plays a moment of sound too quiet to hear as it opens, so the loud pop some phones make on the first sound does not land on the first song (#393).
 - The navigation bar no longer turns invisible after closing the player, the queue or the lyrics while the app is busy.
