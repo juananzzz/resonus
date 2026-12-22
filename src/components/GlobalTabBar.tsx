@@ -121,7 +121,7 @@ export function GlobalTabBar() {
    * player. Fading, being early or late by a few frames costs a little more or
    * a little less of something already almost transparent.
    */
-  const fade = useSharedValue(shown ? 1 : 0);
+  const fade = useSharedValue(1);
   // The blur redraws every frame it is on screen, invisible or not, so it goes
   // once the bar has faded out.
   const [blurOn, setBlurOn] = useState(shown);
@@ -130,12 +130,19 @@ export function GlobalTabBar() {
     // Straight back on the way in: coming out of the player the bar was there
     // before and belongs there again, and until the modal finishes dismissing
     // nobody can see it anyway.
-    fade.value = shown
-      ? 1
-      : withTiming(0, { duration: motion.duration.exit }, (done) => {
-          if (done) scheduleOnRN(setBlurOn, false);
-        });
-  }, [shown, fade]);
+    //
+    // And back to 1 once it is gone too, so it never mounts at 0. A view
+    // mounts with whatever the value is right then, and React keeps that:
+    // Reanimated only hands it the later 1 from a timer, one to two seconds
+    // on. With the JS thread busy just then the 1 was dropped, and the next
+    // render of the bar left it invisible until the player was opened again.
+    fade.value =
+      shown || !blurOn
+        ? 1
+        : withTiming(0, { duration: motion.duration.exit }, (done) => {
+            if (done) scheduleOnRN(setBlurOn, false);
+          });
+  }, [shown, blurOn, fade]);
   const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
 
   /** Leaves for a tab, dropping the screens piled on top of it. */
