@@ -5,14 +5,10 @@
  * search reads this file as part of the screen that imports it (see
  * `scripts/settings-index.mjs`).
  */
-import { useRouter } from 'expo-router';
-
-import { SelectList, SettingRow, SettingsGroup, SwitchList } from '@/components/SettingsUI';
+import { SelectList, SettingsGroup, SwitchList } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
 import { useAuthStore } from '@/store/auth';
 import {
-  APP_FONT_LABELS,
-  LANGUAGE_NAMES,
   useSettings,
   type CoverCorners,
   type ListDensity,

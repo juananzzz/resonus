@@ -6,7 +6,6 @@
 import Icon from '@/components/Icon';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { Image } from 'expo-image';
-import * as Font from 'expo-font';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation, useRouter } from 'expo-router';
 import { useEffect } from 'react';

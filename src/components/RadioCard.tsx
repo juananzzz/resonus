@@ -19,7 +19,7 @@ import { openRadioMenu } from './RadioMenuSheet';
 import { useSettings } from '@/store/settings';
 import { type RadioDef } from '@/store/radios';
 import { tintForMode } from '@/hooks/useDominantColor';
-import { colors, fontSize, lineHeight, radius, spacing, themed, useTheme, useThemeMode } from '@/theme';
+import { fontSize, lineHeight, radius, spacing, themed, useTheme, useThemeMode } from '@/theme';
 
 /**
  * The circles of the radio's picture: the seed artist in a big one, two of
