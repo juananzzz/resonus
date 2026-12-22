@@ -1,8 +1,9 @@
 /**
  * The first run after an update: a sheet like the app's other ones (the song
  * menu, the profiles), not a screen of its own. Which version is now
- * installed, a line about Ko-fi and its button in the accent, and Got it in
- * grey (the news was read before the download, and About keeps it).
+ * installed, a line about Ko-fi and its button in the accent, and the Discord
+ * in grey. No news, which was read before the download and About keeps, and no
+ * button to close: it goes like any other sheet.
  */
 import { Image } from 'expo-image';
 import { Linking, Pressable, Text, View } from 'react-native';
@@ -11,7 +12,7 @@ import Icon from '@/components/Icon';
 import { SheetModal } from '@/components/SheetModal';
 import { useAccent } from '@/hooks/useAccent';
 import { useT } from '@/i18n';
-import { KOFI_URL } from '@/lib/links';
+import { DISCORD_URL, KOFI_URL } from '@/lib/links';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
 const APP_ICON = require('../../assets/images/icon.png');
@@ -52,11 +53,12 @@ export function UpdatedScreen({
           </Pressable>
           {/* Neutral, so the one in colour is the one that stands out. */}
           <Pressable
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.close, pressed && { opacity: 0.7 }]}
-            onPress={() => close()}
+            accessibilityRole="link"
+            style={({ pressed }) => [styles.discord, pressed && { opacity: 0.7 }]}
+            onPress={() => close(() => void Linking.openURL(DISCORD_URL))}
           >
-            <Text style={styles.closeText}>{t('Got it')}</Text>
+            <Icon name="logo-discord" size={22} color={colors.text} />
+            <Text style={styles.discordText}>Discord</Text>
           </Pressable>
         </View>
       )}
@@ -88,14 +90,16 @@ const styles = themed((colors) => ({
     marginTop: spacing.xl,
   },
   kofiText: { color: colors.onAccent, fontSize: fontSize.md, fontWeight: '700' },
-  close: {
-    height: 48,
-    borderRadius: radius.pill,
+  discord: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.sm,
+    height: 56,
+    borderRadius: radius.pill,
     backgroundColor: colors.surfaceHighlight,
     marginTop: spacing.sm,
     marginBottom: spacing.sm,
   },
-  closeText: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
+  discordText: { color: colors.text, fontSize: fontSize.md, fontWeight: '700' },
 }));

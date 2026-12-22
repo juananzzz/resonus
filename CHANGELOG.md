@@ -15,6 +15,7 @@ Releases before 0.2.1 are only listed on the
 - The Jam goes on if the phone leading it disappears, and whoever leads can leave without ending it for the rest (#90).
 - Reactions in a Jam: an emoji that floats over everybody's cover (#90).
 - Speaker delay in a Jam, for Bluetooth speakers that sound late (#90).
+- The sheet shown after an update has a button to the Discord server.
 - Pressing the tab you are already on scrolls its list back to the top: Home, Explore, Your library and Settings.
 - On Navidrome, a shared link can be sent at a lower quality: pick a bitrate and a format in the share sheet, and the choice is remembered for the next link (#276).
 
