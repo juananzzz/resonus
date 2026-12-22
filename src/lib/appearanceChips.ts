@@ -9,7 +9,7 @@
 export type AppearanceChip = 'theme' | 'font' | 'lists' | 'album' | 'corners' | 'gestures';
 
 export const APPEARANCE_CHIPS: { key: AppearanceChip; label: string; settings: string[] }[] = [
-  { key: 'theme', label: 'Theme', settings: ['Light from', 'Dark from', 'Pure black', 'Use the system colors'] },
+  { key: 'theme', label: 'Theme', settings: ['Light from', 'Dark from', 'Pure black', 'Change photo', 'Blur', 'Intensity', 'Use the system colors'] },
   { key: 'font', label: 'Font', settings: ['Text size', 'Remove custom font'] },
   {
     key: 'lists',

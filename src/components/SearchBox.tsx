@@ -35,7 +35,7 @@ const styles = themed((palette) => ({
     alignItems: 'center',
     gap: spacing.sm,
     height: 44,
-    backgroundColor: palette.surfaceHighlight,
+    backgroundColor: palette.cardHighlight,
     paddingHorizontal: spacing.lg,
     // A capsule with Round, a rounded rectangle with Pointier.
     borderRadius: restyled(radius.pill, radius.md),

@@ -275,7 +275,7 @@ function AddRow({
 }
 
 const styles = themed((colors) => ({
-  root: { flex: 1, backgroundColor: colors.background },
+  root: { flex: 1, backgroundColor: colors.page },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -298,7 +298,7 @@ const styles = themed((colors) => ({
     paddingVertical: spacing.md,
   },
   tab: {
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,

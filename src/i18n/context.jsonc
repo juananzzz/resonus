@@ -574,6 +574,11 @@
     // ── Settings › Player ────────────────────────────────────────────────────
     "Background": "Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover`",
     "Plain": "A value of `Background`: a flat colour behind the player, no picture",
+    "Photo": "A value of the app's `Background`: a photo of the user's behind every screen",
+    "Color": "A value of the app's `Background`: a soft wash of one colour behind every screen",
+    "Intensity": "How strongly the photo or colour behind the app shows",
+    "Tone": "Heading over the shades of grey the app's background can take",
+    "Couldn't open the photo": "Error after picking a photo for the background",
     "Blurred cover": "A value of `Background`: the album art, blurred, behind the player",
     "Lyrics background": "What is drawn behind the lyrics screen, the full screen one",
     "Lyrics card background": "What is drawn behind the small lyrics card that peeks under the player. Not the same thing as `Lyrics background`",

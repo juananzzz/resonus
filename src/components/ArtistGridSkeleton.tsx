@@ -36,7 +36,7 @@ export function ArtistGridSkeleton({ width, count = 12 }: { width: number; count
 
 // See `AlbumRowsSkeleton` for why `block` lives inside the factory.
 const styles = themed((colors) => {
-  const block = { backgroundColor: colors.surfaceHighlight } as const;
+  const block = { backgroundColor: colors.cardHighlight } as const;
   return {
     grid: {
       flexDirection: 'row',

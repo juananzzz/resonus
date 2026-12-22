@@ -27,7 +27,7 @@ export default function TabsLayout() {
   const bottomTabs = useSettings((s) => s.bottomTabs);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: colors.page }}>
       <Tabs
         // `GlobalTabBar` draws the bar, here too.
         tabBar={() => null}
@@ -50,7 +50,7 @@ export default function TabsLayout() {
           freezeOnBlur: true,
           tabBarActiveTintColor: colors.text,
           tabBarInactiveTintColor: colors.textSecondary,
-          sceneStyle: { backgroundColor: colors.background },
+          sceneStyle: { backgroundColor: colors.page },
           tabBarStyle: {
             position: 'absolute',
             backgroundColor: colors.background,

@@ -128,7 +128,7 @@ export default function AlbumScreen() {
 
   if (isError || !data) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: colors.page, justifyContent: 'center' }}>
         <BackButton />
         <Message text={t("Couldn't load the album.")} onRetry={() => refetch()} />
       </View>

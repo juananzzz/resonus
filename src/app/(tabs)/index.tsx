@@ -1373,7 +1373,7 @@ export default function HomeScreen() {
 }
 
 const styles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   topHeader: { paddingTop: spacing.md },
   content: { paddingBottom: spacing.md },
   header: {
@@ -1399,7 +1399,7 @@ const styles = themed((colors) => ({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
   chipText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
   grid: {
@@ -1413,7 +1413,7 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     // md with Round; with Pointier a little over its small step.
     borderRadius: restyled(radius.md, radius.sm + 1),
     overflow: 'hidden',
@@ -1466,14 +1466,14 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     marginHorizontal: spacing.lg,
     marginBottom: spacing.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     borderRadius: radius.md,
   },
   scanBarTrack: {
     width: '100%',
     height: 6,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     overflow: 'hidden',
     marginTop: spacing.xs,
   },

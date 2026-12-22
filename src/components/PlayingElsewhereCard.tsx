@@ -298,7 +298,7 @@ const styles = themed((colors) => ({
     right: 0,
     bottom: 0,
     height: 3,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
   bar: { height: 3, opacity: 0.8 },
 }));

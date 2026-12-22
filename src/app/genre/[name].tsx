@@ -698,7 +698,7 @@ export default function GenreScreen() {
 }
 
 const styles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -736,7 +736,7 @@ const styles = themed((colors) => ({
     paddingBottom: CHIP_PAD_V + 1,
     paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     justifyContent: 'center',
     alignItems: 'center',
   },

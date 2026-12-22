@@ -16,6 +16,7 @@ import { getSystemAccent } from '@/lib/materialYou';
 import { getItem, setItem } from '@/lib/storage';
 import {
   applyAccents,
+  applyBackdrop,
   applyBackgroundTint,
   applyBorderStyle,
   applyTextScale,
@@ -952,6 +953,11 @@ export const APP_FONT_FAMILY: Record<Exclude<AppFont, 'custom'>, string | undefi
   },
 });
 
+export type BackdropKind = 'none' | 'photo' | 'color';
+export const BACKDROP_BLUR_MAX = 80;
+export const BACKDROP_INTENSITY_MIN = 10;
+export const BACKDROP_INTENSITY_MAX = 50;
+
 /** Everything that is saved per profile: all of `DEFAULTS` but the language,
  *  which is global (see LANG_KEY). */
 type Persisted = Omit<typeof DEFAULTS, 'language'>;
@@ -995,7 +1001,8 @@ type CustomSetter =
   | 'setAnimatedArtworkMode'
   | 'setAnimatedArtworkFps'
   | 'setAnimatedArtworkUrls'
-  | 'setBackgroundTint';
+  | 'setBackgroundTint'
+  | 'setBackdrop';
 
 interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** Streaming quality over Wi-Fi (and any non-cellular network). */
@@ -1436,6 +1443,15 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   pureBlack: boolean;
   /** The hue in the dark appearance's greys. */
   backgroundTint: BackgroundTint;
+  /** What is behind the screens: nothing, a photo or a colour (see `Backdrop`). */
+  backdrop: BackdropKind;
+  /** The photo's file name (see `lib/backdrop`). */
+  backdropPhoto: string | null;
+  backdropColor: string;
+  /** Radius of the photo's blur. */
+  backdropBlur: number;
+  /** How much of it shows, in percent of its opacity. Capped, so text can always be read. */
+  backdropIntensity: number;
   /** UI font (system font family; `system` = default). */
   appFont: AppFont;
   /** Loaded custom font family name (the key passed to `Font.loadAsync`). */
@@ -1473,6 +1489,7 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   setThemeDarkFrom: (hour: number) => void;
   setPureBlack: (value: boolean) => void;
   setBackgroundTint: (value: BackgroundTint) => void;
+  setBackdrop: (value: BackdropKind) => void;
   setBorderStyle: (value: BorderStyle) => void;
   setTextSize: (value: TextSize) => void;
   setCustomFont: (fontFamily: string | null, uri: string | null) => void;
@@ -1734,6 +1751,11 @@ const DEFAULTS = {
   themeDarkFrom: 21,
   pureBlack: false,
   backgroundTint: 'blue' as BackgroundTint,
+  backdrop: 'none' as BackdropKind,
+  backdropPhoto: null as string | null,
+  backdropColor: '#A66CFF',
+  backdropBlur: 40,
+  backdropIntensity: 35,
   appFont: 'system' as AppFont,
   customFontFamily: null as string | null,
   customFontUri: null as string | null,
@@ -1781,6 +1803,7 @@ function applyFactoryLook() {
   applyThemePreference(DEFAULTS.themeMode);
   applyPureBlack(DEFAULTS.pureBlack);
   applyBackgroundTint(DEFAULTS.backgroundTint);
+  applyBackdrop(false);
   applyBorderStyle(DEFAULTS.borderStyle);
   applyTextScale(TEXT_SCALE[DEFAULTS.textSize]);
 }
@@ -2239,6 +2262,19 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     set({ backgroundTint: parsed.backgroundTint });
     applyBackgroundTint(parsed.backgroundTint);
   }
+  if (typeof parsed.backdropPhoto === 'string') set({ backdropPhoto: parsed.backdropPhoto });
+  if (/^#[0-9a-f]{6}$/i.test(String(parsed.backdropColor))) set({ backdropColor: parsed.backdropColor });
+  if (Number(parsed.backdropBlur) >= 0) set({ backdropBlur: Math.min(BACKDROP_BLUR_MAX, Number(parsed.backdropBlur)) });
+  if (Number(parsed.backdropIntensity) > 0) {
+    set({
+      backdropIntensity: Math.min(BACKDROP_INTENSITY_MAX, Math.max(BACKDROP_INTENSITY_MIN, Number(parsed.backdropIntensity))),
+    });
+  }
+  // A photo without its file (settings from another phone) is no backdrop.
+  if (parsed.backdrop === 'color' || (parsed.backdrop === 'photo' && parsed.backdropPhoto)) {
+    set({ backdrop: parsed.backdrop });
+    applyBackdrop(true);
+  }
   if (parsed.appFont && (parsed.appFont in APP_FONT_FAMILY || parsed.appFont === 'custom')) {
     set({ appFont: parsed.appFont });
   }
@@ -2431,6 +2467,12 @@ export const useSettings = create<SettingsState>((set, get) => ({
     persist(snapshot(get));
   },
 
+  setBackdrop: (backdrop) => {
+    set({ backdrop });
+    applyBackdrop(backdrop !== 'none');
+    persist(snapshot(get));
+  },
+
   setBorderStyle: (borderStyle) => {
     applyBorderStyle(borderStyle);
     set({ borderStyle });
@@ -2459,10 +2501,11 @@ export const useSettings = create<SettingsState>((set, get) => ({
   importSettings: (saved) => {
     // The font file stays on the phone that picked it, so the one here is kept
     // and a custom font this phone does not have falls back to the default.
-    const { language, customFontFamily, customFontUri } = get();
+    // The same goes for the photo behind the screens.
+    const { language, customFontFamily, customFontUri, backdropPhoto } = get();
     set({ ...DEFAULTS, language, customFontFamily, customFontUri });
     applyFactoryLook();
-    applySaved({ ...(saved as object), customFontFamily: null, customFontUri: null }, set);
+    applySaved({ ...(saved as object), customFontFamily: null, customFontUri: null, backdropPhoto }, set);
     if (get().appFont === 'custom' && !customFontFamily) set({ appFont: 'system' });
     setPerfEnabled(get().diagnostics);
     pushArtworkEncodeFps(get().animatedArtworkFps);
@@ -2551,13 +2594,14 @@ export const useSettings = create<SettingsState>((set, get) => ({
 
 /**
  * What an exported file carries (#243): every per-profile setting but where
- * this phone keeps its custom font, which means nothing anywhere else. None of
+ * this phone keeps its custom font and its backdrop photo, which means nothing anywhere else. None of
  * them is a credential; those live in the auth store.
  */
 export function exportedSettings(): Record<string, unknown> {
   const out: Record<string, unknown> = { ...snapshot(useSettings.getState) };
   delete out.customFontFamily;
   delete out.customFontUri;
+  delete out.backdropPhoto;
   return out;
 }
 

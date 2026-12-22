@@ -357,7 +357,7 @@ export default function FavoritesScreen() {
 }
 
 const styles = themed((colors) => ({
-  center: { flex: 1, backgroundColor: colors.background, justifyContent: 'center' },
+  center: { flex: 1, backgroundColor: colors.page, justifyContent: 'center' },
   action: {
     flexDirection: 'row',
     alignItems: 'center',

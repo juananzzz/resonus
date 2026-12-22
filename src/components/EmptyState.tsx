@@ -41,7 +41,7 @@ const styles = themed((colors) => ({
     width: 88,
     height: 88,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,

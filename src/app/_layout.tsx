@@ -17,6 +17,7 @@ import { Freeze } from 'react-freeze';
 import { AppStartupTab } from '@/components/AppStartupTab';
 import { ArtistPickerSheet } from '@/components/ArtistPickerSheet';
 import { RadioMenuSheet } from '@/components/RadioMenuSheet';
+import { Backdrop } from '@/components/Backdrop';
 import { BarBlurTarget } from '@/components/BarBlur';
 import { BatteryWarning } from '@/components/BatteryWarning';
 import { CarAutoSync } from '@/components/CarAutoSync';
@@ -70,6 +71,9 @@ import { colors, themeMode, useTheme } from '@/theme';
 
 // Patches Text/TextInput once, before the first render.
 installAppFont();
+
+/** Screens that are a picture or a colour of their own, with no backdrop. */
+const OWN_GROUND = new Set(['player', 'queue', 'lyrics', 'share-card', 'wrapped', 'login', 'shortcut']);
 
 /** How long the offline copy of the library waits before being read, when the
  *  app has a server and nothing is going to ask for it yet. */
@@ -416,6 +420,16 @@ export default function RootLayout() {
             <Freeze freeze={away}>
             <BarBlurTarget>
             <Stack
+              screenLayout={({ children, route }) =>
+                OWN_GROUND.has(route.name) ? (
+                  <>{children}</>
+                ) : (
+                  <View style={{ flex: 1 }}>
+                    <Backdrop />
+                    {children}
+                  </View>
+                )
+              }
               screenOptions={{
                 headerShown: false,
                 // The platform's own push: on Android 14+ the system

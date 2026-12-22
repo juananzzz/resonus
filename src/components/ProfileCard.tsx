@@ -158,7 +158,7 @@ export function ProfileCard() {
 
 const styles = themed((colors) => ({
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     borderRadius: radius.xl,
     padding: spacing.lg,
     gap: spacing.lg,
@@ -171,7 +171,7 @@ const styles = themed((colors) => ({
   stats: { flexDirection: 'row', gap: spacing.sm },
   stat: {
     flex: 1,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     borderRadius: radius.md,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
@@ -187,7 +187,7 @@ const styles = themed((colors) => ({
     flex: 1,
     height: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

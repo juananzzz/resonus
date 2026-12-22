@@ -965,7 +965,7 @@ const segmentStyles = themed((colors) => ({
     gap: 4,
     padding: 4,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
   },
   tab: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.pill },
   text: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
@@ -973,7 +973,7 @@ const segmentStyles = themed((colors) => ({
 }));
 
 export const settingsStyles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1019,7 +1019,7 @@ export const settingsStyles = themed((colors) => ({
     marginBottom: spacing.xs,
   },
   // Rounded box on the background (rows live inside, more readable).
-  cardBox: { backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden' },
+  cardBox: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1067,7 +1067,7 @@ export const settingsStyles = themed((colors) => ({
   textInput: {
     color: colors.text,
     fontSize: fontSize.md,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -1082,7 +1082,7 @@ export const settingsStyles = themed((colors) => ({
   // chevron sits next to it, shrinking last so the number never gets clipped.
   tunableValue: {
     flexShrink: 1,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,

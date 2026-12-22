@@ -177,7 +177,7 @@ export function CustomizePanel({ children }: { side?: number; bottomPad?: number
 
 const styles = themed((colors) => ({
   flex: { flex: 1 },
-  head: { backgroundColor: colors.background },
+  head: { backgroundColor: colors.page },
   // Against the chips, so the card reads as theirs; any room left over is above.
   stage: { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: spacing.xs },
   titleRow: { height: TITLE_ROW, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 72 },
@@ -185,7 +185,7 @@ const styles = themed((colors) => ({
   restore: { position: 'absolute', top: (TITLE_ROW - 24) / 2, right: spacing.lg, zIndex: 1 },
   // The page's own ground, as on every settings screen: the rows' cards are
   // the surface colour and would vanish into a panel of the same one.
-  panel: { flex: 1, backgroundColor: colors.background },
+  panel: { flex: 1, backgroundColor: colors.page },
   // Never shrunk: a scroll gives way by default, and a chip with more rows
   // under it (animated covers turned on) squeezed the row and cut the chips.
   chipRow: { flexGrow: 0, flexShrink: 0, marginVertical: spacing.sm },
@@ -194,7 +194,7 @@ const styles = themed((colors) => ({
     paddingVertical: CHIP_PAD_V,
     paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
   chipText: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
   chipTextOn: { color: colors.onAccent },

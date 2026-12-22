@@ -1450,7 +1450,7 @@ export function TrackListView({
               <View style={[styles.gradientAbove, { height: band, backgroundColor: headerColor }]} />
             ) : null}
             <LinearGradient
-              {...easedFade(headerColor, colors.background)}
+              {...easedFade(headerColor, colors.page)}
               style={[StyleSheet.absoluteFill, { top: band }]}
             />
           </Animated.View>
@@ -1743,7 +1743,7 @@ function DiscHeader({ label }: { label: string }) {
 const styles = themed((colors) => ({
   root: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.page,
   },
   backdropWash: { ...StyleSheet.absoluteFill, backgroundColor: colors.coverWash },
   barBackdrop: { overflow: 'hidden' },
@@ -1791,7 +1791,7 @@ const styles = themed((colors) => ({
   addBox: {
     width: 48,
     height: 48,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1916,7 +1916,7 @@ const styles = themed((colors) => ({
     paddingVertical: CHIP_PAD_V,
     paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
   genreText: { color: colors.textSecondary, fontSize: fontSize.xs },
   actions: {

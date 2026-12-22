@@ -29,7 +29,9 @@ export function easedFade(
 ): Fade {
   const end = Math.min(Math.max(until, HOLD + 0.05), 1);
   const a = hexChannels(from);
-  const b = hexChannels(to);
+  // Into nothing, over a backdrop: the colour stays and only thins out.
+  const clear = to === 'transparent';
+  const b = clear ? a : hexChannels(to);
   if (!a || !b) return { colors: [from, from, to], locations: [0, HOLD, end] };
 
   const colors: string[] = [from, from];
@@ -38,7 +40,7 @@ export function easedFade(
     const u = i / STEPS;
     const k = u * u * (3 - 2 * u);
     const mix = a.map((c, j) => Math.round(c + (b[j] - c) * k));
-    colors.push(`rgb(${mix.join(', ')})`);
+    colors.push(clear ? `rgba(${mix.join(', ')}, ${1 - k})` : `rgb(${mix.join(', ')})`);
     locations.push(HOLD + (end - HOLD) * u);
   }
 

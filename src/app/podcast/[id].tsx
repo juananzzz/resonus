@@ -198,7 +198,7 @@ export default function PodcastScreen() {
 
   if (data.isError || !data.data) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}>
+      <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.page }}>
         <BackButton />
         <Message text={t("Couldn't load this podcast.")} onRetry={() => data.refetch()} />
       </View>

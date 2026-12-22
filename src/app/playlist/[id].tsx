@@ -765,7 +765,7 @@ export default function PlaylistScreen() {
 const styles = themed((colors) => ({
   center: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.page,
     justifyContent: 'center',
   },
   action: {

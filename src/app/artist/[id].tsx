@@ -58,6 +58,7 @@ import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed, themeMode, useTheme, useThemeMode, tracking, transparentOf } from '@/theme';
 import { BackChevron } from '@/components/BackChevron';
+import { easedFade } from '@/lib/fade';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useScreenSize } from '@/hooks/useScreenSize';
 
@@ -538,6 +539,15 @@ export default function ArtistScreen() {
           },
         })}
       >
+        {/* The photo runs into the flat background, and over a backdrop that
+            has to run into it in turn. */}
+        {colors.page === 'transparent' && !lightHero ? (
+          <LinearGradient
+            pointerEvents="none"
+            {...easedFade(colors.background, colors.page)}
+            style={[styles.underPhoto, { top: headerH }]}
+          />
+        ) : null}
         <View style={[styles.headerWrap, { width: screenW, height: headerH }]}>
           {/* The header fills its space, so a photo that isn't the shape of
               the header loses its edges. Rather than trying to hold every
@@ -1043,13 +1053,14 @@ const LIGHT_HERO_SHADE = (() => {
 })();
 
 const styles = themed((colors) => ({
-  root: { flex: 1, backgroundColor: colors.background },
-  center: { flex: 1, backgroundColor: colors.background, justifyContent: 'center' },
+  root: { flex: 1, backgroundColor: colors.page },
+  center: { flex: 1, backgroundColor: colors.page, justifyContent: 'center' },
   // ⋯ menu row (same look as the playlist / media menu).
   action: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.md },
   actionText: { color: colors.text, fontSize: fontSize.md },
   // Same as the song menu's, so the stars sit where they do there.
   ratingRow: { alignItems: 'center', paddingVertical: spacing.sm, marginBottom: spacing.sm },
+  underPhoto: { position: 'absolute', left: 0, right: 0, height: 260 },
   headerWrap: { justifyContent: 'flex-end' },
   headerImg: { ...StyleSheet.absoluteFill },
   name: {

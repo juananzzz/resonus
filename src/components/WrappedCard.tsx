@@ -151,7 +151,7 @@ export function WrappedSettingsRow() {
     <Pressable
       accessibilityRole="button"
       onPress={() => router.push({ pathname: '/wrapped', params: { year: String(year) } })}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceHighlight }]}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.cardHighlight }]}
     >
       <YearTile year={year} size={40} />
       <View style={styles.info}>
@@ -172,7 +172,7 @@ const styles = themed((colors) => ({
     marginTop: -spacing.md,
     marginBottom: spacing.sm,
     borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
   },
   rowTitle: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
   wrap: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },

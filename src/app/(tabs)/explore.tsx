@@ -336,7 +336,7 @@ export default function ExploreScreen() {
 }
 
 const styles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -355,7 +355,7 @@ const styles = themed((colors) => ({
     paddingVertical: CHIP_PAD_V,
     paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
   filterPill: {
     flexDirection: 'row',

@@ -272,7 +272,7 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
                         styles.sectionRow,
                         styles.groupRow,
                         s.disabled && { opacity: 0.5 },
-                        pressed && !s.disabled && { backgroundColor: colors.surfaceHighlight },
+                        pressed && !s.disabled && { backgroundColor: colors.cardHighlight },
                       ]}
                       onPress={() => router.push(`/settings/${s.key}`)}
                     >
@@ -322,7 +322,7 @@ const styles = themed((colors) => ({
     width: 36,
     height: 36,
     borderRadius: radius.md,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     alignItems: 'center',
     justifyContent: 'center',
   },

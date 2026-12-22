@@ -13,11 +13,23 @@ import { Pressable, Text, View } from 'react-native';
 import { ColorPickerDialog } from '@/components/ColorPickerDialog';
 import { Dialog } from '@/components/Dialog';
 import Icon from '@/components/Icon';
-import { SelectList, SettingRow, SettingsGroup, SwitchList } from '@/components/SettingsUI';
+import { SelectList, SettingRow, SettingsGroup, SliderRow, SwitchList } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
+import { pickBackdrop } from '@/lib/backdrop';
 import { importCustomFont, removeCustomFontFiles } from '@/lib/customFont';
 import { systemAccentAvailable } from '@/lib/materialYou';
-import { ACCENT_OPTIONS, APP_FONT_LABELS, type AppFont, type TextSize, useSettings } from '@/store/settings';
+import {
+  ACCENT_OPTIONS,
+  APP_FONT_LABELS,
+  type AppFont,
+  BACKDROP_BLUR_MAX,
+  BACKDROP_INTENSITY_MAX,
+  BACKDROP_INTENSITY_MIN,
+  type BackdropKind,
+  type TextSize,
+  useSettings,
+} from '@/store/settings';
+import { useToast } from '@/store/toast';
 import {
   BACKGROUND_TINTS,
   fontSize,
@@ -176,6 +188,108 @@ function CustomSwatch({
   );
 }
 
+/** What is behind every screen: the flat grey, a photo or a colour. */
+function BackdropSettings() {
+  const t = useT();
+  const toast = useToast((s) => s.show);
+  const kind = useSettings((s) => s.backdrop);
+  const setKind = useSettings((s) => s.setBackdrop);
+  const photo = useSettings((s) => s.backdropPhoto);
+  const setPhoto = useSettings((s) => s.setBackdropPhoto);
+  const color = useSettings((s) => s.backdropColor);
+  const setColor = useSettings((s) => s.setBackdropColor);
+  const blur = useSettings((s) => s.backdropBlur);
+  const setBlur = useSettings((s) => s.setBackdropBlur);
+  const intensity = useSettings((s) => s.backdropIntensity);
+  const setIntensity = useSettings((s) => s.setBackdropIntensity);
+  const [picking, setPicking] = useState(false);
+  const [mixing, setMixing] = useState(false);
+  const preset = ACCENT_OPTIONS.some((o) => o.color.toLowerCase() === color.toLowerCase());
+
+  async function choose() {
+    if (picking) return;
+    setPicking(true);
+    try {
+      const name = await pickBackdrop(photo);
+      if (!name) return;
+      setPhoto(name);
+      setKind('photo');
+    } catch {
+      toast(t("Couldn't open the photo"));
+    } finally {
+      setPicking(false);
+    }
+  }
+
+  return (
+    <>
+      <SelectList<BackdropKind>
+        collapsible={false}
+        value={kind}
+        // Without a photo yet there is nothing to show: it asks for one first.
+        onChange={(next) => (next === 'photo' && !photo ? void choose() : setKind(next))}
+        options={[
+          { value: 'none', label: t('Plain') },
+          { value: 'photo', label: t('Photo') },
+          { value: 'color', label: t('Color') },
+        ]}
+      />
+      {kind === 'none' ? null : (
+        <>
+          <View style={styles.gap} />
+          {kind === 'color' ? (
+            <>
+              <Swatches value={color} onPick={setColor} />
+              <View style={styles.gap} />
+              <CustomSwatch
+                color={preset ? '' : color}
+                active={!preset}
+                onPick={() => {}}
+                onEdit={() => setMixing(true)}
+              />
+              <View style={styles.gap} />
+            </>
+          ) : null}
+          <SettingsGroup>
+            {kind === 'photo' ? (
+              <SettingRow label={t('Change photo')} icon="image-outline" onPress={() => void choose()} />
+            ) : null}
+            {kind === 'photo' ? (
+              <SliderRow
+                label={t('Blur')}
+                value={blur}
+                max={BACKDROP_BLUR_MAX}
+                step={5}
+                formatValue={(v) => `${Math.round((v / BACKDROP_BLUR_MAX) * 100)} %`}
+                onChange={setBlur}
+              />
+            ) : null}
+            <SliderRow
+              label={t('Intensity')}
+              value={intensity}
+              min={BACKDROP_INTENSITY_MIN}
+              max={BACKDROP_INTENSITY_MAX}
+              step={5}
+              formatValue={(v) => `${Math.round((v / BACKDROP_INTENSITY_MAX) * 100)} %`}
+              onChange={setIntensity}
+            />
+          </SettingsGroup>
+        </>
+      )}
+      {mixing ? (
+        <ColorPickerDialog
+          initialColor={color}
+          onCancel={() => setMixing(false)}
+          onSave={(hex) => {
+            setMixing(false);
+            setColor(hex);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
 export function ThemeSettings() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else. The
@@ -260,6 +374,8 @@ export function ThemeSettings() {
         {/* Still pickable with pure black, for when it is turned off; dimmed
             so it is clear it is not what is on screen. */}
         <Text style={[styles.label, styles.secondLabel]}>{t('Background')}</Text>
+        <BackdropSettings />
+        <Text style={[styles.subLabel, styles.secondSubLabel]}>{t('Tone')}</Text>
         <TintSwatches
           value={backgroundTint}
           onPick={setBackgroundTint}

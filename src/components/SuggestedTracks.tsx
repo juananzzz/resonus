@@ -255,7 +255,7 @@ const styles = themed((colors) => ({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xl,
     borderRadius: 999,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
   refreshText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
 }));

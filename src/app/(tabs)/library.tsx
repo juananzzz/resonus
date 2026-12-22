@@ -1551,7 +1551,7 @@ export default function LibraryScreen() {
 }
 
 const styles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1579,7 +1579,7 @@ const styles = themed((colors) => ({
     paddingVertical: CHIP_PAD_V,
     paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
   segmentText: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
   // A circle, the height of the chips beside it (`chipHeight`): with padding of

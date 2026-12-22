@@ -38,7 +38,7 @@ const styles = themed((colors) => ({
     textAlign: 'center',
   },
   button: {
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     borderRadius: radius.pill,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xl,

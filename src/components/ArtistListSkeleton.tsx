@@ -39,7 +39,7 @@ export function ArtistListSkeleton({ count = 10 }: { count?: number }) {
 
 // See `AlbumRowsSkeleton` for why `block` lives inside the factory.
 const styles = themed((colors) => {
-  const block = { backgroundColor: colors.surfaceHighlight } as const;
+  const block = { backgroundColor: colors.cardHighlight } as const;
   return {
     list: { paddingHorizontal: spacing.lg, gap: spacing.lg },
     row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

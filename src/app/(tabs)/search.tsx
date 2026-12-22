@@ -617,7 +617,7 @@ export default function SearchScreen() {
 const styles = themed((colors) => ({
   safe: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.page,
   },
   content: {
     paddingHorizontal: spacing.lg,
@@ -645,7 +645,7 @@ const styles = themed((colors) => ({
     paddingVertical: CHIP_PAD_V,
     paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
   filterText: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
   filterTextActive: { color: colors.onAccent },

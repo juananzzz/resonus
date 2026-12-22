@@ -16,6 +16,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { COVER, coverArtUrl, getAlbum, songCoverUrl } from '@/api/data';
 import type { Song } from '@/api/subsonic';
+import { Backdrop } from '@/components/Backdrop';
 import { Cover, useCoverRadius } from '@/components/Cover';
 import { ExplicitBadge } from '@/components/ExplicitBadge';
 import Icon from '@/components/Icon';
@@ -41,7 +42,7 @@ import { albumGenres, discHeadersFor } from '@/lib/albumHeader';
 import { formatDuration, formatTotalDuration } from '@/lib/format';
 import { useAuthStore } from '@/store/auth';
 import { type SwipeAction, useSettings } from '@/store/settings';
-import { colors, fontSize, radius, spacing, themed, tracking, useTheme } from '@/theme';
+import { colors, fontSize, radius, spacing, themed, tracking, transparentOf, useTheme } from '@/theme';
 
 /** The parts of the album page a tap can pick. */
 export type AlbumZone = 'cover' | 'header' | 'rows';
@@ -255,6 +256,7 @@ export function AlbumPagePreview({
   const frameless = stage ? FRAMELESS : null;
   const phone = (
     <View style={[styles.phone, { backgroundColor: colors.background }, frameless]}>
+      <Backdrop />
       {/* The page's colour from the cover, fading into the page, as the
           album page draws it behind its header. */}
       {backdrop ? (
@@ -269,7 +271,7 @@ export function AlbumPagePreview({
         </>
       ) : (
         <LinearGradient
-          colors={[dominant, colors.background]}
+          colors={[dominant, colors.page === 'transparent' ? transparentOf(dominant) : colors.page]}
           locations={[0, 0.55]}
           style={[StyleSheet.absoluteFill, { height: PHONE_H * 0.6 }]}
         />
@@ -421,7 +423,7 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     paddingVertical: spacing.sm,
     gap: spacing.md,
-    backgroundColor: colors.background,
+    backgroundColor: colors.page,
   },
   rowCompact: { paddingVertical: spacing.xs },
   rowSpacious: { paddingVertical: spacing.md },

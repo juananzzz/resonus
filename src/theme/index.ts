@@ -52,8 +52,18 @@ export function isThemePreference(value: unknown): value is ThemePreference {
  * behind it changes.
  */
 export interface Palette {
-  /** Page background. */
+  /** Page background. Opaque always: what covers something is painted with it. */
   background: string;
+  /**
+   * The ground of a screen: `background`, or nothing at all when a photo or a
+   * colour is drawn behind the screens (see `Backdrop`).
+   */
+  page: string;
+  /** `surface` for a box that sits on the page and covers nothing: over a
+   *  backdrop it lets it through. */
+  card: string;
+  /** The same for `surfaceHighlight`. */
+  cardHighlight: string;
   /** Cards and rows sitting on the background. */
   surface: string;
   /** A surface a step further forward: inputs, chips, pressed rows. */
@@ -164,7 +174,7 @@ export interface Palette {
 /** The colours each appearance sets; the accent-derived ones come from `rebuild`. */
 type BasePalette = Omit<
   Palette,
-  'accent' | 'accentPressed' | 'accentVivid' | 'onAccent' | 'brand'
+  'accent' | 'accentPressed' | 'accentVivid' | 'onAccent' | 'brand' | 'page' | 'card' | 'cardHighlight'
 >;
 
 /** The dark appearance, on greys with a touch of blue: a neutral grey reads flat. */
@@ -555,6 +565,9 @@ function readableOn(hex: string, bg: string, ratio = 4.5): string {
  */
 export const colors: Palette = {
   ...DARK,
+  page: DARK.background,
+  card: DARK.surface,
+  cardHighlight: DARK.surfaceHighlight,
   accent: DEFAULT_ACCENT,
   accentPressed: darken(DEFAULT_ACCENT),
   accentVivid: DEFAULT_ACCENT,
@@ -570,6 +583,7 @@ let darkAccent = DEFAULT_ACCENT;
 let lightAccent = DEFAULT_ACCENT;
 let pureBlack = false;
 let tint: BackgroundTint = 'blue';
+let backdrop = false;
 
 /** Which appearance is active right now (for code outside a component). */
 export function themeMode(): ThemeMode {
@@ -608,7 +622,11 @@ function rebuild(): void {
   // lifted. `onAccent` follows from that: black on the vivid accent, white on
   // the darkened one.
   const accent = readableOn(picked, light ? LIGHT.background : base.background);
-  Object.assign(colors, base, {
+  Object.assign(colors, base, backdrop ? overBackdrop(base, light) : {
+    page: base.background,
+    card: base.surface,
+    cardHighlight: base.surfaceHighlight,
+  }, {
     // See `playerPlain`: the page itself under the dark appearances.
     playerPlain: light ? base.playerPlain : base.background,
     accent,
@@ -641,6 +659,26 @@ export function applyPureBlack(on: boolean): void {
 export function applyBackgroundTint(next: BackgroundTint): void {
   if (next === tint) return;
   tint = next;
+  rebuild();
+}
+
+/** What changes with a picture or a colour behind the screens: the boxes let
+ *  it through, and the greys of the text come forward to be read on it. */
+function overBackdrop(base: BasePalette, light: boolean): Partial<Palette> {
+  const nearer = light ? darken : lighten;
+  return {
+    page: 'transparent',
+    card: light ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.07)',
+    cardHighlight: light ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.13)',
+    textSecondary: nearer(base.textSecondary, 0.3),
+    textMuted: nearer(base.textMuted, 0.35),
+  };
+}
+
+/** Whether something is drawn behind the screens (see `Backdrop`). */
+export function applyBackdrop(on: boolean): void {
+  if (on === backdrop) return;
+  backdrop = on;
   rebuild();
 }
 
