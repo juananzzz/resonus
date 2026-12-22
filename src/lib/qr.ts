@@ -1,15 +1,14 @@
 /**
  * A QR code for a short text, drawn as rows of booleans. Only what an invite
- * needs: up to 53 bytes, version 2 or 3, error correction L, one mask.
+ * needs: up to 32 bytes, version 2, error correction L, one mask.
  */
-const VERSIONS = [
-  { SIZE: 25, DATA: 34, ECC: 10 },
-  { SIZE: 29, DATA: 55, ECC: 15 },
-];
-export const QR_MAX_BYTES = 53;
+const SIZE = 25;
+const DATA = 34;
+const ECC = 10;
+export const QR_MAX_BYTES = 32;
 
 /** Reed-Solomon remainder over GF(256), the 0x11d polynomial QR uses. */
-function errorCorrection(data: number[], ECC: number): number[] {
+function errorCorrection(data: number[]): number[] {
   const mul = (a: number, b: number): number => {
     let r = 0;
     for (let i = 7; i >= 0; i--) r = ((r << 1) ^ ((r >> 7) * 0x11d)) ^ (((b >> i) & 1) * a);
@@ -35,8 +34,6 @@ function errorCorrection(data: number[], ECC: number): number[] {
 export function qrRows(text: string): boolean[][] | null {
   const bytes = [...text].map((c) => c.charCodeAt(0));
   if (bytes.length > QR_MAX_BYTES || bytes.some((b) => b > 127)) return null;
-  // Two bytes go on saying what follows.
-  const { SIZE, DATA, ECC } = VERSIONS.find((v) => bytes.length <= v.DATA - 2)!;
 
   const bits: number[] = [];
   const put = (value: number, n: number) => {
@@ -50,7 +47,7 @@ export function qrRows(text: string): boolean[][] | null {
   const data: number[] = [];
   for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
   for (let pad = 0xec; data.length < DATA; pad ^= 0xec ^ 0x11) data.push(pad);
-  const words = [...data, ...errorCorrection(data, ECC)];
+  const words = [...data, ...errorCorrection(data)];
 
   const dark = Array.from({ length: SIZE }, () => Array<boolean>(SIZE).fill(false));
   const fixed = Array.from({ length: SIZE }, () => Array<boolean>(SIZE).fill(false));
@@ -72,7 +69,7 @@ export function qrRows(text: string): boolean[][] | null {
     }
   }
   for (let dy = -2; dy <= 2; dy++) {
-    for (let dx = -2; dx <= 2; dx++) set(SIZE - 7 + dx, SIZE - 7 + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    for (let dx = -2; dx <= 2; dx++) set(18 + dx, 18 + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
   }
   // Level L with mask 0, its check bits and the pattern the standard adds.
   const format = 0b111011111000100;

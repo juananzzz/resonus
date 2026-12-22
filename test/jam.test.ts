@@ -58,7 +58,6 @@ describe('codes and names', () => {
       const code = newCode();
       assert.equal(readCode(code.toLowerCase()), code);
       assert.equal(readCode(jamLink(code)), code);
-      assert.equal(readCode(`https://juananzzz.github.io/resonus/jam/#${code}`), code);
     }
     assert.equal(readCode(' k7 p4 '), 'K7P4');
     assert.equal(readCode('K7P'), null);
@@ -190,7 +189,6 @@ const QR_HEX =
 describe('the QR', () => {
   // Read back with zbar when it was written; this is that code.
   it('is the one a reader took', () => {
-    assert.equal(qrRows('https://juananzzz.github.io/resonus/jam/#K7P4')!.length, 29);
     const rows = qrRows('resonus://jam/K7P4')!;
     assert.equal(rows.length, 25);
     const hex = rows.map((r) => parseInt(r.map(Number).join(''), 2).toString(16)).join(' ');

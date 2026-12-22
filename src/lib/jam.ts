@@ -113,15 +113,11 @@ export function newKey(random: () => number = Math.random): string {
 
 /** What somebody typed or pasted, as a code; null when there is none in it. */
 export function readCode(text: string): string | null {
-  const link = text.match(/jam\/#?([a-z0-9]{4})(?![a-z0-9])/i)?.[1];
+  const link = text.match(/jam\/([a-z0-9]{4})(?![a-z0-9])/i)?.[1];
   const code = (link ?? text.replace(/[\s-]/g, '')).toUpperCase();
   return code.length === CODE_LENGTH && [...code].every((c) => CODE_LETTERS.includes(c)) ? code : null;
 }
 
-/**
- * To become `https://juananzzz.github.io/resonus/jam/#${code}` once that page
- * (`docs/jam`) is online: many cameras and chats do not open `resonus://`.
- */
 export function jamLink(code: string): string {
   return `resonus://jam/${code}`;
 }
