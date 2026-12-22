@@ -1977,6 +1977,34 @@ export const jukeboxSkip = (auth: SubsonicAuth, index: number, offsetSec = 0) =>
 export const jukeboxSetGain = (auth: SubsonicAuth, gain: number) =>
   jukeboxControl(auth, 'setGain', { gain: Math.max(0, Math.min(1, gain)) });
 
+interface UserRoles {
+  jukeboxRole?: boolean;
+  shareRole?: boolean;
+}
+
+/**
+ * `getUser` for the signed-in account, shared. Both role checks below ask for
+ * it, and they ask at the same moment on every start: one request answers
+ * both. Kept a minute, so that a role is never read from a stale answer for
+ * long, and dropped on failure so that the next ask goes to the server again.
+ */
+const userRoles = new Map<string, { at: number; p: Promise<UserRoles | undefined> }>();
+const USER_ROLES_TTL = 60_000;
+
+function getUserRoles(auth: SubsonicAuth): Promise<UserRoles | undefined> {
+  const key = `${auth.serverUrl}\n${auth.username}`;
+  const hit = userRoles.get(key);
+  if (hit && Date.now() - hit.at < USER_ROLES_TTL) return hit.p;
+  const p = request<{ user?: UserRoles }>(auth, 'getUser.view', { username: auth.username }).then(
+    (res) => res.user,
+  );
+  userRoles.set(key, { at: Date.now(), p });
+  p.catch(() => {
+    if (userRoles.get(key)?.p === p) userRoles.delete(key);
+  });
+  return p;
+}
+
 /**
  * Does the server allow jukebox mode for this user? Deduced from the
  * `jukeboxRole` returned by `getUser`. Any failure (missing endpoint,
@@ -1984,10 +2012,7 @@ export const jukeboxSetGain = (auth: SubsonicAuth, gain: number) =>
  */
 export async function hasJukeboxRole(auth: SubsonicAuth): Promise<boolean> {
   try {
-    const res = await request<{ user?: { jukeboxRole?: boolean } }>(auth, 'getUser.view', {
-      username: auth.username,
-    });
-    return res.user?.jukeboxRole === true;
+    return (await getUserRoles(auth))?.jukeboxRole === true;
   } catch {
     return false;
   }
@@ -2042,10 +2067,7 @@ export async function getShareUrl(auth: SubsonicAuth, id: string): Promise<strin
  */
 export async function hasShareRole(auth: SubsonicAuth): Promise<boolean> {
   try {
-    const res = await request<{ user?: { shareRole?: boolean } }>(auth, 'getUser.view', {
-      username: auth.username,
-    });
-    return res.user?.shareRole === true;
+    return (await getUserRoles(auth))?.shareRole === true;
   } catch (e) {
     // A server that answered and said no is an answer, and `false` is the right
     // one. A connection that never got there is not, and answering `false` for
