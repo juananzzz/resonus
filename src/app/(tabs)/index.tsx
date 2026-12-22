@@ -1434,11 +1434,13 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.md,
   },
-  sectionHeaderTitle: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
-  showAll: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
+  // A long title takes a second line rather than push the link off the screen.
+  sectionHeaderTitle: { flexShrink: 1, color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
+  showAll: { flexShrink: 0, color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
   sectionTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
