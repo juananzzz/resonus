@@ -108,7 +108,7 @@ function Swatches({
   value,
   onPick,
   disabled,
-  paint = (hex) => hex,
+  paint,
 }: {
   value: string;
   onPick: (hex: string) => void;
@@ -132,14 +132,14 @@ function Swatches({
             onPress={() => onPick(opt.color)}
             accessibilityRole="button"
             accessibilityLabel={t(opt.name)}
-            style={[styles.swatch, { backgroundColor: paint(opt.color) }, active && styles.swatchActive]}
+            style={[styles.swatch, { backgroundColor: paint?.(opt.color) ?? opt.color }, paint && styles.ringed, active && styles.swatchActive]}
           >
             {/* The swatches are the colours as named — the vivid ones — in
                 both appearances. What the light theme paints with is a darkened version
                 of whichever one is picked (see `readableOn` in the theme):
                 the same colour, taken down to where it can be read on
                 white. */}
-            {active ? <Icon name="checkmark" size={24} color={tickOn(paint(opt.color))} /> : null}
+            {active ? <Icon name="checkmark" size={24} color={tickOn(paint?.(opt.color) ?? opt.color)} /> : null}
           </Pressable>
         );
       })}
@@ -595,7 +595,9 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  swatchActive: { borderWidth: 3, borderColor: colors.text },
+  swatchActive: { borderWidth: 4, borderColor: colors.text },
+  // On a page of their own colour they would melt into it.
+  ringed: { borderWidth: 1.5, borderColor: colors.text },
   tintSwatch: { borderWidth: 1, borderColor: colors.textMuted },
   dimmed: { opacity: 0.4 },
 }));
