@@ -3,7 +3,7 @@ import { create } from 'zustand';
 
 import { useJam } from './jam';
 
-export type JamPage = 'start' | 'join' | 'invite' | 'people' | 'rules';
+export type JamPage = 'start' | 'join' | 'invite' | 'people' | 'rules' | 'delay' | 'end';
 
 interface JamSheetState {
   page: JamPage | null;

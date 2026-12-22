@@ -48,7 +48,7 @@ import { ExplicitBadge } from '@/components/ExplicitBadge';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { CoverLyrics, LyricsCard } from '@/components/LyricsCard';
 import { MarqueeText } from '@/components/MarqueeText';
-import { JamCatchUp, JamControl, JamCoverPeople } from '@/components/jam/JamPlayer';
+import { JamCatchUp, JamControl, JamCoverPeople, JamFloats, useJamWaiting } from '@/components/jam/JamPlayer';
 import { OutputSheet } from '@/components/OutputSheet';
 import { SpeedSheet } from '@/components/SpeedSheet';
 import { StarRating } from '@/components/StarRating';
@@ -373,6 +373,7 @@ export default function PlayerScreen() {
   const jamCount = useJam((s) => s.state?.members.length ?? 0);
   const jamLeader = useJam((s) => leaderOf(s.state)?.user ?? '');
   const jamPaused = useJam((s) => s.paused);
+  const jamWaiting = useJamWaiting();
   // A follower without the controls gets a vote and a way to add instead.
   // Shuffle and repeat belong to whoever leads, whatever the others may do.
   const inOthersJam = useJam((s) => s.role === 'guest');
@@ -1417,7 +1418,7 @@ export default function PlayerScreen() {
                   {(jamRole === 'lead' ? t('Your Jam') : t("{name}'s Jam", { name: jamName(jamLeader) })).toUpperCase()}
                 </Text>
                 <Text style={[styles.topSource, { color: headerInk }]} numberOfLines={1}>
-                  {t('{count} listening', { count: jamCount })}
+                  {jamWaiting ?? t('{count} listening', { count: jamCount })}
                 </Text>
               </>
             ) : sourceLabel ? (
@@ -1546,6 +1547,7 @@ export default function PlayerScreen() {
               pointerEvents="box-none"
             >
               {jamPaused ? <JamCatchUp /> : null}
+              <JamFloats height={coverSize} />
               <JamCoverPeople ring={colors.background} inside={landscape} />
             </View>
           ) : null}
@@ -1790,7 +1792,7 @@ export default function PlayerScreen() {
                   way in. Centred as it comes, the icon still reads as pushed
                   right, so the box itself moves left - padding on the right,
                   the only side with room to take it. */}
-              {isBuffering ? (
+              {isBuffering || jamWaiting ? (
                 <ActivityIndicator size="small" color={playInk} />
               ) : (
                 <Icon

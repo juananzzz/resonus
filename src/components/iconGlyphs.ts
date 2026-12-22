@@ -89,6 +89,7 @@ export const REGULAR: Record<string, number> = {
   "share-network": 58376,
   "shuffle": 58402,
   "sign-out": 58410,
+  "smiley": 58422,
   "sparkle": 59042,
   "speaker-hifi": 59912,
   "speaker-simple-high": 58448,

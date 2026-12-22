@@ -1,23 +1,87 @@
 /** What a Jam puts on the player: who is there, and what a follower has instead of the skips. */
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import Icon from '@/components/Icon';
 import { JamAvatars } from '@/components/jam/JamAvatars';
 import { useT } from '@/i18n';
 import { formatDuration } from '@/lib/format';
-import { targetPosition } from '@/lib/jam';
-import { jamNow, useJam } from '@/store/jam';
+import { haptic } from '@/lib/haptics';
+import { REACTIONS, targetPosition } from '@/lib/jam';
+import { type JamFloat, jamName, jamNow, useJam } from '@/store/jam';
 import { openJamSheet } from '@/store/jamSheet';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { colors, fontSize, radius, spacing, themed } from '@/theme';
+
+/** What was asked of the leader and is on its way, in words; null when nothing is. */
+export function useJamWaiting(): string | null {
+  const t = useT();
+  const waiting = useJam((s) => s.waiting);
+  if (!waiting) return null;
+  return waiting === 'pause' ? t('Pausing…') : waiting === 'play' ? t('Resuming…') : t('Skipping…');
+}
+
+/** Open without a tap for this long, the emojis go away on their own. */
+const PICKER_MS = 5000;
 
 /** Over the cover's bottom edge, or `inside` it where there is no room below. */
 export function JamCoverPeople({ ring, inside }: { ring: string; inside: boolean }) {
   const t = useT();
   const members = useJam((s) => s.state?.members);
+  /** When the emojis were opened or last used; null while they are closed. */
+  const [picking, setPicking] = useState<number | null>(null);
+  useEffect(() => {
+    if (picking === null) return;
+    const id = setTimeout(() => setPicking(null), PICKER_MS);
+    return () => clearTimeout(id);
+  }, [picking]);
   if (!members?.length) return null;
+  const place = inside && { bottom: spacing.md };
+  if (picking !== null) {
+    return (
+      <View style={[styles.picker, { borderColor: ring }, place]}>
+        {REACTIONS.map((emoji, which) => (
+          <Pressable
+            key={emoji}
+            style={({ pressed }) => [styles.pick, pressed && { transform: [{ scale: 1.25 }] }]}
+            accessibilityRole="button"
+            accessibilityLabel={emoji}
+            onPress={() => {
+              haptic('light');
+              useJam.getState().react(which);
+              setPicking(Date.now());
+            }}
+          >
+            <Text style={styles.pickText}>{emoji}</Text>
+          </Pressable>
+        ))}
+        <Pressable
+          style={styles.pick}
+          accessibilityRole="button"
+          accessibilityLabel={t('Close')}
+          onPress={() => setPicking(null)}
+        >
+          <Icon name="close" size={20} color={colors.textSecondary} />
+        </Pressable>
+      </View>
+    );
+  }
   return (
+    <>
+    <Pressable
+      style={[styles.react, { borderColor: ring }, place]}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={t('React')}
+      onPress={() => {
+        haptic('light');
+        setPicking(Date.now());
+      }}
+    >
+      <Icon name="happy-outline" size={22} color={colors.text} />
+    </Pressable>
     <Pressable
       style={[styles.people, inside && { bottom: spacing.md, right: spacing.md }]}
       hitSlop={8}
@@ -27,6 +91,48 @@ export function JamCoverPeople({ ring, inside }: { ring: string; inside: boolean
     >
       <JamAvatars users={members.map((m) => m.user)} size={38} ring={ring} />
     </Pressable>
+    </>
+  );
+}
+
+/** Everybody's reactions, on their way up the cover. */
+export function JamFloats({ height }: { height: number }) {
+  const floats = useJam((s) => s.floats);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {floats.map((f) => (
+        <Float key={f.id} float={f} height={height} />
+      ))}
+    </View>
+  );
+}
+
+const FLOAT_MS = 2800;
+let lanes = 0;
+
+function Float({ float, height }: { float: JamFloat; height: number }) {
+  const done = useJam((s) => s.floated);
+  const go = useSharedValue(0);
+  // Its own lane, so several at once do not cover each other.
+  const [lane] = useState(() => 8 + ((lanes++ * 0.382) % 1) * 70);
+  useEffect(() => {
+    go.value = withTiming(1, { duration: FLOAT_MS, easing: Easing.out(Easing.quad) }, () => scheduleOnRN(done, float.id));
+  }, [go, done, float.id]);
+  const moving = useAnimatedStyle(() => ({
+    opacity: go.value < 0.7 ? Math.min(1, go.value * 12) : (1 - go.value) / 0.3,
+    transform: [
+      { translateY: -go.value * height * 0.75 },
+      { translateX: Math.sin(go.value * 9) * 8 },
+      { scale: Math.min(1, 0.5 + go.value * 4) },
+    ],
+  }));
+  return (
+    <Animated.View style={[styles.float, { left: `${lane}%` }, moving]}>
+      <Text style={styles.floatEmoji}>{REACTIONS[float.which]}</Text>
+      <Text style={styles.floatName} numberOfLines={1}>
+        {jamName(float.user)}
+      </Text>
+    </Animated.View>
   );
 }
 
@@ -87,6 +193,42 @@ export function JamControl({
 
 const styles = themed((colors) => ({
   people: { position: 'absolute', right: spacing.lg, bottom: -20 },
+  react: {
+    position: 'absolute',
+    left: spacing.lg,
+    bottom: -20,
+    width: 42,
+    height: 42,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    backgroundColor: colors.surfaceHighlight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  picker: {
+    position: 'absolute',
+    left: spacing.md,
+    right: spacing.md,
+    bottom: -24,
+    height: 50,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    backgroundColor: colors.surfaceHighlight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  pick: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
+  pickText: { fontSize: 24, color: '#000' },
+  float: { position: 'absolute', bottom: 24, width: 80, marginLeft: -20, alignItems: 'center' },
+  floatEmoji: { fontSize: 44, color: '#000' },
+  floatName: {
+    color: '#fff',
+    fontSize: fontSize.xs,
+    fontWeight: '600',
+    textShadowColor: '#000000a0',
+    textShadowRadius: 4,
+  },
   veil: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',

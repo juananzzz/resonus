@@ -26,7 +26,7 @@ import { haptic } from '@/lib/haptics';
 import { CODE_LENGTH, type JamAdd, type JamControl, jamLink, type JamMember, readCode } from '@/lib/jam';
 import { pushOnce } from '@/lib/pushOnce';
 import { useAuthStore } from '@/store/auth';
-import { jamName, type JamOptions, useJam } from '@/store/jam';
+import { DELAY_MAX, jamName, type JamOptions, useJam } from '@/store/jam';
 import { useJamSheet } from '@/store/jamSheet';
 import { colors, fontSize, radius, spacing, themed, tracking, useTheme } from '@/theme';
 
@@ -61,6 +61,8 @@ export function JamSheet() {
           {page === 'invite' ? <Invite /> : null}
           {page === 'people' ? <People close={close} onTop={onTop} /> : null}
           {page === 'rules' ? <Rules /> : null}
+          {page === 'delay' ? <Delay /> : null}
+          {page === 'end' ? <End close={close} /> : null}
         </Lifted>
       )}
     </SheetModal>
@@ -256,6 +258,77 @@ function Rules() {
   );
 }
 
+const signed = (ms: number) => `${ms > 0 ? '+' : ms < 0 ? '−' : ''}${Math.abs(ms)} ms`;
+
+function Delay() {
+  const t = useT();
+  const ms = useJam((s) => s.delayMs);
+  const setDelay = useJam((s) => s.setDelay);
+  const step = (by: number) => (
+    <Pressable
+      key={by}
+      style={({ pressed }) => [styles.step, (pressed || Math.abs(ms + by) > DELAY_MAX) && { opacity: 0.6 }]}
+      disabled={Math.abs(ms + by) > DELAY_MAX}
+      accessibilityRole="button"
+      accessibilityLabel={signed(by)}
+      onPress={() => {
+        haptic('light');
+        setDelay(ms + by);
+      }}
+    >
+      <Text style={styles.stepText}>{signed(by).replace(' ms', '')}</Text>
+    </Pressable>
+  );
+  return (
+    <>
+      <Text style={styles.title}>{t('Speaker delay')}</Text>
+      <Text style={styles.hint}>
+        {t('Bluetooth speakers sound a little late. If this phone is behind the others, add until they match.')}
+      </Text>
+      <Text style={styles.delay} accessibilityLiveRegion="polite">
+        {signed(ms)}
+      </Text>
+      <View style={styles.steps}>{[-50, -10, 10, 50].map(step)}</View>
+      <View style={styles.stack}>
+        <Button label={t('No delay')} kind="second" disabled={ms === 0} onPress={() => setDelay(0)} />
+      </View>
+    </>
+  );
+}
+
+function End({ close }: { close: Close }) {
+  const t = useT();
+  const count = useJam((s) => s.state?.members.length ?? 1);
+  return (
+    <>
+      <Text style={styles.title}>{t('End the Jam?')}</Text>
+      {count > 1 ? (
+        <Text style={styles.hint}>{t('{count} people are listening. It can go on without you.', { count })}</Text>
+      ) : null}
+      <View style={styles.stack}>
+        {count > 1 ? (
+          <Button
+            label={t('Leave, the others go on')}
+            onPress={() => {
+              close();
+              void useJam.getState().passOn();
+            }}
+          />
+        ) : null}
+        <Button
+          label={t('End it for everybody')}
+          kind="danger"
+          onPress={() => {
+            close();
+            void useJam.getState().leave();
+          }}
+        />
+        <Button label={t('Cancel')} kind="second" onPress={() => close()} />
+      </View>
+    </>
+  );
+}
+
 function Join({ close }: { close: Close }) {
   const t = useT();
   const given = useJamSheet((s) => s.code);
@@ -359,6 +432,7 @@ function People({ close, onTop }: { close: Close; onTop: OnTop }) {
   const open = useJamSheet((s) => s.open);
   const [chosen, setChosen] = useState<string | null>(null);
   const username = useAuthStore((s) => s.auth?.username);
+  const delayMs = useJam((s) => s.delayMs);
   if (!state) return null;
   const members = state.members;
   const sub = (m: JamMember) => {
@@ -371,7 +445,7 @@ function People({ close, onTop }: { close: Close; onTop: OnTop }) {
       <Text style={styles.title}>{t('{count} listening', { count: members.length })}</Text>
       <ScrollView
         // Half a row at the end, which is what says there are more.
-        style={{ maxHeight: Math.max(110, Math.min(368, room - 170)) }}
+        style={{ maxHeight: Math.max(110, Math.min(368, room - 214)) }}
         nestedScrollEnabled
         scrollEventThrottle={16}
         onScroll={(e) => onTop(e.nativeEvent.contentOffset.y <= 0)}
@@ -437,6 +511,11 @@ function People({ close, onTop }: { close: Close; onTop: OnTop }) {
           <Text style={styles.actionText}>{t('Jam settings')}</Text>
         </Pressable>
       ) : null}
+      <Pressable style={styles.action} accessibilityRole="button" onPress={() => open('delay')}>
+        <Icon name="bluetooth" size={20} color={colors.text} />
+        <Text style={[styles.actionText, { flex: 1 }]}>{t('Speaker delay')}</Text>
+        {delayMs !== 0 ? <Text style={styles.hint}>{signed(delayMs)}</Text> : null}
+      </Pressable>
       <View style={styles.pair}>
         <View style={{ flex: 1 }}>
           <Button label={t('Invite')} icon="people-outline" kind="second" onPress={() => open('invite')} />
@@ -446,6 +525,8 @@ function People({ close, onTop }: { close: Close; onTop: OnTop }) {
             label={role === 'lead' ? t('End Jam') : t('Leave')}
             kind="danger"
             onPress={() => {
+              // One tap must not take the music from everybody.
+              if (role === 'lead' && members.length > 1) return open('end');
               close();
               void useJam.getState().leave();
             }}
@@ -511,5 +592,16 @@ const styles = themed((colors) => ({
   actions: { marginLeft: 40 + spacing.md },
   action: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   actionText: { color: colors.text, fontSize: fontSize.md },
+  delay: { color: colors.text, fontSize: 40, fontWeight: '500', textAlign: 'center', marginVertical: spacing.lg },
+  steps: { flexDirection: 'row', gap: spacing.sm },
+  step: {
+    flex: 1,
+    height: 52,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceHighlight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepText: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
   pair: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg },
 }));

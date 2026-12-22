@@ -68,7 +68,17 @@ export interface JamState {
   pending: [id: string, by: string][];
   /** Accounts the leader took out. */
   out?: string[];
+  /** The latest reactions of everybody, passed on by the leader. */
+  reacts?: JamReaction[];
 }
+
+/** What can float over everybody's cover. Sent by its place here. */
+export const REACTIONS = ['❤️', '🔥', '😂', '🕺', '👏', '😮'];
+/** Older than this, a reaction has already gone by. */
+export const REACTION_MS = 12_000;
+
+/** Whose phone, its number there, which one, and when by the server's clock. */
+export type JamReaction = [key: string, n: number, which: number, at: number];
 
 export type JamCommand = 'next' | 'previous' | 'play' | 'pause' | 'seek';
 
@@ -83,6 +93,8 @@ export interface JamPost {
   votes: string[];
   asks: JamRequest[];
   paused?: boolean;
+  /** This phone's latest reactions: number and which. */
+  reacts?: [n: number, which: number][];
 }
 
 function pick(letters: string, n: number, random: () => number): string {
@@ -101,11 +113,15 @@ export function newKey(random: () => number = Math.random): string {
 
 /** What somebody typed or pasted, as a code; null when there is none in it. */
 export function readCode(text: string): string | null {
-  const link = text.match(/jam\/([a-z0-9]{4})(?![a-z0-9])/i)?.[1];
+  const link = text.match(/jam\/#?([a-z0-9]{4})(?![a-z0-9])/i)?.[1];
   const code = (link ?? text.replace(/[\s-]/g, '')).toUpperCase();
   return code.length === CODE_LENGTH && [...code].every((c) => CODE_LETTERS.includes(c)) ? code : null;
 }
 
+/**
+ * To become `https://juananzzz.github.io/resonus/jam/#${code}` once that page
+ * (`docs/jam`) is online: many cameras and chats do not open `resonus://`.
+ */
 export function jamLink(code: string): string {
   return `resonus://jam/${code}`;
 }
@@ -165,6 +181,11 @@ export function parseState(comment: string | undefined): JamState | null {
       (p) => Array.isArray(p) && typeof p[0] === 'string' && typeof p[1] === 'string',
     ),
     out: Array.isArray(s.out) ? s.out.filter((k) => typeof k === 'string') : undefined,
+    reacts: Array.isArray(s.reacts)
+      ? s.reacts.filter(
+          (r) => Array.isArray(r) && typeof r[0] === 'string' && Number.isFinite(r[1]) && r[2] in REACTIONS && Number.isFinite(r[3]),
+        )
+      : undefined,
   };
 }
 
@@ -176,6 +197,9 @@ export function parsePost(comment: string | undefined): JamPost | null {
     votes: p.votes.filter((id) => typeof id === 'string'),
     asks: p.asks.filter((a) => !!a && Number.isFinite(a.n)),
     paused: p.paused === true || undefined,
+    reacts: Array.isArray(p.reacts)
+      ? p.reacts.filter((r) => Array.isArray(r) && Number.isFinite(r[0]) && r[1] in REACTIONS)
+      : undefined,
   };
 }
 
@@ -212,7 +236,8 @@ export function serverTime(iso: string | undefined): number {
 /**
  * The rooms among a server's playlists. Two phones of one can hold a state
  * while the lead changes hands: the highest term counts, and between equals
- * the one written by who leads.
+ * the one written by who leads. Two that took over at once: the lower key, as
+ * they settle it themselves.
  */
 export function findRooms(lists: Playlist[]): Room[] {
   const rooms = new Map<string, Room & { own: boolean }>();
@@ -222,10 +247,30 @@ export function findRooms(lists: Playlist[]): Room[] {
     if (!at || !state) continue;
     const own = state.lead === at.key;
     const known = rooms.get(at.code);
-    if (known && (known.state.term > state.term || (known.state.term === state.term && known.own))) continue;
+    if (known && known.state.term > state.term) continue;
+    if (known?.state.term === state.term && known.own && !(own && state.lead < known.state.lead)) continue;
     rooms.set(at.code, { code: at.code, state, list: p.id, host: p.owner ?? '', changed: serverTime(p.changed), own });
   }
   return [...rooms.values()].map(({ own: _own, ...room }) => room);
+}
+
+/** Without a word from the leader for this long, another phone takes over. */
+const SILENT_MS = 60_000;
+/** Paused there is nothing to keep going, and it may only be asleep. */
+const SILENT_PAUSED_MS = 5 * 60_000;
+/** Between one candidate and the next, which gives the first time to show. */
+const NEXT_IN_LINE_MS = 8000;
+
+/** Who would lead if the leader went: whoever is listening, in order of arrival. */
+export function heirs(s: Pick<JamState, 'lead' | 'members'>): JamMember[] {
+  const others = s.members.filter((m) => m.key !== s.lead);
+  return [...others.filter((m) => !m.paused), ...others.filter((m) => m.paused)];
+}
+
+/** How long a silence of the leader's this phone waits before taking over. */
+export function takeOverAfter(s: Pick<JamState, 'lead' | 'members' | 'playing'>, key: string): number | null {
+  const place = heirs(s).findIndex((m) => m.key === key);
+  return place < 0 ? null : (s.playing ? SILENT_MS : SILENT_PAUSED_MS) + place * NEXT_IN_LINE_MS;
 }
 
 /** Where the song should be at `now`, the server's clock. */

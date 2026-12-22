@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1113 of them.
+Every string the app can show, under the screen it shows up on. 1125 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -40,6 +40,7 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `{artist} Radio` |  |
 | `{count} listening` | How many people are in the Jam, from 1 |
+| `{count} people are listening. It can go on without you.` | Under "End the Jam?"; {count} is always more than one |
 | `{n} min` | Sleep timer button: pause after n minutes. Short, fits a small button. |
 | `{n} more` | Under a heading of the update prompt: how many more lines of that kind the release notes have |
 | `{n} songs, {size}, copied into a folder of their own.` | The line under that title |
@@ -57,6 +58,7 @@ you are actually typing into, which is easier than reading it here.
 | `Ask for the code, or open the link you were sent. It has to be on the same server as you.` | In the sheet to join; "it" is the Jam |
 | `Back online` | The toast shown when the server answers again and the app comes out of offline mode |
 | `Battery optimization is on` | Title of the card warning that Android may cut playback off |
+| `Bluetooth speakers sound a little late. If this phone is behind the others, add until they match.` | In the Jam's speaker delay page |
 | `BPM` | A property of the audio: beats per minute |
 | `Changes` | Heading in the update prompt over what a release changes |
 | `Channels` | A property of the audio: mono, stereo |
@@ -79,8 +81,10 @@ you are actually typing into, which is easier than reading it here.
 | `Download removed` | Toast: the file was deleted, the song stays in the library |
 | `Downloading Resonus {version}` |  |
 | `Duration` | Label of a field in the song information sheet: how long the song is |
+| `End it for everybody` | Button |
 | `End Jam` | Button: ends it for everybody |
 | `End of song` | Sleep timer button: pause when the current song ends. Short, fits a small button. |
+| `End the Jam?` | Title of the sheet asked before ending a Jam with people in it |
 | `Episode information` |  |
 | `Everyone` | Choice under "Who can add songs" and "Who can skip and pause" |
 | `Everyone hears the same song at the same time, each on their own phone.` | What a Jam is, in the sheet that starts one |
@@ -106,6 +110,7 @@ you are actually typing into, which is easier than reading it here.
 | `Join with a code` | Button |
 | `Leading` | Under the name of who controls the Jam |
 | `Leave` | Button: leave somebody else's Jam |
+| `Leave, the others go on` | Button: the user leaves the Jam and somebody else leads it |
 | `Less` | Sleep timer stepper: the minus button, one step fewer minutes or songs. |
 | `Let {name} lead` | Gives control of the Jam to that person |
 | `Library updated` | Toast after the phone finished going through its own files |
@@ -118,6 +123,7 @@ you are actually typing into, which is easier than reading it here.
 | `Mix started` | The toast that says the app is now picking the songs |
 | `Moods` | Mood tags the server has on the song: mellow, energetic… |
 | `New features` | Heading in the update prompt over the new things a release brings. The lines under it stay in English |
+| `No delay` | Button: puts the speaker delay back to zero |
 | `Only me` | Choice under "Who can add songs" and "Who can skip and pause" |
 | `Open settings` | Its confirm button: goes to Android's own settings, not the app's |
 | `Original` | Quality option: the file exactly as it is on the server, nothing transcoded. It also appears in quotes inside two descriptions on those screens, so use the same wording in all three |
@@ -167,6 +173,7 @@ you are actually typing into, which is easier than reading it here.
 | `Sleep timer off` | The toast that says it was turned off |
 | `Something went wrong` | Title of the screen shown when part of the app crashed, above the error and a Retry button |
 | `Song information` | The menu action and the sheet's title: what is known about the track |
+| `Speaker delay` | Title and row: makes up for a Bluetooth speaker that sounds late in a Jam |
 | `Start a Jam` | Title of the sheet |
 | `Start Jam` | Button |
 | `Start mix` | Start an auto-generated radio mix from this song |
@@ -538,6 +545,7 @@ you are actually typing into, which is easier than reading it here.
 | `{name} controls this Jam` | Notice when the user tries something only the leader can do |
 | `{name} has paused the Jam` | Notice when pressing play while the leader has it paused |
 | `{name} joined the Jam` | Notice |
+| `{name} leads the Jam now` | Notice: somebody else controls the Jam from now on |
 | `{name} wants to add “{title}”` | Notice to the leader of a Jam |
 | `{name}'s Jam` | Above the player and on Home: the Jam that person leads |
 | `Add song` | Button in the player, while in somebody else's Jam |
@@ -567,18 +575,22 @@ you are actually typing into, which is easier than reading it here.
 | `NOW PLAYING` | Small label above the cover, in the same place and style as `PLAYING FROM`, when there is nothing to name |
 | `Only {name} can add songs to this Jam` | Notice |
 | `Output` |  |
+| `Pausing…` | In a Jam, while the pause that was asked for arrives |
 | `Playback speed` |  |
 | `Playback stopped` | The mini player when there is nothing playing any more |
 | `Preserve pitch` | Switch in the playback speed sheet, on by default: the pitch stays the same at any speed. Turned off, the pitch goes up and down with the speed, like a record |
 | `Previous` | Player control: the previous track (accessibility label) |
+| `React` | Button on the cover, in a Jam: opens a few emojis that float over everybody's cover |
 | `Remove from the group` | The − beside `Add to the group`, and the same in reverse: it takes that room out of the group so it stops playing along. Read out by the screen reader, never shown, and Sonos only |
 | `Repeat` | Start again at the end |
+| `Resuming…` | In a Jam, while the play that was asked for arrives |
 | `Search again` |  |
 | `Searching for devices…` | In the output sheet: looking for speakers and TVs to cast to |
 | `Server speakers (Jukebox)` | Playing out of the speakers attached to the server itself, rather than the phone. Subsonic calls this jukebox mode |
 | `Show cover` | Lyrics screen: the button that goes back to the cover art |
 | `Show remaining time` |  |
 | `Show total time` |  |
+| `Skipping…` | In a Jam, while the leader's phone gets to the skip that was asked for |
 | `Sleep timer` | Stop playing after a while, for falling asleep to |
 | `Slower` | Button that lowers the playback speed by 0.01. Read by screen readers only |
 | `Stations` | Internet radio stations, as a section and a filter. Not the artist radios on Home, which are called Radio(s) |
@@ -672,6 +684,7 @@ you are actually typing into, which is easier than reading it here.
 | `{name} controls this Jam` | Notice when the user tries something only the leader can do |
 | `{name} has paused the Jam` | Notice when pressing play while the leader has it paused |
 | `{name} joined the Jam` | Notice |
+| `{name} leads the Jam now` | Notice: somebody else controls the Jam from now on |
 | `{name} wants to add` | Above a song waiting for the leader's yes or no |
 | `{name} wants to add “{title}”` | Notice to the leader of a Jam |
 | `{name}'s Jam` | Above the player and on Home: the Jam that person leads |

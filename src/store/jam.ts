@@ -40,10 +40,12 @@ import {
   correctionRate,
   expectedAt,
   findRooms,
+  heirs,
   type JamAdd,
   type JamCommand,
   type JamControl,
   type JamMember,
+  type JamReaction,
   type JamRequest,
   type JamSong,
   type JamState,
@@ -54,8 +56,10 @@ import {
   parseListName,
   parsePost,
   parseState,
+  REACTION_MS,
   type Room,
   serverTime,
+  takeOverAfter,
   targetPosition,
   writePost,
   writeState,
@@ -68,6 +72,12 @@ import { useToast } from './toast';
 
 /** How often the leader reads the others, and the others the leader. */
 const READ_MS = 1500;
+/** The leader's, where anybody can skip and somebody may be waiting on it. */
+const READ_FAST_MS = 1000;
+/** Silent this long, it is worth looking whether another phone leads by now. */
+const LOOK_AROUND_MS = 45_000;
+/** A request that was not answered by then is not shown as on its way. */
+const WAIT_MS = 8000;
 /** Every playlist of the server at once, which is how newcomers are found. */
 const READ_ALL_MS = 9000;
 /** The same while alone or with many, when it is not worth asking one by one. */
@@ -106,11 +116,24 @@ const SAMPLE_MAX_AGE = 10 * 60_000;
 const ADD_MAX = 20;
 /** Whose playlist to clean up if the app dies in the middle of one. */
 const OWN_LIST_KEY = 'resonus.jamList';
+const DELAY_KEY = 'resonus.jamDelay';
+/** Of what this phone's speaker can be told to make up for, either way. */
+export const DELAY_MAX = 600;
+/** An own list left by an app that died is the others' way to go on: kept
+ *  until one of them has had time to take over. */
+const LEFT_BEHIND_MS = 10 * 60_000;
 
 export interface JamOptions {
   open: boolean;
   add: JamAdd;
   ctl: JamControl;
+}
+
+/** A reaction on its way up the cover. */
+export interface JamFloat {
+  id: string;
+  which: number;
+  user: string;
 }
 
 interface JamStore {
@@ -128,6 +151,16 @@ interface JamStore {
   /** Paused here while the others go on. */
   paused: boolean;
   options: JamOptions;
+  /** What was asked of the leader and has not happened yet. */
+  waiting: JamCommand | null;
+  floats: JamFloat[];
+  /** How late this phone's speaker sounds (Bluetooth), which only an ear can tell. */
+  delayMs: number;
+  setDelay: (ms: number) => void;
+  react: (which: number) => void;
+  floated: (id: string) => void;
+  /** Leaves with somebody else leading. */
+  passOn: () => Promise<void>;
   start: (options: JamOptions) => Promise<boolean>;
   /** Null when it went in, else why not. */
   join: (code: string) => Promise<string | null>;
@@ -175,6 +208,7 @@ let addedBy = new Map<string, string>();
 let tally = new Map<string, number>();
 let pending: [string, string][] = [];
 let out: string[] = [];
+let reacts: JamReaction[] = [];
 
 // Following.
 let leaderList = '';
@@ -195,6 +229,12 @@ let judgeSeek = false;
 let fresh = false;
 /** Handed the lead over at this moment, and the new leader has not spoken. */
 let handedAt = 0;
+
+let ownReacts: { n: number; which: number; at: number }[] = [];
+let reacted = 0;
+/** The last reaction shown of every phone. */
+let shown = new Map<string, number>();
+let waitingSince = 0;
 
 const toast = (text: string) => useToast.getState().show(text);
 
@@ -230,7 +270,13 @@ function lengthOf(id: string): number | undefined {
 function ownText(): string {
   const s = useJam.getState();
   if (s.role === 'lead' || handedAt) return writeState(published!);
-  return writePost({ votes: s.votes, asks, paused: s.paused || undefined });
+  ownReacts = ownReacts.filter((x) => Date.now() - x.at < REACTION_MS);
+  return writePost({
+    votes: s.votes,
+    asks,
+    paused: s.paused || undefined,
+    reacts: ownReacts.length > 0 ? ownReacts.map((x) => [x.n, x.which]) : undefined,
+  });
 }
 
 /** Writes this phone's playlist. One at a time: a change meanwhile goes after. */
@@ -287,12 +333,20 @@ async function learnClockWell(mine: Me): Promise<void> {
 
 // ── Leading ─────────────────────────────────────────────────────────────────
 
+/** What is coming out of this phone's speaker, which is what the others match. */
+function heard(): number {
+  const p = usePlayerStore.getState();
+  const late = p.isPlaying ? useJam.getState().delayMs / 1000 : 0;
+  return (jamDeck.position() ?? p.positionSec) - late;
+}
+
 function compose(): JamState {
   const p = usePlayerStore.getState();
   const s = useJam.getState();
   const here = currentSong(p);
   const cur = shareable(here) ? here : null;
   const ahead = comingUp(p.queue, p.index, p.repeat).filter(shareable);
+  reacts = reacts.filter((x) => jamNow() - x[3] < REACTION_MS).slice(-12);
   const entry = (song: Song): JamSong => [song.id, addedBy.get(song.id) ?? '', tally.get(song.id) ?? 0];
   const state: JamState = {
     v: 1,
@@ -301,7 +355,7 @@ function compose(): JamState {
     ...s.options,
     cur: cur && entry(cur),
     playing: !!cur && p.isPlaying,
-    pos: Math.round((jamDeck.position() ?? p.positionSec) * 1000) / 1000,
+    pos: Math.round(heard() * 1000) / 1000,
     at: Math.round(jamNow()),
     speed: p.speed,
     dur: p.durationSec > 0 ? Math.round(p.durationSec * 1000) / 1000 : undefined,
@@ -310,6 +364,7 @@ function compose(): JamState {
     members,
     pending,
     out: out.length > 0 ? out : undefined,
+    reacts: reacts.length > 0 ? reacts : undefined,
   };
   published = state;
   const songs = { ...s.songs };
@@ -325,8 +380,7 @@ function drifted(): boolean {
   const here = currentSong(p);
   if ((shareable(here) ? here.id : null) !== (published.cur?.[0] ?? null)) return true;
   if (published.cur && p.isPlaying !== published.playing) return true;
-  const at = jamDeck.position() ?? p.positionSec;
-  return Math.abs(at - targetPosition(published, jamNow())) > (jamDeck.casting() ? DRIFT_CAST_SEC : DRIFT_SEC);
+  return Math.abs(heard() - targetPosition(published, jamNow())) > (jamDeck.casting() ? DRIFT_CAST_SEC : DRIFT_SEC);
 }
 
 /** One phone's playlist; null once it has left and taken it along. */
@@ -379,12 +433,11 @@ async function readAsLeader(mine: Me) {
     const post = parsePost(p.comment);
     if (!post) {
       const other = parseState(p.comment);
-      if (other?.lead === at.key && other.term > term) {
-        // The lead was handed over and taken back meanwhile: theirs is newer.
-        leaderList = p.id;
-        wantPlaying = usePlayerStore.getState().isPlaying;
-        useJam.setState({ role: 'guest' });
-        setGate();
+      if (other?.lead === at.key && (other.term > term || (other.term === term && at.key < mine.key))) {
+        // This phone was out of reach and another took over: it leads now. Two
+        // that did at once: the lower key stays.
+        stepDown(p.id);
+        void push();
         return;
       }
       // The one who led before, until it hears that this phone does now.
@@ -405,6 +458,11 @@ async function readAsLeader(mine: Me) {
       acks.set(at.key, ack);
     }
     count(post.votes);
+    for (const [n, which] of post.reacts ?? []) {
+      if (!float(at.key, n, which, user)) continue;
+      reacts.push([at.key, n, which, Math.round(now)]);
+      changed = true;
+    }
     seen.push({ key: at.key, user, list: p.id, ack, paused: post.paused });
   }
   if (JSON.stringify(seen) !== JSON.stringify(members)) changed = true;
@@ -412,6 +470,26 @@ async function readAsLeader(mine: Me) {
   if (JSON.stringify([...votes].sort()) !== JSON.stringify([...tally].sort())) changed = true;
   tally = votes;
   if (sortQueue() || changed) void push();
+}
+
+/** From leading to following whoever writes `list`. The queue stays this phone's. */
+function stepDown(list: string) {
+  const p = usePlayerStore.getState();
+  leaderList = list;
+  leaderSeen = jamNow();
+  wantPlaying = p.isPlaying;
+  asked = Math.max(asked, members[0]?.ack ?? 0);
+  useJam.setState({ role: 'guest' });
+  usePlayerStore.setState({ repeat: 'off', shuffle: false, originalQueue: null });
+  setGate();
+}
+
+/** Shows somebody's reaction, once. False when it had been already. */
+function float(key: string, n: number, which: number, user: string): boolean {
+  if ((shown.get(key) ?? 0) >= n) return false;
+  shown.set(key, n);
+  useJam.setState((s) => ({ floats: [...s.floats, { id: `${key}:${n}`, which, user }].slice(-12) }));
+  return true;
 }
 
 async function attend(mine: Me, user: string, ask: JamRequest) {
@@ -480,16 +558,37 @@ async function readAsGuest(mine: Me) {
     if (Date.now() - handedAt > HANDOVER_MS) takeLead(term + 1, members);
     return;
   }
-  if (!state) {
+  if (!state || jamNow() - leaderSeen > LOOK_AROUND_MS) {
     const room: Room | undefined = findRooms(await getJamLists(mine.auth)).find((r) => r.code === mine.code);
-    if (me !== mine) return;
-    if (!room) return ended(tg('The Jam has ended'));
+    if (me !== mine || useJam.getState().role !== 'guest') return;
+    // An older one is what somebody who vanished left behind: theirs is over.
+    if (!room || room.state.term < (useJam.getState().state?.term ?? 0)) return ended(tg('The Jam has ended'));
     leaderList = room.list;
     leaderSeen = room.changed;
     state = room.state;
   }
-  if (jamNow() - leaderSeen > (state.playing ? LOST_MS : LOST_PAUSED_MS)) return ended(tg('The Jam has ended'));
+  const silent = jamNow() - leaderSeen;
+  if (silent > (state.playing ? LOST_MS : LOST_PAUSED_MS)) return ended(tg('The Jam has ended'));
+  if (state.lead !== mine.key && !state.out?.includes(mine.auth.username)) {
+    const wait = takeOverAfter(state, mine.key);
+    if (wait !== null && silent > wait) {
+      const gone = state.lead;
+      inherit({ ...state, term: state.term + 1, members: state.members.filter((m) => m.key !== gone) });
+      return;
+    }
+  }
   await hear(mine, state);
+}
+
+/** Leads from here on, with everything as the last leader had it. */
+function inherit(state: JamState, rest: Song[] = []) {
+  if (useJam.getState().paused) useJam.getState().catchUp();
+  pending = state.pending;
+  out = state.out ?? [];
+  for (const [id, by] of [...(state.cur ? [state.cur] : []), ...state.next]) if (by) addedBy.set(id, by);
+  tally = new Map(state.next.map(([id, , n]) => [id, n]));
+  takeLead(state.term, state.members, rest);
+  toast(tg('You lead the Jam now'));
 }
 
 /** Whether the leader is elsewhere than it would be by just playing on. */
@@ -508,13 +607,7 @@ async function hear(mine: Me, state: JamState) {
       .then((r) => r.songs)
       .catch(() => []);
     if (me !== mine) return;
-    if (useJam.getState().paused) useJam.getState().catchUp();
-    pending = state.pending;
-    out = state.out ?? [];
-    takeLead(state.term, state.members, rest);
-    for (const [id, by] of state.next) if (by) addedBy.set(id, by);
-    tally = new Map(state.next.map(([id, , n]) => [id, n]));
-    toast(tg('You lead the Jam now'));
+    inherit(state, rest);
     return;
   }
   const leader = leaderOf(state);
@@ -528,6 +621,13 @@ async function hear(mine: Me, state: JamState) {
   members = state.members;
   const ack = state.members.find((m) => m.key === mine.key)?.ack ?? 0;
   asks = asks.filter((a) => a.n > ack);
+  if (useJam.getState().waiting && !asks.some((a) => 'cmd' in a)) useJam.setState({ waiting: null });
+  for (const [key, n, which, at] of state.reacts ?? []) {
+    if (key === mine.key || jamNow() - at > REACTION_MS) continue;
+    float(key, n, which, state.members.find((m) => m.key === key)?.user ?? '');
+  }
+  const led = useJam.getState().state;
+  if (led && led.lead !== state.lead && leader) toast(tg('{name} leads the Jam now', { name: jamName(leader.user) }));
   // A vote is spent once its song sounds, or when it is not coming after all.
   const coming = new Set([...state.next, ...state.pending].map(([id]) => id));
   for (const a of asks) if ('add' in a) coming.add(a.add);
@@ -645,7 +745,7 @@ function correct(id: string) {
   const { state } = useJam.getState();
   const at = jamDeck.position();
   if (at === null || !state) return;
-  const off = expectedAt(state, jamNow(), lengthOf).pos - at;
+  const off = expectedAt(state, jamNow(), lengthOf).pos + useJam.getState().delayMs / 1000 - at;
   // The same song twice in a row, and this phone is still in (or already on)
   // the other time: the end of it puts that right, a jump would not.
   const { durationSec } = usePlayerStore.getState();
@@ -691,7 +791,7 @@ async function loadSong(songs: Song[], playing: boolean) {
     settleUntil = Date.now() + SETTLE_MS;
     // The first second is left to the slow correction: no cut in the intro.
     if (pos > 1) {
-      jamDeck.seek(pos + (playing ? seekLead : 0));
+      jamDeck.seek(pos + (playing ? seekLead + useJam.getState().delayMs / 1000 : 0));
       judgeSeek = playing;
     }
   } finally {
@@ -717,6 +817,32 @@ function pauseHere() {
 
 function ask(request: { add: string } | { cmd: JamCommand; sec?: number }) {
   asks = [...asks, { n: ++asked, ...request }];
+}
+
+/** Something this phone may not do itself: said to be on its way, and looked
+ *  for more often until it happens. */
+function command(cmd: JamCommand, sec?: number) {
+  ask({ cmd, sec });
+  waitingSince = Date.now();
+  useJam.setState({ waiting: cmd });
+  void push().finally(hurry);
+}
+
+let hurrying = false;
+function hurry() {
+  if (hurrying) return;
+  hurrying = true;
+  const mine = me;
+  const look = () => {
+    if (me !== mine || !mine || !useJam.getState().waiting) {
+      hurrying = false;
+      return;
+    }
+    if (Date.now() - waitingSince > WAIT_MS) useJam.setState({ waiting: null });
+    if (!reading) read(mine);
+    setTimeout(look, 500);
+  };
+  setTimeout(look, 300);
 }
 
 const guest = {
@@ -751,8 +877,7 @@ const guest = {
     if (!state) return;
     if (paused) return useJam.getState().catchUp();
     if (state.ctl === 'all') {
-      ask({ cmd: state.playing ? 'pause' : 'play' });
-      void push();
+      command(state.playing ? 'pause' : 'play');
       return;
     }
     if (!state.playing) toast(tg('{name} has paused the Jam', { name: leaderName() }));
@@ -761,8 +886,7 @@ const guest = {
   command(cmd: JamCommand, sec?: number) {
     const { state } = useJam.getState();
     if (state?.ctl !== 'all') return guest.blocked();
-    ask({ cmd, sec });
-    void push();
+    command(cmd, sec);
   },
   blocked() {
     toast(tg('{name} controls this Jam', { name: leaderName() }));
@@ -791,6 +915,19 @@ function setGate() {
   beatWhilePaused();
 }
 
+/** Asks the server how the others are. */
+function read(mine: Me) {
+  const turn = {};
+  reading = turn;
+  lastRead = Date.now();
+  (useJam.getState().role === 'lead' ? readAsLeader(mine) : readAsGuest(mine))
+    // No answer: it goes on from what it knew, and asks again.
+    .catch(() => {})
+    .finally(() => {
+      if (reading === turn) reading = null;
+    });
+}
+
 function tick() {
   const mine = me;
   if (!mine) return;
@@ -805,17 +942,8 @@ function tick() {
   if (role === 'guest') follow();
   if (writing && Date.now() - writingSince > HUNG_MS) writing = null;
   if (reading && Date.now() - lastRead > HUNG_MS) reading = null;
-  if (!reading && Date.now() - lastRead >= READ_MS - 100) {
-    const turn = {};
-    reading = turn;
-    lastRead = Date.now();
-    (role === 'lead' ? readAsLeader(mine) : readAsGuest(mine))
-      // No answer: it goes on from what it knew, and asks again.
-      .catch(() => {})
-      .finally(() => {
-        if (reading === turn) reading = null;
-      });
-  }
+  const every = role === 'lead' && useJam.getState().options.ctl === 'all' ? READ_FAST_MS : READ_MS;
+  if (!reading && Date.now() - lastRead >= every - 100) read(mine);
   const said = Date.now() - lastWrite.got;
   if (role === 'lead' ? said > HEARTBEAT_MS || (said > 1500 && drifted()) : said > HEARTBEAT_MS) {
     void push().then(async () => {
@@ -879,7 +1007,7 @@ function takeLead(newTerm: number, who: JamMember[], rest: Song[] = []) {
   acks = new Map();
   // Asked of the one who led before: numbered again if this phone follows later.
   asks = [];
-  useJam.setState({ role: 'lead', paused: false });
+  useJam.setState({ role: 'lead', paused: false, waiting: null });
   setGate();
   if (correcting) jamDeck.nudge(1);
   correcting = false;
@@ -895,6 +1023,7 @@ function begin(mine: Me) {
   lastRead = 0;
   useJam.setState({ code: mine.code, key: mine.key, paused: false });
   void setItem(OWN_LIST_KEY, mine.list);
+  void getItem(DELAY_KEY).then((ms) => useJam.setState({ delayMs: Number(ms) || 0 }));
   unsubscribe = usePlayerStore.subscribe(onPlayer);
   timer = setInterval(tick, 1000);
 }
@@ -917,6 +1046,10 @@ function clear() {
   tally = new Map();
   pending = [];
   out = [];
+  reacts = [];
+  ownReacts = [];
+  reacted = 0;
+  shown = new Map();
   offlineSince = 0;
   lastReadAll = 0;
   leaderList = '';
@@ -930,7 +1063,7 @@ function clear() {
   judgeSeek = false;
   fresh = false;
   handedAt = 0;
-  useJam.setState({ role: 'off', code: '', key: '', state: null, songs: {}, votes: [], paused: false });
+  useJam.setState({ role: 'off', code: '', key: '', state: null, songs: {}, votes: [], paused: false, waiting: null, floats: [] });
   setGate();
 }
 
@@ -961,6 +1094,43 @@ export const useJam = create<JamStore>((set, get) => ({
   votes: [],
   paused: false,
   options: { open: true, add: 'all', ctl: 'me' },
+  waiting: null,
+  floats: [],
+  delayMs: 0,
+
+  setDelay: (ms) => {
+    const delayMs = Math.max(-DELAY_MAX, Math.min(DELAY_MAX, ms));
+    set({ delayMs });
+    void setItem(DELAY_KEY, String(delayMs));
+    // The leader's changes what everybody matches; the rest just move.
+    if (get().role === 'lead') void push();
+    else follow();
+  },
+
+  react: (which) => {
+    const mine = me;
+    if (!mine) return;
+    const n = ++reacted;
+    float(mine.key, n, which, mine.auth.username);
+    if (get().role === 'lead') reacts.push([mine.key, n, which, Math.round(jamNow())]);
+    else ownReacts = [...ownReacts, { n, which, at: Date.now() }].slice(-5);
+    void push();
+  },
+
+  floated: (id) => set((s) => ({ floats: s.floats.filter((f) => f.id !== id) })),
+
+  passOn: async () => {
+    const mine = me;
+    const heir = heirs({ lead: mine?.key ?? '', members })[0];
+    if (!mine || !heir) return get().leave();
+    await get().handOver(heir.key);
+    if (me !== mine || get().role === 'lead') return; // it said why
+    // Not gone until the other one has taken it, or it would end for them all.
+    while (me === mine && handedAt) await new Promise((done) => setTimeout(done, 300));
+    if (me !== mine) return;
+    if (get().role === 'guest') await get().leave();
+    else toast(tg("Couldn't hand over the Jam"));
+  },
 
   start: async (options) => {
     const { auth, offline } = useAuthStore.getState();
@@ -1093,13 +1263,9 @@ export const useJam = create<JamStore>((set, get) => ({
     await writing?.catch(() => {});
     published = { ...compose(), lead: key, term: ++term };
     handedAt = Date.now();
-    leaderList = next.list;
-    wantPlaying = p.isPlaying;
-    asked = members[0].ack;
     // Nothing to put back on leaving: this queue is this phone's own.
-    set({ role: 'guest', state: published });
-    usePlayerStore.setState({ repeat: 'off', shuffle: false, originalQueue: null });
-    setGate();
+    set({ state: published });
+    stepDown(next.list);
     void push();
   },
 
@@ -1121,13 +1287,19 @@ export async function openJams(auth: SubsonicAuth): Promise<Room[]> {
   const swept = new Set<string>();
   if (!me && !useJam.getState().busy) {
     const left = await getItem(OWN_LIST_KEY);
+    let kept = false;
     lists.forEach((p, i) => {
       if (p.owner !== auth.username) return;
+      const led = p.id === left ? parseState(p.comment) : null;
+      if (led && led.members.length > 1 && now - stamps[i] < LEFT_BEHIND_MS) {
+        kept = true;
+        return;
+      }
       if (p.id !== left && now - stamps[i] <= 60 * 60_000) return;
       swept.add(p.id);
       void deletePlaylist(auth, p.id).catch(() => {});
     });
-    if (left) void deleteItem(OWN_LIST_KEY);
+    if (left && !kept) void deleteItem(OWN_LIST_KEY);
   }
   return findRooms(lists.filter((p) => !swept.has(p.id))).filter(
     (r) =>

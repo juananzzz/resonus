@@ -10,6 +10,7 @@ import {
   correctionRate,
   expectedAt,
   findRooms,
+  heirs,
   isJamList,
   jamLink,
   type JamState,
@@ -20,6 +21,7 @@ import {
   parseState,
   readCode,
   serverTime,
+  takeOverAfter,
   writePost,
   writeState,
 } from '@/lib/jam';
@@ -56,6 +58,7 @@ describe('codes and names', () => {
       const code = newCode();
       assert.equal(readCode(code.toLowerCase()), code);
       assert.equal(readCode(jamLink(code)), code);
+      assert.equal(readCode(`https://juananzzz.github.io/resonus/jam/#${code}`), code);
     }
     assert.equal(readCode(' k7 p4 '), 'K7P4');
     assert.equal(readCode('K7P'), null);
@@ -71,8 +74,11 @@ describe('codes and names', () => {
 
 describe('what is written', () => {
   it('comes back the same', () => {
-    assert.deepEqual(parseState(writeState(state())), { ...state(), out: undefined });
-    const post = { votes: ['s2'], asks: [{ n: 1, add: 's9' }], paused: true };
+    assert.deepEqual(parseState(writeState(state())), { ...state(), out: undefined, reacts: undefined });
+    const reacts: JamState['reacts'] = [['bbbbbb', 2, 1, 1_000_000]];
+    assert.deepEqual(parseState(writeState(state({ reacts })))!.reacts, reacts);
+    assert.deepEqual(parseState(writeState(state({ reacts: [['b', 1, 99, 1]] })))!.reacts, []);
+    const post = { votes: ['s2'], asks: [{ n: 1, add: 's9' }], paused: true, reacts: [[1, 0]] as [number, number][] };
     assert.deepEqual(parsePost(writePost(post)), { v: 1, ...post });
   });
   it('never grows past what a comment takes, and loses the far songs first', () => {
@@ -102,6 +108,21 @@ describe('finding a Jam', () => {
     assert.equal(findRooms([old, now])[0].list, 'new');
     assert.equal(findRooms([now, old])[0].list, 'new');
     assert.equal(findRooms([list('cccccc', state(), 'x'), old])[0].list, 'old');
+  });
+  it('two that took over at once: the same one for everybody', () => {
+    const a = list('bbbbbb', state({ lead: 'bbbbbb', term: 3 }), 'a');
+    const b = list('cccccc', state({ lead: 'cccccc', term: 3 }), 'b');
+    assert.equal(findRooms([a, b])[0].list, 'a');
+    assert.equal(findRooms([b, a])[0].list, 'a');
+  });
+  it('who takes over: who is listening first, one at a time', () => {
+    const m = (key: string, paused?: boolean) => ({ key, user: key, list: key, ack: 0, paused });
+    const s = state({ members: [m('aaaaaa'), m('b', true), m('c'), m('d')] });
+    assert.deepEqual(heirs(s).map((x) => x.key), ['c', 'd', 'b']);
+    assert.ok(takeOverAfter(s, 'c')! < takeOverAfter(s, 'd')!);
+    assert.ok(takeOverAfter(s, 'c')! < takeOverAfter({ ...s, playing: false }, 'c')!);
+    assert.equal(takeOverAfter(s, 'aaaaaa'), null);
+    assert.equal(takeOverAfter(s, 'x'), null);
   });
   it('reads the nanoseconds of the server', () => {
     assert.equal(serverTime('2026-12-22T10:00:00.123456789Z'), Date.UTC(2026, 11, 22, 10, 0, 0, 123));
@@ -169,6 +190,7 @@ const QR_HEX =
 describe('the QR', () => {
   // Read back with zbar when it was written; this is that code.
   it('is the one a reader took', () => {
+    assert.equal(qrRows('https://juananzzz.github.io/resonus/jam/#K7P4')!.length, 29);
     const rows = qrRows('resonus://jam/K7P4')!;
     assert.equal(rows.length, 25);
     const hex = rows.map((r) => parseInt(r.map(Number).join(''), 2).toString(16)).join(' ');
