@@ -99,6 +99,8 @@ interface PersistedShape {
   scope: string;
   defs: RadioDef[];
   icons: Record<string, string>;
+  /** How many radios the set was asked to have when it was built. */
+  builtFor?: number;
 }
 
 interface RadiosState {
@@ -107,6 +109,13 @@ interface RadiosState {
   defs: RadioDef[];
   /** Radio id (its seed's id) → uri of the generated icon file. */
   icons: Record<string, string>;
+  /**
+   * How many radios this set was asked to have, 0 when unknown (a file from
+   * before this was kept). A library that cannot fill them all builds fewer,
+   * and without remembering what was asked, that short set looked like one to
+   * make again on every launch (see `refreshRadios`).
+   */
+  builtFor: number;
   hydrated: boolean;
   /**
    * A new set is being made over the one on screen (a pull of Home, or the
@@ -117,7 +126,7 @@ interface RadiosState {
   setBuilding: (building: boolean) => void;
   hydrate: () => Promise<void>;
   /** `scope`: the profile the set was built for; another one's is dropped. */
-  setDefs: (defs: RadioDef[], scope?: string) => Promise<void>;
+  setDefs: (defs: RadioDef[], scope?: string, builtFor?: number) => Promise<void>;
   setIcon: (id: string, uri: string) => void;
   /** The same radios in new colours: their icons go, to be drawn again. */
   recolor: (defs: RadioDef[], scope?: string) => Promise<void>;
@@ -128,12 +137,12 @@ interface RadiosState {
 let writing: Promise<void> = Promise.resolve();
 
 async function persistNow(): Promise<void> {
-  const { scope, defs, icons } = useRadios.getState();
+  const { scope, defs, icons, builtFor } = useRadios.getState();
   // Nothing read yet, or a switch in between: there is no file this belongs to.
   if (!scope || scope !== scopeHash()) return;
   try {
     await FileSystem.makeDirectoryAsync(RADIO_DIR, { intermediates: true });
-    const body: PersistedShape = { scope, defs, icons };
+    const body: PersistedShape = { scope, defs, icons, builtFor };
     await FileSystem.writeAsStringAsync(indexPath(scope), JSON.stringify(body));
   } catch (e) {
     // Radios are a suggestion, not a library: a failed write costs the next
@@ -151,6 +160,7 @@ export const useRadios = create<RadiosState>((set, get) => ({
   scope: null,
   defs: [],
   icons: {},
+  builtFor: 0,
   hydrated: false,
   building: false,
   setBuilding: (building) => set({ building }),
@@ -160,7 +170,7 @@ export const useRadios = create<RadiosState>((set, get) => ({
     if (get().hydrated && get().scope === scope) return;
     // Another profile's radios (another server) are not this one's: the ids
     // mean nothing here and the seeds are somebody else's listening.
-    if (get().scope !== scope) set({ scope, defs: [], icons: {}, hydrated: false });
+    if (get().scope !== scope) set({ scope, defs: [], icons: {}, builtFor: 0, hydrated: false });
     try {
       for (const path of [indexPath(scope), LEGACY_INDEX_PATH]) {
         const info = await FileSystem.getInfoAsync(path);
@@ -177,6 +187,7 @@ export const useRadios = create<RadiosState>((set, get) => ({
               parsed.icons && typeof parsed.icons === 'object'
                 ? currentIcons(parsed.icons, defs)
                 : {},
+            builtFor: typeof parsed.builtFor === 'number' ? parsed.builtFor : 0,
             hydrated: true,
           });
           if (path === LEGACY_INDEX_PATH) {
@@ -193,7 +204,7 @@ export const useRadios = create<RadiosState>((set, get) => ({
     if (scopeHash() === scope) set({ hydrated: true });
   },
 
-  setDefs: async (defs, scope) => {
+  setDefs: async (defs, scope, builtFor) => {
     // Built for a profile that is no longer the one on screen: a switch
     // happened while it was being made, and it is not this profile's.
     if (scope !== undefined && (scope !== get().scope || scope !== scopeHash())) return;
@@ -206,7 +217,7 @@ export const useRadios = create<RadiosState>((set, get) => ({
       deleteIcon(icons[id]);
       delete icons[id];
     }
-    set({ defs, icons });
+    set({ defs, icons, ...(builtFor !== undefined ? { builtFor } : {}) });
     await enqueue();
   },
 
@@ -238,6 +249,6 @@ export const useRadios = create<RadiosState>((set, get) => ({
 useAuthStore.subscribe((s, prev) => {
   if (s.auth === prev.auth && s.offline === prev.offline) return;
   if (useRadios.getState().scope === null || useRadios.getState().scope === scopeHash()) return;
-  useRadios.setState({ scope: null, defs: [], icons: {}, hydrated: false });
+  useRadios.setState({ scope: null, defs: [], icons: {}, builtFor: 0, hydrated: false });
   void useRadios.getState().hydrate();
 });

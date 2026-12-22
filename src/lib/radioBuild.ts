@@ -430,10 +430,13 @@ export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[
     const store = useRadios.getState();
     await store.hydrate();
     const count = radioCount || RADIO_SEEDS;
-    // Fewer than Home asks for (the count went up): made again, but once per
-    // profile and run, so a library that cannot fill them all is not asked
-    // on every visit.
-    const short = useRadios.getState().defs.length < count && !refilled.has(scope);
+    // Fewer than Home asks for because the count went up since: made again.
+    // A set that came out short when it was already built for this many is
+    // what the library can give, and is kept until it goes stale; the count
+    // it was built for is saved with it, so that holds across launches too
+    // (it used to be once per run, which meant a new set at every start).
+    const { defs: saved, builtFor } = useRadios.getState();
+    const short = saved.length < count && builtFor < count && !refilled.has(scope);
     if (short) refilled.add(scope);
     if (!opts.force && !short && !radiosStale(useRadios.getState().defs)) {
       const recolored = await recolor(useRadios.getState().defs);
@@ -470,7 +473,7 @@ export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[
       (d): d is RadioDef => d !== null,
     );
     // All at once, so the shelf swaps whole rather than one card at a time.
-    await useRadios.getState().setDefs(defs, scope);
+    await useRadios.getState().setDefs(defs, scope, count);
     return useRadios.getState().defs;
   })().finally(() => {
     if (inflight?.run === run) inflight = null;

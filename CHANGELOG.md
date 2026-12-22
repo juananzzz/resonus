@@ -15,6 +15,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- On a library with too few artists to fill every radio on Home, the radios are no longer rebuilt, and replaced, every time the app opens.
 - Suggested songs under a playlist keep to the libraries turned on in the profile, instead of suggesting songs from every library on the server (#408).
 
 ## [0.8.12] - 2026-12-21
