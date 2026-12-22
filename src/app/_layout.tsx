@@ -9,7 +9,7 @@ import { Stack } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Freeze } from 'react-freeze';
@@ -244,6 +244,9 @@ export default function RootLayout() {
     initAppLocale();
   }, []);
 
+  /** The profile the per-profile reads below were last made for. */
+  const loadedFor = useRef<string | null>(null);
+
   /**
    * And this much again whenever the profile changes, because it is the
    * profile's: its downloads, its mirror, its libraries, its server.
@@ -255,6 +258,20 @@ export default function RootLayout() {
     // is what happened when they were moved up to the effect above.
     const authReady = hydrate();
     void authReady.then(() => {
+      // Once per profile. At every start this effect runs twice: first with
+      // no profile yet, and again when restoring the session above fills it
+      // in, which changes `activeProfile`. Both land here with the same,
+      // restored profile, and the second used to read it all again: the
+      // downloads twice, the settings, the libraries, the mirror (it showed up
+      // as two reads of the downloads in every report).
+      const now = useAuthStore.getState();
+      const key = now.auth
+        ? `${primaryUrl(now.auth)}|${now.auth.username}`
+        : now.offline
+          ? 'offline'
+          : '';
+      if (key === loadedFor.current) return;
+      loadedFor.current = key;
       useSettings.getState().hydrate();
       useRecentSearches.getState().hydrate();
       usePlayCounts.getState().hydrate();
@@ -266,56 +283,56 @@ export default function RootLayout() {
       // The queues that were listened to: Home draws its shelf from these, so
       // they are read with the rest of what belongs to the profile.
       void useSavedQueues.getState().hydrate();
-    });
-    // After the session is restored, never before: the downloads store reads
-    // the account's own catalog, and with no account yet it falls back to
-    // reading every one of them, which is both slow and wrong (#50).
-    // The song cache first: offline, what the restored queue can play is read
-    // from both, and the queue waits on the downloads alone.
-    const downloadsReady = authReady.then(async () => {
-      await useSongCache.getState().hydrate();
-      await useDownloads.getState().hydrate();
-    });
-    // Mirror + outbox for offline. Offline it is the library, so it is opened
-    // right away: a query could otherwise resolve before it is readable and
-    // stay empty until manually reloaded. Online nothing reads it, only writes
-    // to it, so it waits.
-    //
-    // The wait was written for the mirror that was one JSON file, where opening
-    // it meant parsing tens of MB on the JS thread in the middle of the cold
-    // start, which is where the app was left showing placeholders (#50). It has
-    // been SQLite since 0.6.0 and opening it is cheap, but the first open after
-    // upgrading still migrates whatever JSON is on disk, and that one is as
-    // expensive as it ever was (see `migrateFromJson`).
-    const startMirror = () =>
-      Promise.all([
-        useLibraryMirror.getState().load(),
-        useOfflineQueue.getState().load(),
-      ]).then(() => {
-        if (useAuthStore.getState().offline) {
-          void queryClient.invalidateQueries({ queryKey: ['playlists'] });
-          void queryClient.invalidateQueries({ queryKey: ['starred'] });
-        }
+      // After the session is restored, never before: the downloads store reads
+      // the account's own catalog, and with no account yet it falls back to
+      // reading every one of them, which is both slow and wrong (#50).
+      // The song cache first: offline, what the restored queue can play is read
+      // from both, and the queue waits on the downloads alone.
+      const downloadsReady = (async () => {
+        await useSongCache.getState().hydrate();
+        await useDownloads.getState().hydrate();
+      })();
+      // Mirror + outbox for offline. Offline it is the library, so it is opened
+      // right away: a query could otherwise resolve before it is readable and
+      // stay empty until manually reloaded. Online nothing reads it, only writes
+      // to it, so it waits.
+      //
+      // The wait was written for the mirror that was one JSON file, where opening
+      // it meant parsing tens of MB on the JS thread in the middle of the cold
+      // start, which is where the app was left showing placeholders (#50). It has
+      // been SQLite since 0.6.0 and opening it is cheap, but the first open after
+      // upgrading still migrates whatever JSON is on disk, and that one is as
+      // expensive as it ever was (see `migrateFromJson`).
+      const startMirror = () =>
+        Promise.all([
+          useLibraryMirror.getState().load(),
+          useOfflineQueue.getState().load(),
+        ]).then(() => {
+          if (useAuthStore.getState().offline) {
+            void queryClient.invalidateQueries({ queryKey: ['playlists'] });
+            void queryClient.invalidateQueries({ queryKey: ['starred'] });
+          }
+        });
+      const mirrorReady = useAuthStore.getState().offline
+        ? startMirror()
+        : new Promise<void>((resolve) => setTimeout(() => resolve(startMirror()), MIRROR_DELAY_MS));
+      // Clearing out a mirror grown before there was a rule for what belongs in
+      // it. After the downloads, never before: an album whose songs are on disk
+      // is worth keeping, and until they're hydrated it doesn't look like it.
+      void Promise.all([downloadsReady, mirrorReady]).then(() => {
+        useLibraryMirror.getState().prune(useDownloads.getState());
       });
-    const mirrorReady = useAuthStore.getState().offline
-      ? startMirror()
-      : new Promise<void>((resolve) => setTimeout(() => resolve(startMirror()), MIRROR_DELAY_MS));
-    // Clearing out a mirror grown before there was a rule for what belongs in
-    // it. After the downloads, never before: an album whose songs are on disk
-    // is worth keeping, and until they're hydrated it doesn't look like it.
-    void Promise.all([downloadsReady, mirrorReady]).then(() => {
-      useLibraryMirror.getState().prune(useDownloads.getState());
+      // The server may be a different one, so where it answers is asked again.
+      checkAutoUrlNow();
+      // Libraries: hydrates the saved filter and refreshes the server list.
+      void useLibraries
+        .getState()
+        .hydrate()
+        .then(() => {
+          const current = useAuthStore.getState().auth;
+          if (current) void useLibraries.getState().load(current);
+        });
     });
-    // The server may be a different one, so where it answers is asked again.
-    checkAutoUrlNow();
-    // Libraries: hydrates the saved filter and refreshes the server list.
-    void useLibraries
-      .getState()
-      .hydrate()
-      .then(() => {
-        const current = useAuthStore.getState().auth;
-        if (current) void useLibraries.getState().load(current);
-      });
   }, [hydrate, activeProfile]);
 
   // On entering a profile (server or local), resumes the saved queue
