@@ -16,6 +16,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Equalizer: when it is on, the app plays a moment of sound too quiet to hear as it opens, so the loud pop some phones make on the first sound does not land on the first song (#393).
 - The navigation bar no longer turns invisible after closing the player, the queue or the lyrics while the app is busy.
 - Downloads the server no longer knows, after a library is added again on Navidrome, are matched to their new ids in the background: the file is kept, or removed when the same song was already downloaded again, so albums stop showing twice offline.
 - After a server update to Navidrome 0.64 or later, downloads are moved to the new song ids again: the check never concluded the server had changed, so downloaded albums read as not downloaded. Copies downloaded twice, under the old and the new id, no longer stop the repair: the old copy is removed.
