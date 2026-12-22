@@ -132,7 +132,7 @@ function Swatches({
             onPress={() => onPick(opt.color)}
             accessibilityRole="button"
             accessibilityLabel={t(opt.name)}
-            style={[styles.swatch, { backgroundColor: paint?.(opt.color) ?? opt.color }, paint && styles.ringed, active && styles.swatchActive]}
+            style={[styles.swatch, { backgroundColor: paint?.(opt.color) ?? opt.color }, styles.ringed, active && styles.swatchActive]}
           >
             {/* The swatches are the colours as named — the vivid ones — in
                 both appearances. What the light theme paints with is a darkened version
@@ -176,7 +176,7 @@ function CustomSwatch({
           accessibilityRole="button"
           accessibilityLabel={t('Custom color')}
           accessibilityState={{ selected: active }}
-          style={[styles.swatch, { backgroundColor: color }, active && styles.swatchActive]}
+          style={[styles.swatch, { backgroundColor: color }, styles.ringed, active && styles.swatchActive]}
         >
           {active ? <Icon name="checkmark" size={24} color={tickOn(color)} /> : null}
         </Pressable>
@@ -596,7 +596,7 @@ const styles = themed((colors) => ({
     justifyContent: 'center',
   },
   swatchActive: { borderWidth: 4, borderColor: colors.text },
-  // On a page of their own colour they would melt into it.
+  // On a page of a colour like theirs they would melt into it.
   ringed: { borderWidth: 1.5, borderColor: colors.text },
   tintSwatch: { borderWidth: 1, borderColor: colors.textMuted },
   dimmed: { opacity: 0.4 },
