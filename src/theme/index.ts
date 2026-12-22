@@ -565,7 +565,7 @@ function readableOn(hex: string, bg: string, ratio = 4.5): string {
 export function groundOf(hex: string): string {
   const light = themeMode() === 'light';
   let out = hex;
-  for (let i = 0; i < 40 && contrast(colors.textSecondary, out) < 4.5; i++) {
+  for (let i = 0; i < 40 && contrast(colors.textSecondary, out) < 3.5; i++) {
     out = light ? lighten(out, 0.06) : darken(out, 0.06);
   }
   return out;

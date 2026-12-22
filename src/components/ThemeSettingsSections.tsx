@@ -35,6 +35,7 @@ import { useToast } from '@/store/toast';
 import {
   BACKGROUND_TINTS,
   fontSize,
+  groundOf,
   radius,
   spacing,
   themed,
@@ -107,12 +108,15 @@ function Swatches({
   value,
   onPick,
   disabled,
+  paint = (hex) => hex,
 }: {
   value: string;
   onPick: (hex: string) => void;
   /** While the wallpaper's accent is in force: the tick still says what comes
    *  back when it goes off, but nothing here applies. */
   disabled?: boolean;
+  /** What a colour ends up as where it is used, when that is not itself. */
+  paint?: (hex: string) => string;
 }) {
   const t = useT();
   return (
@@ -128,15 +132,14 @@ function Swatches({
             onPress={() => onPick(opt.color)}
             accessibilityRole="button"
             accessibilityLabel={t(opt.name)}
-            style={[styles.swatch, { backgroundColor: opt.color }, active && styles.swatchActive]}
+            style={[styles.swatch, { backgroundColor: paint(opt.color) }, active && styles.swatchActive]}
           >
             {/* The swatches are the colours as named — the vivid ones — in
-                both appearances, so black is always the tick that reads on
-                them. What the light theme paints with is a darkened version
+                both appearances. What the light theme paints with is a darkened version
                 of whichever one is picked (see `readableOn` in the theme):
                 the same colour, taken down to where it can be read on
                 white. */}
-            {active ? <Icon name="checkmark" size={24} color="#000" /> : null}
+            {active ? <Icon name="checkmark" size={24} color={tickOn(paint(opt.color))} /> : null}
           </Pressable>
         );
       })}
@@ -268,10 +271,12 @@ export function BackgroundSettings() {
                 ]}
               />
               <View style={styles.gap} />
-              <Swatches value={color} onPick={setColor} />
+              {/* Plain, each is the shade it leaves behind the text, so the one
+                  ticked is the one on screen. */}
+              <Swatches value={color} onPick={setColor} paint={colorStyle === 'plain' ? groundOf : undefined} />
               <View style={styles.gap} />
               <CustomSwatch
-                color={preset ? '' : color}
+                color={preset ? '' : colorStyle === 'plain' ? groundOf(color) : color}
                 active={!preset}
                 onPick={() => {}}
                 onEdit={() => setMixing(true)}
