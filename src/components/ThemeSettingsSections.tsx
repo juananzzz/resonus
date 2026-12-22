@@ -239,7 +239,7 @@ export function BackgroundSettings() {
         // Without a photo yet there is nothing to show: it asks for one first.
         onChange={(next) => (next === 'photo' && !photo ? void choose() : setKind(next))}
         options={[
-          { value: 'none', label: t('None') },
+          { value: 'none', label: t('None::background') },
           { value: 'photo', label: t('Photo') },
           { value: 'color', label: t('Color') },
         ]}

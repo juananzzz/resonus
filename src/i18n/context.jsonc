@@ -77,7 +77,7 @@
     "Bands": "The equalizer's frequency sliders",
     "Reset bands": "Put the equalizer's frequency sliders back to flat",
     "Preset": "An equalizer preset. Not a bitrate",
-    "Custom": "Settings › Equalizer, the first option of the preset list: none of the presets below it, the bands left wherever you dragged them. Also `Custom::color`, the heading over your own accent colour in Settings › Theme (add it to your file if the word needs another form for a colour)",
+    "Custom": "Settings › Equalizer, the first option of the preset list: none of the presets below it, the bands left wherever you dragged them. Also `Custom::color`, the heading over your own accent colour in Settings › Appearance (add it to your file if the word needs another form for a colour)",
     "Off": "A setting value meaning disabled (crossfade, normalization…)",
 
     // ── Player, output & queue ───────────────────────────────────────────────
@@ -535,8 +535,8 @@
     // ── Settings › Personalization ───────────────────────────────────────────
     "Swipe right": "What dragging a song to the right in a list does. Its values are the actions listed under it",
     "Swipe left": "What dragging a song to the left in a list does",
-    "Accent color": "The colour the app uses for buttons, links and anything it wants you to notice",
-    "Theme": "The screen where the appearance and the accent colour are chosen, and the name of the row that opens it",
+    "Accent color": "The colour the app uses for buttons, links and anything it wants you to notice. Also a chip in Settings › Appearance, so keep it short",
+    "Theme": "Settings › Appearance: the chip for the mode, dark or light",
     "Mode": "Heading over the two appearances on the Theme screen. Not a playback mode and not a profile: dark or light. It is called this and not \"Appearance\" because Appearance is the settings screen one level up",
     "Dark": "The appearance the app has always had, and what it uses unless the other is chosen.",
     "Light": "The light appearance, in Settings › Theme",
@@ -572,12 +572,12 @@
     "Playlist created": "The toast after making one",
 
     // ── Settings › Player ────────────────────────────────────────────────────
-    "Background": "Section header over what is drawn behind the player. Its two values are `Plain` and `Blurred cover`",
-    "Plain": "A value of `Background`: a flat colour behind the player, no picture",
+    "Background": "What is drawn behind the player (`Plain` or `Blurred cover`), and behind the whole app: there it is a chip in Settings › Appearance, with `None`, `Photo` and `Color`",
+    "Plain": "One flat colour, with no picture and no gradient. A value of the player's `Background`, and of the app's when it is a `Color`",
     "Photo": "A value of the app's `Background`: a photo of the user's behind every screen",
-    "Color": "A value of the app's `Background`: a soft wash of one colour behind every screen",
+    "Color": "A value of the app's `Background`: one colour behind every screen, `Plain` or as a `Gradient`",
     "Intensity": "How strongly the photo or colour behind the app shows",
-    "Tone": "Heading over the shades of grey the app's background can take",
+    "Tone": "Heading over the shades of grey the app's background can take when it has no photo or colour",
     "Couldn't open the photo": "Error after picking a photo for the background",
     "Blurred cover": "A value of `Background`: the album art, blurred, behind the player",
     "Lyrics background": "What is drawn behind the lyrics screen, the full screen one",
@@ -751,7 +751,7 @@
 
     // ── Personalization (Settings › Player, Song lists, Theme) ──────────────
     "Favorite": "One of the choices for the button next to play on the mini player: the heart. Not a verb",
-    "None": "One of the choices for the buttons next to play on the mini player: no button at all",
+    "None": "No choice at all. For the buttons next to play on the mini player, and for the lyrics providers",
     "Sections": "Tab of Settings › Home & tabs: the rows of Home (Discover, Radios, Playlists…), their order, and the artist radios",
     "Covers": "Under the Corners tab of Settings › Appearance: the corners of every cover art picture in the app, whose choices are Square, Rounded and More rounded",
     "Rest of the app": "Under the Corners tab, beside Covers: the corners of everything that is not a cover (cards, buttons, sheets)",
@@ -839,7 +839,7 @@
     "Go offline": "Profile card button: enter offline mode (only downloads).",
     "Profiles": "Title of the sheet listing saved profiles.",
     "Add a photo": "Profile page: pick a profile photo from the gallery. Kept on this phone only.",
-    "Change photo": "Accessibility label of the profile photo when one is set.",
+    "Change photo": "Replaces the photo already chosen: the profile's, or the one behind the app",
     "Saved on this phone; the server didn't take it": "Toast after picking a profile photo on Jellyfin when the upload failed: the photo is still used on this phone.",
     "With more than five tabs, only the icons are shown.": "Description under Show tab names in Home & tabs: tab names are hidden when the bar has six or more tabs.",
     "Minutes": "Sleep timer: heading over the 15/30/45/60 min buttons.",
@@ -993,7 +993,131 @@
     "Jams need a Navidrome server and a connection": "Error",
     "There is no Jam with that code on this server": "Error",
     "Couldn't join the Jam": "Error",
-    "Couldn't hand over the Jam": "Error"
+    "Couldn't hand over the Jam": "Error",
+
+    // ── Everywhere ────────────────────────────────────────────────────────────────
+    "Bluetooth": "Where the sound is playing. The name of the technology, usually left as is",
+    "AirPlay": "Where the sound is playing. Apple's name, left as is",
+    "Paused": "A state, not an action: the song is stopped for now. Under a person in a Jam, and after the artist on Discord",
+    "Played": "A podcast episode already listened to, on its line after the date. An adjective, not an action",
+    "Playback speed": "How fast the audio plays, such as 1.5x",
+    "Session expired: sign in again": "Error: the server no longer accepts the saved session",
+    "Save as playlist": "Radio menu: keeps the radio's songs as a playlist on the server",
+    "Refresh this radio": "Radio menu: changes the radio's songs for a new selection",
+    "{n} added to favorites": "Notice after marking several songs at once. {n} is how many songs",
+    "Animated cover": "Album menu: the moving version of the cover some albums have, and the screen to set its address",
+
+    // ── Search, Explore and Your library ──────────────────────────────────────────
+    "All": "Search filter chip: every kind of result (songs, artists, albums…)",
+    "Yours": "Playlist filter chip: only the ones you made. The other one is `Public`",
+    "Public": "Playlist filter chip: the ones anybody on the server can see. Navidrome's word for it",
+    "Only downloaded": "What a screen reader says for the filter button that leaves only downloaded music. On or off",
+    "Album artist": "Sort option for albums: by the name of the artist the album is by",
+    "Newest first": "Order of a podcast's episodes, by date",
+    "Oldest first": "Order of a podcast's episodes, by date",
+
+    // ── Home and radios ───────────────────────────────────────────────────────────
+    "Radios": "Section on Home: mixes the app builds around an artist. Not internet stations, which are `Radio`",
+    "{artist} Radio": "Title of a mix built around an artist, and the name it gets when saved as a playlist",
+    "With {artists} and more": "Under a radio's title: other artists in it. {artists} is a list of names",
+    "New radios": "What a screen reader says for the button that changes the radios on Home for others",
+    "Recently played songs": "Section on Home. The songs themselves, where `Recently played` is albums",
+    "another device": "Goes in place of {player} in `Playing on {player}`, `Paused on {player}` and `Left on {player}` when its name is not known. Lower case unless your language needs otherwise",
+    "Paused on {player}": "Same card as `Playing on {player}`, while that player has the song paused",
+    "Play here": "Button on that card: takes the song and the queue over to this phone",
+    "Saved queues": "Section on Home: lists of songs you were playing, kept to go back to later",
+    "Hidden. Your Wrapped is still in Settings.": "Notice after dismissing the Wrapped card on Home",
+    "Nothing to continue": "Notice from the launcher shortcut `Continue listening`, when there is no saved queue",
+
+    // ── Player and queue ──────────────────────────────────────────────────────────
+    "Output": "Title of the sheet to choose where the sound comes out: this phone, a speaker, another device",
+    "Search again": "Looks for speakers and devices again. Not a text search",
+    "Show total time": "What a screen reader says for a tap on the time at the end of the progress bar: the song's whole length",
+    "Show remaining time": "What a screen reader says for a tap on the time at the end of the progress bar: what is left of the song",
+    "After {n} songs": "Sleep timer: stop once that many songs have played",
+    "Sleep timer ({n} songs left)": "The song menu's row while the timer is counting songs",
+    "Save queue": "Keeps the current queue to go back to later. It does not make a playlist",
+    "Continue queue": "Plays a saved queue from where it was left",
+
+    // ── Settings › Player ─────────────────────────────────────────────────────────
+    "Arrangement": "How the player's buttons are laid out on the screen. Nothing to do with a musical arrangement",
+    "Name the headphones or speaker": "Switch: writes on the player the name of what the sound is coming out of. `Name` is a verb",
+    "Keep paused when skipping": "Switch: with the music paused, going to the next song does not start it",
+    "Show quality label": "Switch: the small label on the player with the format and bitrate, such as FLAC",
+    "Show artist card": "Switch: the card about the artist under the player",
+    "Buttons next to play": "Which buttons the mini player has beside the play one",
+    "Where animated covers play": "Choice: in the cover's place, or as the player's background",
+    "Animated covers server": "Address of a server that finds animated covers. `Server` as in a machine",
+    "Animated cover frame rate": "How many images per second the animated cover moves at",
+    "Providers": "The services lyrics are looked for in, such as LRCLIB",
+    "Lyrics alignment": "Left or centre",
+    "Mini player": "The small bar with the current song, over the navigation bar",
+
+    // ── Settings › Appearance ─────────────────────────────────────────────────────
+    "None::background": "A value of the app's `Background`: no photo and no colour, only the theme's grey. It goes with the word for `Background`, so only add it if `None` has the wrong gender or number for it",
+    "Blur": "How blurred the photo behind the app is, and a value of `Navigation bar style`",
+    "Solid": "A value of `Navigation bar style`: a bar nothing shows through",
+    "Palette": "Heading over the ready-made colours to pick from",
+    "Pure black": "Switch: the dark theme's background goes fully black instead of dark grey",
+    "Use the system colors": "Switch: the accent colour is the one Android takes from the wallpaper",
+    "Hex code": "A colour written as #RRGGBB",
+    "Lists": "Chip: how lists of songs look. Not playlists",
+    "Album pages": "Chip: how the screen of an album looks",
+    "Corners": "Chip: how rounded the corners of covers and boxes are",
+    "Gestures": "Chip: what swiping a song left or right does",
+
+    // ── Settings › Home and tabs ──────────────────────────────────────────────────
+    "Show icons": "Switch: icons on the chips at the top of Home",
+    "Your library chips": "Which filter chips the Your library tab has, and their order. `Chips` are the small rounded buttons",
+    "Explore sections": "Which sections the Explore tab has, and their order",
+    "Playing on other devices": "Switch: the card on Home with what another app or device is playing",
+    "Navigation bar style": "The bar at the bottom of the app: `Solid`, `Blur` or `Gradient`",
+    "Pill-shaped navigation bar": "Switch: the bar floats with round ends instead of going edge to edge",
+
+    // ── Settings › Playback, downloads and network ────────────────────────────────
+    "Normalize volume": "Switch: songs all sound about as loud as each other",
+    "Precise timing": "Switch: moving to a point of the song lands exactly there",
+    "Preload upcoming tracks": "Switch: starts loading the next songs before their turn",
+    "Keep playing when a radio ends": "Switch: here a radio is a mix built around an artist",
+    "Convert lossless files only (streaming)": "Switch: files that are already compressed, like MP3, are not converted again",
+    "Convert lossless files only (downloads)": "Switch: files that are already compressed, like MP3, are not converted again",
+    "Simultaneous downloads": "How many songs download at the same time",
+    "{used} of {limit}": "Space the song cache takes of what it is allowed, such as 1.2 GB of 5 GB",
+    "Played {date}": "Under a cached song: the last time it was played",
+    "Cached {date}": "Under a cached song: when it was saved on the phone",
+    "Network": "Screen with the server's addresses: at home and from outside",
+    "In use": "Beside a server address: the one the app is connecting through now",
+    "Not responding": "Beside a server address: it could not be reached",
+    "Last scan": "When the server last looked for new music in its folders. A date follows",
+    "Warn about battery optimization": "Switch: the app's own notice that Android may stop it in the background",
+
+    // ── Settings › Connected services ─────────────────────────────────────────────
+    "Connection": "Label before how the link with Discord is doing: `Connected.`, `Connecting…`",
+    "Beside your name": "Choice of what Discord shows next to the user's name in member lists",
+    "Card title": "Choice of what follows `Listening to` on the Discord profile. `Card` is the box on the profile",
+    "Wait before showing": "How many seconds a song has to play before Discord shows it",
+    "Waiting for something to play.": "State of the Discord link: connected, and no song is playing yet",
+    "When a song counts as played": "How much of a song has to be heard before it is scrobbled",
+
+    // ── Settings › About ──────────────────────────────────────────────────────────
+    "Your settings": "Heading over exporting and importing the app's settings to a file",
+    "Import": "Button that confirms replacing the settings with the ones in the file",
+    "Updates": "Heading: new versions of the app",
+    "Help translate": "Row that opens the page about translating the app. An invitation",
+
+    // ── Wrapped ───────────────────────────────────────────────────────────────────
+    "Listening type": "Small heading over the kind of listener the year makes you",
+    "Album of the year": "Small heading: the album the user played the most this year. Not a prize",
+    "of your plays went to these ten artists": "Follows a percentage on the same line: `62% of your plays went to these ten artists`",
+    "Top songs": "The user's most played songs of the year",
+    "Mute": "Button: silences the music of the story",
+    "Unmute": "Button: brings back the music of the story",
+
+    // ── Example lyrics (the preview in Settings) ──────────────────────────────────
+    "These lines stand in for the lyrics": "First of six lines that read as one text in the preview. Each one is a line of its own, so keep them short",
+    "of a song that has none": "Second line of the example lyrics: it follows `These lines stand in for the lyrics`",
+    "and the rest wait their turn": "Fourth line of the example lyrics: it follows `The line being sung is the lit one`",
+    "are the ones you choose below": "Last line of the example lyrics: it follows `Size, weight and alignment`"
   },
 
   // Strings that are meant to stay in English, and are not counted as missing.
