@@ -2100,6 +2100,22 @@ async function fetchAutoplay(
   return true;
 }
 
+/**
+ * The track "previous" steps back to within the queue, or null at its start.
+ * Offline it is the nearest one behind that is on the phone: `loadIndex` moves
+ * an unplayable index forwards, which from just behind the current song lands
+ * on the current song again, so stepping back past one that is not downloaded
+ * only ever restarted the song playing.
+ */
+function previousIndex(): number | null {
+  const { queue, index } = usePlayerStore.getState();
+  const offline = useAuthStore.getState().offline;
+  for (let i = index - 1; i >= 0; i--) {
+    if (!offline || playableOffline(queue[i])) return i;
+  }
+  return null;
+}
+
 /** Next index on end/skip; null if playback should stop. */
 function nextIndex(_manual: boolean): number | null {
   const { queue, index, repeat } = usePlayerStore.getState();
@@ -4354,7 +4370,8 @@ export function peekSkip(dir: 'next' | 'previous'): Song | null {
     return ni != null && ni !== index ? queue[ni] ?? null : null;
   }
   if (useSettings.getState().previousButtonMode !== 'always' && positionSec > 3) return null;
-  return index > 0 ? queue[index - 1] ?? null : null;
+  const pi = previousIndex();
+  return pi != null ? queue[pi] ?? null : null;
 }
 
 /**
@@ -4841,7 +4858,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   previous: () => {
     endBootQuiet();
-    const { index, positionSec } = get();
+    const { positionSec } = get();
     // Like Spotify: past a few seconds, "previous" restarts the song. In
     // "always" mode (YouTube-style) it always goes to the previous track, no restart.
     if (useSettings.getState().previousButtonMode !== 'always' && positionSec > 3) {
@@ -4850,8 +4867,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     }
     const playing = get().isPlaying;
     // Step backwards within the current queue as long as we're not at the first track.
-    if (index > 0) {
-      void loadIndex(index - 1, skipAutoplay(playing));
+    const pi = previousIndex();
+    if (pi != null) {
+      void loadIndex(pi, skipAutoplay(playing));
       return;
     }
     // At the start of the queue: return to the previous context from history.

@@ -16,6 +16,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Offline, Previous goes back to the last downloaded song in the queue instead of restarting the current one when the song just before it is not downloaded.
 - Offline, Home no longer shows what another device was playing when the server was last reached.
 - Opening the app reads the profile's downloads, settings and libraries once instead of twice.
 - On a library with too few artists to fill every radio on Home, the radios are no longer rebuilt, and replaced, every time the app opens.
