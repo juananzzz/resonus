@@ -9,7 +9,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
-import { backdropUri, companion } from '@/lib/backdrop';
+import { backdropUri } from '@/lib/backdrop';
 import { useSettings } from '@/store/settings';
 import { useTheme, useThemeMode } from '@/theme';
 
@@ -42,17 +42,18 @@ export function Backdrop() {
   );
 }
 
-/** Two soft lights, the colour's and its neighbour's, from opposite corners. */
+/** Two soft lights of the colour picked, and only that one, from opposite corners. */
 function Wash({ color }: { color: string }) {
-  const other = companion(color);
   return (
     <View
       style={[
         StyleSheet.absoluteFill,
         {
+          // A little of it everywhere, or the middle stays the flat grey.
+          backgroundColor: `${color}48`,
           experimental_backgroundImage:
             `radial-gradient(ellipse 110% 60% at 10% 0%, ${color} 0%, ${color}00 100%), ` +
-            `radial-gradient(ellipse 100% 55% at 100% 85%, ${other}B0 0%, ${other}00 100%)`,
+            `radial-gradient(ellipse 100% 55% at 100% 85%, ${color}90 0%, ${color}00 100%)`,
         },
       ]}
     />

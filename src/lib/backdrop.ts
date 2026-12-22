@@ -37,18 +37,3 @@ export function removeBackdrop(name: string): void {
     // Already gone.
   }
 }
-
-/** The colour a little further round the wheel, to go with the one picked. */
-export function companion(hex: string): string {
-  const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => c / 255);
-  const max = Math.max(r, g, b);
-  const d = max - Math.min(r, g, b);
-  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  const s = max ? d / max : 0;
-  const f = (k: number) => {
-    const x = (k + h + 50 / 60) % 6;
-    return Math.round(255 * max * (1 - s * Math.max(0, Math.min(x, 4 - x, 1))));
-  };
-  return `#${[f(5), f(3), f(1)].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-}
