@@ -213,6 +213,7 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
       <View style={settingsStyles.pane}>
       <SettingsScroll
         keyboardShouldPersistTaps="handled"
+        tab={asTab ? 'options' : undefined}
         onPullDown={() => showSearch(true)}
         // Scrolling away folds it again, unless it is holding a search.
         onScroll={(e) => {

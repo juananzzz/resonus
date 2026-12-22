@@ -14,6 +14,7 @@ import {
 import { FlatList as GHFlatList } from 'react-native-gesture-handler';
 
 import { getAlbumList, getArtists, type Album, type Artist } from '@/api/data';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import * as Local from '@/lib/localQueries';
 import { byArtistSortName } from '@/lib/librarySort';
 import { ArtistCard } from '@/components/ArtistCard';
@@ -138,6 +139,7 @@ export function ArtistsBrowser({
   // The filter bar sits above the toolbar, outside the scroll: both stay put
   // while the list moves under them, so neither can live inside it.
   const listRef = useRef<GHFlatList<Artist>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : 'browse-artists', listRef);
   const [searching, setSearching] = useState(false);
 
   function clearSearch() {

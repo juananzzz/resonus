@@ -4,7 +4,7 @@
  * A screen of its own and, `embedded`, the Genres section of the Explore tab.
  */
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Text,
@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { GenreCard } from '@/components/GenreCard';
 import { GenreGridSkeleton } from '@/components/GenreGridSkeleton';
 import { Message } from '@/components/Message';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import { useT } from '@/i18n';
 import { useAuthStore } from '@/store/auth';
 import {
@@ -46,6 +47,8 @@ export default function GenresScreen() {
 }
 
 export function GenresBrowser({ embedded, searchOpen }: BrowserProps) {
+  const reselectRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : 'browse-genres', reselectRef);
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
@@ -114,6 +117,7 @@ export function GenresBrowser({ embedded, searchOpen }: BrowserProps) {
         <Message text={t("Couldn't load genres.")} onRetry={() => refetch()} />
       ) : (
         <FlatList
+          ref={reselectRef}
         {...listPerf}
           // With the filter box open, a tap opens the row instead of only closing the keyboard.
           keyboardShouldPersistTaps="handled"

@@ -4,6 +4,8 @@
  * in gray inside the row, a switch on the right, and selectors that open a
  * compact floating menu.
  */
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
+import type { TabSegment } from '@/lib/tabOrigin';
 import Icon from '@/components/Icon';
 import Slider from '@react-native-community/slider';
 import { useLocalSearchParams } from 'expo-router';
@@ -93,10 +95,13 @@ const FOCUS_DELAY_MS = 380;
 export function SettingsScroll({
   children,
   onPullDown,
+  tab,
   ...props
 }: ScrollViewProps & {
   /** A pull down with the page at its top: what uncovers the Settings search. */
   onPullDown?: () => void;
+  /** Shown as this tab: pressing it again scrolls back up. */
+  tab?: TabSegment;
 }) {
   const bottomPad = useScreenBottomPadding();
   const offsetY = useRef(0);
@@ -117,6 +122,7 @@ export function SettingsScroll({
   };
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const scroll = useRef<ScrollView>(null);
+  useScrollTopOnReselect(tab, scroll);
   // The first row with that label is the one: a second (the same switch under
   // two conditions) must not pull the scroll away from it.
   const revealed = useRef(false);

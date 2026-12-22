@@ -38,6 +38,7 @@ import { FavoriteButton } from '@/components/FavoriteButton';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useListPadding } from '@/hooks/useScreenSize';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import { episodesLabel, useT } from '@/i18n';
 import type { Language } from '@/i18n/languages';
 import { listPerf } from '@/lib/listPerf';
@@ -76,6 +77,8 @@ function channelSubtitle(
 }
 
 export function PodcastsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) {
+  const reselectRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : 'browse-podcasts', reselectRef);
   useTheme();
   const router = useRouter();
   const bottomPad = useScreenBottomPadding();
@@ -238,6 +241,7 @@ export function PodcastsBrowser({ embedded, actionRef, searchOpen }: BrowserProp
           />
         ) : (
           <FlatList
+            ref={reselectRef}
             {...listPerf}
             keyboardShouldPersistTaps="handled"
             data={discoverList}
@@ -307,6 +311,7 @@ export function PodcastsBrowser({ embedded, actionRef, searchOpen }: BrowserProp
         <Message text={t("Couldn't load your podcasts.")} onRetry={() => refetch()} />
       ) : (
         <FlatList
+          ref={reselectRef}
           {...listPerf}
           keyboardShouldPersistTaps="handled"
           data={channels}

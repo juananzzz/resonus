@@ -5,7 +5,7 @@
  */
 import Icon from '@/components/Icon';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -32,6 +32,7 @@ import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
 import { Message } from '@/components/Message';
 import { RadioEditSheet, type RadioEdit } from '@/components/RadioEditSheet';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import { useT } from '@/i18n';
 import { playRadio } from '@/lib/playRadio';
 import { queryClient } from '@/lib/query';
@@ -58,6 +59,8 @@ export default function RadioScreen() {
 }
 
 export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) {
+  const reselectRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : 'browse-radio', reselectRef);
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
@@ -209,6 +212,7 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
         <Message text={t("Couldn't load radio stations.")} onRetry={() => refetch()} />
       ) : (
         <FlatList
+          ref={reselectRef}
           {...listPerf}
           // With the filter box open, a tap opens the row instead of only closing the keyboard.
           keyboardShouldPersistTaps="handled"

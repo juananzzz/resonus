@@ -31,6 +31,7 @@ import {
 import { FlatList as GHFlatList } from 'react-native-gesture-handler';
 
 import { getSongList, searchSongs, songListSorts } from '@/api/data';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import * as Local from '@/lib/localQueries';
 import { type Song, type SongListSort } from '@/api/subsonic';
 import { AlbumCardsSkeleton } from '@/components/AlbumCardsSkeleton';
@@ -192,6 +193,7 @@ export function SongsBrowser({
   // Server-side, like browsing albums: filtering the loaded pages would look
   // like it works and quietly leave the rest of the library out.
   const listRef = useRef<GHFlatList<Song>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : 'browse-songs', listRef);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [debounced, setDebounced] = useState('');

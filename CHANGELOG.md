@@ -11,6 +11,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Added
 
+- Pressing the tab you are already on scrolls its list back to the top: Home, Explore, Your library and Settings.
 - On Navidrome, a shared link can be sent at a lower quality: pick a bitrate and a format in the share sheet, and the choice is remembered for the next link (#276).
 
 ### Fixed

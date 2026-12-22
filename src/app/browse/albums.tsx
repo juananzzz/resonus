@@ -19,6 +19,7 @@ import {
 import { FlatList as GHFlatList } from 'react-native-gesture-handler';
 
 import { getAlbumList, searchAlbums, type Album, type AlbumListType } from '@/api/data';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import * as Local from '@/lib/localQueries';
 import { AlbumCard } from '@/components/AlbumCard';
 import { AlbumCardsSkeleton } from '@/components/AlbumCardsSkeleton';
@@ -151,6 +152,7 @@ export function AlbumsBrowser({
   // would only look at already-scrolled pages — it would seem to work and
   // leave half the library out. So it asks the server.
   const listRef = useRef<GHFlatList<Album>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : 'browse-albums', listRef);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
 

@@ -13,6 +13,7 @@
 import Icon from '@/components/Icon';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useRef } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 
 import { getMusicFolders } from '@/api/data';
@@ -20,12 +21,15 @@ import { Message } from '@/components/Message';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useListPadding } from '@/hooks/useScreenSize';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import { useT } from '@/i18n';
 import { listPerf } from '@/lib/listPerf';
 import { useAuthStore } from '@/store/auth';
 import { colors, fontSize, spacing, themed } from '@/theme';
 
 export function FoldersBrowser() {
+  const reselectRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect('explore', reselectRef);
   const listPad = useListPadding(spacing.lg);
   const t = useT();
   const router = useRouter();
@@ -44,6 +48,7 @@ export function FoldersBrowser() {
   const folders = data && data.length > 0 ? data : [{ id: 'root', name: t('Music') }];
   return (
     <FlatList
+      ref={reselectRef}
       {...listPerf}
       contentContainerStyle={[
         styles.list,

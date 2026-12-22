@@ -2,7 +2,7 @@
 import Icon from '@/components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, router, useFocusEffect, useNavigation } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -44,6 +44,7 @@ import { Message } from '@/components/Message';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
 import { SearchBox } from '@/components/SearchBox';
 import { usePressFeedback } from '@/hooks/usePressFeedback';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import { albumsLabel, episodesLabel, songsLabel, useT } from '@/i18n';
 import {
   episodeToSong,
@@ -318,6 +319,8 @@ function PlaylistsTab({
   /** Set by the second row of chips; without it, all of them. */
   owner?: Owner | null;
 }) {
+  const listRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect('library', listRef);
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const username = useAuthStore((s) => s.auth?.username);
   const t = useT();
@@ -379,6 +382,7 @@ function PlaylistsTab({
   const listData: Playlist[] = favoritesCard ? [{ id: FAVORITES_ID, name: '' }, ...playlists] : playlists;
   return (
     <FlatList
+      ref={listRef}
       key={grid ? `grid-${columns}` : 'list'}
       {...listPerf}
       // With the filter box open, a tap opens the row instead of only closing the keyboard.
@@ -431,6 +435,8 @@ function PlaylistsTab({
 }
 
 function ArtistsTab({ query }: { query: string }) {
+  const listRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect('library', listRef);
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const t = useT();
   const lang = useSettings((s) => s.language);
@@ -468,6 +474,7 @@ function ArtistsTab({ query }: { query: string }) {
   }
   return (
     <FlatList
+      ref={listRef}
       key={grid ? `grid-${columns}` : 'list'}
       {...listPerf}
       keyboardShouldPersistTaps="handled"
@@ -511,6 +518,8 @@ function ArtistsTab({ query }: { query: string }) {
  * here is gated on a server, so the tab works with no account and offline.
  */
 function PodcastsTab({ query }: { query: string }) {
+  const listRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect('library', listRef);
   const t = useT();
   const lang = useSettings((s) => s.language);
   const sort = useSettings((s) => s.librarySort);
@@ -606,6 +615,7 @@ function PodcastsTab({ query }: { query: string }) {
   };
   return (
     <FlatList
+      ref={listRef}
       key={grid ? `grid-${columns}` : 'list'}
       {...listPerf}
       keyboardShouldPersistTaps="handled"
@@ -693,6 +703,8 @@ function NoResults({ query }: { query: string }) {
 }
 
 function AlbumsTab({ query }: { query: string }) {
+  const listRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect('library', listRef);
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const t = useT();
   const albumTitle = useAlbumTitle();
@@ -745,6 +757,7 @@ function AlbumsTab({ query }: { query: string }) {
   }
   return (
     <FlatList
+      ref={listRef}
       key={grid ? `grid-${columns}` : 'list'}
       {...listPerf}
       keyboardShouldPersistTaps="handled"
@@ -829,6 +842,8 @@ interface LibItem {
  * its name, because in one list a record and a playlist are the same square.
  */
 function AllTab({ query, onNew }: { query: string; onNew?: () => void }) {
+  const listRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect('library', listRef);
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const t = useT();
   const albumTitle = useAlbumTitle();
@@ -998,6 +1013,7 @@ function AllTab({ query, onNew }: { query: string; onNew?: () => void }) {
     : items;
   return (
     <FlatList
+      ref={listRef}
       key={grid ? `grid-${columns}` : 'list'}
       {...listPerf}
       keyboardShouldPersistTaps="handled"

@@ -18,7 +18,7 @@
 import Icon from '@/components/Icon';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
@@ -40,6 +40,7 @@ import { useDownloadedPlaylists } from '@/hooks/useDownloadedPlaylists';
 import { useGridColumns } from '@/hooks/useGridColumns';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useListPadding } from '@/hooks/useScreenSize';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import { songsLabel, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { SORT_LABELS, byCodepoint, matches, normQ, sortItems } from '@/lib/librarySort';
@@ -69,6 +70,8 @@ export function PlaylistsBrowser({
   searchOpen,
   downloaded,
 }: BrowserProps & { downloaded?: boolean }) {
+  const reselectRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : undefined, reselectRef);
   const t = useT();
   const lang = useSettings((s) => s.language);
   const listPad = useListPadding(spacing.lg);
@@ -139,6 +142,7 @@ export function PlaylistsBrowser({
     />
   ) : (
     <FlatList
+      ref={reselectRef}
       {...listPerf}
       // Remounts when the shape of the list changes: FlatList keeps its
       // measurements otherwise, and rows measured as cards scroll wrong.
