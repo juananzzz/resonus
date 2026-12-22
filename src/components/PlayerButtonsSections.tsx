@@ -24,6 +24,7 @@ const BUTTONS: Record<PlayerButtonKey, { label: string; icon: keyof typeof Icon.
   lyrics: { label: 'Lyrics', icon: 'mic-outline' },
   speed: { label: 'Playback speed', icon: 'speedometer-outline' },
   sleep: { label: 'Sleep timer', icon: 'moon-outline' },
+  jam: { label: 'Jam', icon: 'people-outline' },
   queue: { label: 'Queue', icon: 'layers-outline' },
 };
 

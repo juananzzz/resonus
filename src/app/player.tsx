@@ -48,6 +48,7 @@ import { ExplicitBadge } from '@/components/ExplicitBadge';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { CoverLyrics, LyricsCard } from '@/components/LyricsCard';
 import { MarqueeText } from '@/components/MarqueeText';
+import { JamCatchUp, JamControl, JamCoverPeople } from '@/components/jam/JamPlayer';
 import { OutputSheet } from '@/components/OutputSheet';
 import { SpeedSheet } from '@/components/SpeedSheet';
 import { StarRating } from '@/components/StarRating';
@@ -75,8 +76,11 @@ import { pushOnce } from '@/lib/pushOnce';
 import { pushOrReplace } from '@/lib/pushOrReplace';
 import { usePodcastFavoriteIds } from '@/lib/podcastFavorites';
 import { getItem, setItem } from '@/lib/storage';
+import { requestSearchFocus } from '@/lib/tabOrigin';
 import { useArtistPicker } from '@/store/artistPicker';
 import { useAuthStore } from '@/store/auth';
+import { jamAvailable, jamName, leaderOf, useJam } from '@/store/jam';
+import { openJamSheet } from '@/store/jamSheet';
 import { useJukebox } from '@/store/jukebox';
 import {
   currentSong,
@@ -364,6 +368,15 @@ export default function PlayerScreen() {
   const seekButtonsSec = useSettings((s) => s.seekButtonsSec);
   const serverType = useAuthStore((s) => s.auth?.serverType);
   const hasAccount = useAuthStore((s) => !!s.auth);
+  const canJam = useAuthStore((s) => jamAvailable(s.auth, s.offline));
+  const jamRole = useJam((s) => s.role);
+  const jamCount = useJam((s) => s.state?.members.length ?? 0);
+  const jamLeader = useJam((s) => leaderOf(s.state)?.user ?? '');
+  const jamPaused = useJam((s) => s.paused);
+  // A follower without the controls gets a vote and a way to add instead.
+  // Shuffle and repeat belong to whoever leads, whatever the others may do.
+  const inOthersJam = useJam((s) => s.role === 'guest');
+  const jamHeld = useJam((s) => s.role === 'guest' && s.state?.ctl !== 'all');
   const upnpDevices = useUpnp((s) => s.devices);
   const upnpConnectedDevice = useUpnp((s) =>
     s.connected ? s.devices.find((device) => device.id === s.deviceId) ?? null : null,
@@ -720,8 +733,8 @@ export default function PlayerScreen() {
   const jumpTo = usePlayerStore((s) => s.jumpTo);
   const index = usePlayerStore((s) => s.index);
   const queueLen = usePlayerStore((s) => s.queue.length);
-  const canPrev = queueLen > 1 && index > 0;
-  const canNext = queueLen > 1 && (index < queueLen - 1 || repeat === 'all');
+  const canPrev = !jamHeld && queueLen > 1 && index > 0;
+  const canNext = !jamHeld && queueLen > 1 && (index < queueLen - 1 || repeat === 'all');
   // Neighbors in the queue, so the carousel can show them when dragging. Absent
   // at the edges (no wrap), so there's nothing to drag toward past the ends.
   // Stable references: only re-renders if the song changes.
@@ -1205,6 +1218,20 @@ export default function PlayerScreen() {
             onPress={() => openMenu(song, undefined, { ...menuOptions(), sleep: true })}
           />
         ) : null;
+      case 'jam':
+        // Always there while in one: it is the way to the others, and out.
+        return (enabled && canJam) || jamRole !== 'off' ? (
+          <Pressable
+            key={key}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('Jam')}
+            onPress={openJamSheet}
+            style={styles.bottomButton}
+          >
+            <Icon name="people-outline" size={26} color={jamRole === 'off' ? ink : colors.accent} />
+          </Pressable>
+        ) : null;
       case 'queue':
         return enabled ? (
           <Pressable
@@ -1371,9 +1398,10 @@ export default function PlayerScreen() {
           <CircleButton color={headerInk} name="chevron-down" label={t('Close')} onPress={() => router.back()} />
           <Pressable
             style={styles.topTitleWrap}
-            disabled={!canOpenSource}
-            accessibilityRole={canOpenSource ? 'button' : undefined}
+            disabled={!canOpenSource && jamRole === 'off'}
+            accessibilityRole={canOpenSource || jamRole !== 'off' ? 'button' : undefined}
             onPress={() => {
+              if (jamRole !== 'off') return openJamSheet();
               if (!canOpenSource) return;
               // The queue goes on top of the player, like its own button does:
               // you are looking at where this song sits, not leaving for
@@ -1387,7 +1415,16 @@ export default function PlayerScreen() {
               router.navigate(sourceHref as never);
             }}
           >
-            {sourceLabel ? (
+            {jamRole !== 'off' ? (
+              <>
+                <Text style={[styles.topLabel, { color: headerInk }]} numberOfLines={1}>
+                  {(jamRole === 'lead' ? t('Your Jam') : t("{name}'s Jam", { name: jamName(jamLeader) })).toUpperCase()}
+                </Text>
+                <Text style={[styles.topSource, { color: headerInk }]} numberOfLines={1}>
+                  {t('{count} listening', { count: jamCount })}
+                </Text>
+              </>
+            ) : sourceLabel ? (
               <>
                 <Text style={[styles.topLabel, { color: headerInk }]}>{t('PLAYING FROM')}</Text>
                 <Text style={[styles.topSource, { color: headerInk }]} numberOfLines={1}>
@@ -1504,6 +1541,15 @@ export default function PlayerScreen() {
               ) : null}
             </Animated.View>
           </GestureDetector>
+          {jamRole !== 'off' && !inlineLyrics ? (
+            <View
+              style={[styles.jamOverCover, { top: fullBleed ? 0 : coverTopPad, width: coverSize, height: coverSize }]}
+              pointerEvents="box-none"
+            >
+              {jamPaused ? <JamCatchUp /> : null}
+              <JamCoverPeople ring={colors.background} />
+            </View>
+          ) : null}
           {/* Lyrics in place of the cover (setting): same frame, on top. */}
           {inlineLyrics && canLyrics ? (
             <View style={[styles.lyricsOverlay, { height: coverSize }]}>
@@ -1670,30 +1716,38 @@ export default function PlayerScreen() {
           {/* Lifted while the card is up, which sits over the seek bar. */}
           <View style={[styles.controls, peek && styles.controlsOver]}>
             {peek ? <SkipPeek key={`${peek.dir}:${peek.song.id}`} song={peek.song} dir={peek.dir} /> : null}
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={t('Shuffle')}
-              onPress={toggleShuffle}
-            >
-              <Icon
-                name="shuffle"
-                size={26}
-                color={shuffle ? colors.accent : ink}
-              />
-            </Pressable>
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={t('Previous')}
-              onPress={previous}
-              onLongPress={() => holdPeek('previous')}
-              delayLongPress={300}
-              onPressOut={() => setPeek(null)}
-            >
-              <Icon name="play-skip-back" size={34} color={ink} />
-            </Pressable>
-            {seekButtonsSec > 0 ? (
+            {jamHeld ? (
+              <JamControl icon="heart" label={t('Vote')} color={ink} onPress={() => pushOnce('/queue')} />
+            ) : (
+              <>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Shuffle')}
+                  onPress={toggleShuffle}
+                  disabled={inOthersJam}
+                  style={inOthersJam && { opacity: 0.35 }}
+                >
+                  <Icon
+                    name="shuffle"
+                    size={26}
+                    color={shuffle ? colors.accent : ink}
+                  />
+                </Pressable>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Previous')}
+                  onPress={previous}
+                  onLongPress={() => holdPeek('previous')}
+                  delayLongPress={300}
+                  onPressOut={() => setPeek(null)}
+                >
+                  <Icon name="play-skip-back" size={34} color={ink} />
+                </Pressable>
+              </>
+            )}
+            {seekButtonsSec > 0 && !jamHeld ? (
               <Pressable
                 hitSlop={10}
                 accessibilityRole="button"
@@ -1748,7 +1802,7 @@ export default function PlayerScreen() {
                 />
               )}
             </Pressable>
-            {seekButtonsSec > 0 ? (
+            {seekButtonsSec > 0 && !jamHeld ? (
               <Pressable
                 hitSlop={10}
                 accessibilityRole="button"
@@ -1770,29 +1824,46 @@ export default function PlayerScreen() {
                 />
               </Pressable>
             ) : null}
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={t('Next')}
-              onPress={next}
-              onLongPress={() => holdPeek('next')}
-              delayLongPress={300}
-              onPressOut={() => setPeek(null)}
-            >
-              <Icon name="play-skip-forward" size={34} color={ink} />
-            </Pressable>
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={t('Repeat')}
-              onPress={cycleRepeat}
-            >
-              <Icon
-                name={repeat === 'one' ? 'repeat-outline' : 'repeat'}
-                size={26}
-                color={repeatActive ? colors.accent : ink}
+            {jamHeld ? (
+              <JamControl
+                icon="add"
+                label={t('Add song')}
+                color={ink}
+                onPress={() => {
+                  requestSearchFocus();
+                  router.back();
+                  router.navigate('/search');
+                }}
               />
-            </Pressable>
+            ) : (
+              <>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Next')}
+                  onPress={next}
+                  onLongPress={() => holdPeek('next')}
+                  delayLongPress={300}
+                  onPressOut={() => setPeek(null)}
+                >
+                  <Icon name="play-skip-forward" size={34} color={ink} />
+                </Pressable>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Repeat')}
+                  onPress={cycleRepeat}
+                  disabled={inOthersJam}
+                  style={inOthersJam && { opacity: 0.35 }}
+                >
+                  <Icon
+                    name={repeat === 'one' ? 'repeat-outline' : 'repeat'}
+                    size={26}
+                    color={repeatActive ? colors.accent : ink}
+                  />
+                </Pressable>
+              </>
+            )}
           </View>
 
           {/* Grouped in the middle, each one where it always is: one that
@@ -1908,6 +1979,7 @@ const styles = themed((colors) => ({
   // Carousel panels are absolute (usePaneStyle positions them); the row that
   // reserves the cover art slot is sized inline, since it's dynamic now.
   coverPane: { position: 'absolute', top: 0, left: 0 },
+  jamOverCover: { position: 'absolute', alignSelf: 'center' },
   // Lyrics overlay on top of the cover frame: same height (set inline, it
   // follows the cover) and horizontally centered (coverWrap is wider than the
   // cover; without this the lyrics would be left-aligned).

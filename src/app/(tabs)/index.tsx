@@ -40,6 +40,7 @@ import {
 import { AlbumCard } from '@/components/AlbumCard';
 import { AlbumCardsSkeleton } from '@/components/AlbumCardsSkeleton';
 import { ArtistCard } from '@/components/ArtistCard';
+import { JamCards } from '@/components/jam/JamCard';
 import { PlayingElsewhereCard } from '@/components/PlayingElsewhereCard';
 import { Cover } from '@/components/Cover';
 import { FavoritesArt } from '@/components/FavoritesArt';
@@ -1292,6 +1293,7 @@ export default function HomeScreen() {
         </View>
         {/* First, above the chips: what was playing on the computer is the
             thing to pick up on opening the app, when there is one. */}
+        <JamCards />
         {showPlayingElsewhere ? <PlayingElsewhereCard /> : null}
         <WrappedCard />
         <HomeChips offline={offline} />

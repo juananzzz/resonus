@@ -22,6 +22,7 @@ import { BatteryWarning } from '@/components/BatteryWarning';
 import { CarAutoSync } from '@/components/CarAutoSync';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FrameMeter } from '@/components/FrameMeter';
+import { JamSheet } from '@/components/jam/JamSheet';
 import { GlobalMiniPlayer } from '@/components/GlobalMiniPlayer';
 import { GlobalTabBar } from '@/components/GlobalTabBar';
 import { ArtistMenuSheet } from '@/components/ArtistMenuSheet';
@@ -531,6 +532,7 @@ export default function RootLayout() {
             <PodcastMenuSheet />
             {auth || offline ? <GlobalPlaylistPicker /> : null}
             {auth || offline ? <GlobalShareSheet /> : null}
+            {auth ? <JamSheet /> : null}
             </Freeze>
             {/* Outside the freeze: it is what keeps the car up to date, and
                 the car is used with the app in the background. */}

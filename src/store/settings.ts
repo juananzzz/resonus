@@ -779,7 +779,7 @@ export const DEFAULT_HOME_BUTTONS: HomeButton[] = [
 ];
 
 /** The row of buttons under the player's controls, in order. */
-export type PlayerButtonKey = 'devices' | 'lyrics' | 'speed' | 'sleep' | 'queue';
+export type PlayerButtonKey = 'devices' | 'lyrics' | 'speed' | 'sleep' | 'jam' | 'queue';
 
 export interface PlayerButton {
   key: PlayerButtonKey;
@@ -797,6 +797,7 @@ export const DEFAULT_PLAYER_BUTTONS: PlayerButton[] = [
   { key: 'lyrics', enabled: true },
   { key: 'speed', enabled: false },
   { key: 'sleep', enabled: false },
+  { key: 'jam', enabled: true },
   { key: 'queue', enabled: true },
 ];
 
@@ -850,7 +851,7 @@ function normalizeLyricsProviders(raw: unknown): LyricsProvider[] {
  */
 export type PlayerButtonsLayout = 'centered' | 'spread' | 'split';
 
-/** Saved order kept, unknown keys dropped, new ones added at the end. */
+/** Saved order kept, unknown keys dropped, new ones added. */
 function normalizePlayerButtons(raw: unknown): PlayerButton[] {
   if (!Array.isArray(raw)) return DEFAULT_PLAYER_BUTTONS.map((b) => ({ ...b }));
   const known = new Set(DEFAULT_PLAYER_BUTTONS.map((b) => b.key));
@@ -864,7 +865,10 @@ function normalizePlayerButtons(raw: unknown): PlayerButton[] {
     }
   }
   for (const def of DEFAULT_PLAYER_BUTTONS) {
-    if (!seen.has(def.key)) out.push({ ...def });
+    if (seen.has(def.key)) continue;
+    // The queue closes the row for most people: the new one goes before it.
+    const last = out[out.length - 1]?.key === 'queue' ? out.length - 1 : out.length;
+    out.splice(last, 0, { ...def });
   }
   return out;
 }

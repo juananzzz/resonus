@@ -34,6 +34,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COVER, canGoIntoPlaylist, songCoverUrl } from '@/api/data';
 import { type Song } from '@/api/subsonic';
 import { Cover } from '@/components/Cover';
+import { JamAvatars } from '@/components/jam/JamAvatars';
+import { JamGuestQueue, JamPending, useAddedBy, VotePill } from '@/components/jam/JamQueue';
 import { PlayingBars } from '@/components/PlayingBars';
 import { EmptyState } from '@/components/EmptyState';
 import { ExplicitBadge, useExplicitBadge } from '@/components/ExplicitBadge';
@@ -46,11 +48,13 @@ import { haptic } from '@/lib/haptics';
 import { reorderListPerf } from '@/lib/listPerf';
 import { useAuthStore } from '@/store/auth';
 import { mixSeedOf, SOURCE_FAVORITES, SOURCE_HISTORY, usePlayerStore } from '@/store/player';
+import { requestSearchFocus } from '@/lib/tabOrigin';
+import { useJam } from '@/store/jam';
 import { usePlaylistPicker } from '@/store/playlistPicker';
 import { useSavedQueues } from '@/store/savedQueues';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, spacing, themed, useTheme, tracking } from '@/theme';
+import { colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
 
 function SectionHeader({ title, gap }: { title: string; gap?: boolean }) {
   return <Text style={[styles.sectionHeader, gap && styles.sectionGap]}>{title}</Text>;
@@ -101,6 +105,10 @@ const QueueRow = memo(function QueueRow({
   const playNext = usePlayerStore((s) => s.playNext);
   const showListArtwork = useSettings((s) => s.showListArtwork);
   const toast = useToast((s) => s.show);
+  const inJam = useJam((s) => s.role !== 'off');
+  // Undefined past what the Jam publishes: no votes to show there yet.
+  const jamBy = useJam((s) => (state === 'upcoming' ? s.state?.next.find((x) => x[0] === item.id)?.[1] : undefined));
+  const addedBy = useAddedBy();
   const t = useT();
   const drag = useReorderableDrag();
   const swipeRef = useRef<SwipeableMethods>(null);
@@ -131,12 +139,19 @@ const QueueRow = memo(function QueueRow({
           <Text style={[styles.title, current && { color: colors.accent }]} numberOfLines={1}>
             {item.title}
           </Text>
-          <ArtistLine song={item} pageArtist={pageArtist} />
+          {jamBy ? (
+            <Text style={styles.artist} numberOfLines={1}>
+              {addedBy(jamBy, item)}
+            </Text>
+          ) : (
+            <ArtistLine song={item} pageArtist={pageArtist} />
+          )}
         </View>
       </Pressable>
 
       <View style={styles.actions}>
         {current ? <PlayingBars size={18} /> : null}
+        {inJam && jamBy !== undefined ? <VotePill id={item.id} /> : null}
         <Pressable
           hitSlop={6}
           accessibilityRole="button"
@@ -219,6 +234,8 @@ export default function QueueScreen() {
   const t = useT();
   const lang = useSettings((s) => s.language);
   const router = useRouter();
+  const jamRole = useJam((s) => s.role);
+  const jamMembers = useJam((s) => s.state?.members);
   const queue = usePlayerStore((s) => s.queue);
   const index = usePlayerStore((s) => s.index);
   const source = usePlayerStore((s) => s.source);
@@ -460,7 +477,8 @@ export default function QueueScreen() {
   // The title is centred over the whole bar, so it has to stay clear of the
   // icons on both sides: as much room on the left as the right side takes,
   // or a long word slides under them (#232).
-  const rightIcons = (radioMode ? 1 : 0) + (upcoming.length > 0 ? 1 : 0) + (queue.length > 0 ? 1 : 0);
+  const following = jamRole === 'guest';
+  const rightIcons = following ? 1 : (radioMode ? 1 : 0) + (upcoming.length > 0 ? 1 : 0) + (queue.length > 0 ? 1 : 0);
   const titleInset =
     spacing.lg + Math.max(1, rightIcons) * HEADER_ACTION_W + Math.max(0, rightIcons - 1) * spacing.sm;
 
@@ -482,7 +500,11 @@ export default function QueueScreen() {
           >
             {t('Queue')}
           </Text>
-          {upcoming.length > 0 && totalSec > 0 ? (
+          {jamRole !== 'off' ? (
+            <Text style={styles.headerSub} numberOfLines={1}>
+              {t('{count} listening', { count: jamMembers?.length ?? 1 })}
+            </Text>
+          ) : upcoming.length > 0 && totalSec > 0 ? (
             <Text style={styles.headerSub} numberOfLines={1}>
               {songsLabel(upcoming.length, lang)} · {formatTotalDuration(totalSec)}
             </Text>
@@ -493,7 +515,8 @@ export default function QueueScreen() {
               queue; tapping it stops it. No icon without radio, so it's not in the
               way. It's a button, not a toggle: one that disappears on turning off
               couldn't be turned back on. To resume, you start another mix. */}
-          {radioMode ? (
+          {following ? <JamAvatars users={(jamMembers ?? []).map((m) => m.user)} size={24} max={3} /> : null}
+          {radioMode && !following ? (
             <Pressable
               style={styles.headerAction}
               hitSlop={10}
@@ -507,7 +530,7 @@ export default function QueueScreen() {
               <Icon name="sparkles" size={22} color={accent} />
             </Pressable>
           ) : null}
-          {upcoming.length > 0 ? (
+          {upcoming.length > 0 && !following ? (
             <Pressable
               style={styles.headerAction}
               hitSlop={10}
@@ -523,7 +546,7 @@ export default function QueueScreen() {
               <Icon name="trash-outline" size={22} color={colors.textSecondary} />
             </Pressable>
           ) : null}
-          {queue.length > 0 ? (
+          {queue.length > 0 && !following ? (
             <Pressable
               style={styles.headerAction}
               hitSlop={10}
@@ -537,7 +560,10 @@ export default function QueueScreen() {
         </View>
       </View>
 
-      {current ? (
+      {jamRole === 'lead' ? <JamPending /> : null}
+      {following ? (
+        <JamGuestQueue padding={listPad} />
+      ) : current ? (
         <ReorderableList
           {...reorderListPerf}
           ref={listRef}
@@ -585,7 +611,7 @@ export default function QueueScreen() {
           onContentSizeChange={(_w: number, h: number) => {
             contentHeight.current = h;
           }}
-          contentContainerStyle={[styles.list, { paddingHorizontal: listPad }]}
+          contentContainerStyle={[styles.list, { paddingHorizontal: listPad }, jamRole !== 'off' && { paddingBottom: 80 }]}
         />
       ) : (
         <View style={styles.emptyWrap}>
@@ -611,6 +637,23 @@ export default function QueueScreen() {
         </View>
       )}
 
+      {jamRole !== 'off' ? (
+        <Pressable
+          style={({ pressed }) => [
+            styles.addSongs,
+            { backgroundColor: accent, bottom: insets.bottom + spacing.lg },
+            pressed && { opacity: 0.8 },
+          ]}
+          accessibilityRole="button"
+          onPress={() => {
+            requestSearchFocus();
+            router.dismissTo('/(tabs)/search');
+          }}
+        >
+          <Icon name="add" size={20} color={colors.onAccent} />
+          <Text style={styles.addSongsText}>{t('Add songs')}</Text>
+        </Pressable>
+      ) : null}
 
       <SheetModal openRef={menuRef}>
         {(close) => (
@@ -728,6 +771,17 @@ const styles = themed((colors) => ({
   headerTitle: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
   headerSub: { color: colors.textSecondary, fontSize: fontSize.xs, marginTop: 2 },
   list: { flexGrow: 1, paddingBottom: spacing.sm },
+  addSongs: {
+    position: 'absolute',
+    alignSelf: 'center',
+    height: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.pill,
+  },
+  addSongsText: { color: colors.onAccent, fontSize: fontSize.md, fontWeight: '500' },
   emptyWrap: { flex: 1, justifyContent: 'center' },
   sectionHeader: {
     color: colors.textSecondary,

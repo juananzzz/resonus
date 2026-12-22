@@ -11,6 +11,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Added
 
+- On Navidrome, Jam: people with an account on the same server hear the same song at the same time, each on their own phone, with a shared queue to add songs to and vote on. Join from Home, with a code, a link or a QR, and hand the lead to somebody else (#90).
 - Pressing the tab you are already on scrolls its list back to the top: Home, Explore, Your library and Settings.
 - On Navidrome, a shared link can be sent at a lower quality: pick a bitrate and a format in the share sheet, and the choice is remembered for the next link (#276).
 

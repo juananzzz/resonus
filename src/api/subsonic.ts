@@ -5,6 +5,7 @@
  * salt (s), and the token (t = md5(password + salt)). This way the password
  * is never sent in the clear. See https://www.subsonic.org/pages/api.jsp
  */
+import { isJamList } from '@/lib/jam';
 import * as Crypto from 'expo-crypto';
 // Not the global `fetch`. React Native's stops delivering answers once the app
 // is in the background: measured at eleven requests sent and none resolved or
@@ -970,7 +971,15 @@ export async function getPlaylists(auth: SubsonicAuth): Promise<Playlist[]> {
   const lists = res.playlists?.playlist ?? [];
   // Ampache mixes its stock smartlists (owner "System": "Album 1*"…) with
   // the user's lists; they're hidden because they aren't editable from the app.
-  return isAmpache(auth.serverType) ? lists.filter((p) => p.owner !== 'System') : lists;
+  if (isAmpache(auth.serverType)) return lists.filter((p) => p.owner !== 'System');
+  // Nor what the phones of a Jam write to each other (see `lib/jam`).
+  return lists.filter((p) => !isJamList(p));
+}
+
+/** The playlists the phones of a Jam talk through (see `lib/jam`), all of them. */
+export async function getJamLists(auth: SubsonicAuth): Promise<Playlist[]> {
+  const res = await request<{ playlists?: { playlist?: Playlist[] } }>(auth, 'getPlaylists.view');
+  return (res.playlists?.playlist ?? []).filter(isJamList);
 }
 
 export async function getPlaylist(
@@ -1056,10 +1065,23 @@ export async function reorderPlaylist(
   const params = authParams(auth);
   params.set('playlistId', id);
   for (const sid of songIds) params.append('songId', sid);
+  await postForm(auth, 'createPlaylist.view', params);
+}
+
+/** What a phone in a Jam has to say, in its own playlist. Too long for a URL. */
+export async function writeJamList(auth: SubsonicAuth, id: string, comment: string): Promise<void> {
+  const params = authParams(auth);
+  params.set('playlistId', id);
+  params.set('comment', comment);
+  params.set('public', 'true');
+  await postForm(auth, 'updatePlaylist.view', params);
+}
+
+async function postForm(auth: SubsonicAuth, endpoint: string, params: URLSearchParams): Promise<void> {
   assertCanRequest();
-  netTally('createPlaylist.view', params.toString().length);
+  netTally(endpoint, params.toString().length);
   const json = await withDeadline(REQUEST_TIMEOUT_MS, async (signal) => {
-    const res = await fetch(`${auth.serverUrl}/rest/createPlaylist.view`, {
+    const res = await fetch(`${auth.serverUrl}/rest/${endpoint}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: params.toString(),

@@ -61,6 +61,7 @@ const BUTTON_ICON: Record<PlayerButtonKey, keyof typeof Icon.glyphMap> = {
   devices: 'laptop-outline',
   lyrics: 'mic-outline',
   speed: 'speedometer-outline',
+  jam: 'people-outline',
   sleep: 'moon-outline',
   queue: 'layers-outline',
 };
