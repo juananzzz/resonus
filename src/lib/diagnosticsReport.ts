@@ -13,6 +13,7 @@ import { widgetStatus } from '@/lib/homeWidget';
 import { coverSourceOf, mirrorCoverState } from '@/lib/mirrorCovers';
 import { repairStatus } from '@/lib/navidromeRepair';
 import { formatMs, pastEvents, perfEnabled, perfEvents, perfReport, perfTime } from '@/lib/perfLog';
+import { staleStatus } from '@/lib/staleDownloads';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, useDownloads } from '@/store/downloads';
 import { useJukebox } from '@/store/jukebox';
@@ -58,6 +59,7 @@ export function profileLines(): string[] {
     // Navidrome 0.64 renumbers every id and this is what repaired it. Silent
     // everywhere else, so this line is the only way to tell what it did.
     `id repair: ${repairStatus()}`,
+    `stale downloads: ${staleStatus()}`,
     `song sorts: ${(auth || offline ? songListSorts() : []).join(', ') || '—'}`,
     `costly settings: ${costly || 'none'}`,
   ];
