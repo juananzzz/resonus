@@ -197,7 +197,7 @@ export function unshuffled(queue: Song[], original: Song[], current: Song): { qu
 }
 
 /** SecureStore only accepts keys with [A-Za-z0-9._-]; the URL has `:` and `/`. */
-function safeKey(s: string): string {
+export function safeKey(s: string): string {
   return s.replace(/[^A-Za-z0-9._-]/g, '_');
 }
 

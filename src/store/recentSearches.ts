@@ -1,6 +1,7 @@
 /** Recent searches, kept per profile, for the Search screen. */
 import { create } from 'zustand';
 
+import { safeKey } from '@/lib/queue';
 import { primaryUrl } from '@/lib/serverUrls';
 import { getItem, setItem } from '@/lib/storage';
 import { useAuthStore } from './auth';
@@ -37,12 +38,6 @@ function itemKey(i: RecentItem): string {
   return `${i.kind}:${i.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}`;
 }
 
-// SecureStore only accepts keys with [A-Za-z0-9._-]; sanitize serverUrl/username
-// (the URL contains ':' and '/') to avoid passing an invalid key.
-function safe(s: string): string {
-  return s.replace(/[^A-Za-z0-9._-]/g, '_');
-}
-
 /**
  * One history per PROFILE, not per mode. A server account that goes offline is
  * the same account with the same history; keying it by mode meant the list in
@@ -52,7 +47,7 @@ function safe(s: string): string {
  */
 function storageKey(): string {
   const { auth, offline } = useAuthStore.getState();
-  if (auth) return `resonus.recentSearches.server.${safe(primaryUrl(auth))}.${safe(auth.username)}`;
+  if (auth) return `resonus.recentSearches.server.${safeKey(primaryUrl(auth))}.${safeKey(auth.username)}`;
   if (offline) return 'resonus.recentSearches.offline';
   return 'resonus.recentSearches';
 }

@@ -20,6 +20,7 @@ import { hashKey } from './localLibrary';
 import { closeMirrorFor } from './mirrorDb';
 import { removeMirrorCovers } from './mirrorCovers';
 import { closePodcastDb, podcastDbDir } from './podcastDb';
+import { safeKey } from './queue';
 import { primaryUrl } from './serverUrls';
 import { fileName as savedQueuesFile } from './savedQueues';
 import { closeCacheDb } from './songCacheDb';
@@ -35,7 +36,13 @@ const SCOPED_KEYS = [
   'resonus.localFavorites',
   'resonus.localPlaylists',
   'resonus.librarySizes',
+  'resonus.localPlayCounts',
+  'resonus.idRepair',
+  'resonus.staleCheck',
 ];
+
+/** The older ones, stored as `<key>.server.<url>.<user>`. */
+const ACCOUNT_KEYS = ['resonus.queue', 'resonus.playHistory', 'resonus.recentSearches'];
 
 const DOWNLOADS_DIR = `${FileSystem.documentDirectory}downloads/`;
 const MIRROR_DIR = `${FileSystem.documentDirectory}library-mirror/`;
@@ -100,7 +107,14 @@ export async function deleteProfileData(auth: SubsonicAuth): Promise<void> {
   // would come back as songs it cannot play.
   await remove(`${FileSystem.documentDirectory}${savedQueuesFile(scope)}`);
 
+  // What was changed offline and never reached the server.
+  await remove(`${FileSystem.documentDirectory}offline-queue/${scope}.json`);
+
   for (const key of SCOPED_KEYS) {
     await deleteItem(`${key}.${scope}`).catch(() => {});
+  }
+  const account = `${safeKey(primaryUrl(auth))}.${safeKey(auth.username)}`;
+  for (const key of ACCOUNT_KEYS) {
+    await deleteItem(`${key}.server.${account}`).catch(() => {});
   }
 }

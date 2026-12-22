@@ -16,6 +16,10 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- History: a song played in the first moments after opening the app no longer replaces the whole saved history, and opening "Recently played" songs right after starting one no longer drops it.
+- Podcasts: a show whose feed failed once no longer keeps saying it could not be read when the feed has nothing new since.
+- Podcasts: a feed that comes back empty for a moment no longer deletes the show's episodes and their downloads.
+- Removing a server profile also removes its play history, recent searches, last queue, play counts and unsent offline changes.
 - Equalizer: when it is on, the app plays a moment of sound too quiet to hear as it opens, so the loud pop some phones make on the first sound does not land on the first song (#393).
 - The navigation bar no longer turns invisible after closing the player, the queue or the lyrics while the app is busy.
 - Downloads the server no longer knows, after a library is added again on Navidrome, are matched to their new ids in the background: the file is kept, or removed when the same song was already downloaded again, so albums stop showing twice offline.

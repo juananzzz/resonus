@@ -230,29 +230,33 @@ export async function refreshChannel(input: string): Promise<PodcastChannel> {
     ? { etag: stored.etag, lastModified: stored.lastModified }
     : undefined;
 
-  let read: FeedRead;
-  try {
-    read = await resolveFeed(await get(url, FEED_ACCEPT, since));
-  } catch (e) {
-    // Keyed by the stored feed, or a refresh would file the show twice.
-    if (!stored) throw e;
+  const failed = async (kept: PodcastChannel, e: unknown) => {
     await Db.saveChannel(s, {
-      ...stored,
-      feedUrl: url,
+      ...kept,
       error: e instanceof FeedError ? e.code : 'http',
       refreshedAt: Date.now(),
     });
     // The lists show the error a feed read wrote down, so they ask again —
     // the show's own screen is the query that is running and answers itself.
     invalidatePodcastLists();
+  };
+
+  let read: FeedRead;
+  try {
+    read = await resolveFeed(await get(url, FEED_ACCEPT, since));
+  } catch (e) {
+    // Keyed by the stored feed, or a refresh would file the show twice.
+    if (stored) await failed({ ...stored, feedUrl: url }, e);
     throw e;
   }
 
   // The publisher answered "unchanged": what is stored is what it lists now, so
   // the episodes, the downloads and the picture stay and only the clock moves.
-  // Only reachable when a row under this address was read conditionally.
+  // Only reachable when a row under this address was read conditionally. An
+  // earlier read's error goes: this one got through.
   if (read.notModified && stored) {
     const kept: PodcastChannel = { ...stored, refreshedAt: Date.now() };
+    delete kept.error;
     await Db.saveChannel(s, kept);
     invalidatePodcastLists();
     return kept;
@@ -272,6 +276,13 @@ export async function refreshChannel(input: string): Promise<PodcastChannel> {
   const had = new Map<string, number>(
     (await Db.listAllEpisodes(s, id)).map((e) => [e.id, e.firstSeenAt ?? 0]),
   );
+  // A feed that listed episodes and now lists none is a publisher having a bad
+  // moment, and replacing would delete the downloads along with the episodes.
+  if (existing && had.size > 0 && feed.items.length === 0) {
+    const e = new FeedError('notFeed');
+    await failed(existing, e);
+    throw e;
+  }
   const landedAt = Date.now();
   const episodes = sortEpisodes(feed.items).map((item) => {
     const episode = toEpisode(id, item);
@@ -312,8 +323,10 @@ export async function refreshChannel(input: string): Promise<PodcastChannel> {
   // filed this one is not asked for its bytes again.
   if (channel.imageUrl) channel.artFile = await Db.savePodcastArt(s, id, channel.imageUrl, existing?.artFile);
 
-  await Db.saveChannel(s, channel);
+  // The episodes first: the row carries the validators, and filed without its
+  // episodes it would be told "unchanged" from then on and never get them.
   await Db.replaceEpisodes(s, id, episodes);
+  await Db.saveChannel(s, channel);
   if (landed > 0 && had.size > 0 && (await Db.autoDownloadIds(s)).has(id)) {
     const newest = episodes.filter((e) => e.firstSeenAt === landedAt && e.url).slice(0, AUTO_DOWNLOAD_EPISODES);
     void useDownloads.getState().autoDownloadEpisodes(
