@@ -16,6 +16,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Offline, Home no longer shows what another device was playing when the server was last reached.
 - Opening the app reads the profile's downloads, settings and libraries once instead of twice.
 - On a library with too few artists to fill every radio on Home, the radios are no longer rebuilt, and replaced, every time the app opens.
 - Suggested songs under a playlist keep to the libraries turned on in the profile, instead of suggesting songs from every library on the server (#408).
