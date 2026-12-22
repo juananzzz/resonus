@@ -501,13 +501,16 @@ export function TrackListView({
    *  worklet callbacks with nowhere to run, which is what made a row arm a drag
    *  and then never move. And the pan must not carry the upward `failOffsetY`
    *  the ordinary one uses to cancel a scroll — a drag that may travel up a
-   *  list is the same pan — nor an `activeOffsetY`, which delays `onBegin` past
-   *  the touchdown the library measures the drag from.
+   *  list is the same pan. It does wait for a vertical move, either way: left to
+   *  start on any travel it took a sideways one first, and cancelled the row's
+   *  swipe, which asks for more. `onBegin` still comes at the touchdown the
+   *  library measures the drag from.
    *
    *  A worklet sees numbers, not the app's state, so it answers only the travel
    *  it can see and hands the rest of the decision over to JS.
    */
   const revealPanList = Gesture.Pan()
+    .activeOffsetY([-10, 10])
     .onChange((e) => {
       'worklet';
       if (e.translationY > 60) {

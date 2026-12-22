@@ -9,6 +9,10 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+### Fixed
+
+- Playlists: swiping a song sideways works again at any speed; the list was taking the gesture for itself.
+
 ## [0.8.13] - 2026-12-22
 
 ### Added
