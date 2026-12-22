@@ -137,6 +137,10 @@ export function JamGuestQueue({ padding }: { padding: number }) {
           {state.cur ? line(state.cur, 'playing') : <Text style={styles.sub}>{t('Nothing is playing')}</Text>}
           {state.next.length > 0 ? (
             <Text style={[styles.header, { marginTop: spacing.lg }]}>{t('Next, most voted first')}</Text>
+          ) : state.add !== 'me' ? (
+            <Text style={[styles.sub, { marginTop: spacing.lg }]}>
+              {t('Nothing else is coming. Add a song so the music goes on.')}
+            </Text>
           ) : null}
         </>
       }

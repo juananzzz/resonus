@@ -930,6 +930,7 @@
     "{name} wants to add": "Above a song waiting for the leader's yes or no",
     "Not in your libraries": "In place of the title of a Jam song this account cannot see",
     "Nothing is playing": "In the Jam's queue, when there is no current song",
+    "Nothing else is coming. Add a song so the music goes on.": "In the Jam's queue, under the current song, when there is nothing after it",
     "Next, most voted first": "Heading over the Jam's next songs",
     "And {count} more": "Under the Jam's queue: how many more songs are not shown",
     "Waiting for approval": "Heading over the user's own songs the leader has not accepted yet",

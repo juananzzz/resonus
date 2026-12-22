@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1112 of them.
+Every string the app can show, under the screen it shows up on. 1113 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -695,6 +695,7 @@ you are actually typing into, which is easier than reading it here.
 | `Next, most voted first` | Heading over the Jam's next songs |
 | `No` | A setting value meaning none or zero, not the answer to a question: no crossfade, no seek buttons |
 | `Not in your libraries` | In place of the title of a Jam song this account cannot see |
+| `Nothing else is coming. Add a song so the music goes on.` | In the Jam's queue, under the current song, when there is nothing after it |
 | `Nothing is playing` | In the Jam's queue, when there is no current song |
 | `Only {name} can add songs to this Jam` | Notice |
 | `Play a song or album to start the queue.` | The line under the empty queue |

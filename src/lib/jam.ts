@@ -268,7 +268,7 @@ const STOP_SEC = 0.01;
 export function correctionRate(off: number, correcting: boolean): number {
   const gap = Math.abs(off);
   if (gap < (correcting ? STOP_SEC : START_SEC)) return 1;
-  return 1 + Math.sign(off) * Math.min(0.06, Math.max(0.01, gap / 8));
+  return 1 + Math.sign(off) * Math.min(0.06, Math.max(0.01, gap / 3));
 }
 
 /** One look at the server's clock: when it was asked, answered, and what it said. */

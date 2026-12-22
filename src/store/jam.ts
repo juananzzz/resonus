@@ -89,8 +89,12 @@ const DRIFT_SEC = 0.05;
 const DRIFT_CAST_SEC = 1.5;
 /** Behind by more than this it jumps: a slow correction would take too long. */
 const JUMP_SEC = 0.7;
-/** The same after jumping twice in a song, where jumping is not helping. */
+/** Right after a skip or a pause, where one more small jump is not heard. */
+const JUMP_FRESH_SEC = 0.3;
+/** The same after jumping twice in a row, where jumping is not helping. */
 const JUMP_AGAIN_SEC = 3;
+/** Long enough since the last jump for it not to count any more. */
+const JUMP_FORGET_MS = 15_000;
 /** After a load or a jump the player needs a moment before it can be judged. */
 const SETTLE_MS = 2000;
 /** Close to a change of song each phone makes it on its own. */
@@ -183,10 +187,12 @@ let loading = false;
 let settleUntil = 0;
 let stoppedAt = 0;
 let correcting = false;
-let jumps = { song: '', n: 0 };
+let jumps = { song: '', n: 0, at: 0 };
 /** How long a jump takes to sound on this phone, learnt from the last one. */
 let seekLead = 0.2;
 let judgeSeek = false;
+/** The leader has just skipped, paused or gone on. */
+let fresh = false;
 /** Handed the lead over at this moment, and the new leader has not spoken. */
 let handedAt = 0;
 
@@ -486,6 +492,13 @@ async function readAsGuest(mine: Me) {
   await hear(mine, state);
 }
 
+/** Whether the leader is elsewhere than it would be by just playing on. */
+function moved(before: JamState | null, now: JamState): boolean {
+  if (!before || before.playing !== now.playing) return true;
+  const at = jamNow();
+  return Math.abs(expectedAt(before, at, lengthOf).pos - expectedAt(now, at, lengthOf).pos) > 0.5;
+}
+
 /** Takes in what the leader published. */
 async function hear(mine: Me, state: JamState) {
   if (state.out?.includes(mine.auth.username)) return ended(tg('You were removed from the Jam'));
@@ -520,6 +533,13 @@ async function hear(mine: Me, state: JamState) {
   for (const a of asks) if ('add' in a) coming.add(a.add);
   const whole = state.total <= state.next.length;
   const votes = useJam.getState().votes.filter((id) => id !== state.cur?.[0] && (!whole || coming.has(id)));
+  if (moved(useJam.getState().state, state)) {
+    // The leader skipped, paused or went on: getting there is not a failed try
+    // of this phone's, nor says how long a jump takes on it.
+    jumps = { song: '', n: 0, at: 0 };
+    judgeSeek = false;
+    fresh = true;
+  }
   const { open, add, ctl } = state;
   useJam.setState({ state, options: { open, add, ctl }, ...(votes.length !== useJam.getState().votes.length ? { votes } : {}) });
   void fetchSongs(mine, state);
@@ -634,9 +654,11 @@ function correct(id: string) {
     judgeSeek = false;
     if (Math.abs(off) < 3) seekLead = Math.min(3, Math.max(0, seekLead + off));
   }
-  if (jumps.song !== id) jumps = { song: id, n: 0 };
-  if (Math.abs(off) > (jumps.n < 2 ? JUMP_SEC : JUMP_AGAIN_SEC)) {
-    jumps.n++;
+  if (jumps.song !== id || Date.now() - jumps.at > JUMP_FORGET_MS) jumps = { song: id, n: 0, at: 0 };
+  const limit = fresh ? JUMP_FRESH_SEC : jumps.n < 2 ? JUMP_SEC : JUMP_AGAIN_SEC;
+  fresh = false;
+  if (Math.abs(off) > limit) {
+    jumps = { song: id, n: jumps.n + 1, at: Date.now() };
     jump(at + off + seekLead);
     judgeSeek = true;
     return;
@@ -649,6 +671,7 @@ function correct(id: string) {
 function jump(sec: number) {
   if (correcting) jamDeck.nudge(1);
   correcting = false;
+  judgeSeek = false;
   jamDeck.seek(sec);
   settleUntil = Date.now() + SETTLE_MS;
 }
@@ -905,6 +928,7 @@ function clear() {
   stoppedAt = 0;
   correcting = false;
   judgeSeek = false;
+  fresh = false;
   handedAt = 0;
   useJam.setState({ role: 'off', code: '', key: '', state: null, songs: {}, votes: [], paused: false });
   setGate();
@@ -1082,7 +1106,7 @@ export const useJam = create<JamStore>((set, get) => ({
   catchUp: () => {
     set({ paused: false });
     wantPlaying = null;
-    jumps = { song: '', n: 0 };
+    jumps = { song: '', n: 0, at: 0 };
     follow();
     void push();
   },
