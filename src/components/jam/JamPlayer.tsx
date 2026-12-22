@@ -12,14 +12,14 @@ import { openJamSheet } from '@/store/jamSheet';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { colors, fontSize, radius, spacing, themed } from '@/theme';
 
-/** Over the cover's bottom edge. */
-export function JamCoverPeople({ ring }: { ring: string }) {
+/** Over the cover's bottom edge, or `inside` it where there is no room below. */
+export function JamCoverPeople({ ring, inside }: { ring: string; inside: boolean }) {
   const t = useT();
   const members = useJam((s) => s.state?.members);
   if (!members?.length) return null;
   return (
     <Pressable
-      style={styles.people}
+      style={[styles.people, inside && { bottom: spacing.md, right: spacing.md }]}
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={t('{count} listening', { count: members.length })}

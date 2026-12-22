@@ -3,7 +3,19 @@
  * joining, inviting, and who is in it (#90).
  */
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, Share, Switch, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Keyboard,
+  Pressable,
+  ScrollView,
+  Share,
+  Switch,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Icon from '@/components/Icon';
 import { JamAvatar } from '@/components/jam/JamAvatars';
@@ -30,14 +42,24 @@ export function JamSheet() {
   useEffect(() => {
     if (gone) closed();
   }, [gone, closed]);
+  // Scrolled down, a pull scrolls back up instead of closing the sheet.
+  const [scrolled, setScrolled] = useState<typeof page>(null);
+  const onTop = (atTop: boolean) => setScrolled(atTop ? null : page);
   return (
-    <SheetModal visible={page !== null && !gone} onClosed={closed}>
+    <SheetModal
+      visible={page !== null && !gone}
+      panEnabled={scrolled !== page}
+      onClosed={() => {
+        setScrolled(null);
+        closed();
+      }}
+    >
       {(close) => (
-        <Lifted>
+        <Lifted key={page} onTop={onTop}>
           {page === 'start' ? <Start /> : null}
           {page === 'join' ? <Join close={close} /> : null}
           {page === 'invite' ? <Invite /> : null}
-          {page === 'people' ? <People close={close} /> : null}
+          {page === 'people' ? <People close={close} onTop={onTop} /> : null}
           {page === 'rules' ? <Rules /> : null}
         </Lifted>
       )}
@@ -45,8 +67,19 @@ export function JamSheet() {
   );
 }
 
-/** Raised over the keyboard, which a Modal does not do on its own on Android. */
-function Lifted({ children }: { children: React.ReactNode }) {
+type OnTop = (atTop: boolean) => void;
+
+/** What the screen leaves for a sheet, short of its handle and margins. */
+function useRoom(): number {
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  return height - insets.top - insets.bottom - 56;
+}
+
+/** Raised over the keyboard, which a Modal does not do on its own on Android,
+ *  and scrolled where it does not fit: a phone on its side. */
+function Lifted({ children, onTop }: { children: React.ReactNode; onTop: OnTop }) {
+  const room = useRoom();
   const [up, setUp] = useState(0);
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', (e) => setUp(e.endCoordinates.height));
@@ -56,7 +89,19 @@ function Lifted({ children }: { children: React.ReactNode }) {
       hide.remove();
     };
   }, []);
-  return <View style={{ paddingBottom: up }}>{children}</View>;
+  return (
+    <View style={{ paddingBottom: up }}>
+      <ScrollView
+        style={{ maxHeight: Math.max(140, room - up) }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={(e) => onTop(e.nativeEvent.contentOffset.y <= 0)}
+      >
+        {children}
+      </ScrollView>
+    </View>
+  );
 }
 
 function Button({
@@ -299,7 +344,7 @@ function Invite() {
       </View>
       {last ? (
         <View style={styles.joined}>
-          <JamAvatar user={last.user} size={32} />
+          <JamAvatar user={last.user} among={members!.map((m) => m.user)} size={32} />
           <Text style={styles.joinedText}>{t('{name} is in', { name: jamName(last.user) })}</Text>
         </View>
       ) : null}
@@ -307,8 +352,9 @@ function Invite() {
   );
 }
 
-function People({ close }: { close: Close }) {
+function People({ close, onTop }: { close: Close; onTop: OnTop }) {
   const t = useT();
+  const room = useRoom();
   const { role, state, key } = useJam();
   const open = useJamSheet((s) => s.open);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -323,7 +369,13 @@ function People({ close }: { close: Close }) {
   return (
     <>
       <Text style={styles.title}>{t('{count} listening', { count: members.length })}</Text>
-      <ScrollView style={{ maxHeight: 340 }}>
+      <ScrollView
+        // Half a row at the end, which is what says there are more.
+        style={{ maxHeight: Math.max(110, Math.min(368, room - 170)) }}
+        nestedScrollEnabled
+        scrollEventThrottle={16}
+        onScroll={(e) => onTop(e.nativeEvent.contentOffset.y <= 0)}
+      >
         {members.map((m) => {
           const self = m.key === key;
           const lead = m.key === state.lead;
@@ -335,7 +387,7 @@ function People({ close }: { close: Close }) {
                 accessibilityRole={self || role !== 'lead' ? undefined : 'button'}
                 onPress={() => setChosen(chosen === m.key ? null : m.key)}
               >
-                <JamAvatar user={m.user} size={40} />
+                <JamAvatar user={m.user} among={members.map((x) => x.user)} size={40} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.label} numberOfLines={1}>
                     {self ? t('You') : jamName(m.user)}

@@ -197,8 +197,10 @@ export function jamNow(): number {
   return Date.now() + clockOffset(samples);
 }
 
+/** How somebody is called on screen; who signs in with an address, by what is before the @. */
 export function jamName(user: string): string {
-  return user ? user[0].toUpperCase() + user.slice(1) : '';
+  const name = user.indexOf('@') > 0 ? user.slice(0, user.indexOf('@')) : user;
+  return name ? name[0].toUpperCase() + name.slice(1) : '';
 }
 
 export function leaderOf(state: JamState | null): JamMember | undefined {
@@ -416,6 +418,8 @@ async function attend(mine: Me, user: string, ask: JamRequest) {
     });
     if (!shareable(song) || me !== mine) return;
     useJam.setState((s) => ({ songs: { ...s.songs, [song.id]: song } }));
+    // On its way already: the vote that comes with asking is all it needs.
+    if (isComing(song.id)) return;
     if (options.add === 'ask') {
       if (pending.length < 10 && !pending.some(([id]) => id === song.id)) pending = [...pending, [song.id, user]];
       toast(tg('{name} wants to add “{title}”', { name: jamName(user), title: song.title }));
@@ -432,12 +436,21 @@ async function attend(mine: Me, user: string, ask: JamRequest) {
   else if (p.isPlaying !== (ask.cmd === 'play')) p.toggle();
 }
 
+function isComing(id: string): boolean {
+  const { queue, index } = usePlayerStore.getState();
+  return queue.slice(index + 1).some((s) => s.id === id);
+}
+
 /** Into the leader's queue, once: a second request for it is only a vote. */
 function addSong(song: Song, user: string) {
-  const p = usePlayerStore.getState();
-  if (p.queue.slice(p.index + 1).some((s) => s.id === song.id)) return;
+  if (isComing(song.id)) return;
   addedBy.set(song.id, user);
+  const p = usePlayerStore.getState();
+  // The queue had run out and everybody was waiting in silence: on with this.
+  const over =
+    !p.isPlaying && p.index === p.queue.length - 1 && p.durationSec > 0 && p.durationSec - p.positionSec < 1;
   p.addToQueue(song);
+  if (over) p.jumpTo(p.index + 1);
 }
 
 /** The voted ones first. True when that moved something. */
@@ -841,6 +854,8 @@ function takeLead(newTerm: number, who: JamMember[], rest: Song[] = []) {
     ...who.filter((m) => m.key !== mine.key),
   ];
   acks = new Map();
+  // Asked of the one who led before: numbered again if this phone follows later.
+  asks = [];
   useJam.setState({ role: 'lead', paused: false });
   setGate();
   if (correcting) jamDeck.nudge(1);

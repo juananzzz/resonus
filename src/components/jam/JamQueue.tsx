@@ -1,5 +1,5 @@
 /** The queue while in a Jam: who added each song, its votes, and what waits for a yes. */
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { COVER, songCoverUrl } from '@/api/data';
 import type { Song } from '@/api/subsonic';
@@ -33,14 +33,14 @@ export function VotePill({ id }: { id: string }) {
       hitSlop={6}
       accessibilityRole="button"
       accessibilityState={{ selected: mine }}
-      accessibilityLabel={t('Vote')}
+      accessibilityLabel={`${t('Vote')}, ${votes}`}
       onPress={() => {
         haptic('light');
         useJam.getState().vote(id);
       }}
     >
       <Icon name={mine ? 'heart' : 'heart-outline'} size={16} color={ink} />
-      <Text style={[styles.voteText, { color: ink }]}>{votes}</Text>
+      {votes > 0 ? <Text style={[styles.voteText, { color: ink }]}>{votes}</Text> : null}
     </Pressable>
   );
 }
@@ -50,9 +50,14 @@ export function JamPending() {
   const t = useT();
   const pending = useJam((s) => s.state?.pending);
   const songs = useJam((s) => s.songs);
+  const { height } = useWindowDimensions();
   if (!pending?.length) return null;
   return (
-    <View style={styles.pendingList}>
+    // Many at once scroll on their own, and leave the queue its place.
+    <ScrollView
+      style={{ flexGrow: 0, maxHeight: height * 0.38, marginBottom: spacing.md }}
+      contentContainerStyle={styles.pendingList}
+    >
       {pending.map(([id, by]) => {
         const song = songs[id];
         if (!song) return null;
@@ -89,7 +94,7 @@ export function JamPending() {
           </View>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -164,14 +169,16 @@ const styles = themed((colors) => ({
   vote: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
     height: 32,
+    minWidth: 54,
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHighlight,
   },
   voteText: { fontSize: fontSize.sm, fontWeight: '500' },
-  pendingList: { paddingHorizontal: spacing.lg, gap: spacing.sm, marginBottom: spacing.sm },
+  pendingList: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   pending: { backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   round: {
     width: 38,

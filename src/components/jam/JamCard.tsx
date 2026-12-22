@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { COVER, songCoverUrl } from '@/api/data';
 import { getSong } from '@/api/subsonic';
@@ -70,6 +70,8 @@ function JamCard({ room }: { room: Room }) {
     enabled: !!id && !!auth,
     staleTime: Infinity,
   });
+  // The whole card, also on a phone on its side: narrower, its edge showed.
+  const wide = Math.max(400, useWindowDimensions().width);
   const name = t("{name}'s Jam", { name: jamName(leaderOf(room.state)?.user ?? room.host) });
   const join = async () => {
     if (busy) return;
@@ -88,8 +90,8 @@ function JamCard({ room }: { room: Room }) {
       onPress={() => void join()}
     >
       {song ? (
-        <View style={styles.back}>
-          <Cover uri={songCoverUrl(song, COVER.card)} size={400} />
+        <View style={[styles.back, { top: (HEIGHT - wide) / 2 }]}>
+          <Cover uri={songCoverUrl(song, COVER.card)} size={wide} />
         </View>
       ) : null}
       <LinearGradient
@@ -131,7 +133,7 @@ const styles = themed(() => ({
     padding: spacing.lg,
     backgroundColor: '#17171c',
   },
-  back: { position: 'absolute', right: 0, top: (HEIGHT - 400) / 2 },
+  back: { position: 'absolute', right: 0 },
   heading: { color: '#ffffffb3', fontSize: fontSize.xs, fontWeight: '500', letterSpacing: 1.2 },
   title: { color: '#fff', fontSize: fontSize.xl, fontWeight: '500', letterSpacing: tracking.title, marginTop: 2 },
   song: { color: '#ffffffd9', fontSize: fontSize.sm, marginTop: 2 },

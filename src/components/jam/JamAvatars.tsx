@@ -9,15 +9,35 @@ import { useAuthStore } from '@/store/auth';
 import { avatarKey } from '@/store/avatars';
 import { colors, radius } from '@/theme';
 
-const TONES = ['#FF7A59', '#2BB8A3', '#F2B33D', '#5AA9F5', '#E86FA8', '#9BC53D', '#B58CF2', '#F2784B'];
+const TONES = ['#FF7A59', '#2BB8A3', '#F2B33D', '#5AA9F5', '#E86FA8', '#9BC53D', '#B58CF2', '#8FA2FF'];
 
-export function toneOfUser(user: string): string {
-  let n = 0;
-  for (const c of user) n = (n * 31 + c.charCodeAt(0)) >>> 0;
-  return TONES[n % TONES.length];
+/** One of their own, and nobody else's while there are colours to go round. */
+function toneOf(user: string, among: string[]): string {
+  const taken = new Set<number>();
+  for (const one of new Set([...among, user])) {
+    let n = 0;
+    for (const c of one) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+    n %= TONES.length;
+    if (taken.size === TONES.length) taken.clear();
+    while (taken.has(n)) n = (n + 1) % TONES.length;
+    if (one === user) return TONES[n];
+    taken.add(n);
+  }
+  return TONES[0];
 }
 
-export function JamAvatar({ user, size, ring }: { user: string; size: number; ring?: string }) {
+/** `among`: everybody in the Jam, in its order, so the colours match everywhere. */
+export function JamAvatar({
+  user,
+  among,
+  size,
+  ring,
+}: {
+  user: string;
+  among: string[];
+  size: number;
+  ring?: string;
+}) {
   const auth = useAuthStore((s) => s.auth);
   const around = ring ? { borderWidth: 2, borderColor: ring, borderRadius: radius.pill } : null;
   return (
@@ -30,7 +50,7 @@ export function JamAvatar({ user, size, ring }: { user: string; size: number; ri
             width: size,
             height: size,
             borderRadius: radius.pill,
-            backgroundColor: toneOfUser(user),
+            backgroundColor: toneOf(user, among),
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -62,7 +82,7 @@ export function JamAvatars({
     <View style={{ flexDirection: 'row' }} pointerEvents="none">
       {shown.map((user, i) => (
         <View key={`${user}-${i}`} style={i > 0 && { marginLeft: -size * 0.3 }}>
-          <JamAvatar user={user} size={size} ring={ring} />
+          <JamAvatar user={user} among={users} size={size} ring={ring} />
         </View>
       ))}
       {rest > 0 ? (

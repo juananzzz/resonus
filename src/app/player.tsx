@@ -591,6 +591,8 @@ export default function PlayerScreen() {
    * below it — including any row added in the future, with no constants to
    * keep in sync.
    */
+  /** Where the cover really ends up in its slot: centred there on its side. */
+  const [coverY, setCoverY] = useState(0);
   const [coverBoxH, setCoverBoxH] = useState(remembered?.coverH ?? 0);
   /** And how wide it is, which stops being the screen the moment the cover and
    *  the controls sit side by side. */
@@ -601,15 +603,9 @@ export default function PlayerScreen() {
    *  What is remembered may be wrong, and the cover must not be seen correcting
    *  itself: that is the jump. */
   const [laidOut, setLaidOut] = useState(false);
-  // Another screen under an open player: what was measured describes the old
-  // one, so it goes and the page falls back to the estimate.
-  useEffect(() => {
-    if (lastLayout?.for === screenH) return;
-    setPageH(0);
-    setCoverBoxH(0);
-    setCoverBoxW(0);
-    setStarsH(0);
-  }, [screenH]);
+  // Turned on its side with the player open, all of these are measured again on
+  // their own. Clearing them here did it after the new ones had arrived, and
+  // the cover stayed pinned to the top.
   // The cover's size and vertical offset both come from the measured slot
   // (`coverBoxH`) and the page height (`pageH`), neither known on the first
   // paint. Rendered eagerly, the cover flashes full-width pinned to the top and
@@ -1502,7 +1498,10 @@ export default function PlayerScreen() {
                 panel's content only changes off-screen and a fade is pointless
                 here. An animated cover is not here at all: it is the background,
                 and the empty slot it leaves is what the picture shows through. */}
-            <Animated.View style={[{ width: fullBleed ? screenW - insets.left - insets.right : coverSize, height: fullBleed ? Math.max(coverSize, coverBoxH - starsBlock) : coverSize }, coverAppearStyle]}>
+            <Animated.View
+              style={[{ width: fullBleed ? screenW - insets.left - insets.right : coverSize, height: fullBleed ? Math.max(coverSize, coverBoxH - starsBlock) : coverSize }, coverAppearStyle]}
+              onLayout={(e) => setCoverY(e.nativeEvent.layout.y)}
+            >
               {!fullBleed && !isAnimatedCover && !animatedVideoBackground ? (
                 paneStyles.map((paneStyle, k) => {
                   const rel = paneRel(k);
@@ -1543,11 +1542,11 @@ export default function PlayerScreen() {
           </GestureDetector>
           {jamRole !== 'off' && !inlineLyrics ? (
             <View
-              style={[styles.jamOverCover, { top: fullBleed ? 0 : coverTopPad, width: coverSize, height: coverSize }]}
+              style={[styles.jamOverCover, { top: coverY, width: coverSize, height: coverSize }]}
               pointerEvents="box-none"
             >
               {jamPaused ? <JamCatchUp /> : null}
-              <JamCoverPeople ring={colors.background} />
+              <JamCoverPeople ring={colors.background} inside={landscape} />
             </View>
           ) : null}
           {/* Lyrics in place of the cover (setting): same frame, on top. */}
