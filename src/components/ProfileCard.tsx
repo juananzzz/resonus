@@ -1,11 +1,12 @@
 /**
  * The account at the top of Settings: who and where, a few numbers, and the
  * two things done to a profile from here (switch it, take it offline).
- * Tapping the head opens the profile page with its addresses and library.
+ * Tapping the head opens the profile page with its addresses and library, and
+ * a number the songs it counts.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { localInfo } from '@/api/data';
@@ -19,7 +20,7 @@ import { formatCount } from '@/lib/format';
 import { serverName } from '@/lib/serverLogo';
 import { useAuthStore } from '@/store/auth';
 import { avatarKey } from '@/store/avatars';
-import { anyDownloads, useDownloads } from '@/store/downloads';
+import { anyDownloads, countSongs, useDownloads } from '@/store/downloads';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
@@ -41,7 +42,8 @@ export function ProfileCard() {
   // Only offer going offline with something to listen to there. Before the
   // catalog is read an empty map means "not known yet", so the button stays.
   const hasDownloads = useDownloads((s) => !s.hydrated || anyDownloads(s));
-  const downloaded = useDownloads((s) => Object.keys(s.files).length);
+  const files = useDownloads((s) => s.files);
+  const downloaded = useMemo(() => countSongs(files), [files]);
 
   const { data: scan } = useQuery({
     queryKey: ['scanStatus'],
@@ -69,9 +71,9 @@ export function ProfileCard() {
 
   const stats = [
     // Offline the server's count is only a memory: what can be played is what is downloaded.
-    songs && !serverOffline ? { value: formatCount(songs, language), label: t('songs') } : null,
-    !local ? { value: formatCount(downloaded, language), label: t('downloaded') } : null,
-  ].filter((s): s is { value: string; label: string } => !!s);
+    songs && !serverOffline ? { value: formatCount(songs, language), label: t('songs'), href: '/browse/songs' } : null,
+    !local ? { value: formatCount(downloaded, language), label: t('downloaded'), href: '/browse/songs?downloaded=1&sort=added' } : null,
+  ].filter((s) => !!s);
 
   return (
     <View style={styles.card}>
@@ -103,14 +105,19 @@ export function ProfileCard() {
       {stats.length ? (
         <View style={styles.stats}>
           {stats.map((s) => (
-            <View key={s.label} style={styles.stat}>
+            <Pressable
+              key={s.label}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.stat, pressed && { opacity: 0.6 }]}
+              onPress={() => router.push(s.href as never)}
+            >
               <Text style={styles.statValue} numberOfLines={1}>
                 {s.value}
               </Text>
               <Text style={styles.statLabel} numberOfLines={1}>
                 {s.label}
               </Text>
-            </View>
+            </Pressable>
           ))}
         </View>
       ) : null}

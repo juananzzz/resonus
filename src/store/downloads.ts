@@ -1023,6 +1023,13 @@ interface DownloadsState {
   usageBytes: () => Promise<number>;
 }
 
+/** How many songs are downloaded. Podcast episodes share the map and are not songs. */
+export function countSongs(files: Record<string, string>): number {
+  let n = 0;
+  for (const id in files) if (!files[id].startsWith(PODCAST_ROOT)) n++;
+  return n;
+}
+
 /**
  * Is anything downloaded at all? A selector, not a count.
  *
