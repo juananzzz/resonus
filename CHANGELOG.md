@@ -12,6 +12,7 @@ Releases before 0.2.1 are only listed on the
 ### Added
 
 - Quality & playback: "Skip low-rated music" keeps what you rate low out of shuffle, mixes, radios, autoplay and Home. Rating an artist or an album is enough to leave out all of it, and it still plays if you pick it (#61).
+- Chromecast: cast to Chromecasts, TVs with Google Cast, Nest speakers and speaker groups, from the same list as the other speakers. Android only (#411).
 
 ### Changed
 
@@ -20,6 +21,8 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Wrapped works with the system's animations turned off; its stories were rushing past by themselves (#409).
+- An artist's Popular no longer lists the same song twice (#410).
 - Playlists: swiping a song sideways works again at any speed; the list was taking the gesture for itself.
 - Offline, an album no longer shows twice on the artist's page after the server changed its id, and its downloads can be deleted again.
 - Offline, an album leaves the artist's page once its downloads are deleted, unless it is a favorite.

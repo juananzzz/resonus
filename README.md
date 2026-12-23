@@ -77,7 +77,7 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 - **Synced lyrics**: karaoke view with tap-to-seek, word-by-word highlighting (TTML and enhanced LRC), full-screen mode, optional lookup on [LRCLIB](https://lrclib.net) and [lrc.red](https://lrc.red)
 - **Internet radio**: browse and manage your stations
 - **Podcasts**: search for a show or paste its feed, no server needed; download episodes, favorite them and queue them
-- **Cast to speakers**: UPnP/DLNA renderers and Sonos, with room grouping; local music streams to them too
+- **Cast to speakers**: Chromecast, UPnP/DLNA renderers and Sonos, with room grouping; local music streams to them too
 - **Android Auto** (experimental)
 - **Scrobbling**: plays reach Last.fm or ListenBrainz through your server, with your own rules for when a song counts
 - **Discord**: show what you're playing on your Discord profile

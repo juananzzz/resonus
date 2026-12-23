@@ -1,6 +1,6 @@
 /**
  * Audio output picker (Spotify Connect style): this phone, the server's own
- * speakers or a UPnP/DLNA renderer on the network. When opened it searches for
+ * speakers, or a Chromecast or UPnP/DLNA renderer on the network. When opened it searches for
  * renderers and keeps searching while it is up.
  *
  * Sonos speakers are the reason this is more than a list. They arrive one per
@@ -83,6 +83,13 @@ function outputIcon(kind: 'phone' | 'server' | 'group' | 'tv' | 'speaker', activ
   return <Icon name="volume-high-outline" size={22} color={color} />;
 }
 
+/** Its name, saying which is the Cast one when a TV is in the list both ways. */
+function outputLabel(device: UpnpDevice, devices: UpnpDevice[]): string {
+  const name = normalizeOutputDisplayName(device.name);
+  const twice = device.isCast && devices.some((d) => !d.isCast && d.address === device.address);
+  return twice ? `${name} (Cast)` : name;
+}
+
 export function OutputSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const t = useT();
   const toast = useToast((s) => s.show);
@@ -152,7 +159,7 @@ export function OutputSheet({ visible, onClose }: { visible: boolean; onClose: (
       if (coveredIds.has(device.id)) continue;
       rows.push({
         key: `upnp:${device.id}`,
-        label: normalizeOutputDisplayName(device.name),
+        label: outputLabel(device, devices),
         device,
         active: device.id === upnpId,
         groupSize: 1,

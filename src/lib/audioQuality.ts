@@ -58,6 +58,23 @@ export function transcodeTarget(
   return { bitRate, format };
 }
 
+/** What a Cast device plays by itself, by extension. */
+const CAST_PLAYS = new Set(['mp3', 'flac', 'ogg', 'oga', 'opus', 'aac', 'm4a', 'mp4', 'm4b', 'wav', 'wave', 'webm']);
+
+/**
+ * Can a Chromecast play this file as it is? Not ALAC, WMA, AIFF and the like,
+ * nor anything past 96 kHz: those are asked for as something else.
+ */
+export function castPlays(
+  song: Pick<Song, 'suffix' | 'bitDepth' | 'bitRate' | 'samplingRate'>,
+): boolean {
+  const ext = song.suffix?.toLowerCase() ?? '';
+  if ((song.samplingRate ?? 0) > 96000) return false;
+  // Not saying what it is, it gets its chance.
+  if (!ext) return true;
+  return CAST_PLAYS.has(ext) && !(EITHER.has(ext) && isLossless(song));
+}
+
 export function qualityLabel(
   song: Song,
   maxBitRate: number,

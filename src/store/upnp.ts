@@ -1,5 +1,7 @@
 /**
- * Integration with UPnP/DLNA renderers (native module modules/upnp-cast).
+ * Integration with UPnP/DLNA renderers and Google Cast devices (native module
+ * modules/upnp-cast). Both go by "upnp" from here on: the native side makes
+ * them behave the same.
  *
  * The player store remains the UI/source-of-truth queue. While connected to an
  * ordinary renderer, a native copy owns transport progression so Android can
@@ -11,7 +13,7 @@ import { create } from 'zustand';
 
 import { coverArtUrl as serverCoverArtUrl, streamUrl, type Song } from '@/api/backend';
 import { COVER } from '@/api/data';
-import { transcodeTarget } from '@/lib/audioQuality';
+import { castPlays, transcodeTarget } from '@/lib/audioQuality';
 import { localFileUrl, publishLocalFiles, stopLocalHttp } from '@/lib/localHttp';
 import { localCoverUrl } from '@/lib/localLibrary';
 import { note } from '@/lib/perfLog';
@@ -50,6 +52,8 @@ export interface UpnpDevice {
   address: string;
   isTV: boolean;
   isSonos?: boolean;
+  /** Google Cast: a Chromecast, a TV with it, a Nest speaker or a group of them. */
+  isCast?: boolean;
   groupId?: string | null;
   coordinatorId?: string | null;
 }
@@ -260,7 +264,9 @@ function looksRaw(name: string): boolean {
 function dedupeDevices(devices: UpnpDevice[]): UpnpDevice[] {
   const byAddress = new Map<string, UpnpDevice>();
   for (const d of devices) {
-    const key = d.address || d.id;
+    // A TV can be both a Cast device and a DLNA one, and a Cast group lives at
+    // the address of one of its speakers: those are outputs of their own.
+    const key = d.isCast ? d.id : d.address || d.id;
     const kept = byAddress.get(key);
     if (!kept || (looksRaw(kept.name) && !looksRaw(d.name))) byAddress.set(key, d);
   }
@@ -429,7 +435,13 @@ function serverStreamUrl(song: Song): string | undefined {
 /** The Wi-Fi quality settings, which are the ones a renderer on the LAN uses. */
 function castTarget(song: Song): { bitRate: number; format: string } {
   const s = useSettings.getState();
-  return transcodeTarget(song, s.maxBitRate, s.streamFormat, s.streamLosslessOnly);
+  const target = transcodeTarget(song, s.maxBitRate, s.streamFormat, s.streamLosslessOnly);
+  // Settled here and not when it is refused: the songs after the first are
+  // loaded by the native side, with nothing to fall back on.
+  if (target.bitRate <= 0 && currentUpnpDevice()?.isCast && !castPlays(song)) {
+    return { bitRate: CAST_MP3_BITRATE, format: 'mp3' };
+  }
+  return target;
 }
 
 /**
@@ -618,7 +630,8 @@ export async function upnpLoad(
     const ok = sonos
       ? await loadSonosQueue(queue, index, autoplay, startTimeSec, playMode)
       : await loadGenericUpnpQueue(queue, index, autoplay, startTimeSec, playMode);
-    if (ok && startTimeSec > 0) void native.seek(startTimeSec * 1000);
+    // A Cast device was told where to start with the song itself.
+    if (ok && startTimeSec > 0 && !currentUpnpDevice()?.isCast) void native.seek(startTimeSec * 1000);
     // Not every renderer starts on its own after being handed a URI: Sonos
     // waits for an explicit Play and otherwise sits silent while the app
     // believes it's playing. Sending it always is harmless — one that already
