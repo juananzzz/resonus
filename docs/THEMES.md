@@ -21,6 +21,8 @@ Only `background` is required. What is missing, or has a value that does not exi
 }
 ```
 
+A whole theme with its own tabs, Home and screens: [night-radio.json](themes/night-radio.json).
+
 ## Colors
 
 | Key | What it paints |
@@ -91,5 +93,81 @@ The rest are worked out from those five. To set one yourself, put it inside `col
 | `play` | `circle`, `square`, `pill`, `outline`, `bare` |
 | `playColor` | `app`, `accent`, `text` |
 | `progress` | `app`, `thin`, `thick`, `wave`, `blocks`, `dots` |
+
+## Layout
+
+Everything about what is where goes inside `layout`. All of it is optional.
+
+### Tabs: `tabs`
+
+The navigation bar, in order, up to 7. Each one is a name, or an object with `to`, `label` and `icon`:
+
+```json
+"tabs": ["index", { "to": "late", "label": "Late jazz", "icon": "moon" }, "library"]
+```
+
+`to` is one of the screens of the theme (below) or: `index` (Home), `search`, `library`, `explore`, `options` (Settings), `browse-albums`, `browse-artists`, `browse-songs`, `browse-genres`, `browse-podcasts`, `browse-radio`.
+
+`icon` is any name from [Ionicons](https://ionic.io/ionicons), without `-outline`. Home is added when neither it nor Settings is there, so there is always a way back.
+
+### Your own screens: `screens`
+
+Up to 5. They open from a tab or from a button.
+
+```json
+"screens": [{ "id": "late", "title": "After midnight", "blocks": [ ... ] }]
+```
+
+`home` is the same list of blocks, for Home.
+
+| Block | What it takes |
+| --- | --- |
+| `"discover"` | Any shelf of Home by its name: `quickGrid`, `chips`, `discover`, `radios`, `playlists`, `recentlyAdded`, `newReleases`, `recentlyPlayed`, `mostPlayed`, `mostPlayedSongs`, `recentSongs`, `randomSongs`, `randomAlbums`, `randomArtists`, `savedQueues`, `podcasts`, `nextEpisode` |
+| `{ "type": "shelf" }` | The same with `name` and a `title` of your own |
+| `{ "type": "albums" }` | `from`: `newest`, `recent`, `frequent`, `random`, `byYear`, `highest`, `favorites`, `genre` (with `genre`) |
+| `{ "type": "songs" }` | `from`: `frequent`, `recent`, `random`, `favorites`, `genre` (with `genre`), `playlist` (with `playlist`, its name) |
+| `{ "type": "artists" }` | `from`: `random`, `favorites`, `all` |
+| `{ "type": "playlists" }` | |
+| `{ "type": "text" }` | `text`, `size`: `small`, `medium`, `large`, `huge`, and `align` |
+| `{ "type": "buttons" }` | `items`, like the tabs, and `columns` (1 to 4). They can also open `queue`, `history`, `favorites`, `settings`, `player`, `lyrics`, or start `shuffle` |
+| `{ "type": "line" }`, `{ "type": "space" }` | A line, or a gap of `size` |
+
+Albums, songs, artists and playlists also take `title`, `count` (1 to 60), `shape` (`row`, `grid`, `list`) and `columns` (1 to 5, for the grid).
+
+### Artist page: `artist`
+
+| Key | Values |
+| --- | --- |
+| `header` | `photo`, `round`, `none` |
+| `photoHeight` | 50 to 160, per cent |
+| `align` | `left`, `center` |
+| `albums` | `row`, `grid` |
+| `order`, `hidden` | `popular`, `albums`, `appearsOn`, `about`, `similar` |
+
+### Album and playlist page: `album`
+
+| Key | Values |
+| --- | --- |
+| `coverSize` | 0 to 130, per cent. 0 leaves it out |
+| `align` | `left`, `center` |
+| `hidden` | `artist`, `description`, `info`, `genres` |
+
+### Leaving things out: `hide`
+
+| Value | What goes |
+| --- | --- |
+| `homeTitle`, `homeCards` | The title of Home; the Jam, Wrapped and other devices cards |
+| `showAll` | The "Show all" next to a shelf |
+| `songMenu`, `songArtist`, `songNumber` | In lists: the three dots (holding the song still opens the menu), the artist, the number |
+| `miniButton`, `miniProgress` | In the mini player: its button, its progress line |
+| `playerSource`, `playerTimes`, `playerHeart` | In the player: where it is playing from, the times, the heart |
+
+### Calling things something else: `labels`
+
+Any text of the app, in English or as you read it, and what to say instead:
+
+```json
+"labels": { "Popular": "The hits", "Your library": "Mine" }
+```
 
 If the text or the accent does not stand out enough from the background, the app says so when the theme is imported and leaves it as you wrote it.

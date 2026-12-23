@@ -33,6 +33,7 @@ import { BarBlur, useBarBlur } from '@/components/BarBlur';
 import { useCompactTabBar, useTabBarHeight, useTabBarShown } from '@/hooks/useTabBar';
 import { motion } from '@/theme/motion';
 import { useT } from '@/i18n';
+import { themeTabs, type BarTab } from '@/lib/themeTabs';
 import { rememberTab, reselectTab, tabOrigin, TABS } from '@/lib/tabOrigin';
 import { useSettings } from '@/store/settings';
 import { cardEdge, colors, look, MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, radius, themed, useThemeMode } from '@/theme';
@@ -74,6 +75,9 @@ const GRADIENT_AT = [0, 0.19, 0.46, 0.69, 0.97] as const;
  */
 const GRADIENT_REACH = MINI_PLAYER_GAP + MINI_PLAYER_HEIGHT / 2;
 
+/** A theme names its own icons, and not all come in two weights. */
+const hasOutline = (icon: string) => `${icon}-outline` in Icon.glyphMap;
+
 export function GlobalTabBar() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -98,9 +102,20 @@ export function GlobalTabBar() {
   // changes underneath it.
   const mode = useThemeMode();
   const bottomTabs = useSettings((s) => s.bottomTabs);
+  // The user's order, and only the ones they kept (Settings › Navigation ›
+  // Navigation bar), or the ones of the theme that is on when it brings its
+  // own. `TABS` stays the catalogue: it is what says where each one goes and
+  // what it is called.
+  const tabs: BarTab[] =
+    themeTabs(t) ??
+    bottomTabs
+      .filter((tb) => tb.enabled)
+      .map(({ key }) => TABS.find((x) => x.segment === key))
+      .filter((tab): tab is (typeof TABS)[number] => !!tab)
+      .map((tab) => ({ ...tab, label: tab.bar ?? tab.label }));
   // Past five tabs a name no longer fits under its icon and gets cut in two:
   // icons alone read better than half-words.
-  const showLabels = useSettings((s) => s.showTabLabels) && theme.navLabels && bottomTabs.filter((t) => t.enabled).length <= 5;
+  const showLabels = useSettings((s) => s.showTabLabels) && theme.navLabels && tabs.length <= 5;
   const compact = useCompactTabBar();
   const barHeight = useTabBarHeight();
   const root = segments[0];
@@ -191,14 +206,7 @@ export function GlobalTabBar() {
       ) : null}
       {/* Where the glass starts, when something bright passes under it. */}
       {blur && !pills ? <View pointerEvents="none" style={styles.edge} /> : null}
-      {/* The user's order, and only the ones they kept (Settings › Navigation
-          › Navigation bar). `TABS` stays the catalogue: it is what says where
-          each one goes and what it is called. */}
-      {bottomTabs
-        .filter((t) => t.enabled)
-        .map(({ key }) => TABS.find((x) => x.segment === key))
-        .filter((tab): tab is (typeof TABS)[number] => !!tab)
-        .map((tab) => {
+      {tabs.map((tab) => {
         // On a tab screen the bar says which one you are on. Off the tabs
         // nothing is current, and the tab the stack came from is only marked
         // enough to keep the bar from looking dead.
@@ -220,7 +228,7 @@ export function GlobalTabBar() {
             ]}
             accessibilityRole="button"
             accessibilityState={{ selected: here }}
-            accessibilityLabel={t(tab.label)}
+            accessibilityLabel={tab.own ?? t(tab.label)}
             onPress={() => {
               // Already here: this is the second press, which is a screen's to
               // answer (Search puts the cursor in its box). Still navigates,
@@ -231,7 +239,7 @@ export function GlobalTabBar() {
           >
             <View style={[styles.iconBox, mark === 'pill' && styles.markPill]}>
               <Icon
-                name={here || from ? tab.icon : `${tab.icon}-outline`}
+                name={(on || !hasOutline(tab.icon) ? tab.icon : `${tab.icon}-outline`) as keyof typeof Icon.glyphMap}
                 size={25}
                 color={color}
               />
@@ -239,7 +247,7 @@ export function GlobalTabBar() {
             </View>
             {showLabels ? (
               <Text style={[styles.label, compact && styles.labelCompact, { color: labelColor }]} numberOfLines={1}>
-                {t(tab.bar ?? tab.label)}
+                {tab.own ?? t(tab.label)}
               </Text>
             ) : null}
           </Pressable>

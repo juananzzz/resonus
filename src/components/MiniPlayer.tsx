@@ -202,7 +202,9 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
   const blur = blurSet && own;
   const pillsSet = useSettings((s) => s.miniPlayerPills);
   const pills = pillsSet && own;
-  const buttons = useSettings((s) => s.miniPlayerButtons);
+  const { hide } = look().layout;
+  const buttonsSet = useSettings((s) => s.miniPlayerButtons);
+  const buttons = hide.includes('miniButton') ? null : buttonsSet;
   const showProgress = useSettings((s) => s.miniPlayerProgress);
   // Not "unless the file is on the phone": see the player screen, which had the
   // same test in the same two places and the same hole under it.
@@ -325,7 +327,7 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
         </Pressable>
       ) : null}
 
-          {showProgress ? <MiniProgress song={song} /> : null}
+          {showProgress && !hide.includes('miniProgress') ? <MiniProgress song={song} /> : null}
           {pills ? <View pointerEvents="none" style={styles.pillOutline} /> : null}
         </Pressable>
         </View>

@@ -646,7 +646,9 @@ export function TrackListView({
 
   // Without cover, the header is shorter: the gradient and bar collapse adjust
   // to a smaller distance so the transition fits.
-  const art = coverSize(screenW, screenH);
+  const { album: page } = look().layout;
+  const art = Math.round((coverSize(screenW, screenH) * page.coverSize) / 100);
+  const centred = page.align === 'center';
   const artRadius = useCoverRadius(art);
   // Where the square cover's content starts: the bar's own slice of the
   // screen plus the gap under it. The wide cover starts at zero instead -
@@ -1149,7 +1151,7 @@ export function TrackListView({
             wideCover.render(screenW, wideH, wideVisible)
           )}
         </Animated.View>
-      ) : hideCover ? null : (
+      ) : hideCover || art === 0 ? null : (
         <Animated.View style={[styles.coverCenter, { opacity: coverOpacity }]}>
           {/* Android draws no shadow from a transparent view's content
               the way iOS does: there it is a box shadow the size and
@@ -1177,7 +1179,7 @@ export function TrackListView({
           </View>
         </Animated.View>
       )}
-      <Text style={styles.title} numberOfLines={2}>
+      <Text style={[styles.title, centred && styles.centredText]} numberOfLines={2}>
         {title}
       </Text>
       {titleNote ? (
@@ -1185,9 +1187,9 @@ export function TrackListView({
           {titleNote}
         </Text>
       ) : null}
-      {subtitle ? (
+      {subtitle && !page.hidden.includes('artist') ? (
         onSubtitlePress ? (
-          <Pressable hitSlop={6} style={styles.subtitleRow} onPress={onSubtitlePress}>
+          <Pressable hitSlop={6} style={[styles.subtitleRow, centred && styles.centredRow]} onPress={onSubtitlePress}>
             {artistImageUri ? (
               <View style={styles.artistPhoto}>
                 <Cover uri={artistImageUri} size={24} />
@@ -1196,10 +1198,10 @@ export function TrackListView({
             <Text style={[styles.subtitle, styles.subtitleLink]}>{subtitle}</Text>
           </Pressable>
         ) : (
-          <Text style={styles.subtitle}>{subtitle}</Text>
+          <Text style={[styles.subtitle, centred && styles.centredText]}>{subtitle}</Text>
         )
       ) : null}
-      {description?.trim() ? (
+      {description?.trim() && !page.hidden.includes('description') ? (
         <View>
           {/* The whole text, drawn invisibly: with `numberOfLines` set,
               onTextLayout only reports the lines that survived, so the
@@ -1232,8 +1234,8 @@ export function TrackListView({
           ) : null}
         </View>
       ) : null}
-      {showExplicit || meta ? (
-        <View style={styles.metaRow}>
+      {(showExplicit || meta) && !page.hidden.includes('info') ? (
+        <View style={[styles.metaRow, centred && styles.centredRow]}>
           {showExplicit ? <ExplicitBadge status="explicit" /> : null}
           {meta ? <Text style={styles.meta}>{meta}</Text> : null}
         </View>
@@ -1242,7 +1244,7 @@ export function TrackListView({
           it reads as one more piece of album info and not as a control.
           Horizontal because an album with eight tags shouldn't push the
           play button down the screen. */}
-      {genres && genres.length > 0 ? (
+      {genres && genres.length > 0 && !page.hidden.includes('genres') ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -1902,6 +1904,8 @@ const styles = themed((colors) => ({
   },
   // The row keeps the gap the line used to keep for itself, so a header with
   // no badge sits exactly where it always did.
+  centredText: { textAlign: 'center' },
+  centredRow: { alignSelf: 'center', justifyContent: 'center' },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -9,6 +9,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollViewContainer } from 'react-native-reorderable-list';
 
+import { CustomThemeNotice } from '@/components/CustomThemeSettings';
 import { CustomizeScreen } from '@/components/CustomizeScreen';
 import { HomeTabsPreview, type HomeTabsPage, type HomeTabsZone } from '@/components/HomeTabsPreview';
 import {
@@ -26,6 +27,7 @@ import { useT } from '@/i18n';
 import { HOME_TABS_CHIPS, homeTabsChipForSetting, type HomeTabsChip as Chip } from '@/lib/homeTabsChips';
 import { applyLook, currentLook, defaultLook, HOME_TABS_LOOK_KEYS } from '@/store/settings';
 import { useToast } from '@/store/toast';
+import { look } from '@/theme';
 
 const ZONE_CHIP: Record<HomeTabsZone, Chip> = {
   top: 'home',
@@ -84,6 +86,13 @@ export default function HomeNavigationSettings() {
     toast(t('Settings restored'), { label: undo, run: () => applyLook(before) });
   };
 
+  // The chips the theme that is on has the say in, when it brings a layout.
+  const { home, tabs } = look().layout;
+  const themed: Chip[] = [
+    ...(home.length > 0 ? (['chips', 'grid', 'sections'] as const) : []),
+    ...(tabs.length > 0 ? (['bar'] as const) : []),
+  ];
+
   return (
     <CustomizeScreen
       title={t('Home & tabs')}
@@ -106,6 +115,7 @@ export default function HomeNavigationSettings() {
         // The scroll the chips' lists drag inside: one that knows them, so a
         // drag on a grip is a drag and anywhere else a scroll.
         <ChipPanel key={chip} side={side} bottomPad={bottomPad}>
+          {themed.includes(chip) ? <CustomThemeNotice /> : null}
           {SECTION[chip]()}
         </ChipPanel>
       )}

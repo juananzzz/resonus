@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
   ActivityIndicator,
@@ -70,6 +70,8 @@ import { useScreenSize } from '@/hooks/useScreenSize';
  * from being the entire page on a phone lying on its side, where 360 points is
  * everything there is (#131).
  */
+/** The picture of an artist when a theme makes it round. */
+const ROUND_PHOTO = 150;
 function headerHeight(width: number, height: number): number {
   return Math.round(Math.min(width, height * 0.6, 360));
 }
@@ -169,12 +171,18 @@ export default function ArtistScreen() {
   // Read while rendering, so a turn re-measures the header instead of keeping
   // the one the app started with.
   const { width: screenW, height: screenH } = useScreenSize();
-  const headerH = headerHeight(screenW, screenH);
+  const { artist: page } = look().layout;
+  const photo = page.header === 'photo';
+  const photoH = Math.round((headerHeight(screenW, screenH) * page.photoHeight) / 100);
+  // Without the photo behind it the header is the room its picture and name take.
+  const roundSize = Math.round((ROUND_PHOTO * page.photoHeight) / 100);
+  const headerH = photo ? photoH : insets.top + BAR_H + spacing.xl * 2 + (page.header === 'round' ? roundSize : 0);
 
   const scrollY = useRef(new Animated.Value(0)).current;
   // The bar reaching the docked play button hands the taps (and the screen
   // reader) over to the copy drawn above it (see `playOverlay`).
-  const lightHero = useThemeMode() === 'light';
+  const lightMode = useThemeMode() === 'light';
+  const lightHero = lightMode && photo;
   // Light theme: the clock and icons are dark, and over the photo (dark more
   // often than not) they vanish. White while the photo is under them, dark
   // again once the bar has its own pale colour, and back to the app's own
@@ -513,6 +521,114 @@ export default function ArtistScreen() {
     </Animated.View>
   );
 
+  // The page under its header, in pieces a theme can move and leave out.
+  const pieces = {
+    popular: top.length > 0 ? (
+          <View style={styles.section}>
+            {/* "All songs" and not "Show all": what is above is the twenty the
+                server thinks are worth hearing first, and what the link opens
+                is every song there is. "Show all" beside "Popular" would read
+                as all the popular ones. */}
+            <Link href={`/artist/songs/${id}`} asChild>
+              <Pressable style={styles.sectionHeader}>
+                <Text style={styles.sectionHeaderTitle}>{t('Popular')}</Text>
+                <Text style={styles.showAll}>{t('All songs')}</Text>
+              </Pressable>
+            </Link>
+            {/* Same horizontal margin as the lists (album/playlist) so the
+                rows —and the three-dot button— don't stick to the edge. */}
+            <View style={styles.popularRows}>
+              {top.slice(0, songsExpanded ? 10 : 5).map((song, i) => (
+                <TrackRow
+                  key={song.id}
+                  song={song}
+                  position={i + 1}
+                  isCurrent={playing?.id === song.id}
+                  showArtwork={showListArtwork}
+                  pageArtist={data.artist.name}
+                  onPress={() => playQueue(top, i, data.artist.name, `/artist/${id}`)}
+                />
+              ))}
+            </View>
+            {top.length > 5 ? (
+              <Pressable
+                hitSlop={8}
+                accessibilityRole="button"
+                onPress={() => setSongsExpanded((v) => !v)}
+              >
+                <Text style={styles.bioToggle}>
+                  {songsExpanded ? t('Show less') : t('Show more')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null,
+    // One shelf per kind of record where the library says what they are,
+    // one named shelf where it says they are all the same kind, and the
+    // single undivided discography where it says nothing. See
+    // `groupArtistAlbums`: it answers with nothing rather than with a
+    // heading it cannot stand behind.
+    albums: releaseGroups.length > 0 ? (
+          releaseGroups.map((g) => (
+            <AlbumRow
+              key={g.key}
+              title={t(RELEASE_GROUP_TITLE[g.key])}
+              albums={g.albums}
+              href={`/artist/discography/${id}?group=${g.key}`}
+            />
+          ))
+        ) : albums.length > 0 ? (
+          <AlbumRow title={t('Discography')} albums={albums} href={`/artist/discography/${id}`} />
+        ) : null,
+    appearsOn: guestAlbums.length > 0 ? (
+          <AlbumRow
+            title={t('Appears on')}
+            albums={guestAlbums}
+            href={`/artist/discography/${id}?section=appears-on`}
+          />
+        ) : null,
+    about: info?.biography ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t('About::artist')}</Text>
+            <Text style={styles.bio} numberOfLines={bioExpanded ? undefined : 4}>
+              {info.biography}
+            </Text>
+            {info.biography.length > 220 ? (
+              <Pressable
+                hitSlop={8}
+                accessibilityRole="button"
+                onPress={() => setBioExpanded((v) => !v)}
+              >
+                <Text style={styles.bioToggle}>
+                  {bioExpanded ? t('Show less') : t('Show more')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null,
+    similar: info && info.similarArtists.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t('Similar artists')}</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.row}
+            >
+              {info.similarArtists.map((a) => (
+                <Link key={a.id} href={`/artist/${a.id}`} asChild>
+                  <Pressable style={styles.similar}>
+                    <Cover uri={coverArtUrl( a.coverArt ?? a.id, COVER.thumb)} size={110} rounded />
+                    <Text style={styles.similarName} numberOfLines={1}>
+                      {a.name}
+                    </Text>
+                  </Pressable>
+                </Link>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null,
+  };
+
   return (
     <View style={styles.root}>
       <View style={{ flex: 1 }}>
@@ -541,7 +657,7 @@ export default function ArtistScreen() {
       >
         {/* The photo runs into the flat background, and over a backdrop that
             has to run into it in turn. */}
-        {colors.page === 'transparent' && !lightHero ? (
+        {photo && colors.page === 'transparent' && !lightHero ? (
           <LinearGradient
             pointerEvents="none"
             {...easedFade(colors.background, colors.page)}
@@ -549,6 +665,8 @@ export default function ArtistScreen() {
           />
         ) : null}
         <View style={[styles.headerWrap, { width: screenW, height: headerH }]}>
+          {photo ? (
+            <>
           {/* The header fills its space, so a photo that isn't the shape of
               the header loses its edges. Rather than trying to hold every
               shape up there, tapping it opens the whole thing, like a cover. */}
@@ -580,6 +698,17 @@ export default function ArtistScreen() {
             locations={lightHero ? LIGHT_HERO_SHADE.locations : undefined}
             style={StyleSheet.absoluteFill}
           />
+            </>
+          ) : page.header === 'round' ? (
+            <Pressable
+              style={{ alignSelf: page.align === 'center' ? 'center' : 'flex-start', paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={t('View image')}
+              onPress={() => setPhotoOpen(true)}
+            >
+              <Cover uri={headerUri} size={roundSize} rounded />
+            </Pressable>
+          ) : null}
           {/* ...and its top a little too, for the white clock and icons over
               a pale photo. */}
           {lightHero ? (
@@ -591,7 +720,7 @@ export default function ArtistScreen() {
           ) : null}
           <Animated.Text
             pointerEvents="none"
-            style={[styles.name, lightHero && styles.nameOnPhoto, { opacity: nameOpacity }]}
+            style={[styles.name, page.align === 'center' && { textAlign: 'center' }, lightHero && styles.nameOnPhoto, { opacity: nameOpacity }]}
             numberOfLines={2}
           >
             {data.artist.name}
@@ -679,114 +808,9 @@ export default function ArtistScreen() {
           </Pressable>
         </View>
 
-        {top.length > 0 ? (
-          <View style={styles.section}>
-            {/* "All songs" and not "Show all": what is above is the twenty the
-                server thinks are worth hearing first, and what the link opens
-                is every song there is. "Show all" beside "Popular" would read
-                as all the popular ones. */}
-            <Link href={`/artist/songs/${id}`} asChild>
-              <Pressable style={styles.sectionHeader}>
-                <Text style={styles.sectionHeaderTitle}>{t('Popular')}</Text>
-                <Text style={styles.showAll}>{t('All songs')}</Text>
-              </Pressable>
-            </Link>
-            {/* Same horizontal margin as the lists (album/playlist) so the
-                rows —and the three-dot button— don't stick to the edge. */}
-            <View style={styles.popularRows}>
-              {top.slice(0, songsExpanded ? 10 : 5).map((song, i) => (
-                <TrackRow
-                  key={song.id}
-                  song={song}
-                  position={i + 1}
-                  isCurrent={playing?.id === song.id}
-                  showArtwork={showListArtwork}
-                  pageArtist={data.artist.name}
-                  onPress={() => playQueue(top, i, data.artist.name, `/artist/${id}`)}
-                />
-              ))}
-            </View>
-            {top.length > 5 ? (
-              <Pressable
-                hitSlop={8}
-                accessibilityRole="button"
-                onPress={() => setSongsExpanded((v) => !v)}
-              >
-                <Text style={styles.bioToggle}>
-                  {songsExpanded ? t('Show less') : t('Show more')}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
-
-        {/* One shelf per kind of record where the library says what they are,
-            one named shelf where it says they are all the same kind, and the
-            single undivided discography where it says nothing. See
-            `groupArtistAlbums`: it answers with nothing rather than with a
-            heading it cannot stand behind. */}
-        {releaseGroups.length > 0 ? (
-          releaseGroups.map((g) => (
-            <AlbumRow
-              key={g.key}
-              title={t(RELEASE_GROUP_TITLE[g.key])}
-              albums={g.albums}
-              href={`/artist/discography/${id}?group=${g.key}`}
-            />
-          ))
-        ) : albums.length > 0 ? (
-          <AlbumRow title={t('Discography')} albums={albums} href={`/artist/discography/${id}`} />
-        ) : null}
-
-        {guestAlbums.length > 0 ? (
-          <AlbumRow
-            title={t('Appears on')}
-            albums={guestAlbums}
-            href={`/artist/discography/${id}?section=appears-on`}
-          />
-        ) : null}
-
-        {info?.biography ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{t('About::artist')}</Text>
-            <Text style={styles.bio} numberOfLines={bioExpanded ? undefined : 4}>
-              {info.biography}
-            </Text>
-            {info.biography.length > 220 ? (
-              <Pressable
-                hitSlop={8}
-                accessibilityRole="button"
-                onPress={() => setBioExpanded((v) => !v)}
-              >
-                <Text style={styles.bioToggle}>
-                  {bioExpanded ? t('Show less') : t('Show more')}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
-
-        {info && info.similarArtists.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{t('Similar artists')}</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.row}
-            >
-              {info.similarArtists.map((a) => (
-                <Link key={a.id} href={`/artist/${a.id}`} asChild>
-                  <Pressable style={styles.similar}>
-                    <Cover uri={coverArtUrl( a.coverArt ?? a.id, COVER.thumb)} size={110} rounded />
-                    <Text style={styles.similarName} numberOfLines={1}>
-                      {a.name}
-                    </Text>
-                  </Pressable>
-                </Link>
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
+        {page.order.map((p) =>
+          page.hidden.includes(p) ? null : <Fragment key={p}>{pieces[p]}</Fragment>,
+        )}
       </AnimatedPage>
       </View>
 
@@ -1010,6 +1034,9 @@ export default function ArtistScreen() {
  */
 function AlbumRow({ title, albums, href }: { title: string; albums: Album[]; href: string }) {
   const t = useT();
+  const { width } = useScreenSize();
+  const grid = look().layout.artist.albums === 'grid';
+  const cell = Math.floor((width - spacing.lg * 2 - spacing.md) / 2);
   const shown = albums.slice(0, ROW_LIMIT);
   return (
     <View style={styles.section}>
@@ -1022,6 +1049,13 @@ function AlbumRow({ title, albums, href }: { title: string; albums: Album[]; hre
           {albums.length > 2 ? <Text style={styles.showAll}>{t('Show all')}</Text> : null}
         </Pressable>
       </Link>
+      {grid ? (
+        <View style={styles.albumGrid}>
+          {shown.map((a) => (
+            <AlbumCard key={a.id} album={a} width={cell} />
+          ))}
+        </View>
+      ) : (
       <FlatList
         {...listPerf}
         horizontal
@@ -1031,6 +1065,7 @@ function AlbumRow({ title, albums, href }: { title: string; albums: Album[]; hre
         contentContainerStyle={styles.row}
         renderItem={({ item }) => <AlbumCard album={item} width={CARD_W} />}
       />
+      )}
     </View>
   );
 }
@@ -1072,6 +1107,7 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
+  albumGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, paddingHorizontal: spacing.lg },
   topShade: { position: 'absolute', top: 0, left: 0, right: 0 },
   nameOnPhoto: {
     color: colors.onArtwork,

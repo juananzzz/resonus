@@ -13,6 +13,8 @@ import { AppState } from 'react-native';
 import { mark } from '@/lib/perfLog';
 import { useAutoDownloads } from '@/store/autoDownloads';
 import { useSettings, type DefaultTab } from '@/store/settings';
+import { hrefOf } from '@/lib/themeTabs';
+import { look } from '@/theme';
 import { refreshAutoDownloadShows } from '@/api/podcasts';
 
 const TAB_HREF: Record<DefaultTab, '/' | '/search' | '/library' | '/explore'> = {
@@ -65,6 +67,13 @@ export function AppStartupTab() {
   useEffect(() => {
     if (didInitial.current) return;
     didInitial.current = true;
+    // A theme with tabs of its own starts on its first when it has not kept that one.
+    const { tabs } = look().layout;
+    const kept = tabs.length === 0 || tabs.some((x) => x.to === defaultTab);
+    if (!kept) {
+      if (hrefOf(tabs[0].to) !== '/') router.navigate(hrefOf(tabs[0].to));
+      return;
+    }
     if (defaultTab !== 'index') {
       if (router.canDismiss()) router.dismissAll();
       router.navigate(TAB_HREF[defaultTab]);

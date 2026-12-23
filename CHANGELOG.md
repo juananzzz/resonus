@@ -11,6 +11,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Added
 
+- Appearance: "Custom themes", with seven to pick from and yours from a `.json` file you can share. A theme can change the colors, the shapes, the player, the tabs, Home and the artist and album pages, and add screens of its own. How to write one: docs/THEMES.md.
 - Quality & playback: "Skip low-rated music" keeps what you rate low out of shuffle, mixes, radios, autoplay and Home. Rating an artist or an album is enough to leave out all of it, and it still plays if you pick it (#61).
 
 ### Changed

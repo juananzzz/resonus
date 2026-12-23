@@ -7,6 +7,8 @@
  * docs/THEMES.md is what whoever writes one reads.
  */
 
+import { NO_LAYOUT, parseLayout, type Layout } from './layout';
+
 export const CHOICES = {
   /** What is behind the screens. */
   ground: ['flat', 'gradient', 'glow', 'dots', 'grid', 'lines'],
@@ -61,6 +63,8 @@ export interface CustomTheme extends Choices {
   hidden: PlayerPiece[];
   /** Any of the colours worked out from the five above, by hand. */
   colors: Partial<Record<ThemeColour, string>>;
+  /** What is where (`theme/layout`). */
+  layout: Layout;
 }
 
 /** The colours a theme can set one by one. */
@@ -89,6 +93,7 @@ export const BASE_THEME: CustomTheme = {
   order: [...PLAYER_PIECES],
   hidden: [],
   colors: {},
+  layout: NO_LAYOUT,
   ground: 'flat',
   shadow: 'none',
   font: 'app',
@@ -318,6 +323,7 @@ export function parseTheme(raw: unknown): CustomTheme | null {
     }
   }
   out.colors = colors;
+  out.layout = parseLayout(r.layout);
   out.id = typeof r.id === 'string' && r.id ? r.id.slice(0, 40) : newThemeId();
   out.name = typeof r.name === 'string' && r.name.trim() ? r.name.trim().slice(0, NAME_MAX) : 'Theme';
   return out as unknown as CustomTheme;

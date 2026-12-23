@@ -22,7 +22,12 @@ export type TabSegment =
   | 'browse-songs'
   | 'browse-genres'
   | 'browse-podcasts'
-  | 'browse-radio';
+  | 'browse-radio'
+  | OwnTab;
+
+/** The places kept for the screens a theme brings (`theme/layout`). */
+export type OwnTab = `custom-${1 | 2 | 3 | 4 | 5}`;
+export const OWN_TABS: OwnTab[] = ['custom-1', 'custom-2', 'custom-3', 'custom-4', 'custom-5'];
 
 /** A tab's icon: the filled glyph, whose `-outline` twin is drawn when it is not the current one. */
 export type TabIcon =
@@ -68,8 +73,8 @@ let origin: TabSegment = 'index';
 
 /** Called while the tabs are on screen: this is where any new stack starts. */
 export function rememberTab(segment: string | undefined): void {
-  const known = TABS.find((tb) => tb.segment === segment);
-  origin = known ? known.segment : 'index';
+  const known = TABS.find((tb) => tb.segment === segment)?.segment ?? OWN_TABS.find((x) => x === segment);
+  origin = known ?? 'index';
 }
 
 export function tabOrigin(): TabSegment {
@@ -78,6 +83,7 @@ export function tabOrigin(): TabSegment {
 
 /** Where "out of here" leads: the tab these screens were opened from. */
 export function tabOriginHref(): string {
+  if (OWN_TABS.includes(origin as OwnTab)) return `/${origin}`;
   return TABS.find((tb) => tb.segment === origin)?.href ?? '/';
 }
 

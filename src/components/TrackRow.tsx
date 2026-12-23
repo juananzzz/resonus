@@ -25,7 +25,7 @@ import { useSettings, type SwipeAction } from '@/store/settings';
 import { haptic } from '@/lib/haptics';
 import { useToast } from '@/store/toast';
 import { useT } from '@/i18n';
-import { colors, DIM_OPACITY, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+import { look, colors, DIM_OPACITY, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 import { Cover, useCoverRadius } from './Cover';
 import { usePressFeedback } from '@/hooks/usePressFeedback';
 import { bump } from '@/lib/perfLog';
@@ -209,6 +209,8 @@ function TrackRowBase({
   // getAlbum fetches but does NOT refresh) is only used as a fallback while that
   // list is still loading; otherwise, unmarking on an album would keep the heart
   // visible (the OR with `song.starred` never became false).
+  // What the theme that is on leaves out.
+  const { hide } = look().layout;
   const favIds = useFavoriteIds(showFavorite);
   const favorited =
     showFavorite && heartedSong(song, podcastFavIds ?? NO_FAVORITES, favIds);
@@ -333,7 +335,7 @@ function TrackRowBase({
       {/* One line whatever happens: the slot fits any track number worth
           having, and past that a number that does not fit should be cut rather
           than push the row taller than every other one. */}
-      {position !== undefined ? (
+      {position !== undefined && !hide.includes('songNumber') ? (
         // The slot says which track this is, so on the one playing it says so
         // with the bars instead of the number. Same slot, so nothing shifts
         // when the song changes.
@@ -451,7 +453,7 @@ function TrackRowBase({
             ) : null}
           </>
         ) : (
-          <>{downloaded || explicit || artistLine ? (
+          <>{downloaded || explicit || (artistLine && !hide.includes('songArtist')) ? (
             <View style={styles.subRow}>
               {downloaded ? (
                 <Icon name="arrow-down-circle" size={13} color={colors.accent} />
@@ -460,7 +462,7 @@ function TrackRowBase({
                   is about the track, and an artist name long enough to be cut
                   would take the badge off the row with it. */}
               <ExplicitBadge status={song.explicitStatus} />
-              {artistLine ? (
+              {artistLine && !hide.includes('songArtist') ? (
                 <Text style={styles.artist} numberOfLines={1}>
                   {artistLine}
                 </Text>
@@ -489,7 +491,7 @@ function TrackRowBase({
       {/* An episode carries its duration in the meta line under the title, so
           the right edge stays quiet for it; a track still answers the setting. */}
       {showDuration && !episode ? <Text style={styles.duration}>{formatDuration(song.duration)}</Text> : null}
-      {showMenu && !selecting && !unavailable ? (
+      {showMenu && !selecting && !unavailable && !hide.includes('songMenu') ? (
         <Pressable
           hitSlop={8}
           style={styles.menuButton}

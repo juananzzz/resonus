@@ -1374,6 +1374,8 @@ export default function PlayerScreen() {
                 label={t('More options')}
                 onPress={() => openMenu(song, undefined, menuOptions())}
               />
+            ) : theme.layout.hide.includes('playerHeart') ? (
+              <View style={styles.balance} />
             ) : (
               <FavoriteButton
                 id={song.id}
@@ -1771,7 +1773,7 @@ export default function PlayerScreen() {
                   {jamWaiting ?? t('{count} listening', { count: jamCount })}
                 </Text>
               </>
-            ) : sourceLabel ? (
+            ) : theme.layout.hide.includes('playerSource') ? null : sourceLabel ? (
               <>
                 <Text style={[styles.topLabel, { color: headerInk }]}>{t('PLAYING FROM')}</Text>
                 <Text style={[styles.topSource, { color: headerInk }]} numberOfLines={1}>

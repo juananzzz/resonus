@@ -89,7 +89,7 @@ export function SeekBar({
         thumbTintColor={color}
       />
       </View>
-      <View style={styles.times}>
+      <View style={[styles.times, look().layout.hide.includes('playerTimes') && { display: 'none' }]}>
         <Text style={styles.time}>{formatDuration(shown)}</Text>
         <Pressable
           // Not upward: that is the end of the bar, which has to seek.

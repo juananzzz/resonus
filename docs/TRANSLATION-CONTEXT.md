@@ -276,6 +276,7 @@ you are actually typing into, which is easier than reading it here.
 | `Couldn't refresh the radio` |  |
 | `Go to artist` | Leave this sheet and open the artist |
 | `Playlist created` | The toast after making one |
+| `Radio` | Internet radio stations. Most languages keep the word |
 | `Radio updated` |  |
 | `Refresh this radio` | Radio menu: changes the radio's songs for a new selection |
 | `Save as playlist` | Radio menu: keeps the radio's songs as a playlist on the server |
@@ -464,7 +465,6 @@ you are actually typing into, which is easier than reading it here.
 | `No favorite artists` | Empty state heading on the favourites tab |
 | `No playlists yet` | Empty state heading |
 | `No podcasts` | Nothing kept on this phone yet: no show subscribed |
-| `Nothing here yet` |  |
 | `Podcast` | The kind word: a search result's type and a show's metadata line. A noun, not the verb 'to broadcast' |
 | `Public` | Playlist filter chip: the ones anybody on the server can see. Navidrome's word for it |
 | `Your library` | The tab with your albums, artists and playlists |
@@ -749,6 +749,7 @@ you are actually typing into, which is easier than reading it here.
 | `Name` | The Name field when editing a playlist or a station |
 | `No radio stations` | Empty state heading |
 | `Pin to top` | Keep this at the top of its list, above everything else. `Unpin` undoes it |
+| `Radio` | Internet radio stations. Most languages keep the word |
 | `Remove “{name}” from your server?` | Dialog title: stations live on the server, so this deletes it for everybody |
 | `Remove cover` | Screen reader label for the small x on a chosen picture |
 | `Station name` | The name field when adding an internet radio station |
@@ -772,6 +773,7 @@ you are actually typing into, which is easier than reading it here.
 | `Couldn't reach the server. Check your connection.` | Error on Home when the server does not answer at all |
 | `Podcast` | The kind word: a search result's type and a show's metadata line. A noun, not the verb 'to broadcast' |
 | `Podcasts` | Shows kept on this phone, played from the address the publisher gives. Not something the music server stores |
+| `Radio` | Internet radio stations. Most languages keep the word |
 | `Recent searches` | What was searched for before, kept on the phone |
 | `Search your music` |  |
 | `Songs, albums, artists and playlists. What you open from here is kept for next time.` |  |
@@ -995,16 +997,21 @@ you are actually typing into, which is easier than reading it here.
 | `{n} cards` | How many tiles fit across the quick grid. `{n}` is a number of columns |
 | `Always show the navigation bar` |  |
 | `Always shown` | Said where a switch would be, on the Home tab, which cannot be taken off the bar |
+| `As a file you can also edit and import back` | The line under “Share theme”, explaining it |
 | `Blur` | How blurred the photo behind the app is, and a value of `Navigation bar style` |
+| `Couldn't share the theme` |  |
 | `Custom greeting` | A greeting of your own, replacing Home's "Good morning" line |
 | `Explore` | The tab holding everything the server has: all albums, artists, songs, genres, stations and folders |
 | `Explore sections` | Which sections the Explore tab has, and their order |
 | `Folder browsing` | Browsing the server's folders as folders, instead of by album and artist |
+| `From a .json file` | The line under “Import theme”, explaining it |
 | `Gradient` | One of the values of “Navigation bar style” |
 | `Home & tabs` |  |
 | `Home buttons` | The icons at the top right of Home (search, history, settings), which of them show and in what order |
 | `Home chips` | The row of tappable category chips |
 | `Home sections` | Reorder which sections appear on Home |
+| `Import theme` |  |
+| `It decides these settings while it is on` |  |
 | `Keep at least one section on` |  |
 | `Leave it empty to greet you by the time of day.` | The line under “Custom greeting”, explaining it |
 | `Most played albums` | A section of Home: the records played most |
@@ -1018,14 +1025,20 @@ you are actually typing into, which is easier than reading it here.
 | `Quick grid` | The grid of shortcut tiles on Home |
 | `Random albums` | A section of Home: albums picked at random, to happen upon something |
 | `Recent albums` | A source the quick grid can draw its tiles from |
+| `Remove theme` |  |
 | `Sections` | Tab of Settings › Home & tabs: the rows of Home (Discover, Radios, Playlists…), their order, and the artist radios |
+| `Share theme` |  |
 | `Show greeting` | Whether Home says "Good morning" at the top |
 | `Show icons` | Switch: icons on the chips at the top of Home |
 | `Show quick grid` | Whether the grid of shortcut tiles shows on Home |
 | `Show tab names` |  |
 | `Size` | The size of the quick grid tiles |
 | `Solid` | A value of `Navigation bar style`: a bar nothing shows through |
+| `Some of this theme may be hard to read` |  |
 | `Start on your playlists` | A switch: with it on, Your library with no chip pressed shows the Favorites entry and the playlists, the way it used to, instead of albums, artists and playlists mixed together |
+| `That file is not a Resonus theme` |  |
+| `Theme removed` |  |
+| `Turn off the theme “{name}”` |  |
 | `With more than five tabs, only the icons are shown.` | Description under Show tab names in Home & tabs: tab names are hidden when the bar has six or more tabs. |
 | `With no chip selected, shows Favorites and your playlists, not everything mixed.` |  |
 | `Your library` | The tab with your albums, artists and playlists |
@@ -1573,6 +1586,7 @@ you are actually typing into, which is easier than reading it here.
 | `No results for “{q}”` | Empty state. `{q}` is what was typed |
 | `Not available offline` | This one is not downloaded, so it cannot play without a connection |
 | `Nothing here is downloaded` | Toast when playing something that is not downloaded, offline |
+| `Nothing here yet` |  |
 | `Nothing to shuffle yet` | Empty state: there is nothing here to play in random order |
 | `Now playing` | Heading on the queue screen over the song sounding right now. The player's own label is `NOW PLAYING`, a different string |
 | `of a song that has none` | Second line of the example lyrics: it follows `These lines stand in for the lyrics` |
@@ -1589,7 +1603,6 @@ you are actually typing into, which is easier than reading it here.
 | `Playlist name` | The name field when making or renaming a playlist |
 | `Playlists` | A section on Home and in the library, and a folder in the car |
 | `Queue` | The list of songs waiting to play. Not a playlist |
-| `Radio` | Internet radio stations. Most languages keep the word |
 | `Rate {n} stars` | Read out by the screen reader for each star. `{n}` is which star it is |
 | `Recently added` | A sort order, and a section: newest first (in Favorites, last favorited first) |
 | `Recently played` | A sort order and a chip: by when they were last played |

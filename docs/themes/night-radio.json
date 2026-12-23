@@ -1,0 +1,55 @@
+{
+  "resonusTheme": 1,
+  "name": "Night radio",
+  "background": "#0D0B1A",
+  "background2": "#3B1C6B",
+  "surface": "#1A1530",
+  "text": "#F1ECFF",
+  "accent": "#FFB454",
+  "ground": "glow",
+  "corners": 20,
+  "cards": "boxed",
+  "cover": "round",
+  "nav": "floating",
+  "navMark": "pill",
+  "mini": "card",
+  "pages": "theme",
+  "playerBack": "theme",
+  "progress": "dots",
+  "playColor": "accent",
+  "align": "center",
+  "coverSize": 85,
+  "layout": {
+    "tabs": [
+      { "to": "index", "label": "Den", "icon": "planet" },
+      { "to": "late", "label": "Late jazz", "icon": "moon" },
+      { "to": "browse-artists", "label": "Bands", "icon": "people" },
+      { "to": "library", "label": "Mine", "icon": "heart" }
+    ],
+    "home": [
+      { "type": "text", "text": "Good to see you", "size": "huge" },
+      { "type": "buttons", "columns": 4, "items": [
+        { "to": "shuffle", "label": "Surprise" },
+        { "to": "late", "label": "Jazz", "icon": "moon" },
+        { "to": "history", "label": "Played" },
+        { "to": "queue", "label": "Up next" }
+      ] },
+      { "type": "albums", "title": "Fresh in", "from": "newest", "shape": "grid", "columns": 3, "count": 6 },
+      { "type": "songs", "title": "On repeat", "from": "frequent", "count": 4 },
+      { "type": "shelf", "name": "randomArtists", "title": "Remember them?" }
+    ],
+    "screens": [
+      { "id": "late", "title": "After midnight", "blocks": [
+        { "type": "text", "text": "Slow records for when the house is quiet.", "size": "small" },
+        { "type": "albums", "from": "genre", "genre": "Jazz", "shape": "grid", "count": 4 },
+        { "type": "line" },
+        { "type": "songs", "title": "From the road", "from": "playlist", "playlist": "Road trip", "count": 6 },
+        { "type": "artists", "title": "Voices", "from": "all", "shape": "grid", "columns": 3, "count": 6 }
+      ] }
+    ],
+    "artist": { "header": "round", "align": "center", "albums": "grid", "order": ["albums", "popular", "similar"], "hidden": ["about"] },
+    "album": { "align": "center", "coverSize": 120, "hidden": ["genres"] },
+    "hide": ["songMenu", "homeTitle", "homeCards", "playerTimes"],
+    "labels": { "Popular": "The hits", "Discography": "Every record", "Similar artists": "If you like them" }
+  }
+}

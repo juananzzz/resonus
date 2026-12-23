@@ -11,7 +11,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/i18n';
-import { TABS } from '@/lib/tabOrigin';
+import { OWN_TABS, TABS } from '@/lib/tabOrigin';
 import { useSettings } from '@/store/settings';
 import { useTabBarHeight } from '@/hooks/useTabBar';
 import { colors, useTheme } from '@/theme';
@@ -86,6 +86,10 @@ export default function TabsLayout() {
             />
           );
         })}
+        {/* The places of the screens a theme brings. */}
+        {OWN_TABS.map((name) => (
+          <Tabs.Screen key={name} name={name} options={{ href: null }} />
+        ))}
       </Tabs>
     </View>
   );
