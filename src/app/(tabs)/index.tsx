@@ -52,6 +52,7 @@ import { PodcastEpisodeCard } from '@/components/PodcastEpisodeCard';
 import { RadioCard } from '@/components/RadioCard';
 import { SavedQueueCard } from '@/components/SavedQueueCard';
 import { WrappedCard } from '@/components/WrappedCard';
+import { SongCard } from '@/components/SongCard';
 import { TrackRow } from '@/components/TrackRow';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { episodeUnavailable } from '@/hooks/useEpisodeUnavailable';
@@ -507,7 +508,9 @@ function MostPlayedSongsSection({ title }: { title: string }) {
 }
 
 /**
- * The songs played last, newest first, as a peek-carousel of small lists.
+ * The songs played last, newest first, as large covers: next to "Most played
+ * songs" and the random ones, a third shelf of small lists all looked the same
+ * (#397).
  * Read from this phone's own play history, like the Songs screen's "Recently
  * played", so it costs the server nothing and works offline too. The last
  * play is in the key, so the row follows along as songs are played.
@@ -515,6 +518,9 @@ function MostPlayedSongsSection({ title }: { title: string }) {
 function RecentSongsSection({ title }: { title: string }) {
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const currentId = usePlayerStore((s) => s.queue[s.index]?.id);
+  const card = useShelfCard();
+  const playQueue = usePlayerStore((s) => s.playQueue);
+  const openSongMenu = useSongMenu((s) => s.open);
   const lastPlayedAt = usePlayHistory((s) => s.entries[0]?.playedAt ?? 0);
   const profile = useAuthStore(() => profileScopeId());
   const { data } = useQuery({
@@ -533,7 +539,28 @@ function RecentSongsSection({ title }: { title: string }) {
   return (
     <View style={styles.section}>
       <SectionHeader title={title} href="/browse/songs?sort=recent" />
-      <SongListCarousel songs={data} currentId={currentId} title={title} />
+      <FlatList
+        {...listPerf}
+        horizontal
+        data={data}
+        extraData={currentId}
+        keyExtractor={(item: Song) => item.id}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.rowContent}
+        renderItem={({ item, index }) => (
+          <SongCard
+            song={item}
+            width={card}
+            accent={colors.accent}
+            isCurrent={item.id === currentId}
+            onPress={() => void playQueue(data, index, title)}
+            onLongPress={() => {
+              haptic('light');
+              openSongMenu(item);
+            }}
+          />
+        )}
+      />
     </View>
   );
 }
