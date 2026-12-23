@@ -1358,7 +1358,10 @@ export async function getTopSongs(
     'getTopSongs.view',
     { artist, count, id: artistId },
   );
-  return res.topSongs?.song ?? [];
+  // Navidrome matches each name of an outside chart to a song of the library,
+  // and two of them ("Song" and "Song - Remastered") can be the same one (#410).
+  const seen = new Set<string>();
+  return (res.topSongs?.song ?? []).filter((s) => !seen.has(s.id) && !!seen.add(s.id));
 }
 
 /** Songs similar to a given one (getSimilarSongs2): autoplay / radio. */
