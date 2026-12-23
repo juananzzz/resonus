@@ -14,6 +14,8 @@ android {
     versionCode 1
     versionName "0.0.1"
   }
+  // android.util.Log does nothing in the unit tests instead of throwing.
+  testOptions { unitTests.returnDefaultValues = true }
 }
 
 dependencies {

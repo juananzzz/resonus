@@ -33,4 +33,11 @@ class DidlTest {
     assertFalse(Didl.forTrack(track(null)).contains("albumArtURI"))
     assertFalse(Didl.forTrack(track("file:///cover.jpg")).contains("albumArtURI"))
   }
+
+  @Test
+  fun rangesAreOnlyClaimedForAFileSentAsItIs() {
+    assertTrue(Didl.forTrack(track(null)).contains("http-get:*:audio/flac:*\""))
+    assertTrue(Didl.dlnaFeatures("http://server/rest/stream.view?id=1").contains("OP=01"))
+    assertTrue(Didl.dlnaFeatures("http://server/rest/stream.view?id=1&maxBitRate=320").contains("OP=00"))
+  }
 }

@@ -1,6 +1,7 @@
 package expo.modules.upnpcast
 
 import android.util.Log
+import kotlinx.coroutines.delay
 
 internal class RendererSession(
   val deviceId: String,
@@ -62,11 +63,31 @@ internal class RendererSession(
   @Volatile
   private var relTimeSeekSupported: Boolean = true
 
+  /**
+   * What goes with the address. The plain form suits nearly everything; the
+   * others are only for a renderer that refused it (#375), and the one it took
+   * is the one it gets from then on.
+   */
+  private enum class Metadata { PLAIN, DLNA, NONE }
+
+  @Volatile
+  private var metadata = Metadata.PLAIN
+
+  @Volatile
+  override var refusal: String? = null
+    private set
+
+  private fun metadataFor(track: Track, form: Metadata = metadata): String = when (form) {
+    Metadata.PLAIN -> Didl.forTrack(track)
+    Metadata.DLNA -> Didl.forTrack(track, Didl.dlnaFeatures(track.url))
+    Metadata.NONE -> ""
+  }
+
   private data class TransportTarget(val controlUrl: String, val uid: String)
 
   override suspend fun load(track: Track): Boolean {
     val target = resolveTransportTarget() ?: return false
-    val accepted = setUri(target.controlUrl, track)
+    val accepted = setUri(target.controlUrl, track).ok
 
     if (!accepted) {
       return false
@@ -251,20 +272,54 @@ internal class RendererSession(
     return true
   }
 
-  private suspend fun setUri(control: String, track: Track): Boolean {
-    val escapedMetadata = Soap.escape(Didl.forTrack(track))
+  private suspend fun setUri(control: String, track: Track, form: Metadata = metadata): Soap.Result {
+    val escapedMetadata = Soap.escape(metadataFor(track, form))
     Log.d(
       Soap.TAG,
       "SetAVTransportURI with metadata title=${track.title} artist=${track.artist} album=${track.album} artworkUrl=${track.artworkUrl} metadataBytes=${escapedMetadata.length}"
     )
-    val result = Soap.call(
+    return Soap.call(
       control,
       Services.AV_TRANSPORT,
       "SetAVTransportURI",
       "<InstanceID>0</InstanceID>" +
         "<CurrentURI>${Soap.escape(track.url)}</CurrentURI>" +
-        "<CurrentURIMetaData>$escapedMetadata</CurrentURIMetaData>"
+        "<CurrentURIMetaData>$escapedMetadata</CurrentURIMetaData>",
+      Soap.LOAD_TIMEOUT_MS
     )
+  }
+
+  /** Hands over the address, in whichever form the renderer takes. */
+  private suspend fun offer(control: String, track: Track): Boolean {
+    val first = setUri(control, track)
+    if (first.ok) return true
+    val refused = mutableListOf("${metadata.name.lowercase()} ${first.reason}")
+    // Many renderers refuse a new URI while one is playing (701/705) and
+    // take it once stopped (#246).
+    Soap.call(control, Services.AV_TRANSPORT, "Stop", INSTANCE)
+    for (form in listOf(metadata) + Metadata.entries.filter { it != metadata }) {
+      val result = setUri(control, track, form)
+      if (result.ok) {
+        metadata = form
+        return true
+      }
+      refused += "${form.name.lowercase()} ${result.reason}"
+      // No answer at all has nothing to do with the form.
+      if (result.fault == null) break
+    }
+    refusal = "address (${refused.joinToString()})"
+    return false
+  }
+
+  /** Play right after a load, which some answer with "not now" until they have opened it. */
+  private suspend fun playLoaded(control: String): Boolean {
+    var result = Soap.call(control, Services.AV_TRANSPORT, "Play", PLAY, Soap.LOAD_TIMEOUT_MS)
+    var attempt = 0
+    while (result.busy && attempt < PLAY_RETRIES) {
+      delay(PLAY_RETRY_MS * ++attempt)
+      result = Soap.call(control, Services.AV_TRANSPORT, "Play", PLAY, Soap.LOAD_TIMEOUT_MS)
+    }
+    if (!result.ok) refusal = "play (${result.reason})"
     return result.ok
   }
 
@@ -278,25 +333,18 @@ internal class RendererSession(
 
     // AVTransport has no portable queue service. The module retains the list
     // and progresses it; the renderer is given only the selected URI.
-    if (!setUri(control, tracks[selectedIndex])) {
-      // Many renderers refuse a new URI while one is playing (701/705) and
-      // take it once stopped (#246).
-      Soap.call(control, Services.AV_TRANSPORT, "Stop", INSTANCE)
-      if (!setUri(control, tracks[selectedIndex])) return false
-    }
+    refusal = null
+    if (!offer(control, tracks[selectedIndex])) return false
 
     if (positionMs > 0) {
       seekBestEffort(positionMs)
     }
 
-    if (autoplay) {
-      if (!play()) return false
-    }
-    return true
+    return !autoplay || playLoaded(control)
   }
 
   override suspend fun setNextUri(track: Track): Renderer.NextUriResult {
-    return setNextUri(track.url, Didl.forTrack(track))
+    return setNextUri(track.url, metadataFor(track))
   }
 
   override suspend fun clearNextUri(): Renderer.NextUriResult = setNextUri("", "")
@@ -685,7 +733,7 @@ internal class RendererSession(
       ?: fallback
   }
 
-  override suspend fun play(): Boolean = transport("Play", "<InstanceID>0</InstanceID><Speed>1</Speed>")
+  override suspend fun play(): Boolean = transport("Play", PLAY)
 
   override suspend fun pause(): Boolean {
     if (transport("Pause", "<InstanceID>0</InstanceID>")) return true
@@ -926,6 +974,10 @@ internal class RendererSession(
 
   private companion object {
     const val INSTANCE = "<InstanceID>0</InstanceID>"
+    const val PLAY = "$INSTANCE<Speed>1</Speed>"
+    /** 300, 600, 900, 1200 ms: three seconds in all. */
+    const val PLAY_RETRIES = 4
+    const val PLAY_RETRY_MS = 300L
     const val COORDINATOR_CACHE_MS = 15_000L
 
     /** Restoring a position under a second is not worth killing a cast over. */

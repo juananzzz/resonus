@@ -370,7 +370,11 @@ class UpnpCastModule : Module() {
                 nativeQueue.getOrNull(nativeQueueIndex)?.let { markLoaded(it, request.positionMs) }
                 Log.d(Soap.TAG, "Native queue loaded count=${nativeQueue.size} currentIndex=$nativeQueueIndex title=${trackLabel(nativeQueueIndex)}")
               } else {
-                Log.w(Soap.TAG, "Native queue load failed currentIndex=$nativeQueueIndex")
+                val track = request.tracks.getOrNull(request.currentIndex)
+                note(
+                  "load refused: ${current.refusal ?: "no reason given"}, ${track?.mime} " +
+                    "over ${track?.url?.substringBefore("://")}"
+                )
               }
             }
             loaded

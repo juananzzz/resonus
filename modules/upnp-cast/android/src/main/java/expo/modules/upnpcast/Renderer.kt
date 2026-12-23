@@ -49,6 +49,9 @@ internal interface Renderer {
   suspend fun setVolume(volume: Int): Boolean
   suspend fun state(timeoutMs: Int = Soap.POLL_TIMEOUT_MS, extras: Boolean = true): State?
 
+  /** Why the last load was refused, for a report. */
+  val refusal: String? get() = null
+
   suspend fun setPlayMode(playMode: String): Boolean = false
   suspend fun setCrossfadeMode(enabled: Boolean): Boolean = false
   suspend fun setSleepTimer(durationSeconds: Int): Boolean = false

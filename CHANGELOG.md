@@ -24,6 +24,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Speakers (UPnP/DLNA): one that refuses a song is now offered it in other ways before giving up, which may help the KEF LSX (#375).
 - Wrapped works with the system's animations turned off; its stories were rushing past by themselves (#409).
 - An artist's Popular no longer lists the same song twice (#410).
 - Playlists: swiping a song sideways works again at any speed; the list was taking the gesture for itself.

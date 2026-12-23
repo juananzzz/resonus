@@ -5,7 +5,7 @@ import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
 import java.net.URL
 
-class DeviceDescription private constructor(
+class DeviceDescription internal constructor(
   val friendlyName: String?,
   val modelName: String?,
   val manufacturer: String?,
