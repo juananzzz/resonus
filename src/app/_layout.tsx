@@ -51,7 +51,7 @@ import { usePodcastAutoRefresh } from '@/hooks/usePodcastAutoRefresh';
 import { useAuthStore } from '@/store/auth';
 import { useAutoDownloads } from '@/store/autoDownloads';
 import { checkAutoUrlNow, initAutoUrl } from '@/store/autoUrl';
-import { anyDownloads, useDownloads } from '@/store/downloads';
+import { anyDownloads, settleMovedAlbums, useDownloads } from '@/store/downloads';
 import { useEqualizer } from '@/store/equalizer';
 import { useLastPlayed } from '@/store/lastPlayed';
 import { useLibraries } from '@/store/libraries';
@@ -324,8 +324,9 @@ export default function RootLayout() {
       // Clearing out a mirror grown before there was a rule for what belongs in
       // it. After the downloads, never before: an album whose songs are on disk
       // is worth keeping, and until they're hydrated it doesn't look like it.
-      void Promise.all([downloadsReady, mirrorReady]).then(() => {
-        useLibraryMirror.getState().prune(useDownloads.getState());
+      void Promise.all([downloadsReady, mirrorReady]).then(async () => {
+        await settleMovedAlbums().catch(() => {});
+        await useLibraryMirror.getState().prune(useDownloads.getState());
       });
       // The server may be a different one, so where it answers is asked again.
       checkAutoUrlNow();

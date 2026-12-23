@@ -20,6 +20,8 @@ Releases before 0.2.1 are only listed on the
 ### Fixed
 
 - Playlists: swiping a song sideways works again at any speed; the list was taking the gesture for itself.
+- Offline, an album no longer shows twice on the artist's page after the server changed its id, and its downloads can be deleted again.
+- Offline, an album leaves the artist's page once its downloads are deleted, unless it is a favorite.
 
 ## [0.8.13] - 2026-12-22
 

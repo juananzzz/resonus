@@ -800,6 +800,75 @@ export async function catalogKinds(
   return { songs, albums };
 }
 
+/** Albums other than this one whose downloaded songs are all among these. */
+export async function otherAlbumsHolding(
+  dir: string,
+  albumId: string,
+  songIds: string[],
+): Promise<string[]> {
+  const db = await catalogDb(dir);
+  const mine = new Set(songIds);
+  const others = new Set<string>();
+  for (const part of chunked(songIds)) {
+    const marks = part.map(() => '?').join(',');
+    const rows = await db.getAllAsync<{ album_id: string }>(
+      `SELECT DISTINCT album_id FROM songs WHERE id IN (${marks}) AND album_id <> ?`,
+      [...part, albumId],
+    );
+    for (const r of rows) others.add(r.album_id);
+  }
+  const out: string[] = [];
+  for (const id of others) {
+    const rows = await db.getAllAsync<{ id: string }>('SELECT id FROM songs WHERE album_id = ?', [id]);
+    if (rows.every((r) => mine.has(r.id))) out.push(id);
+  }
+  return out;
+}
+
+/**
+ * Moves downloaded songs from an album's old id to its new one, album row and
+ * all. Nothing is deleted from disk. Song ids stay as they are.
+ */
+export async function refileAlbums(dir: string, moved: Map<string, string>): Promise<number> {
+  const db = await catalogDb(dir);
+  let count = 0;
+  for (const [from, to] of moved) {
+    await serialized(() =>
+      db.withTransactionAsync(async () => {
+        const rows = await db.getAllAsync<{ id: string; data: string }>(
+          'SELECT id, data FROM albums WHERE id IN (?, ?)',
+          [from, to],
+        );
+        const read = (id: string) => {
+          const row = rows.find((r) => r.id === id);
+          return row ? (JSON.parse(row.data) as DlAlbum) : undefined;
+        };
+        const before = read(from);
+        const after = read(to);
+        const songs = await db.runAsync(
+          "UPDATE songs SET album_id = ?, data = json_set(data, '$.albumId', ?) WHERE album_id = ?",
+          [to, to, from],
+        );
+        if (before) {
+          await insertAlbum(db, {
+            ...before,
+            ...after,
+            id: to,
+            coverUri: after?.coverUri ?? before.coverUri,
+            trackCovers:
+              before.trackCovers || after?.trackCovers
+                ? { ...before.trackCovers, ...after?.trackCovers }
+                : undefined,
+          });
+          await db.runAsync('DELETE FROM albums WHERE id = ?', [from]);
+        }
+        if (before || songs.changes > 0) count++;
+      }),
+    );
+  }
+  return count;
+}
+
 /**
  * Drops album rows and nothing else: for an album held under its old and its
  * new id at once, the old row goes and its songs follow the remap to the new.

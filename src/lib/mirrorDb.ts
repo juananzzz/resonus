@@ -570,7 +570,7 @@ export async function artistFallback(
   dir: string,
   profile: string,
   artistId: string,
-): Promise<{ name?: string; albums: Album[] }> {
+): Promise<{ name?: string; albums: Album[]; songIds: Map<string, string[]> }> {
   const db = await mirrorDb(dir, profile);
   return timed('mirror artist fallback', async () => {
     const named = await db.getFirstAsync<{ name: string | null }>(
@@ -583,8 +583,12 @@ export async function artistFallback(
         WHERE kind = 'album' AND json_extract(data, '$.album.artistId') = ?`,
       [artistId],
     );
-    const albums = rows.map((r) => (JSON.parse(r.data) as AlbumDetail).album).filter(Boolean);
-    return { name: named?.name ?? undefined, albums };
+    const details = rows.map((r) => JSON.parse(r.data) as AlbumDetail).filter((d) => !!d.album);
+    return {
+      name: named?.name ?? undefined,
+      albums: details.map((d) => d.album),
+      songIds: new Map(details.map((d) => [d.album.id, (d.songs ?? []).map((s) => s.id)])),
+    };
   });
 }
 

@@ -423,6 +423,7 @@ export async function noteDownloadedAlbum(
   const dir = activeServerDir();
   if (!dir) return;
   const files = useDownloads.getState().files;
+  await refileOpened(dir, album, songs.filter((s) => !!files[s.id])).catch(() => {});
   const albumCover = album.coverArt ?? album.id;
   // On an ordinary record this comes out empty: no read and no request.
   const own = songs.flatMap((s) =>
@@ -434,6 +435,15 @@ export async function noteDownloadedAlbum(
   } catch {
     // Best effort: the album screen has already been drawn.
   }
+}
+
+/** The same songs, downloaded under an id this album no longer has. */
+async function refileOpened(dir: string, album: Album, downloaded: Song[]): Promise<void> {
+  if (downloaded.length === 0 || downloaded.some((s) => s.albumId !== album.id)) return;
+  const old = await Db.otherAlbumsHolding(dir, album.id, downloaded.map((s) => s.id));
+  if (old.length === 0) return;
+  await Db.refileAlbums(dir, new Map(old.map((id) => [id, album.id])));
+  resetCatalogCache();
 }
 
 /** Written once the sweep has gone through a profile's downloads. */
@@ -530,6 +540,20 @@ export async function albumHasDownloads(albumId: string): Promise<boolean> {
   const dir = activeServerDir();
   if (!dir) return false;
   return Db.albumHasSongs(dir, albumId);
+}
+
+/** Albums the server gave a new id to: one of each offline, downloads included. */
+export async function settleMovedAlbums(): Promise<void> {
+  const dir = activeServerDir();
+  if (!dir) return;
+  let any = false;
+  await useLibraryMirror.getState().settleMoved(async (moved) => {
+    // Another profile came in meanwhile: these ids are not in its catalog.
+    if (activeServerDir() !== dir) throw new Error('profile changed');
+    await Db.refileAlbums(dir, moved);
+    any = true;
+  });
+  if (any) invalidate();
 }
 
 /** Drops the in-memory view of the catalog, without asking anyone to re-read. */
