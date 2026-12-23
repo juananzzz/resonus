@@ -7,17 +7,17 @@
  */
 import Icon from '@/components/Icon';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Dialog } from '@/components/Dialog';
-import { SettingsPage, settingsStyles, SwitchList } from '@/components/SettingsUI';
+import { SettingsScroll, SettingsPage, settingsStyles, SwitchList } from '@/components/SettingsUI';
 import { reachable } from '@/api/backend';
 import { isLanUrl } from '@/lib/serverUrls';
 import { useT } from '@/i18n';
 import { useAuthStore } from '@/store/auth';
 import { checkAutoUrlNow } from '@/store/autoUrl';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+import { colors, radius, spacing, themed, useTheme } from '@/theme';
 
 /** Strips the scheme to show a more compact URL. */
 function shown(url: string): string {
@@ -86,42 +86,14 @@ export default function NetworkSettings() {
 
   return (
     <SettingsPage title={t('Network')}>
-      <ScrollView contentContainerStyle={settingsStyles.content}>
-        <Text style={[settingsStyles.sectionTitle, { marginTop: 0 }]}>
-          {t('Current server address')}
-        </Text>
-        <View style={[settingsStyles.cardBox, styles.activeRow]}>
-          {health === 'checking' ? (
-            <ActivityIndicator size="small" color={colors.textMuted} />
-          ) : (
-            <Icon
-              name={health === 'ok' ? 'checkmark-circle' : 'alert-circle'}
-              size={22}
-              color={health === 'ok' ? colors.success : colors.danger}
-            />
-          )}
-          <Text style={styles.activeUrl} numberOfLines={1}>
-            {shown(activeUrl)}
-          </Text>
-        </View>
-
-        <SwitchList
-          options={[
-            {
-              label: t('Automatic URL switching'),
-              value: !!auth.autoUrl,
-              onChange: (v) => {
-                void setAutoUrl(v);
-                if (v) checkAutoUrlNow();
-              },
-            },
-          ]}
-        />
-
-        <Text style={settingsStyles.sectionTitle}>{t('Server addresses')}</Text>
+      <SettingsScroll>
+        {/* One list. The address in use used to be shown twice, in a card of
+            its own above and again here with its radio on; now its line says
+            whether it answers. */}
+        <Text style={[settingsStyles.sectionTitle, { marginTop: 0 }]}>{t('Server addresses')}</Text>
         <Text style={settingsStyles.sectionDescription}>
           {t(
-            'Add the address you use from outside next to the one you use at home, so the server works wherever you are.',
+            'Add your outside address too, so the server works away from home.',
           )}
         </Text>
         <View style={settingsStyles.cardBox}>
@@ -152,6 +124,24 @@ export default function NetworkSettings() {
                       a glance. */}
                   <Text style={settingsStyles.rowDescription}>
                     {isLanUrl(url) ? t('Local') : t('Remote')}
+                    {isActive ? '  ·  ' : null}
+                    {isActive ? (
+                      <Text
+                        style={
+                          health === 'ok'
+                            ? { color: colors.success }
+                            : health === 'down'
+                              ? { color: colors.danger }
+                              : null
+                        }
+                      >
+                        {health === 'checking'
+                          ? t('Checking…')
+                          : health === 'ok'
+                            ? t('In use')
+                            : t('Not responding')}
+                      </Text>
+                    ) : null}
                   </Text>
                 </View>
                 {/* Side by side, so their reach is spread out rather than
@@ -193,7 +183,22 @@ export default function NetworkSettings() {
             {t('Add address')}
           </Text>
         </Pressable>
-      </ScrollView>
+
+        <SwitchList
+          options={[
+            {
+              label: t('Automatic URL switching'),
+              description: t('Uses the first address that answers, the local one first.'),
+              value: !!auth.autoUrl,
+              onChange: (v) => {
+                void setAutoUrl(v);
+                if (v) checkAutoUrlNow();
+              },
+            },
+          ]}
+        />
+
+      </SettingsScroll>
 
       <Dialog
         visible={adding}
@@ -221,13 +226,5 @@ const ACTION_SLOP = { top: 12, bottom: 12, left: spacing.sm, right: spacing.sm }
 
 const styles = themed((colors) => ({
   rowActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  activeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-  },
-  activeUrl: { color: colors.text, fontSize: fontSize.md, flex: 1 },
   addRow: { marginTop: spacing.sm, borderRadius: radius.md },
 }));

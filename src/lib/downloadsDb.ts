@@ -452,6 +452,12 @@ export async function albumHasSongs(dir: string, albumId: string): Promise<boole
  * songs, and so did every sort, every search and every artist. These do the
  * walking in SQLite, over indexed columns, and hand back the rows asked for.
  */
+/**
+ * The lists of albums leave out a row with no songs under it: the album of a
+ * download cancelled before its first song, or one whose songs were saved
+ * again under the album's new id. Offline those were albums that opened onto
+ * nothing and could not be deleted, since deleting goes by songs.
+ */
 export async function albumsPage(
   dir: string,
   order: 'name' | 'artist' | 'newest' | 'random',
@@ -467,7 +473,7 @@ export async function albumsPage(
   }[order];
   const rows = await timed('catalog albums page', () =>
     db.getAllAsync<{ data: string }>(
-      `SELECT data FROM albums ORDER BY ${by} LIMIT ? OFFSET ?`,
+      `SELECT data FROM albums WHERE EXISTS (SELECT 1 FROM songs s WHERE s.album_id = albums.id) ORDER BY ${by} LIMIT ? OFFSET ?`,
       [limit, offset],
     ),
   );
@@ -492,7 +498,7 @@ export async function artistAlbums(dir: string, artistId: string): Promise<DlAlb
   const db = await catalogDb(dir);
   const rows = await timed('catalog artist albums', () =>
     db.getAllAsync<{ data: string }>(
-      `SELECT data FROM albums WHERE artist_id = ? ORDER BY added_at DESC, name COLLATE NOCASE`,
+      `SELECT data FROM albums WHERE artist_id = ? AND EXISTS (SELECT 1 FROM songs s WHERE s.album_id = albums.id) ORDER BY added_at DESC, name COLLATE NOCASE`,
       [artistId],
     ),
   );
@@ -542,7 +548,7 @@ export async function searchAlbums(dir: string, text: string, limit: number): Pr
   const like = `%${text}%`;
   const rows = await timed('catalog search albums', () =>
     db.getAllAsync<{ data: string }>(
-      `SELECT data FROM albums WHERE name LIKE ? OR artist LIKE ?
+      `SELECT data FROM albums WHERE (name LIKE ? OR artist LIKE ?) AND EXISTS (SELECT 1 FROM songs s WHERE s.album_id = albums.id)
         ORDER BY name COLLATE NOCASE LIMIT ?`,
       [like, like, limit],
     ),
@@ -773,6 +779,43 @@ export async function setSongBytes(
 }
 
 /* ── Repairing the ids after a server migration ───────────────────────────── */
+
+/** Which of these ids are songs in the catalog and which are albums. */
+export async function catalogKinds(
+  dir: string,
+  ids: string[],
+): Promise<{ songs: string[]; albums: string[] }> {
+  const db = await catalogDb(dir);
+  const songs: string[] = [];
+  const albums: string[] = [];
+  for (const part of chunked(ids)) {
+    const marks = part.map(() => '?').join(',');
+    for (const r of await db.getAllAsync<{ id: string }>(`SELECT id FROM songs WHERE id IN (${marks})`, part)) {
+      songs.push(r.id);
+    }
+    for (const r of await db.getAllAsync<{ id: string }>(`SELECT id FROM albums WHERE id IN (${marks})`, part)) {
+      albums.push(r.id);
+    }
+  }
+  return { songs, albums };
+}
+
+/**
+ * Drops album rows and nothing else: for an album held under its old and its
+ * new id at once, the old row goes and its songs follow the remap to the new.
+ */
+export async function dropAlbumRows(dir: string, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await catalogDb(dir);
+  await serialized(() =>
+    db.withTransactionAsync(async () => {
+      for (const part of chunked(ids)) {
+        const marks = part.map(() => '?').join(',');
+        await db.runAsync(`DELETE FROM albums WHERE id IN (${marks})`, part);
+      }
+    }),
+  );
+}
 
 /**
  * Two ids that would become one. Never seen in practice, and fatal if ignored:

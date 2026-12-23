@@ -3,7 +3,9 @@
  * "queued" block is what Play next added: `queuedCount` songs right after the
  * current one.
  */
-import type { Song } from '@/api/subsonic';
+import type { Song, SubsonicAuth } from '@/api/subsonic';
+
+import { primaryUrl } from '@/lib/serverUrls';
 
 export type RepeatMode = 'off' | 'all' | 'one';
 
@@ -41,14 +43,29 @@ export function appendEnd(queue: Song[], songs: Song[]): Song[] {
   return queue.concat(songs.map(handAdded));
 }
 
-/** Play next: right after the current song, growing the block (#184). Not
+/** Play next: after the songs already added this way, ahead of the rest, so
+ *  several come out in the order they were added (#184, #319). Not
  *  `splice(...songs)`: thousands of arguments in one call. */
 export function insertNext(st: QueueState, songs: Song[]): QueueState {
-  const at = st.index + 1;
+  const at = Math.min(st.index + 1 + st.queuedCount, st.queue.length);
   return {
     queue: st.queue.slice(0, at).concat(songs.map(handAdded), st.queue.slice(at)),
     index: st.index,
     queuedCount: st.queuedCount + songs.length,
+  };
+}
+
+/**
+ * Straight after the current song and ahead of the Play next block, counted
+ * into it, for a song about to be jumped to: moving one on consumes one, so the
+ * block is left as it was, behind the new song, instead of being skipped over.
+ */
+export function insertNow(st: QueueState, song: Song): QueueState {
+  const at = Math.min(st.index + 1, st.queue.length);
+  return {
+    queue: st.queue.slice(0, at).concat(handAdded(song), st.queue.slice(at)),
+    index: st.index,
+    queuedCount: st.queuedCount + 1,
   };
 }
 
@@ -152,4 +169,55 @@ export function shuffleOn(
 
 export function indexInOriginal(original: Song[], current: Song): number {
   return Math.max(0, original.findIndex((s) => s.id === current.id));
+}
+
+/**
+ * Shuffle off: the order from before, without what was removed since, and with
+ * what was added since at the end, in the order it has now.
+ */
+export function unshuffled(queue: Song[], original: Song[], current: Song): { queue: Song[]; index: number } {
+  const left = new Map<string, number>();
+  for (const s of queue) left.set(s.id, (left.get(s.id) ?? 0) + 1);
+  const kept = original.filter((s) => {
+    const n = left.get(s.id) ?? 0;
+    if (n > 0) left.set(s.id, n - 1);
+    return n > 0;
+  });
+  // The last copies of an id are the added ones: the first were in `original`.
+  const added: Song[] = [];
+  for (let i = queue.length - 1; i >= 0; i--) {
+    const n = left.get(queue[i].id) ?? 0;
+    if (n === 0) continue;
+    left.set(queue[i].id, n - 1);
+    added.unshift(queue[i]);
+  }
+  const out = kept.concat(added);
+  const at = out.indexOf(current);
+  return { queue: out, index: at >= 0 ? at : indexInOriginal(out, current) };
+}
+
+/** SecureStore only accepts keys with [A-Za-z0-9._-]; the URL has `:` and `/`. */
+export function safeKey(s: string): string {
+  return s.replace(/[^A-Za-z0-9._-]/g, '_');
+}
+
+/**
+ * Which SecureStore bucket a profile's queue lives in, or null when no profile
+ * is in use and there is nothing to save.
+ *
+ * The account first, and the mode not at all: the songs an account plays are
+ * its songs whether or not a connection was there when it played them, and
+ * they play the same either way. Asking about the mode first filed every
+ * account's offline listening under one shared key, so the next write moved
+ * the queue under whichever profile the account had been, and switching
+ * profiles restored another account's queue. Song ids are only unique within
+ * the account that issued them (see the note in `player.ts` where a profile
+ * change throws the old queue's failures away), so what came back was at best
+ * another account's order and at worst songs this one cannot play. Only a
+ * local profile, which has no account, keeps the offline key, and it is the
+ * one it always had.
+ */
+export function queueKeyFor(auth: SubsonicAuth | null, offline: boolean): string | null {
+  if (auth) return `resonus.queue.server.${safeKey(primaryUrl(auth))}.${safeKey(auth.username)}`;
+  return offline ? 'resonus.queue.offline' : null;
 }

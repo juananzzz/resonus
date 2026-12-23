@@ -18,7 +18,7 @@
  * the setting applies to everything that gets re-painted.
  */
 /* eslint-disable @typescript-eslint/no-require-imports */
-import { Platform, Text, TextInput, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, type TextStyle } from 'react-native';
 
 /**
  * Why every piece of text is given an explicit weight on Android.
@@ -50,6 +50,8 @@ import { Platform, Text, TextInput, type TextStyle } from 'react-native';
 const NEUTRALIZE_BOLD_TEXT = Platform.OS === 'android';
 
 let currentFamily: string | undefined;
+/** Settings › Appearance › Text size, on top of the system's own scale. */
+let textScale = 1;
 let injected: TextStyle | null = null;
 let installed = false;
 
@@ -77,11 +79,34 @@ export function setAppFont(family: string | undefined): void {
   rebuildInjected();
 }
 
+/**
+ * Text size inside the app, for whoever finds it small without wanting the
+ * whole phone bigger. It multiplies like the system's scale does, on top of it:
+ * the size a text names and its line height together, so a fixed line height
+ * never clips the larger glyphs. Only a text that names its size is scaled; one
+ * that names none inherits it from the text around it, which is already
+ * scaled, and scaling it again would make the inner words bigger than the rest.
+ * A text that opts out of font scaling (a badge in a fixed box) opts out here.
+ */
+export function setTextScale(scale: number): void {
+  textScale = scale > 0 ? scale : 1;
+}
+
+function scaled(props: any): any {
+  if (textScale === 1 || props.allowFontScaling === false) return props;
+  const flat = StyleSheet.flatten(props.style) as TextStyle | undefined;
+  if (!flat || typeof flat.fontSize !== 'number') return props;
+  const bigger: TextStyle = { fontSize: flat.fontSize * textScale };
+  if (typeof flat.lineHeight === 'number') bigger.lineHeight = flat.lineHeight * textScale;
+  return { ...props, style: [props.style, bigger] };
+}
+
 /** Wraps a `jsx(type, props, ...rest)` function to inject the base style. */
 function wrapJsx(orig: (...args: any[]) => any) {
   return function wrapped(type: unknown, props: any, ...rest: any[]) {
-    if (injected && (type === Text || type === TextInput) && props) {
-      props = { ...props, style: [injected, props.style] };
+    if ((type === Text || type === TextInput) && props) {
+      if (injected) props = { ...props, style: [injected, props.style] };
+      props = scaled(props);
     }
     return orig(type, props, ...rest);
   };

@@ -2,12 +2,13 @@
 import Icon from '@/components/Icon';
 import { Image, type ImageContentFit, type ImageStyle } from 'expo-image';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { AppState, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AppState, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { CACHED_COVER, COVER } from '@/api/data';
+import { cacheWrite } from '@/lib/boundedCache';
 import { bump } from '@/lib/perfLog';
 import { useSettings, type CoverCorners } from '@/store/settings';
-import { colors, radius, skinBevel } from '@/theme';
+import { colors, radius, useThemeMode } from '@/theme';
 
 /**
  * The corner of a cover of this size (Settings › Appearance › Cover corners).
@@ -57,6 +58,8 @@ interface Props {
    * back with it because by then the song may have changed.
    */
   onAnimatedDetected?: (uri: string, isAnimated: boolean) => void;
+  /** The picture could not be loaded; the placeholder is about to show. */
+  onFailed?: (uri: string) => void;
 }
 
 /**
@@ -83,12 +86,18 @@ const CACHE_SIZES = [COVER.card, COVER.full, COVER.thumb, 500, 300, 100] as cons
  * again on the way back, and again for every row scrolling recycled. On a
  * fifteen thousand song library most of them miss, which is the expensive case.
  *
- * A hit is kept for good, since a file in the cache does not leave while the
- * app is running. A miss is kept for a minute: offline nothing new arrives, but
- * back online the mirror does save covers, and a miss remembered for ever would
- * hold a placeholder over one that is now there.
+ * A hit is kept while it is still in the map: the entry that came first leaves
+ * past `MEMO_CAP`, so the map holds what a browse touches instead of every
+ * address the app ever showed — the address again, together with the `file://`
+ * path it answered with. An address that left is asked again, which costs one
+ * call into the image loader, and it answers from its own cache. A miss is kept
+ * for a minute: offline nothing new arrives, but back online the mirror does
+ * save covers, and a miss remembered for ever would hold a placeholder over
+ * one that is now there.
  */
 const MISS_TTL = 60_000;
+/** Room for a whole browse; only the ceiling has to hold, not the library. */
+const MEMO_CAP = 4096;
 const memo = new Map<string, { path?: string; at: number }>();
 
 async function cachedPath(url: string): Promise<string | undefined> {
@@ -116,7 +125,7 @@ async function cachedPath(url: string): Promise<string | undefined> {
     found = others.find(Boolean);
     bump(found ? 'cover cache · another size' : 'cover cache · missing');
   }
-  memo.set(url, { path: found, at: Date.now() });
+  cacheWrite(memo, url, { path: found, at: Date.now() }, MEMO_CAP);
   return found;
 }
 
@@ -322,7 +331,11 @@ export function Cover({
   autoplay = true,
   style,
   onAnimatedDetected,
+  onFailed,
 }: Props) {
+  // Animated covers off (Settings › Player): a GIF or WebP shows its first
+  // frame, wherever it is.
+  const animate = useSettings((s) => s.animatedCovers) && autoplay;
   // If the image fails to load (e.g. offline without cache or download), we fall
   // back to the placeholder instead of leaving a gap. Reset on `uri` change
   // because lists recycle the same instance with a different song.
@@ -364,6 +377,11 @@ export function Cover({
   const redraw = useRedrawOnReturn(imageRef, shown);
   const corner = useCoverRadius(size);
   const borderRadius = rounded ? radius.pill : corner;
+  // On the light page a white or pale cover had no edge at all and ran into
+  // the background (the player, a grid of cards). A hairline of shade gives it
+  // one; on the dark page covers already stand out, and it would read as a
+  // grey rim instead.
+  const edge = useThemeMode() === 'light' ? styles.edge : null;
   if (!shown || failed) {
     return (
       <View
@@ -392,11 +410,11 @@ export function Cover({
       key={redraw.nonce}
       ref={imageRef}
       source={{ uri: shown }}
-      style={[{ width: size, height: size, borderRadius }, skinBevel() as ImageStyle, style as StyleProp<ImageStyle>]}
+      style={[{ width: size, height: size, borderRadius }, edge, style as StyleProp<ImageStyle>]}
       contentFit={contentFit}
       transition={transition}
       recyclingKey={shown}
-      autoplay={autoplay}
+      autoplay={animate}
       onDisplay={redraw.onDisplay}
       onLoad={(e) => {
         if (onAnimatedDetected && uri) onAnimatedDetected(uri, !!e.source?.isAnimated);
@@ -406,7 +424,14 @@ export function Cover({
       // small and the same handful come round constantly, which is what a
       // memory cache is for.
       cachePolicy="memory-disk"
-      onError={() => setFailed(true)}
+      onError={() => {
+        setFailed(true);
+        if (uri) onFailed?.(uri);
+      }}
     />
   );
 }
+
+const styles = StyleSheet.create({
+  edge: { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.12)' },
+});

@@ -9,12 +9,14 @@ import {
   Keyboard,
   Pressable,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { FlatList as GHFlatList } from 'react-native-gesture-handler';
 
 import { getAlbumList, getArtists, type Album, type Artist } from '@/api/data';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
+import * as Local from '@/lib/localQueries';
+import { byArtistSortName } from '@/lib/librarySort';
 import { ArtistCard } from '@/components/ArtistCard';
 import { ArtistGridSkeleton } from '@/components/ArtistGridSkeleton';
 import { ArtistListSkeleton } from '@/components/ArtistListSkeleton';
@@ -30,7 +32,6 @@ import { useSettings } from '@/store/settings';
 import {
   colors,
   fontSize,
-  radius,
   spacing,
   SCREEN_BOTTOM_PADDING,
   themed,
@@ -41,6 +42,7 @@ import { listPerf } from '@/lib/listPerf';
 import { BackChevron } from '@/components/BackChevron';
 import { BrowseFrame, useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
 import { BrowseToolbar } from '@/components/BrowseToolbar';
+import { SearchBox } from '@/components/SearchBox';
 import { useGridColumns } from '@/hooks/useGridColumns';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 
@@ -86,7 +88,13 @@ export default function BrowseArtistsScreen() {
   return <ArtistsBrowser />;
 }
 
-export function ArtistsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) {
+/** `downloaded` lists the artists with music on the phone, online too (#310). */
+export function ArtistsBrowser({
+  embedded,
+  actionRef,
+  searchOpen,
+  downloaded,
+}: BrowserProps & { downloaded?: boolean }) {
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
@@ -98,7 +106,7 @@ export function ArtistsBrowser({ embedded, actionRef, searchOpen }: BrowserProps
    *  was showing, and anything unrecognised is ignored. */
   const { sort: sortParam } = useLocalSearchParams<{ sort?: string }>();
   const [sort, setSort] = useBrowseSort<ArtistSort>(
-    'browseArtists',
+    downloaded ? 'downloadedArtists' : 'browseArtists',
     SORTS.map((s) => s.key),
     'recent',
     SORTS.some((s) => s.key === sortParam) ? (sortParam as ArtistSort) : undefined,
@@ -121,14 +129,17 @@ export function ArtistsBrowser({ embedded, actionRef, searchOpen }: BrowserProps
   const { byArtist } = useHistoryTimes();
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['allArtists'],
-    queryFn: () => getArtists(),
+    queryKey: [downloaded ? 'downloadedArtists' : 'allArtists'],
+    queryFn: () => (downloaded ? Local.getArtists : getArtists)(),
     enabled: canFetch,
+    // Downloads change with no word to this list, and asking costs no network.
+    refetchOnMount: downloaded ? 'always' : undefined,
   });
 
   // The filter bar sits above the toolbar, outside the scroll: both stay put
   // while the list moves under them, so neither can live inside it.
   const listRef = useRef<GHFlatList<Artist>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : 'browse-artists', listRef);
   const [searching, setSearching] = useState(false);
 
   function clearSearch() {
@@ -150,8 +161,8 @@ export function ArtistsBrowser({ embedded, actionRef, searchOpen }: BrowserProps
    * choosing this order.
    */
   const { data: frequentAlbums } = useQuery({
-    queryKey: ['albumList', 'frequent', FREQUENT_POOL],
-    queryFn: () => getAlbumList('frequent', FREQUENT_POOL),
+    queryKey: [downloaded ? 'downloadedAlbumList' : 'albumList', 'frequent', FREQUENT_POOL],
+    queryFn: () => (downloaded ? Local.getAlbumList : getAlbumList)('frequent', FREQUENT_POOL),
     enabled: canFetch && sort === 'frequent',
   });
 
@@ -159,8 +170,8 @@ export function ArtistsBrowser({ embedded, actionRef, searchOpen }: BrowserProps
   // creation date, so they're sorted by how recent their newest album is
   // (getAlbumList 'newest'). Approximate, but it's the only signal available.
   const { data: newestAlbums } = useQuery({
-    queryKey: ['albumList', 'newest', FREQUENT_POOL],
-    queryFn: () => getAlbumList('newest', FREQUENT_POOL),
+    queryKey: [downloaded ? 'downloadedAlbumList' : 'albumList', 'newest', FREQUENT_POOL],
+    queryFn: () => (downloaded ? Local.getAlbumList : getAlbumList)('newest', FREQUENT_POOL),
     enabled: canFetch && sort === 'newest',
   });
 
@@ -201,7 +212,8 @@ export function ArtistsBrowser({ embedded, actionRef, searchOpen }: BrowserProps
   const artists = useMemo(() => {
     if (sort === 'random') return shuffledArtists ?? [];
     const all = filtered.slice();
-    const byName = (a: Artist, b: Artist) => a.name.localeCompare(b.name);
+    // By what the artist is filed under, "The Knife" with the K (#275).
+    const byName = byArtistSortName;
     if (sort === 'alpha') return all.sort(byName);
     const score =
       sort === 'frequent'
@@ -241,7 +253,7 @@ export function ArtistsBrowser({ embedded, actionRef, searchOpen }: BrowserProps
           <Text style={styles.title}>{t('Artists')}</Text>
           {/* Takes the same width as the back chevron so the title stays
               centered; there used to be an empty slot of the same width here. */}
-          <View style={styles.headerAction}>{viewButton}</View>
+          <View style={styles.headerAction} />
         </View>
       )}
 
@@ -249,31 +261,14 @@ export function ArtistsBrowser({ embedded, actionRef, searchOpen }: BrowserProps
           In the tab the magnifier asks for it (see `useSearchBox`). */}
       {showSearch ? (
         <View style={styles.searchRow}>
-          <View style={styles.searchBar}>
-            <Icon name="search" size={18} color={colors.textMuted} />
-            <TextInput
-              style={styles.input}
-              placeholder={t('Filter artists')}
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={query}
-              onChangeText={setQuery}
-              onFocus={() => setSearching(true)}
-              returnKeyType="search"
-              autoFocus={embedded}
-            />
-            {query.length > 0 ? (
-              <Pressable
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={t('Clear')}
-                onPress={() => setQuery('')}
-              >
-                <Icon name="close-circle" size={18} color={colors.textMuted} />
-              </Pressable>
-            ) : null}
-          </View>
+          <SearchBox
+            style={{ flex: 1 }}
+            placeholder={t('Filter artists')}
+            value={query}
+            onChangeText={setQuery}
+            onFocus={() => setSearching(true)}
+            autoFocus={embedded}
+          />
           {/* Only on its own screen: in the tab the X in the header is the way
               out of the bar. */}
           {searching && !embedded ? (
@@ -285,7 +280,7 @@ export function ArtistsBrowser({ embedded, actionRef, searchOpen }: BrowserProps
       ) : null}
 
       {/* No play beside it: there is no such thing as starting every artist. */}
-      <BrowseToolbar options={SORTS} value={sort} onChange={setSort} />
+      <BrowseToolbar options={SORTS} value={sort} onChange={setSort} view={viewButton} />
 
       {isLoading ? (
         grid ? (
@@ -320,6 +315,8 @@ export function ArtistsBrowser({ embedded, actionRef, searchOpen }: BrowserProps
                 title={t('No results')}
                 subtitle={t('No results for “{q}”', { q: query.trim() })}
               />
+            ) : downloaded ? (
+              <EmptyState icon="download-outline" title={t('Nothing here is downloaded')} />
             ) : (
               <EmptyState
                 icon="people-outline"
@@ -353,17 +350,6 @@ const styles = themed((colors) => ({
     // The gap to the row below is part of the height, not an outer margin.
     paddingBottom: spacing.md,
   },
-  searchBar: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    height: 44,
-    backgroundColor: colors.surfaceHighlight,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-  },
-  input: { flex: 1, color: colors.text, fontSize: fontSize.md, paddingVertical: 0 },
   searchCancel: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
   headerAction: { width: 26, alignItems: 'flex-end' },
 

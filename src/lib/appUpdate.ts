@@ -129,7 +129,8 @@ async function fetchLatest(): Promise<Release | null> {
   };
   const tag = body.tag_name;
   if (!tag) return null;
-  const apk = body.assets?.find((a) => a.name?.endsWith('.apk'));
+  // Never a build for PCs (x86), should one ever sit next to the phones' one.
+  const apk = body.assets?.find((a) => a.name?.endsWith('.apk') && !/x86/i.test(a.name));
   return {
     version: tag.replace(/^v/, ''),
     apkUrl: apk?.browser_download_url,

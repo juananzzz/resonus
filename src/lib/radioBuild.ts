@@ -29,8 +29,8 @@ import {
 } from '@/api/data';
 import type { Artist, Song } from '@/api/subsonic';
 import { coverColorOf, isPlainTint } from '@/hooks/useDominantColor';
-import { ensureRadioIcons } from '@/lib/radioArt';
-import { useRadios, radiosStale, type RadioArtist, type RadioDef } from '@/store/radios';
+import { radioScope, useRadios, radiosStale, type RadioArtist, type RadioDef } from '@/store/radios';
+import { artistWanted, ratingsReady, songWanted } from '@/store/ratings';
 import { useSettings } from '@/store/settings';
 import { themeMode } from '@/theme';
 
@@ -98,6 +98,7 @@ export async function pickSeeds(limit: number, exclude: Set<string> = new Set())
     for (const a of list) {
       if (out.length >= limit || seen.has(a.id)) continue;
       if (skipExcluded && exclude.has(a.id)) continue;
+      if (!artistWanted(a)) continue;
       seen.add(a.id);
       out.push(a);
     }
@@ -156,7 +157,7 @@ export async function buildRadioDef(seed: RadioArtist, own?: Song[]): Promise<Ra
   try {
     const info = await getArtistInfo(base.id);
     similar = info.similarArtists
-      .filter((a) => a.id !== base.id)
+      .filter((a) => a.id !== base.id && artistWanted(a))
       .slice(0, SIMILAR_PER_RADIO)
       .map((a) => ({ id: a.id, name: a.name, coverArt: a.coverArt }));
   } catch {
@@ -220,14 +221,21 @@ async function recolor(defs: RadioDef[]): Promise<RadioDef[] | null> {
  * radio extension works by (see `radioCandidates` in player.ts).
  */
 export async function radioTracks(def: RadioDef, ownSongs?: Song[]): Promise<Song[]> {
-  const [seedTop, similarLists] = await Promise.all([
+  await ratingsReady();
+  const [seedAll, similarLists] = await Promise.all([
     ownSongs ?? seedSongs(def.seed),
     Promise.all(
       def.similar
+        .filter(artistWanted)
         .slice(0, 6)
-        .map((a) => getTopSongs(a.name, 6, a.id).catch(() => [] as Song[])),
+        .map((a) =>
+          getTopSongs(a.name, 6, a.id)
+            .then((songs) => songs.filter((s) => songWanted(s)))
+            .catch(() => [] as Song[]),
+        ),
     ),
   ]);
+  const seedTop = radioWanted(def, seedAll);
   const extras = seedTop[0]
     ? await getSimilarSongs(seedTop[0].id, 30).catch(() => [] as Song[])
     : [];
@@ -308,13 +316,24 @@ export async function radioTracks(def: RadioDef, ownSongs?: Song[]): Promise<Son
   }
 
   // Last resort, and only when the neighbourhood came up short: whatever is
-  // left of the two filler pools, unfiltered - one track per artist at most,
-  // and never two in a row. A filler with no artist to its name is skipped:
-  // unattributed is exactly the untrustworthy kind.
+  // left of the two filler pools - one track per artist at most, and never
+  // two in a row. A filler with no artist to its name is skipped:
+  // unattributed is exactly the untrustworthy kind. When the seed's songs
+  // say what style they are, an outsider has to share it: unfiltered, this
+  // is where a pop song landed in the middle of a rap radio.
   if (picked.length < MIN_RADIO_TRACKS) {
     const outsiders = new Set<string>();
-    for (const s of shuffled([...extras, ...random])) {
+    const styles = new Set(seedTop.flatMap(genresOf));
+    const fits = (s: Song) => styles.size === 0 || genresOf(s).some((g) => styles.has(g));
+    // Then, only if that still leaves it short, a song with no genre at all:
+    // never one of another style, but a library that is mostly untagged had
+    // nothing else to fill a radio with.
+    const untagged = (s: Song) => styles.size > 0 && genresOf(s).length === 0;
+    const pool = shuffled([...extras, ...random]);
+    const ordered = [...pool.filter(fits), ...pool.filter(untagged)];
+    for (const s of ordered) {
       if (picked.length >= RADIO_TARGET) break;
+      if (!fits(s) && picked.length >= MIN_RADIO_TRACKS) break;
       if (!s.id || s.url || seen.has(s.id)) continue;
       const artist = artistOf(s);
       if (!artist || outsiders.has(artist)) continue;
@@ -325,6 +344,30 @@ export async function radioTracks(def: RadioDef, ownSongs?: Song[]): Promise<Son
     }
   }
   return picked;
+}
+
+/** Songs of a radio without the ones rated low. Its own artist's rating does
+ *  not count: opening their radio is asking for them. */
+export function radioWanted(def: RadioDef, songs: Song[]): Song[] {
+  const kept = songs.filter((s) => songWanted(s, def.seed.id));
+  return kept.length === songs.length || kept.length === 0 ? songs : kept;
+}
+
+/** The radio as it is shown: a kept one may name, picture or hold somebody who
+ *  has been rated low since it was made. The same object when it does not. */
+export function radioShown(def: RadioDef): RadioDef {
+  const similar = def.similar.filter(artistWanted);
+  const tracks = def.tracks && radioWanted(def, def.tracks);
+  if (similar.length === def.similar.length && tracks === def.tracks) return def;
+  return { ...def, similar, tracks };
+}
+
+/** Every genre a song says it is, lowercased: the OpenSubsonic list, or the one field. */
+function genresOf(song: Song): string[] {
+  const list = song.genres?.map((g) => g.name) ?? [];
+  return (list.length ? list : song.genre ? [song.genre] : [])
+    .map((g) => g.trim().toLowerCase())
+    .filter(Boolean);
 }
 
 /** Fewer similar artists than a mix can be made of. */
@@ -384,37 +427,54 @@ async function seedSongs(seed: RadioArtist): Promise<Song[]> {
   }
 }
 
-let inflight: Promise<RadioDef[]> | null = null;
+/** Profiles whose short set was made again this run (see `refreshRadios`). */
+const refilled = new Set<string>();
+
+/** The build under way and the profile it is for: another profile's is not shared. */
+let inflight: { scope: string; run: Promise<RadioDef[]> } | null = null;
 
 /**
  * Rebuilds the Home radios when they are missing or stale, and otherwise
  * hands back what is saved (the cheap path: Home asks on every focus).
  *
- * Concurrent callers share one build, and the icons are generated after the
- * index is written so the section can paint the collages immediately and
- * swap in the files as they land.
+ * Concurrent callers share one build.
  */
 export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[]> {
   // A forced one (pulling Home) waits for whatever is under way and then
   // builds anyway: sharing a quiet check's answer would make the pull a no-op.
-  if (inflight) return opts.force ? inflight.then(() => refreshRadios(opts)) : inflight;
-  inflight = (async () => {
+  const scope = radioScope();
+  if (inflight) {
+    // Another profile's build: wait it out (it will not land here) and start this one's.
+    if (inflight.scope !== scope) return inflight.run.catch(() => []).then(() => refreshRadios(opts));
+    return opts.force ? inflight.run.then(() => refreshRadios(opts)) : inflight.run;
+  }
+  const run = (async () => {
     const { radiosEnabled, radioCount } = useSettings.getState();
     // Turned off: nothing is built and nothing is asked of the server.
     if (!radiosEnabled) return [];
     const store = useRadios.getState();
     await store.hydrate();
     const count = radioCount || RADIO_SEEDS;
-    if (!opts.force && !radiosStale(useRadios.getState().defs)) {
+    // Fewer than Home asks for because the count went up since: made again.
+    // A set that came out short when it was already built for this many is
+    // what the library can give, and is kept until it goes stale; the count
+    // it was built for is saved with it, so that holds across launches too
+    // (it used to be once per run, which meant a new set at every start).
+    const { defs: saved, builtFor } = useRadios.getState();
+    const short = saved.length < count && builtFor < count && !refilled.has(scope);
+    if (short) refilled.add(scope);
+    if (!opts.force && !short && !radiosStale(useRadios.getState().defs)) {
       const recolored = await recolor(useRadios.getState().defs);
-      if (recolored) await useRadios.getState().recolor(recolored);
-      // Fresh radios can still be missing an icon (one whose drawing changed).
-      void ensureRadioIcons(useRadios.getState().defs);
+      if (recolored) await useRadios.getState().recolor(recolored, scope);
       return useRadios.getState().defs;
     }
     // More candidates than radios: the ones with too few songs of their own
     // are passed over (see `MIN_SEED_SONGS`), and only when that leaves too
     // few does the bar drop to one song.
+    // Only now is there a new set on its way: the cheap paths above return
+    // before this and never show it.
+    useRadios.getState().setBuilding(true);
+    await ratingsReady();
     const candidates = await pickSeeds(
       count * 3,
       new Set(useRadios.getState().defs.map((d) => d.seed.id)),
@@ -439,13 +499,14 @@ export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[
       (d): d is RadioDef => d !== null,
     );
     // All at once, so the shelf swaps whole rather than one card at a time.
-    await useRadios.getState().setDefs(defs);
-    void ensureRadioIcons(defs);
+    await useRadios.getState().setDefs(defs, scope, count);
     return useRadios.getState().defs;
   })().finally(() => {
-    inflight = null;
+    if (inflight?.run === run) inflight = null;
+    useRadios.getState().setBuilding(false);
   });
-  return inflight;
+  inflight = { scope, run };
+  return run;
 }
 
 /**

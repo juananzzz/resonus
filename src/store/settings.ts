@@ -1,26 +1,25 @@
 /** App settings (persisted): streaming quality and language. */
+import type { AlbumVersionDisplay } from '@/lib/albumVersion';
+import { isAnimatedArtworkMode, savedAnimatedArtworkMode, type AnimatedArtworkMode } from '@/lib/artworkLayout';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 
-import { isLanguage, LANGUAGE_NAMES, type Language } from '@/i18n/languages';
+import { isLanguage, LANGUAGE_NAMES, LANGUAGES, type Language } from '@/i18n/languages';
+import { matchLanguage, systemLocale } from '@/i18n/systemLanguage';
 import { pushArtworkEncodeFps } from '@/lib/artworkEncode';
 import { type TabSegment } from '@/lib/tabOrigin';
 import { hashKey } from '@/lib/localLibrary';
 import { setPerfEnabled } from '@/lib/perfLog';
 import { profileScopeGuard } from '@/lib/profileScope';
 import { queryClient } from '@/lib/query';
+import { getSystemAccent } from '@/lib/materialYou';
 import { getItem, setItem } from '@/lib/storage';
 import {
   applyAccents,
+  applyBackdrop,
   applyBackgroundTint,
-  applyThemeSpec,
-  CHROME_THEME,
-  DEFAULT_CUSTOM_THEME,
-  isThemeSkin,
-  parseCustomTheme,
-  specFromCustom,
-  type CustomTheme,
-  type ThemeSkin,
+  applyBorderStyle,
+  applyTextScale,
   applyPureBlack,
   BACKGROUND_TINTS,
   applyThemePreference,
@@ -28,6 +27,7 @@ import {
   DEFAULT_ACCENT,
   isThemePreference,
   type BackgroundTint,
+  type BorderStyle,
   type ThemeMode,
   type ThemePreference,
 } from '@/theme';
@@ -104,9 +104,6 @@ export const DOWNLOAD_CONCURRENCY_OPTIONS = [1, 2, 3];
  * the smoother clip. The native side refuses anything above Apple's own 60.
  */
 export const ANIMATED_ARTWORK_FPS_OPTIONS = [30, 60] as const;
-
-/** How many radios Home offers. */
-export const RADIO_COUNT_OPTIONS = [3, 6, 9] as const;
 
 /**
  * Codec to request for transcoding (Subsonic `format` parameter).
@@ -238,6 +235,13 @@ export type ShareExpiry = 'hour' | 'day' | 'week' | 'month' | 'never';
 export const SHARE_EXPIRIES: ShareExpiry[] = ['hour', 'day', 'week', 'month', 'never'];
 
 /**
+ * Codecs a shared link can be converted to (#276). No "server default" here:
+ * Navidrome stores the format with the share and wants a real one.
+ */
+export type ShareFormat = 'mp3' | 'opus' | 'aac';
+export const SHARE_FORMATS: ShareFormat[] = ['mp3', 'opus', 'aac'];
+
+/**
  * Maximum length of the Home custom greeting. It easily fits in one line next
  * to the right-side buttons; exceeding that would push them out. It's a sanity
  * cap, not a guarantee: the font is user-chosen and "WWWW" takes much more
@@ -251,6 +255,16 @@ export const GREETING_MAX = 15;
  * its internal dynamics) and per track in playlists/shuffle.
  */
 export type ReplayGainMode = 'off' | 'auto' | 'track' | 'album';
+
+/**
+ * What Discord puts beside your name in the member list: the song, its
+ * artist, or just the app. The profile card shows all three either way; this
+ * is the one line people see without opening it.
+ */
+export type DiscordStatusDisplay = 'song' | 'artist' | 'app';
+
+/** How long a new song plays before Discord is told, in seconds. */
+export const DISCORD_DELAY_OPTIONS = [0, 5, 10, 30] as const;
 
 /**
  * How far the ReplayGain pre-amp reaches, in dB either way. ReplayGain aims at
@@ -394,18 +408,24 @@ export type SwipeAction = 'off' | 'queue' | 'next' | 'favorite' | 'menu';
 /** Home section row. `recentlyPlayed` and `discover` are server-only; `discover`
  *  rediscovers albums played long ago; `randomAlbums`/`randomArtists`
  *  are purely random. `newReleases` is by the year on the tags, which is a
- *  different list from `recentlyAdded`: that one is when the server got it. */
+ *  different list from `recentlyAdded`: that one is when the server got it.
+ *  `savedQueues` is the only one of these that is on the device and not on the
+ *  server: the queues that were listened to, which is also why it asks nothing.
+ */
 export type HomeSectionKey =
   | 'recentlyAdded'
   | 'newReleases'
   | 'recentlyPlayed'
   | 'mostPlayed'
   | 'mostPlayedSongs'
+  | 'recentSongs'
   | 'randomSongs'
   | 'discover'
   | 'radios'
   | 'playlists'
+  | 'savedQueues'
   | 'podcasts'
+  | 'nextEpisode'
   | 'randomAlbums'
   | 'randomArtists';
 
@@ -421,11 +441,14 @@ const HOME_SECTION_KEYS: HomeSectionKey[] = [
   'recentlyPlayed',
   'mostPlayed',
   'mostPlayedSongs',
+  'recentSongs',
   'randomSongs',
   'discover',
   'radios',
   'playlists',
+  'savedQueues',
   'podcasts',
+  'nextEpisode',
   'randomAlbums',
   'randomArtists',
 ];
@@ -446,16 +469,25 @@ const HOME_SECTION_KEYS: HomeSectionKey[] = [
  */
 export const DEFAULT_HOME_SECTIONS: HomeSection[] = [
   { key: 'discover', enabled: true },
-  // The personalised artist radios, built from this server's play counts.
-  { key: 'radios', enabled: true },
   { key: 'playlists', enabled: true },
+  { key: 'recentlyAdded', enabled: true },
+  // The queues that were listened to. Draws nothing until one has ended, so
+  // like the podcasts it costs nobody a row on a first run.
+  { key: 'savedQueues', enabled: true },
   // Draws nothing without a subscription, so it costs nobody a row.
   { key: 'podcasts', enabled: true },
-  { key: 'recentlyAdded', enabled: true },
+  // A carousel of the shows you hearted: per show its two newest episodes
+  // and the ones to carry on with — draws nothing until a hearted show has
+  // something not fully listened, so it costs nobody a row either.
+  { key: 'nextEpisode', enabled: true },
   { key: 'newReleases', enabled: true },
   { key: 'recentlyPlayed', enabled: true },
   { key: 'mostPlayed', enabled: true },
   { key: 'mostPlayedSongs', enabled: true },
+  // The songs this phone played last, from its own history: asks nothing.
+  { key: 'recentSongs', enabled: true },
+  // The personalised artist radios, built from this server's play counts.
+  { key: 'radios', enabled: true },
   { key: 'randomSongs', enabled: true },
   { key: 'randomAlbums', enabled: true },
   { key: 'randomArtists', enabled: true },
@@ -481,7 +513,10 @@ function normalizeExploreSections(raw: unknown): ExploreSection[] {
     out.push({ key, enabled: typeof enabled === 'boolean' ? enabled : true });
   }
   for (const def of DEFAULT_EXPLORE_SECTIONS) {
-    if (!seen.has(def.key)) out.push({ ...def });
+    // The filter pill goes ahead of the sections, where it starts out.
+    if (seen.has(def.key)) continue;
+    if (def.key === 'downloaded') out.unshift({ ...def });
+    else out.push({ ...def });
   }
   return out;
 }
@@ -563,7 +598,9 @@ export type ExploreSectionKey =
   | 'genres'
   | 'radio'
   | 'podcasts'
-  | 'folders';
+  | 'folders'
+  /** Not a section: the pill that keeps the others to what is downloaded (#310). */
+  | 'downloaded';
 
 /** A section with its state, the shape the Home chips already have (order is
  *  its position in the list). */
@@ -573,6 +610,7 @@ export interface ExploreSection {
 }
 
 const EXPLORE_SECTION_KEYS: ExploreSectionKey[] = [
+  'downloaded',
   'playlists',
   'albums',
   'artists',
@@ -598,6 +636,39 @@ export const DEFAULT_EXPLORE_SECTIONS: ExploreSection[] = EXPLORE_SECTION_KEYS.m
   enabled: true,
 }));
 
+/** One of the chips at the top of Your library. */
+export type LibraryChipKey = 'playlists' | 'albums' | 'artists' | 'podcasts';
+
+export interface LibraryChip {
+  key: LibraryChipKey;
+  enabled: boolean;
+}
+
+const LIBRARY_CHIP_KEYS: LibraryChipKey[] = ['playlists', 'albums', 'artists', 'podcasts'];
+
+/** All on. Unlike Explore they can all go: with no chip the tab is still everything you keep. */
+export const DEFAULT_LIBRARY_CHIPS: LibraryChip[] = LIBRARY_CHIP_KEYS.map((key) => ({
+  key,
+  enabled: true,
+}));
+
+/** Same as the Explore sections. */
+function normalizeLibraryChips(raw: unknown): LibraryChip[] {
+  if (!Array.isArray(raw)) return DEFAULT_LIBRARY_CHIPS.map((c) => ({ ...c }));
+  const seen = new Set<LibraryChipKey>();
+  const out: LibraryChip[] = [];
+  for (const item of raw) {
+    const key = item?.key as LibraryChipKey;
+    if (!LIBRARY_CHIP_KEYS.includes(key) || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ key, enabled: typeof item.enabled === 'boolean' ? item.enabled : true });
+  }
+  for (const def of DEFAULT_LIBRARY_CHIPS) {
+    if (!seen.has(def.key)) out.push({ ...def });
+  }
+  return out;
+}
+
 /**
  * The bar at the bottom: which tabs are on it and in what order.
  *
@@ -611,7 +682,19 @@ export interface BottomTab {
   enabled: boolean;
 }
 
-const BOTTOM_TAB_KEYS: TabSegment[] = ['index', 'search', 'library', 'explore', 'options'];
+const BOTTOM_TAB_KEYS: TabSegment[] = [
+  'index',
+  'search',
+  'library',
+  'explore',
+  'options',
+  'browse-albums',
+  'browse-artists',
+  'browse-songs',
+  'browse-genres',
+  'browse-podcasts',
+  'browse-radio',
+];
 
 /**
  * The order they start in, all of them on.
@@ -629,6 +712,13 @@ export const DEFAULT_BOTTOM_TABS: BottomTab[] = [
   // Settings, for whoever goes there often enough to want it one tap away. Off:
   // the gear on Home already leads there.
   { key: 'options', enabled: false },
+  // Explore's sections, for whoever wants one a tap away. Off: Explore has them all.
+  { key: 'browse-albums', enabled: false },
+  { key: 'browse-artists', enabled: false },
+  { key: 'browse-songs', enabled: false },
+  { key: 'browse-genres', enabled: false },
+  { key: 'browse-podcasts', enabled: false },
+  { key: 'browse-radio', enabled: false },
 ];
 
 /** The same sanitising the chips get, plus Home's exemption. */
@@ -682,13 +772,15 @@ export const DEFAULT_HOME_BUTTONS: HomeButton[] = [
   // Off: the player and the mini player already lead there. For whoever hides
   // the player's buttons and wants it a tap from Home (#248).
   { key: 'queue', enabled: false },
-  { key: 'search', enabled: true },
+  // Off, as the note above says: it had shipped on, a second magnifier beside
+  // the Search tab's own.
+  { key: 'search', enabled: false },
   { key: 'history', enabled: true },
   { key: 'settings', enabled: true },
 ];
 
 /** The row of buttons under the player's controls, in order. */
-export type PlayerButtonKey = 'devices' | 'lyrics' | 'speed' | 'sleep' | 'queue';
+export type PlayerButtonKey = 'devices' | 'lyrics' | 'speed' | 'sleep' | 'jam' | 'queue';
 
 export interface PlayerButton {
   key: PlayerButtonKey;
@@ -696,21 +788,71 @@ export interface PlayerButton {
 }
 
 /**
- * Devices and queue on, the rest off: lyrics have their card and the ⋯ menu,
- * the sleep timer the ⋯ menu, and speed is for the few who turn it on.
+ * Devices, lyrics and queue on, the rest off. Lyrics are among the things most
+ * reached for, and the card under the player and a tap on the cover are not
+ * found by looking; a button is. The sleep timer lives in the ⋯ menu, and speed
+ * is for the few who turn it on.
  */
 export const DEFAULT_PLAYER_BUTTONS: PlayerButton[] = [
   { key: 'devices', enabled: true },
-  { key: 'lyrics', enabled: false },
+  { key: 'lyrics', enabled: true },
   { key: 'speed', enabled: false },
   { key: 'sleep', enabled: false },
+  { key: 'jam', enabled: true },
   { key: 'queue', enabled: true },
 ];
 
-/** Grouped in the middle, or spread across the width with equal gaps. */
-export type PlayerButtonsLayout = 'centered' | 'spread';
+/** The online lyrics services, asked in this order, the ones turned on. */
+export type LyricsProviderKey = 'lrcRed' | 'lrclib';
 
-/** Saved order kept, unknown keys dropped, new ones added at the end. */
+/** Their own names: brands, never translated. */
+export const LYRICS_PROVIDER_NAMES: Record<LyricsProviderKey, string> = {
+  lrcRed: 'lrc.red',
+  lrclib: 'LRCLIB',
+};
+
+export interface LyricsProvider {
+  key: LyricsProviderKey;
+  enabled: boolean;
+}
+
+/**
+ * LRCLIB on, as it always was. lrc.red off, a new service is not sent
+ * anything until somebody turns it on, but first in the list: it matches the
+ * exact recording by ISRC, so once on it is the better first question.
+ */
+export const DEFAULT_LYRICS_PROVIDERS: LyricsProvider[] = [
+  { key: 'lrcRed', enabled: false },
+  { key: 'lrclib', enabled: true },
+];
+
+/** Saved order kept, unknown keys dropped, new ones added at the end, off. */
+function normalizeLyricsProviders(raw: unknown): LyricsProvider[] {
+  if (!Array.isArray(raw)) return DEFAULT_LYRICS_PROVIDERS.map((p) => ({ ...p }));
+  const known = new Set(DEFAULT_LYRICS_PROVIDERS.map((p) => p.key));
+  const seen = new Set<LyricsProviderKey>();
+  const out: LyricsProvider[] = [];
+  for (const item of raw) {
+    const key = item?.key as LyricsProviderKey;
+    if (known.has(key) && !seen.has(key)) {
+      seen.add(key);
+      out.push({ key, enabled: item.enabled === true });
+    }
+  }
+  for (const def of DEFAULT_LYRICS_PROVIDERS) {
+    if (!seen.has(def.key)) out.push({ key: def.key, enabled: false });
+  }
+  return out;
+}
+
+/**
+ * Grouped in the middle, spread across the width with equal gaps, or split:
+ * devices (and the name of what it casts to) on the left, the rest together on
+ * the right (#259).
+ */
+export type PlayerButtonsLayout = 'centered' | 'spread' | 'split';
+
+/** Saved order kept, unknown keys dropped, new ones added. */
 function normalizePlayerButtons(raw: unknown): PlayerButton[] {
   if (!Array.isArray(raw)) return DEFAULT_PLAYER_BUTTONS.map((b) => ({ ...b }));
   const known = new Set(DEFAULT_PLAYER_BUTTONS.map((b) => b.key));
@@ -724,7 +866,10 @@ function normalizePlayerButtons(raw: unknown): PlayerButton[] {
     }
   }
   for (const def of DEFAULT_PLAYER_BUTTONS) {
-    if (!seen.has(def.key)) out.push({ ...def });
+    if (seen.has(def.key)) continue;
+    // The queue closes the row for most people: the new one goes before it.
+    const last = out[out.length - 1]?.key === 'queue' ? out.length - 1 : out.length;
+    out.splice(last, 0, { ...def });
   }
   return out;
 }
@@ -808,6 +953,12 @@ export const APP_FONT_FAMILY: Record<Exclude<AppFont, 'custom'>, string | undefi
   },
 });
 
+export type BackdropKind = 'none' | 'photo' | 'color';
+export type BackdropColorStyle = 'plain' | 'gradient';
+export const BACKDROP_BLUR_MAX = 80;
+export const BACKDROP_INTENSITY_MIN = 10;
+export const BACKDROP_INTENSITY_MAX = 50;
+
 /** Everything that is saved per profile: all of `DEFAULTS` but the language,
  *  which is global (see LANG_KEY). */
 type Persisted = Omit<typeof DEFAULTS, 'language'>;
@@ -820,9 +971,11 @@ type Reshaped =
   | 'homeSections'
   | 'homeChips'
   | 'exploreSections'
+  | 'libraryChips'
   | 'bottomTabs'
   | 'homeButtons'
-  | 'playerButtons';
+  | 'playerButtons'
+  | 'lyricsProviders';
 
 /**
  * `setX(value)` for every saved setting: stores it and saves the profile.
@@ -841,14 +994,16 @@ type CustomSetter =
   | 'setCustomGreeting'
   | 'setGridColumns'
   | 'setAccentColor'
+  | 'setSystemAccent'
   | 'setThemeMode'
   | 'setThemeLightFrom'
   | 'setThemeDarkFrom'
   | 'setPureBlack'
+  | 'setAnimatedArtworkMode'
   | 'setAnimatedArtworkFps'
+  | 'setAnimatedArtworkUrls'
   | 'setBackgroundTint'
-  | 'setThemeSkin'
-  | 'setCustomTheme';
+  | 'setBackdrop';
 
 interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** Streaming quality over Wi-Fi (and any non-cellular network). */
@@ -931,10 +1086,12 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
    * Home, no radio in the menus, no round added at the end of one.
    */
   radiosEnabled: boolean;
-  /** How many radios Home offers (`RADIO_COUNT_OPTIONS`). */
+  /** How many radios Home offers: nine, with no setting for it for now. */
   radioCount: number;
   /** A radio draws another round when its songs run out. */
   radioEndless: boolean;
+  /** What is rated this many stars or fewer is not offered: 0 (off) to 4. */
+  hideRatedUpTo: number;
   /**
    * Whether the app measures itself (Settings › About → Diagnostics). On for
    * everybody, since a report from the phone with the problem is worth more
@@ -994,6 +1151,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
    * offline library only shows playable content.
    */
   hideUnavailableOffline: boolean;
+  /** The old switch for every favorite, read once by `refreshAutoDownloadShows`. */
+  podcastAutoDownload: boolean;
   /** Volume normalization (ReplayGain): off, per track, or per album. */
   replayGain: ReplayGainMode;
   /**
@@ -1005,8 +1164,35 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   replayGainPreampDb: number;
   /** Keep screen on while the app is in the foreground. */
   keepScreenAwake: boolean;
+  /** The song playing on the Discord profile, through the Discord app (Android). */
+  discordPresence: boolean;
+  /** Keep the song on the Discord profile while paused, marked as such,
+   *  instead of taking it down until playback resumes. */
+  discordShowPaused: boolean;
+  /** What the member list shows beside your name (see `DiscordStatusDisplay`). */
+  discordStatusDisplay: DiscordStatusDisplay;
+  /** What comes after "Listening to" on top of the profile card. */
+  discordCardTitle: DiscordStatusDisplay;
+  /** Podcasts and radio go on the Discord profile too, not only music. */
+  discordShowPodcasts: boolean;
+  /** Seconds a new song plays before it goes on the profile; 0 sends at once.
+   *  One of `DISCORD_DELAY_OPTIONS`. */
+  discordDelaySec: number;
+  /** The cover goes on the profile, from the server when it is public or
+   *  looked up on iTunes. Off, Discord shows the app's icon instead. */
+  discordShowCover: boolean;
   /** Subtle vibration on key actions (favorite, long-press, drag…). */
   hapticsEnabled: boolean;
+  /** How long pause and resume take to fade the volume, in ms; 0 cuts dead.
+   *  One of `PAUSE_FADE_OPTIONS`. */
+  pauseFadeMs: number;
+  /** Listening that leaves no trace: no scrobbles, no Discord, no history,
+   *  recents or searches. Stays as set until turned off (see `incognito.ts`). */
+  incognito: boolean;
+  /** Keep the results tapped in Search, to show them again next time. */
+  saveSearchHistory: boolean;
+  /** How tall the rows of songs, albums, artists and playlists are. */
+  listDensity: ListDensity;
   /** Lyrics screen background: flat, cover color, or blurred cover art. */
   lyricsBackground: ScreenBackground;
   /** Lyrics card (under the player controls): flat or cover color. */
@@ -1016,6 +1202,12 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
    * disabled. Defaults to 'local' (local first, LRCLIB as fallback).
    */
   lyricsSource: LyricsSource;
+  /**
+   * The online lyrics services, in the order they are asked, each on or off:
+   * lrc.red (the song's ISRC, often timed word by word) and LRCLIB (artist
+   * and title).
+   */
+  lyricsProviders: LyricsProvider[];
   lyricsSize: LyricsSize;
   /** Thickness of lyric glyphs, from light (300) to bold (700). */
   lyricsWeight: LyricsWeight;
@@ -1029,6 +1221,10 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** The time right of the seek bar counts down what is left, not the length. */
   showRemainingTime: boolean;
   coverCorners: CoverCorners;
+  /** Which corner ladder the app draws: this one or the flatter one. */
+  borderStyle: BorderStyle;
+  /** Size of the text inside the app, on top of the phone's own setting. */
+  textSize: TextSize;
   /** When a downloaded song plays from disk instead of being streamed. */
   preferDownloads: PreferDownloads;
   /** Circular artist photo next to the name on the album screen. */
@@ -1054,18 +1250,47 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   batteryWarning: boolean;
   /** Player background: flat, cover color, or blurred cover art. */
   playerBackground: ScreenBackground;
-  /**
-   * When the cover art is animated (GIF, animated WebP, APNG), use it as
-   * the fullscreen player background and show a small static copy beside
-   * the title. Off by default: the cover plays inside the square as before.
-   */
+  playerFullBleed: boolean;
+  albumFullBleed: boolean;
+  /** The album page over its cover, blurred, as the player can be. */
+  albumBlurredCover: boolean;
+  /** Where an album's version shows (#406). */
+  albumVersion: AlbumVersionDisplay;
+  navbarPills: boolean;
+  miniPlayerPills: boolean;
+  /** Legacy export compatibility; animatedArtworkMode controls the player. */
   animatedCoverBackground: boolean;
+  animatedArtworkMode: AnimatedArtworkMode;
   /**
    * The fps animated covers encode at for the lock screen (30 or 60). A clip
    * already on disk keeps the rate it was written at; the next one picks up
    * whatever this says.
    */
   animatedArtworkFps: number;
+  /**
+   * Animated-artwork server: base URL whose `/api/v1/artwork/search`
+   * answers the square and tall HLS covers for an artist and album. Empty
+   * means off: covers stay still images.
+   */
+  animatedArtworkEndpoint: string;
+  /**
+   * Covers that move at all: the endpoint's clips, in the app and on the lock
+   * screen, and GIF or WebP covers anywhere in the app. Off, every cover is
+   * its first frame, and the endpoint is kept but not asked.
+   */
+  animatedCovers: boolean;
+  motionArtworkWifiOnly: boolean;
+  /**
+   * Play endpoint clips as in-app video (cover square and background).
+   * Kills the video players without touching the lock-screen tall clips:
+   * the escape hatch if a cover ever misbehaves.
+   */
+  animatedCoverVideo: boolean;
+  /**
+   * Hand-picked artwork URLs per album (artist + album key), asked before
+   * the search and trusted as chosen. Album menus write these.
+   */
+  animatedArtworkUrls: Record<string, string>;
   /**
    * Show non-square artwork whole in the player instead of cropping it to a
    * square. Off by default: cropping is what it has always done, and every
@@ -1088,6 +1313,11 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** The row under the player's controls: which buttons, in what order. */
   playerButtons: PlayerButton[];
   playerButtonsLayout: PlayerButtonsLayout;
+  /**
+   * The devices button names the phone's own output (headphones, a Bluetooth
+   * speaker, the car) the way it names a cast target (#274).
+   */
+  showLocalOutput: boolean;
   /** Seek ±N seconds buttons next to play (0 = hidden). Only 5/10/30: these are the numbered icons that exist in MaterialIcons. */
   seekButtonsSec: number;
   /** "Previous" button behavior (restart track or always go to previous). */
@@ -1117,6 +1347,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   quickGridAlbums: boolean;
   /** Include playlists in the quick grid. */
   quickGridPlaylists: boolean;
+  /** Include the shows you played in the quick grid. */
+  quickGridPodcasts: boolean;
   /** Total number of tiles in the quick grid (4, 6, or 8). */
   quickGridSize: number;
   /** Show the greeting ("Good morning"…) on Home. */
@@ -1128,6 +1360,7 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   homeChips: HomeChip[];
   /** The order of the pills at the top of Explore. */
   exploreSections: ExploreSection[];
+  libraryChips: LibraryChip[];
   bottomTabs: BottomTab[];
   /** Whether those chips carry their icon, or are their name and nothing else. */
   homeChipIcons: boolean;
@@ -1178,6 +1411,10 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   shareExpiry: ShareExpiry;
   /** Whether the last share allowed downloading (Navidrome only). */
   shareDownloadable: boolean;
+  /** Quality of the last shared link: 0 = the original file (Navidrome only). */
+  shareBitRate: number;
+  /** Codec of the last shared link when it is not the original (Navidrome only). */
+  shareFormat: ShareFormat;
   /**
    * Bring over the queue another player left on the server, on its own.
    *
@@ -1191,6 +1428,12 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** The same under the light one, which is a separate choice: a colour picked
    *  for near-black is not always the one wanted on white. */
   accentColorLight: string;
+  /**
+   * Android 12+: the accent is the one the system takes from the wallpaper
+   * (Material You) instead of the two above, which stay as they were for when
+   * it goes back off (#259).
+   */
+  systemAccent: boolean;
   /** The user's own colour (hex), kept apart so picking one from the palette
    *  does not lose it; '' until one is made. */
   customAccentColor: string;
@@ -1203,10 +1446,17 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   pureBlack: boolean;
   /** The hue in the dark appearance's greys. */
   backgroundTint: BackgroundTint;
-  /** An alternative look over all of the above (Settings › Theme › Style). */
-  themeSkin: ThemeSkin;
-  /** The theme made in the creator, kept while another style is on. */
-  customTheme: CustomTheme;
+  /** What is behind the screens: nothing, a photo or a colour (see `Backdrop`). */
+  backdrop: BackdropKind;
+  /** The photo's file name (see `lib/backdrop`). */
+  backdropPhoto: string | null;
+  backdropColor: string;
+  /** The colour all over the screen, or as a wash from two corners. */
+  backdropColorStyle: BackdropColorStyle;
+  /** Radius of the photo's blur. */
+  backdropBlur: number;
+  /** How much of it shows, in percent of its opacity. Capped, so text can always be read. */
+  backdropIntensity: number;
   /** UI font (system font family; `system` = default). */
   appFont: AppFont;
   /** Loaded custom font family name (the key passed to `Font.loadAsync`). */
@@ -1215,6 +1465,7 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   customFontUri: string | null;
   setLanguage: (language: Language) => void;
   setDiagnostics: (value: boolean) => void;
+  setAnimatedArtworkMode: (value: AnimatedArtworkMode) => void;
   setAnimatedArtworkFps: (value: number) => void;
   resetScrobbleRules: () => void;
   setHideUnavailableOffline: (value: boolean) => void;
@@ -1225,19 +1476,27 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   setHomeChip: (key: HomeChipKey, value: boolean) => void;
   /** One section on or off, by key, the way the Home chips do it. */
   setExploreSection: (key: ExploreSectionKey, value: boolean) => void;
+  setLibraryChip: (key: LibraryChipKey, value: boolean) => void;
   setBottomTab: (key: TabSegment, value: boolean) => void;
   setHomeButton: (key: HomeButtonKey, value: boolean) => void;
   setPlayerButton: (key: PlayerButtonKey, value: boolean) => void;
+  setLyricsProvider: (key: LyricsProviderKey, value: boolean) => void;
+  /** A hand-picked artwork URL for one album key, or null to forget it. */
+  setAnimatedArtworkUrl: (key: string, url: string | null) => void;
   setGridColumns: (key: GridSizeKey, value: number) => void;
   setAccentColor: (value: string, appearance: ThemeMode) => void;
+  setSystemAccent: (value: boolean) => void;
+  /** Reads the wallpaper's accent again, if it is the one in use: a new
+   *  wallpaper brings a new one, and coming back to the app is when to look. */
+  refreshSystemAccent: () => void;
   setThemeMode: (value: ThemePreference) => void;
   setThemeLightFrom: (hour: number) => void;
   setThemeDarkFrom: (hour: number) => void;
   setPureBlack: (value: boolean) => void;
   setBackgroundTint: (value: BackgroundTint) => void;
-  setThemeSkin: (value: ThemeSkin) => void;
-  /** Changes some of the creator's fields; on screen at once if it is the style on. */
-  setCustomTheme: (patch: Partial<CustomTheme>) => void;
+  setBackdrop: (value: BackdropKind) => void;
+  setBorderStyle: (value: BorderStyle) => void;
+  setTextSize: (value: TextSize) => void;
   setCustomFont: (fontFamily: string | null, uri: string | null) => void;
   /** Resets to factory defaults (language is preserved). */
   resetToDefaults: () => void;
@@ -1246,6 +1505,10 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** The saved settings have been read from disk. Until then everything is at
    *  its default, so anything that acts ON a setting must wait for this. */
   hydrated: boolean;
+  /** Some profile's settings have been read once this run. Unlike `hydrated`
+   *  it does not go back on a profile switch: it is what the first screen
+   *  waits for, so it opens on the saved layout instead of the factory one. */
+  loadedOnce: boolean;
   hydrate: () => Promise<void>;
 }
 
@@ -1273,8 +1536,34 @@ function snapshot(get: () => SettingsState): Persisted {
   return out as Persisted;
 }
 
+/** Up to how many stars can be left out of what the app picks; 0 is off. */
+export const HIDE_RATED_OPTIONS = [0, 1, 2, 3, 4];
+
 /** Factory default values for all preferences. */
+/** Lengths offered for the pause and resume fade, in ms. 0 is off. */
+export const PAUSE_FADE_OPTIONS = [0, 150, 300, 600] as const;
+
+/** Rows as they have always been, tighter to fit more on a screen, or roomier
+ *  with bigger covers for whoever finds the usual ones small. */
+export type ListDensity = 'comfortable' | 'compact' | 'spacious';
+
+/** Settings › Theme › Text size, for whoever finds the text small but does
+ *  not want the whole phone bigger. */
+export type TextSize = 'small' | 'normal' | 'large' | 'xlarge';
+export const TEXT_SCALE: Record<TextSize, number> = {
+  small: 0.9,
+  normal: 1,
+  large: 1.15,
+  xlarge: 1.3,
+};
+
 const DEFAULTS = {
+  playerFullBleed: false,
+  albumFullBleed: false,
+  albumBlurredCover: false,
+  albumVersion: 'inline' as AlbumVersionDisplay,
+  navbarPills: false,
+  miniPlayerPills: false,
   maxBitRate: 0,
   maxBitRateCellular: 0,
   downloadBitRate: 0,
@@ -1287,7 +1576,8 @@ const DEFAULTS = {
   downloadLosslessOnly: false,
   songCache: false,
   songCacheLimitGb: 4,
-  language: 'en' as Language,
+  // The phone's, until one is picked and saved (see LANG_KEY).
+  language: (matchLanguage(systemLocale(), LANGUAGES.map((l) => l.code)) ?? 'en') as Language,
   showAudioQuality: false,
   showRating: false,
   showAlbumInfo: false,
@@ -1306,8 +1596,9 @@ const DEFAULTS = {
   showExplicitTag: true,
   autoplaySimilar: true,
   radiosEnabled: true,
-  radioCount: 6,
+  radioCount: 9,
   radioEndless: true,
+  hideRatedUpTo: 0,
   // Off: measuring is for somebody who is being asked to measure. Everyone
   // else was paying for a report they will never send.
   diagnostics: false,
@@ -1320,15 +1611,28 @@ const DEFAULTS = {
   preferPreciseTiming: false,
   autoOfflineSwitch: true,
   hideUnavailableOffline: false,
+  podcastAutoDownload: false,
   replayGain: 'off' as ReplayGainMode,
   replayGainPreampDb: 0,
   keepScreenAwake: false,
+  discordPresence: false,
+  discordShowPaused: false,
+  discordStatusDisplay: 'song' as DiscordStatusDisplay,
+  discordCardTitle: 'app' as DiscordStatusDisplay,
+  discordShowPodcasts: true,
+  discordDelaySec: 0,
+  discordShowCover: true,
   hapticsEnabled: false,
+  pauseFadeMs: 300,
+  saveSearchHistory: true,
+  incognito: false,
+  listDensity: 'comfortable' as ListDensity,
   // Same as the player's: the blurred artwork, which is what the screen it
   // opens from is already showing.
   lyricsBackground: 'cover' as ScreenBackground,
   lyricsCardBackground: 'color' as CardBackground,
   lyricsSource: 'local' as LyricsSource,
+  lyricsProviders: DEFAULT_LYRICS_PROVIDERS.map((p) => ({ ...p })),
   lyricsSize: 'normal' as LyricsSize,
   lyricsWeight: '500' as LyricsWeight,
   lyricsAlign: 'left' as LyricsAlign,
@@ -1339,6 +1643,8 @@ const DEFAULTS = {
   miniPlayerProgress: true,
   showRemainingTime: false,
   coverCorners: 'rounded' as CoverCorners,
+  borderStyle: 'round' as BorderStyle,
+  textSize: 'normal' as TextSize,
   preferDownloads: 'always' as PreferDownloads,
   showArtistPhoto: true,
   showDiscHeaders: true,
@@ -1346,9 +1652,19 @@ const DEFAULTS = {
   batteryWarning: true,
   playerBackground: 'cover' as ScreenBackground,
   animatedCoverBackground: false,
+  animatedArtworkMode: 'cover' as AnimatedArtworkMode,
   // 30: half the frames of 60 for a cover that reads the same; see
   // `ANIMATED_ARTWORK_FPS_OPTIONS`.
   animatedArtworkFps: 30,
+  // Empty: no server, still covers.
+  animatedArtworkEndpoint: '',
+  // On: endpoint clips play over the still covers.
+  animatedCoverVideo: true,
+  // On: what the app always did with an animated cover.
+  animatedCovers: true,
+  motionArtworkWifiOnly: true,
+  // Empty: search decides everything.
+  animatedArtworkUrls: {},
   fitCoverArt: false,
   miniPlayerColorBackground: true,
   // Off by default: the card pushes the controls up on shorter screens, and
@@ -1363,6 +1679,9 @@ const DEFAULTS = {
   marqueeTitles: true,
   playerButtons: DEFAULT_PLAYER_BUTTONS.map((b) => ({ ...b })),
   playerButtonsLayout: 'spread' as PlayerButtonsLayout,
+  // Off: a speaker the phone plays through is not a cast target, and its name
+  // took the room the rest of the row was spread across (#274).
+  showLocalOutput: false,
   seekButtonsSec: 0,
   previousButtonMode: 'restart' as PreviousButtonMode,
   keepPausedOnSkip: false,
@@ -1376,11 +1695,13 @@ const DEFAULTS = {
   quickGridFavorites: true,
   quickGridAlbums: true,
   quickGridPlaylists: true,
+  quickGridPodcasts: true,
   quickGridSize: 8,
   showGreeting: false,
   customGreeting: '',
   homeChips: DEFAULT_HOME_CHIPS.map((c) => ({ ...c })),
   exploreSections: DEFAULT_EXPLORE_SECTIONS.map((s) => ({ ...s })),
+  libraryChips: DEFAULT_LIBRARY_CHIPS.map((c) => ({ ...c })),
   bottomTabs: DEFAULT_BOTTOM_TABS.map((t) => ({ ...t })),
   homeChipIcons: true,
   showFolderBrowser: false,
@@ -1418,6 +1739,9 @@ const DEFAULTS = {
   shareExpiry: 'never' as ShareExpiry,
   // Off: the server has its own default for this and nothing was overriding it.
   shareDownloadable: false,
+  // The original file, which is what every link was before this could be chosen.
+  shareBitRate: 0,
+  shareFormat: 'mp3' as ShareFormat,
   // On. The queue is pushed to the server whether this is on or off (that is
   // what lets any client, this one included, pick up where you left off), so
   // leaving the reading half off by default made the app a writer that never
@@ -1428,6 +1752,7 @@ const DEFAULTS = {
   syncQueueFromServer: true,
   accentColor: DEFAULT_ACCENT,
   accentColorLight: DEFAULT_ACCENT,
+  systemAccent: false,
   customAccentColor: '',
   // Dark: the appearance the app was designed in. Light is opt-in.
   themeMode: 'dark' as ThemePreference,
@@ -1435,8 +1760,12 @@ const DEFAULTS = {
   themeDarkFrom: 21,
   pureBlack: false,
   backgroundTint: 'blue' as BackgroundTint,
-  themeSkin: 'default' as ThemeSkin,
-  customTheme: DEFAULT_CUSTOM_THEME,
+  backdrop: 'none' as BackdropKind,
+  backdropPhoto: null as string | null,
+  backdropColor: '#A66CFF',
+  backdropColorStyle: 'gradient' as BackdropColorStyle,
+  backdropBlur: 40,
+  backdropIntensity: 35,
   appFont: 'system' as AppFont,
   customFontFamily: null as string | null,
   customFontUri: null as string | null,
@@ -1460,6 +1789,22 @@ function autoSetters(
   return out as AutoSetters;
 }
 
+/**
+ * Paints the accent the settings ask for: the device's own pair while
+ * `systemAccent` is on and the device has one, the stored pair otherwise.
+ * Everything that applies a chosen accent goes through here, so no path puts
+ * the stored colours back over the system's.
+ */
+function applyChosenAccent(s: {
+  systemAccent: boolean;
+  accentColor: string;
+  accentColorLight: string;
+}): void {
+  const system = s.systemAccent ? getSystemAccent() : null;
+  if (system) applyAccents(system.dark, system.light);
+  else applyAccents(s.accentColor, s.accentColorLight);
+}
+
 /** The appearance side effects of the factory values: they live outside the
  *  store, so putting the store back does not put them back. */
 function applyFactoryLook() {
@@ -1468,12 +1813,9 @@ function applyFactoryLook() {
   applyThemePreference(DEFAULTS.themeMode);
   applyPureBlack(DEFAULTS.pureBlack);
   applyBackgroundTint(DEFAULTS.backgroundTint);
-  applySkin(DEFAULTS.themeSkin, DEFAULTS.customTheme);
-}
-
-/** The theme the style setting names, put on screen. */
-function applySkin(skin: ThemeSkin, custom: CustomTheme) {
-  applyThemeSpec(skin === 'chrome' ? CHROME_THEME : skin === 'custom' ? specFromCustom(custom) : null);
+  applyBackdrop(false);
+  applyBorderStyle(DEFAULTS.borderStyle);
+  applyTextScale(TEXT_SCALE[DEFAULTS.textSize]);
 }
 
 /**
@@ -1490,9 +1832,11 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     homeSections?: unknown;
     homeChips?: unknown;
     exploreSections?: unknown;
+    libraryChips?: unknown;
     bottomTabs?: unknown;
     homeButtons?: unknown;
     playerButtons?: unknown;
+    lyricsProviders?: unknown;
     showQueueButton?: boolean;
     showDevicesButton?: boolean;
     showSpeedButton?: boolean;
@@ -1514,6 +1858,8 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     if (typeof DEFAULTS[key] === 'boolean' && typeof value === 'boolean') flags[key] = value;
   }
   set(flags as Partial<SettingsState>);
+  const motionMode = savedAnimatedArtworkMode(parsed);
+  if (motionMode) set({ animatedArtworkMode: motionMode, animatedCoverBackground: motionMode === 'background' });
   // One switch used to blur both bars.
   if (typeof parsed.blurMiniPlayer !== 'boolean' && typeof parsed.blurBars === 'boolean') {
     set({ blurMiniPlayer: parsed.blurBars });
@@ -1538,8 +1884,33 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   if ((ANIMATED_ARTWORK_FPS_OPTIONS as readonly number[]).includes(parsed.animatedArtworkFps as number)) {
     set({ animatedArtworkFps: parsed.animatedArtworkFps as number });
   }
-  if ((RADIO_COUNT_OPTIONS as readonly number[]).includes(parsed.radioCount as number)) {
-    set({ radioCount: parsed.radioCount as number });
+  {
+    // Hand-picked artwork URLs: string keys to string URLs, anything else
+    // dropped, capped so a corrupt file cannot grow the profile forever.
+    const raw = (parsed as { animatedArtworkUrls?: unknown }).animatedArtworkUrls;
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      const urls: Record<string, string> = {};
+      for (const [key, value] of Object.entries(raw)) {
+        if (typeof key === 'string' && typeof value === 'string' && key && value) {
+          urls[key] = value;
+          if (Object.keys(urls).length >= 500) break;
+        }
+      }
+      set({ animatedArtworkUrls: urls });
+    }
+    // An endpoint is a base URL or nothing: anything else never worked, so it
+    // hydrates as off rather than as a broken address.
+    if (typeof parsed.animatedArtworkEndpoint === 'string') {
+      const endpoint = parsed.animatedArtworkEndpoint.trim().replace(/\/+$/, '');
+      set({ animatedArtworkEndpoint: endpoint.startsWith('http') ? endpoint : '' });
+    }
+  }
+  // Artist radios have no switch or count of their own any more: Home's
+  // Radios row is what hides them, and there are always nine. A switch turned
+  // off before, with no way left to turn it back on, would hide them for good.
+  set({ radiosEnabled: true, radioCount: DEFAULTS.radioCount });
+  if (HIDE_RATED_OPTIONS.includes(parsed.hideRatedUpTo as number)) {
+    set({ hideRatedUpTo: parsed.hideRatedUpTo as number });
   }
   if (TRANSCODE_FORMATS.includes(parsed.streamFormat as TranscodeFormat)) {
     set({ streamFormat: parsed.streamFormat as TranscodeFormat });
@@ -1566,6 +1937,29 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     set({ showAudioQuality: true });
   } else if (parsed.showAudioQuality === 'off') {
     set({ showAudioQuality: false });
+  }
+  if ((PAUSE_FADE_OPTIONS as readonly number[]).includes(parsed.pauseFadeMs as number)) {
+    set({ pauseFadeMs: parsed.pauseFadeMs as number });
+  }
+  const discordDisplays: readonly unknown[] = ['song', 'artist', 'app'];
+  if (discordDisplays.includes(parsed.discordStatusDisplay)) {
+    set({ discordStatusDisplay: parsed.discordStatusDisplay as DiscordStatusDisplay });
+  }
+  if (discordDisplays.includes(parsed.discordCardTitle)) {
+    set({ discordCardTitle: parsed.discordCardTitle as DiscordStatusDisplay });
+  }
+  if ((DISCORD_DELAY_OPTIONS as readonly number[]).includes(parsed.discordDelaySec as number)) {
+    set({ discordDelaySec: parsed.discordDelaySec as number });
+  }
+  if (
+    parsed.listDensity === 'comfortable' ||
+    parsed.listDensity === 'compact' ||
+    parsed.listDensity === 'spacious'
+  ) {
+    set({ listDensity: parsed.listDensity });
+  }
+  if (parsed.albumVersion === 'inline' || parsed.albumVersion === 'below' || parsed.albumVersion === 'hide') {
+    set({ albumVersion: parsed.albumVersion });
   }
   if (typeof parsed.crossfadeSec === 'number' && parsed.crossfadeSec >= 0) {
     set({ crossfadeSec: parsed.crossfadeSec });
@@ -1637,6 +2031,14 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   }
   if (oneOf(parsed.coverCorners, ['square', 'rounded', 'round'] as const)) {
     set({ coverCorners: parsed.coverCorners });
+  }
+  if (oneOf(parsed.borderStyle, ['round', 'pointier'] as const)) {
+    set({ borderStyle: parsed.borderStyle });
+    applyBorderStyle(parsed.borderStyle);
+  }
+  if (oneOf(parsed.textSize, ['small', 'normal', 'large', 'xlarge'] as const)) {
+    set({ textSize: parsed.textSize });
+    applyTextScale(TEXT_SCALE[parsed.textSize]);
   }
   if (
     parsed.preferDownloads === 'always' ||
@@ -1727,6 +2129,9 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   if (Array.isArray(parsed.exploreSections)) {
     set({ exploreSections: normalizeExploreSections(parsed.exploreSections) });
   }
+  if (Array.isArray(parsed.libraryChips)) {
+    set({ libraryChips: normalizeLibraryChips(parsed.libraryChips) });
+  }
   if (Array.isArray(parsed.homeButtons)) {
     set({ homeButtons: normalizeHomeButtons(parsed.homeButtons) });
   } else if (parsed.showHistoryButton === false) {
@@ -1739,8 +2144,15 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
       ),
     });
   }
-  if (parsed.playerButtonsLayout === 'centered' || parsed.playerButtonsLayout === 'spread') {
+  if (
+    parsed.playerButtonsLayout === 'centered' ||
+    parsed.playerButtonsLayout === 'spread' ||
+    parsed.playerButtonsLayout === 'split'
+  ) {
     set({ playerButtonsLayout: parsed.playerButtonsLayout });
+  }
+  if (Array.isArray(parsed.lyricsProviders)) {
+    set({ lyricsProviders: normalizeLyricsProviders(parsed.lyricsProviders) });
   }
   if (Array.isArray(parsed.playerButtons)) {
     set({ playerButtons: normalizePlayerButtons(parsed.playerButtons) });
@@ -1813,6 +2225,12 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   if (SHARE_EXPIRIES.includes(parsed.shareExpiry as ShareExpiry)) {
     set({ shareExpiry: parsed.shareExpiry as ShareExpiry });
   }
+  if (BITRATE_OPTIONS.some((o) => o.value === parsed.shareBitRate)) {
+    set({ shareBitRate: parsed.shareBitRate as number });
+  }
+  if (SHARE_FORMATS.includes(parsed.shareFormat as ShareFormat)) {
+    set({ shareFormat: parsed.shareFormat as ShareFormat });
+  }
   // The light accent falls back to the dark one rather than to the
   // default: every profile that picked a colour before there were two of
   // them picked it for the app, not for one of its appearances.
@@ -1821,6 +2239,19 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     const light = isHexColor(parsed.accentColorLight) ? parsed.accentColorLight : dark;
     set({ accentColor: dark, accentColorLight: light });
     applyAccents(dark, light);
+  }
+  if (typeof parsed.systemAccent === 'boolean') set({ systemAccent: parsed.systemAccent });
+  // After both: whichever of the two pairs is chosen, painted once.
+  if (parsed.systemAccent === true) {
+    applyChosenAccent({
+      systemAccent: true,
+      accentColor: isHexColor(parsed.accentColor) ? parsed.accentColor : DEFAULT_ACCENT,
+      accentColorLight: isHexColor(parsed.accentColorLight)
+        ? parsed.accentColorLight
+        : isHexColor(parsed.accentColor)
+          ? parsed.accentColor
+          : DEFAULT_ACCENT,
+    });
   }
   if (isHexColor(parsed.customAccentColor)) {
     set({ customAccentColor: parsed.customAccentColor });
@@ -1844,10 +2275,20 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     set({ backgroundTint: parsed.backgroundTint });
     applyBackgroundTint(parsed.backgroundTint);
   }
-  const customTheme = parseCustomTheme(parsed.customTheme) ?? DEFAULTS.customTheme;
-  const themeSkin = isThemeSkin(parsed.themeSkin) ? parsed.themeSkin : DEFAULTS.themeSkin;
-  set({ customTheme, themeSkin });
-  applySkin(themeSkin, customTheme);
+  if (typeof parsed.backdropPhoto === 'string') set({ backdropPhoto: parsed.backdropPhoto });
+  if (/^#[0-9a-f]{6}$/i.test(String(parsed.backdropColor))) set({ backdropColor: parsed.backdropColor });
+  if (parsed.backdropColorStyle === 'plain') set({ backdropColorStyle: 'plain' });
+  if (Number(parsed.backdropBlur) >= 0) set({ backdropBlur: Math.min(BACKDROP_BLUR_MAX, Number(parsed.backdropBlur)) });
+  if (Number(parsed.backdropIntensity) > 0) {
+    set({
+      backdropIntensity: Math.min(BACKDROP_INTENSITY_MAX, Math.max(BACKDROP_INTENSITY_MIN, Number(parsed.backdropIntensity))),
+    });
+  }
+  // A photo without its file (settings from another phone) is no backdrop.
+  if (parsed.backdrop === 'color' || (parsed.backdrop === 'photo' && parsed.backdropPhoto)) {
+    set({ backdrop: parsed.backdrop });
+    applyBackdrop(true);
+  }
   if (parsed.appFont && (parsed.appFont in APP_FONT_FAMILY || parsed.appFont === 'custom')) {
     set({ appFont: parsed.appFont });
   }
@@ -1862,6 +2303,7 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
 export const useSettings = create<SettingsState>((set, get) => ({
   ...DEFAULTS,
   hydrated: false,
+  loadedOnce: false,
   ...autoSetters(set, get),
 
   setLanguage: (language) => {
@@ -1875,12 +2317,26 @@ export const useSettings = create<SettingsState>((set, get) => ({
     persist(snapshot(get));
   },
 
+  setAnimatedArtworkMode: (animatedArtworkMode) => {
+    if (!isAnimatedArtworkMode(animatedArtworkMode)) return;
+    set({ animatedArtworkMode, animatedCoverBackground: animatedArtworkMode === 'background' });
+    persist(snapshot(get));
+  },
+
   setAnimatedArtworkFps: (animatedArtworkFps) => {
     set({ animatedArtworkFps });
     persist(snapshot(get));
     // The encoder reads this the next time a clip is built; one already on
     // disk keeps the rate it was written at, which is the rate it holds.
     pushArtworkEncodeFps(animatedArtworkFps);
+  },
+
+  setAnimatedArtworkUrl: (key, url) => {
+    const next = { ...get().animatedArtworkUrls };
+    if (url) next[key] = url;
+    else delete next[key];
+    set({ animatedArtworkUrls: next });
+    persist(snapshot(get));
   },
 
   // Both at once, and one write: put back separately, the first of the two
@@ -1943,6 +2399,13 @@ export const useSettings = create<SettingsState>((set, get) => ({
     persist(snapshot(get));
   },
 
+  setLibraryChip: (key, value) => {
+    set({
+      libraryChips: get().libraryChips.map((c) => (c.key === key ? { ...c, enabled: value } : c)),
+    });
+    persist(snapshot(get));
+  },
+
   setHomeButton: (key, value) => {
     // The gear's switch is not drawn, but a saved file could still say
     // otherwise.
@@ -1960,6 +2423,13 @@ export const useSettings = create<SettingsState>((set, get) => ({
     persist(snapshot(get));
   },
 
+  setLyricsProvider: (key, value) => {
+    set((s) => ({
+      lyricsProviders: s.lyricsProviders.map((x) => (x.key === key ? { ...x, enabled: value } : x)),
+    }));
+    persist(snapshot(get));
+  },
+
   setGridColumns: (key, value) => {
     set({ gridColumns: { ...get().gridColumns, [key]: value } });
     persist(snapshot(get));
@@ -1967,8 +2437,18 @@ export const useSettings = create<SettingsState>((set, get) => ({
 
   setAccentColor: (value, appearance) => {
     set(appearance === 'light' ? { accentColorLight: value } : { accentColor: value });
-    applyAccents(get().accentColor, get().accentColorLight);
+    applyChosenAccent(get());
     persist(snapshot(get));
+  },
+
+  setSystemAccent: (systemAccent) => {
+    set({ systemAccent });
+    applyChosenAccent(get());
+    persist(snapshot(get));
+  },
+
+  refreshSystemAccent: () => {
+    if (get().systemAccent) applyChosenAccent(get());
   },
 
   setThemeMode: (themeMode) => {
@@ -2001,16 +2481,21 @@ export const useSettings = create<SettingsState>((set, get) => ({
     persist(snapshot(get));
   },
 
-  setThemeSkin: (themeSkin) => {
-    applySkin(themeSkin, get().customTheme);
-    set({ themeSkin });
+  setBackdrop: (backdrop) => {
+    set({ backdrop });
+    applyBackdrop(backdrop !== 'none');
     persist(snapshot(get));
   },
 
-  setCustomTheme: (patch) => {
-    const customTheme = { ...get().customTheme, ...patch };
-    set({ customTheme });
-    if (get().themeSkin === 'custom') applySkin('custom', customTheme);
+  setBorderStyle: (borderStyle) => {
+    applyBorderStyle(borderStyle);
+    set({ borderStyle });
+    persist(snapshot(get));
+  },
+
+  setTextSize: (textSize) => {
+    applyTextScale(TEXT_SCALE[textSize]);
+    set({ textSize });
     persist(snapshot(get));
   },
 
@@ -2030,10 +2515,11 @@ export const useSettings = create<SettingsState>((set, get) => ({
   importSettings: (saved) => {
     // The font file stays on the phone that picked it, so the one here is kept
     // and a custom font this phone does not have falls back to the default.
-    const { language, customFontFamily, customFontUri } = get();
+    // The same goes for the photo behind the screens.
+    const { language, customFontFamily, customFontUri, backdropPhoto } = get();
     set({ ...DEFAULTS, language, customFontFamily, customFontUri });
     applyFactoryLook();
-    applySaved({ ...(saved as object), customFontFamily: null, customFontUri: null }, set);
+    applySaved({ ...(saved as object), customFontFamily: null, customFontUri: null, backdropPhoto }, set);
     if (get().appFont === 'custom' && !customFontFamily) set({ appFont: 'system' });
     setPerfEnabled(get().diagnostics);
     pushArtworkEncodeFps(get().animatedArtworkFps);
@@ -2106,7 +2592,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
       // battery warning asked again after «Don't remind me» (#238).
       if (!scope.current(token)) return;
       // Read or failed, what's in memory is now what this profile gets.
-      set({ hydrated: true });
+      set({ hydrated: true, loadedOnce: true });
       // Here rather than where the value is read, so it is also settled for a
       // profile that saved nothing about it: the measuring starts on, to catch
       // the startup it would otherwise miss, and this is where it is told
@@ -2122,12 +2608,123 @@ export const useSettings = create<SettingsState>((set, get) => ({
 
 /**
  * What an exported file carries (#243): every per-profile setting but where
- * this phone keeps its custom font, which means nothing anywhere else. None of
+ * this phone keeps its custom font and its backdrop photo, which means nothing anywhere else. None of
  * them is a credential; those live in the auth store.
  */
 export function exportedSettings(): Record<string, unknown> {
   const out: Record<string, unknown> = { ...snapshot(useSettings.getState) };
   delete out.customFontFamily;
   delete out.customFontUri;
+  delete out.backdropPhoto;
   return out;
+}
+
+/** The animated-artwork server in force: none while animated covers are off. */
+export function activeArtworkEndpoint(s: { animatedCovers: boolean; animatedArtworkEndpoint: string }): string {
+  return s.animatedCovers ? s.animatedArtworkEndpoint : '';
+}
+
+/**
+ * How the player and the mini player look: what Customize sets, and what its
+ * "Restore defaults" puts back. Behaviour (gestures, the previous button,
+ * animated covers) is not in it: a listener tidying how a screen looks has
+ * not asked for the cover to stop opening the lyrics.
+ */
+export const PLAYER_LOOK_KEYS = [
+  'playerBackground',
+  'playerFullBleed',
+  'fitCoverArt',
+  'showAlbumInfo',
+  'showAudioQuality',
+  'showRating',
+  'showArtistCard',
+  'marqueeTitles',
+  'swapPlayerButtons',
+  'seekButtonsSec',
+  'playerButtons',
+  'playerButtonsLayout',
+  'miniPlayerColorBackground',
+  'blurMiniPlayer',
+  'miniPlayerPills',
+  'miniPlayerProgress',
+  'miniPlayerButtons',
+] as const satisfies readonly PersistedKey[];
+
+/**
+ * How lists and album pages look, and the corners of everything: what the
+ * Appearance's Customize sets, and what its "Restore defaults" puts back.
+ */
+export const LIST_LOOK_KEYS = [
+  'showListArtwork',
+  'showSongDuration',
+  'showListRating',
+  'showExplicitTag',
+  'showPlaylistDescription',
+  'showArtistPhoto',
+  'showDiscHeaders',
+  'showGenreChips',
+  'albumFullBleed',
+  'albumBlurredCover',
+  'albumVersion',
+  'coverCorners',
+  'borderStyle',
+  'textSize',
+  'swipeAction',
+  'swipeLeftAction',
+  'listDensity',
+] as const satisfies readonly PersistedKey[];
+
+/** What Settings › Home & tabs puts back with its restore button: how Home,
+ *  the bar, Explore and Your library are laid out. Not the custom greeting's
+ *  text, which is the listener's own words, nor where the app opens or the
+ *  haptics, which are about behaviour rather than layout. */
+export const HOME_TABS_LOOK_KEYS = [
+  'showGreeting',
+  'showPlayingElsewhere',
+  'homeButtons',
+  'homeChips',
+  'homeChipIcons',
+  'showQuickGrid',
+  'quickGridFavorites',
+  'quickGridAlbums',
+  'quickGridPlaylists',
+  'quickGridPodcasts',
+  'quickGridSize',
+  'homeSections',
+  'radiosEnabled',
+  'radioCount',
+  'bottomTabs',
+  'alwaysShowTabs',
+  'navbarPills',
+  'showTabLabels',
+  'navBarStyle',
+  'blurBars',
+  'exploreSections',
+  'showFolderBrowser',
+  'libraryChips',
+  'libraryShowsPlaylists',
+] as const satisfies readonly PersistedKey[];
+
+/** A set of settings by key, as one of the lists above names them. */
+export type Look = Partial<Persisted>;
+
+/** Those settings as they are now, to put back with `applyLook` (Undo). */
+export function currentLook(keys: readonly PersistedKey[]): Look {
+  const st = useSettings.getState();
+  return Object.fromEntries(keys.map((k) => [k, st[k]])) as Look;
+}
+
+/** Those settings as a new install has them. */
+export function defaultLook(keys: readonly PersistedKey[]): Look {
+  return Object.fromEntries(
+    keys.map((k) => [k, JSON.parse(JSON.stringify((DEFAULTS as unknown as Persisted)[k]))]),
+  ) as Look;
+}
+
+/** Sets each one through its own setter, so each is saved (and applied) as usual. */
+export function applyLook(look: Look): void {
+  const st = useSettings.getState() as unknown as Record<string, (v: unknown) => void>;
+  for (const [k, v] of Object.entries(look)) {
+    st[`set${k[0].toUpperCase()}${k.slice(1)}`]?.(v);
+  }
 }

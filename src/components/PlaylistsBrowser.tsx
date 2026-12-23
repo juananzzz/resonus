@@ -18,27 +18,29 @@
 import Icon from '@/components/Icon';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
   FlatList,
   Pressable,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
 import { COVER, coverArtUrl, getPlaylists, type Playlist } from '@/api/data';
 import { BrowseToolbar } from '@/components/BrowseToolbar';
 import { useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
+import { SearchBox } from '@/components/SearchBox';
 import { Cover } from '@/components/Cover';
 import { EmptyState } from '@/components/EmptyState';
 import { Message } from '@/components/Message';
 import { PlaylistCard } from '@/components/PlaylistCard';
+import { useDownloadedPlaylists } from '@/hooks/useDownloadedPlaylists';
 import { useGridColumns } from '@/hooks/useGridColumns';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useListPadding } from '@/hooks/useScreenSize';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import { songsLabel, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { SORT_LABELS, byCodepoint, matches, normQ, sortItems } from '@/lib/librarySort';
@@ -47,7 +49,7 @@ import { useAuthStore } from '@/store/auth';
 import { useLastPlayed } from '@/store/lastPlayed';
 import { useMediaMenu } from '@/store/mediaMenu';
 import { useSettings, type LibrarySort } from '@/store/settings';
-import { colors, fontSize, radius, spacing, themed } from '@/theme';
+import { colors, fontSize, spacing, themed } from '@/theme';
 
 /** The gap between cards, and what a card is left with once they are taken. */
 const GAP = spacing.md;
@@ -61,7 +63,15 @@ const SORTS: { key: LibrarySort; label: string }[] = (
   Object.keys(SORT_LABELS) as LibrarySort[]
 ).map((key) => ({ key, label: SORT_LABELS[key] }));
 
-export function PlaylistsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) {
+/** `downloaded` keeps the playlists with every song on the phone (#310). */
+export function PlaylistsBrowser({
+  embedded,
+  actionRef,
+  searchOpen,
+  downloaded,
+}: BrowserProps & { downloaded?: boolean }) {
+  const reselectRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : undefined, reselectRef);
   const t = useT();
   const lang = useSettings((s) => s.language);
   const listPad = useListPadding(spacing.lg);
@@ -81,6 +91,7 @@ export function PlaylistsBrowser({ embedded, actionRef, searchOpen }: BrowserPro
     set: setLayout,
   });
   const card = cardWidth(columns);
+  const saved = useDownloadedPlaylists();
 
   // Assigned in an effect and not while rendering: the React compiler's lint
   // rule marks a ref written during render (see the Explore tab).
@@ -103,7 +114,7 @@ export function PlaylistsBrowser({ embedded, actionRef, searchOpen }: BrowserPro
   const shown = useMemo(() => {
     const q = normQ(query.trim());
     return sortItems(
-      (data ?? []).filter((p) => matches(q, p.name)),
+      (data ?? []).filter((p) => matches(q, p.name) && (!downloaded || !!saved?.has(p.id))),
       sort,
       (p) => p.name,
       sort === 'recent'
@@ -112,16 +123,26 @@ export function PlaylistsBrowser({ embedded, actionRef, searchOpen }: BrowserPro
       // Code point so "+"-prefixed playlists pin to the top like on the server.
       byCodepoint,
     );
-  }, [data, query, sort, times]);
+  }, [data, query, sort, times, downloaded, saved]);
 
-  const body = isLoading ? (
+  const body = isLoading || (downloaded && !saved) ? (
     <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.accent} />
   ) : isError ? (
     <Message text={t("Couldn't load playlists.")} onRetry={() => refetch()} />
   ) : shown.length === 0 ? (
-    <EmptyState icon="list-outline" title={query.trim() ? t('No results') : t('No playlists yet')} />
+    <EmptyState
+      icon={downloaded && !query.trim() ? 'download-outline' : 'list-outline'}
+      title={
+        query.trim()
+          ? t('No results')
+          : downloaded
+            ? t('Nothing here is downloaded')
+            : t('No playlists yet')
+      }
+    />
   ) : (
     <FlatList
+      ref={reselectRef}
       {...listPerf}
       // Remounts when the shape of the list changes: FlatList keeps its
       // measurements otherwise, and rows measured as cards scroll wrong.
@@ -176,36 +197,28 @@ export function PlaylistsBrowser({ embedded, actionRef, searchOpen }: BrowserPro
     <View style={styles.frame}>
       {showSearch ? (
         <View style={styles.searchRow}>
-          <View style={styles.searchBar}>
-            <Icon name="search" size={18} color={colors.textMuted} />
-            <TextInput
-              style={styles.input}
-              placeholder={t('Find a playlist')}
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={query}
-              onChangeText={setQuery}
-              returnKeyType="search"
-              autoFocus={embedded}
-            />
-            {query.length > 0 ? (
-              <Pressable
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={t('Clear')}
-                onPress={() => setQuery('')}
-              >
-                <Icon name="close-circle" size={18} color={colors.textMuted} />
-              </Pressable>
-            ) : null}
-          </View>
+          <SearchBox
+            style={{ flex: 1 }}
+            placeholder={t('Find a playlist')}
+            value={query}
+            onChangeText={setQuery}
+            autoFocus={embedded}
+          />
         </View>
       ) : null}
 
       {/* No play pair: the list is playlists, and "play all of them" is not a
           thing anyone asked for. Same shape as browsing all artists. */}
-      <BrowseToolbar options={SORTS} value={sort} onChange={setSort} />
+      <BrowseToolbar
+        options={SORTS}
+        value={sort}
+        onChange={setSort}
+        view={
+          <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel={t('View')} onPress={openGridMenu}>
+            <Icon name={grid ? 'grid-outline' : 'list'} size={20} color={colors.textSecondary} />
+          </Pressable>
+        }
+      />
 
       {body}
       {gridSheet}
@@ -224,17 +237,6 @@ const styles = themed((colors) => ({
     // list starts where the other sections' lists do.
     paddingBottom: spacing.md,
   },
-  searchBar: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    height: 44,
-    backgroundColor: colors.surfaceHighlight,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-  },
-  input: { flex: 1, color: colors.text, fontSize: fontSize.md, paddingVertical: 0 },
   list: { paddingHorizontal: spacing.lg, gap: spacing.md },
   grid: { paddingHorizontal: spacing.lg, gap: GAP },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

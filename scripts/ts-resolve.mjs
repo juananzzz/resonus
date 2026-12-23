@@ -21,6 +21,11 @@ export function resolve(specifier, context, next) {
   if (specifier.startsWith('@/')) {
     return next(pathToFileURL(path.join(SRC, `${specifier.slice(2)}.ts`)).href, context);
   }
+  // Metro imports locale JSON without attributes. Give Node the type it requires.
+  if (specifier.startsWith('.') && specifier.endsWith('.json') && !context.importAttributes?.type) {
+    const importAttributes = { ...context.importAttributes, type: 'json' };
+    return { ...next(specifier, { ...context, importAttributes }), importAttributes };
+  }
   // A relative import with no extension: the app's own style.
   if (specifier.startsWith('.') && !/\.[cm]?[jt]sx?$/.test(specifier)) {
     try {

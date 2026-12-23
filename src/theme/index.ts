@@ -23,6 +23,8 @@ import { useSyncExternalStore } from 'react';
 import { Appearance, AppState, Platform } from 'react-native';
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
+import { setTextScale } from '@/lib/appFont';
+
 /** Default accent (Spotify green). */
 export const DEFAULT_ACCENT = '#1DB954';
 
@@ -50,8 +52,18 @@ export function isThemePreference(value: unknown): value is ThemePreference {
  * behind it changes.
  */
 export interface Palette {
-  /** Page background. */
+  /** Page background. Opaque always: what covers something is painted with it. */
   background: string;
+  /**
+   * The ground of a screen: `background`, or nothing at all when a photo or a
+   * colour is drawn behind the screens (see `Backdrop`).
+   */
+  page: string;
+  /** `surface` for a box that sits on the page and covers nothing: over a
+   *  backdrop it lets it through. */
+  card: string;
+  /** The same for `surfaceHighlight`. */
+  cardHighlight: string;
   /** Cards and rows sitting on the background. */
   surface: string;
   /** A surface a step further forward: inputs, chips, pressed rows. */
@@ -133,9 +145,11 @@ export interface Palette {
    */
   coverWash: string;
   /**
-   * Flat backdrop of the player with no cover colour ("None"). Not
-   * `background`: it is deliberately a step away from the page, so the screen
-   * that covers the app looks like a different room.
+   * Flat backdrop of the player with no cover colour ("Plain"). Under the dark
+   * appearances it is the page's own background, set in `rebuild` so it follows
+   * the shade picked and pure black (#259): it used to be a fixed grey a step
+   * away from the page, which stayed bluish over every other shade. The light
+   * appearance keeps its own.
    */
   playerPlain: string;
   /** The unfilled part of the player's and the lyrics screen's slider, which
@@ -160,7 +174,7 @@ export interface Palette {
 /** The colours each appearance sets; the accent-derived ones come from `rebuild`. */
 type BasePalette = Omit<
   Palette,
-  'accent' | 'accentPressed' | 'accentVivid' | 'onAccent' | 'brand'
+  'accent' | 'accentPressed' | 'accentVivid' | 'onAccent' | 'brand' | 'page' | 'card' | 'cardHighlight'
 >;
 
 /** The dark appearance, on greys with a touch of blue: a neutral grey reads flat. */
@@ -183,6 +197,7 @@ const DARK: BasePalette = {
   veil: 'rgba(20,22,25,0.6)',
   highlight: 'rgba(255,255,255,0.14)',
   coverWash: 'rgba(0,0,0,0.42)',
+  // Replaced by the background of the shade in force (see `rebuild`).
   playerPlain: '#3a4042',
   mediaTrack: 'rgba(255,255,255,0.35)',
   control: '#2B2D34',
@@ -469,178 +484,6 @@ const LIGHT: BasePalette = {
   success: '#287F38',
 };
 
-/**
- * A theme as data (Settings › Theme › Style): the palette to paint with, and
- * how the few pieces that can be drawn another way are drawn. The default
- * style is none; the chrome one and the user's own are one each. Anything a
- * theme can change is a field here, and a screen that wants to follow themes
- * reads it from here rather than asking which theme is on.
- */
-export interface ThemeSpec {
-  /** The appearance it is drawn in; the mode setting waits while it is on. */
-  base: ThemeMode;
-  colors: BasePalette;
-  accent: string;
-  corners: ThemeCorners;
-  /** `app` keeps the font picked in Settings; `exo2` comes with the app. */
-  font: 'app' | 'exo2';
-  /** Section headings as written, or in spaced-out capitals. */
-  headings: 'normal' | 'upper';
-  /** A one-point bevel round cards and covers. */
-  bevel: boolean;
-  /** The player's play button: the app's own, the accent, or polished silver. */
-  playButton: 'default' | 'accent' | 'silver';
-  /** The navigation bar and the mini player: the app's own, or gunmetal. */
-  bars: 'default' | 'metal';
-}
-
-export type ThemeCorners = 'sharp' | 'soft' | 'round';
-
-/** Which theme is on: none (`default`), the built-in chrome, or the user's. */
-export type ThemeSkin = 'default' | 'chrome' | 'custom';
-
-export function isThemeSkin(value: unknown): value is ThemeSkin {
-  return value === 'default' || value === 'chrome' || value === 'custom';
-}
-
-/**
- * What the theme creator asks for. Three colours and not twenty-nine: the
- * rest follow from these (`specFromCustom`), which is what keeps a theme made
- * in a minute readable everywhere.
- */
-export interface CustomTheme {
-  background: string;
-  surface: string;
-  accent: string;
-  corners: ThemeCorners;
-  font: ThemeSpec['font'];
-  headings: ThemeSpec['headings'];
-  bevel: boolean;
-  playButton: ThemeSpec['playButton'];
-  bars: ThemeSpec['bars'];
-}
-
-export const DEFAULT_CUSTOM_THEME: CustomTheme = {
-  background: '#101418',
-  surface: '#1A2027',
-  accent: '#FF4FD8',
-  corners: 'soft',
-  font: 'app',
-  headings: 'normal',
-  bevel: false,
-  playButton: 'accent',
-  bars: 'default',
-};
-
-const HEX = /^#[0-9a-f]{6}$/i;
-
-/**
- * A saved (or, later, imported) custom theme, field by field: whatever is
- * missing or not one of the known values falls back to the default's, so an
- * old file still opens. Null when it is not an object at all.
- */
-export function parseCustomTheme(raw: unknown): CustomTheme | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const r = raw as Record<string, unknown>;
-  const d = DEFAULT_CUSTOM_THEME;
-  const hex = (v: unknown, fallback: string) => (typeof v === 'string' && HEX.test(v) ? v : fallback);
-  const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
-    allowed.includes(v as T) ? (v as T) : fallback;
-  return {
-    background: hex(r.background, d.background),
-    surface: hex(r.surface, d.surface),
-    accent: hex(r.accent, d.accent),
-    corners: pick(r.corners, ['sharp', 'soft', 'round'] as const, d.corners),
-    font: pick(r.font, ['app', 'exo2'] as const, d.font),
-    headings: pick(r.headings, ['normal', 'upper'] as const, d.headings),
-    bevel: typeof r.bevel === 'boolean' ? r.bevel : d.bevel,
-    playButton: pick(r.playButton, ['default', 'accent', 'silver'] as const, d.playButton),
-    bars: pick(r.bars, ['default', 'metal'] as const, d.bars),
-  };
-}
-
-const CHROME: BasePalette = {
-  background: '#07090D',
-  surface: '#12161D',
-  surfaceHighlight: '#1C222B',
-  border: '#3A4350',
-  text: '#E8EEF4',
-  textSecondary: '#9AA7B4',
-  textMuted: '#65707C',
-  textTime: '#9FF6FF',
-  onInverse: '#05070A',
-  snackbar: '#1C222B',
-  onSnackbar: '#E8EEF4',
-  backdrop: 'rgba(0,0,0,0.6)',
-  backdropStrong: 'rgba(0,0,0,0.7)',
-  scrim: 'rgba(0,0,0,0.5)',
-  onArtwork: '#FFFFFF',
-  veil: 'rgba(7,9,13,0.6)',
-  highlight: 'rgba(170,200,230,0.16)',
-  coverWash: 'rgba(0,0,0,0.5)',
-  playerPlain: '#0D1117',
-  mediaTrack: 'rgba(170,190,210,0.28)',
-  control: '#2C3440',
-  knob: '#DDE3EA',
-  shadow: '#000000',
-  danger: '#FF3B5C',
-  success: '#39FF88',
-};
-
-const CHROME_ACCENT = '#00E5FF';
-
-/**
- * The metal itself, for the few pieces that are drawn in it (play button,
- * mini player, navigation bar). Gradients top to bottom.
- */
-export const chrome = {
-  /** Polished silver: the play button. */
-  silver: ['#FBFCFD', '#C9D0D8', '#8C96A1', '#D9DEE4', '#A7B0BA'] as const,
-  silverAt: [0, 0.45, 0.5, 0.82, 1] as const,
-  /** Dark brushed gunmetal: the bars. */
-  gunmetal: ['#2A313B', '#161B22', '#0E1217', '#1A2028'] as const,
-  gunmetalAt: [0, 0.48, 0.52, 1] as const,
-  /** The lit top edge and the shadowed bottom one of a bevel. */
-  edgeLight: 'rgba(255,255,255,0.35)',
-  edgeDark: 'rgba(0,0,0,0.7)',
-  /** Icons drawn on silver. */
-  ink: '#0A0D12',
-};
-
-/** The Y2K experiment: gunmetal, brushed silver and a neon accent. */
-export const CHROME_THEME: ThemeSpec = {
-  base: 'dark',
-  colors: CHROME,
-  accent: CHROME_ACCENT,
-  corners: 'sharp',
-  font: 'exo2',
-  headings: 'upper',
-  bevel: true,
-  playButton: 'silver',
-  bars: 'metal',
-};
-
-/**
- * A section heading in spaced-out capitals, when the theme asks for them. Spread
- * last into a `themed()` style, so it is read again when the theme changes.
- */
-export function skinHeading(): TextStyle {
-  return spec?.headings === 'upper' ? { textTransform: 'uppercase', letterSpacing: 1.2 } : {};
-}
-
-/** A one-point bevel round a card or a cover, when the theme asks for one. */
-export function skinBevel(): ViewStyle {
-  return spec?.bevel
-    ? {
-        borderWidth: 1,
-        borderTopColor: 'rgba(220,235,250,0.22)',
-        borderLeftColor: 'rgba(220,235,250,0.12)',
-        borderRightColor: 'rgba(0,0,0,0.6)',
-        borderBottomColor: 'rgba(0,0,0,0.6)',
-      }
-    : {};
-}
-
 /** Parses `#rrggbb` into its three channels. Returns null for anything else. */
 function channels(hex: string): [number, number, number] | null {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
@@ -715,54 +558,17 @@ function readableOn(hex: string, bg: string, ratio = 4.5): string {
   return out;
 }
 
-/** `a` moved towards `b` by `t` (0–1). */
-function mix(a: string, b: string, t: number): string {
-  const x = channels(a);
-  const y = channels(b);
-  if (!x || !y) return a;
-  return toHex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t);
-}
-
-function rgba(hex: string, alpha: number): string {
-  const ch = channels(hex);
-  return ch ? `rgba(${ch[0]},${ch[1]},${ch[2]},${alpha})` : hex;
-}
-
 /**
- * The whole palette from the creator's three colours. Text is black or white
- * by the background, the greys step from the surface towards the text, and
- * the accent is pushed until it reads, the same rule the app's own accents
- * follow (`readableOn`).
+ * `hex` as the ground of the whole app: the colour itself when the page's text
+ * reads on it, and otherwise the nearest shade of it where it does.
  */
-export function specFromCustom(c: CustomTheme): ThemeSpec {
-  const light = luminance(c.background) > 0.4;
-  const text = light ? '#111113' : '#F2F4F7';
-  const own = light ? LIGHT : DARK;
-  return {
-    base: light ? 'light' : 'dark',
-    colors: {
-      ...own,
-      background: c.background,
-      surface: c.surface,
-      surfaceHighlight: mix(c.surface, text, 0.07),
-      border: mix(c.surface, text, 0.1),
-      control: mix(c.surface, text, 0.16),
-      text,
-      textSecondary: mix(text, c.background, 0.35),
-      textMuted: mix(text, c.background, 0.55),
-      textTime: mix(text, c.background, 0.15),
-      snackbar: light ? own.snackbar : mix(c.surface, text, 0.12),
-      veil: rgba(c.background, 0.6),
-      playerPlain: mix(c.background, text, 0.06),
-    },
-    accent: readableOn(c.accent, c.background),
-    corners: c.corners,
-    font: c.font,
-    headings: c.headings,
-    bevel: c.bevel,
-    playButton: c.playButton,
-    bars: c.bars,
-  };
+export function groundOf(hex: string): string {
+  const light = themeMode() === 'light';
+  let out = hex;
+  for (let i = 0; i < 40 && contrast(colors.textSecondary, out) < 3.5; i++) {
+    out = light ? lighten(out, 0.06) : darken(out, 0.06);
+  }
+  return out;
 }
 
 /**
@@ -772,6 +578,9 @@ export function specFromCustom(c: CustomTheme): ThemeSpec {
  */
 export const colors: Palette = {
   ...DARK,
+  page: DARK.background,
+  card: DARK.surface,
+  cardHighlight: DARK.surfaceHighlight,
   accent: DEFAULT_ACCENT,
   accentPressed: darken(DEFAULT_ACCENT),
   accentVivid: DEFAULT_ACCENT,
@@ -787,16 +596,11 @@ let darkAccent = DEFAULT_ACCENT;
 let lightAccent = DEFAULT_ACCENT;
 let pureBlack = false;
 let tint: BackgroundTint = 'blue';
-let spec: ThemeSpec | null = null;
+let backdrop = false;
 
 /** Which appearance is active right now (for code outside a component). */
 export function themeMode(): ThemeMode {
-  return spec ? spec.base : currentMode;
-}
-
-/** The theme on, if any (for code outside a component). */
-export function themeSpec(): ThemeSpec | null {
-  return spec;
+  return currentMode;
 }
 
 // ---------------------------------------------------------------------------
@@ -819,19 +623,6 @@ function subscribe(listener: () => void): () => void {
 
 /** Rebuilds `colors` from the current mode + accent and wakes everyone up. */
 function rebuild(): void {
-  Object.assign(radius, CORNERS[spec?.corners ?? 'round']);
-  if (spec) {
-    Object.assign(colors, spec.colors, {
-      accent: spec.accent,
-      accentPressed: darken(spec.accent),
-      accentVivid: spec.accent,
-      brand: spec.accent,
-      onAccent: contrast(spec.accent, '#000000') >= contrast(spec.accent, '#FFFFFF') ? '#000000' : '#FFFFFF',
-    });
-    version += 1;
-    for (const listener of listeners) listener();
-    return;
-  }
   const light = currentMode === 'light';
   const base = light
     ? { ...LIGHT, ...BACKGROUND_TINTS[tint].light }
@@ -844,7 +635,13 @@ function rebuild(): void {
   // lifted. `onAccent` follows from that: black on the vivid accent, white on
   // the darkened one.
   const accent = readableOn(picked, light ? LIGHT.background : base.background);
-  Object.assign(colors, base, {
+  Object.assign(colors, base, backdrop ? overBackdrop(base, light) : {
+    page: base.background,
+    card: base.surface,
+    cardHighlight: base.surfaceHighlight,
+  }, {
+    // See `playerPlain`: the page itself under the dark appearances.
+    playerPlain: light ? base.playerPlain : base.background,
     accent,
     accentPressed: darken(accent),
     accentVivid: picked,
@@ -878,9 +675,23 @@ export function applyBackgroundTint(next: BackgroundTint): void {
   rebuild();
 }
 
-/** Puts a theme on, or takes it off with null (see `ThemeSpec`). */
-export function applyThemeSpec(next: ThemeSpec | null): void {
-  spec = next;
+/** What changes with a picture or a colour behind the screens: the boxes let
+ *  it through, and the greys of the text come forward to be read on it. */
+function overBackdrop(base: BasePalette, light: boolean): Partial<Palette> {
+  const nearer = light ? darken : lighten;
+  return {
+    page: 'transparent',
+    card: light ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.07)',
+    cardHighlight: light ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.13)',
+    textSecondary: nearer(base.textSecondary, 0.3),
+    textMuted: nearer(base.textMuted, 0.35),
+  };
+}
+
+/** Whether something is drawn behind the screens (see `Backdrop`). */
+export function applyBackdrop(on: boolean): void {
+  if (on === backdrop) return;
+  backdrop = on;
   rebuild();
 }
 
@@ -1055,13 +866,7 @@ export function useTheme(): Palette {
  */
 export function useThemeMode(): ThemeMode {
   useSyncExternalStore(subscribe, getVersion, getVersion);
-  return themeMode();
-}
-
-/** The same subscription, for the pieces a theme can draw another way. */
-export function useThemeSpec(): ThemeSpec | null {
-  useSyncExternalStore(subscribe, getVersion, getVersion);
-  return spec;
+  return currentMode;
 }
 
 export const spacing = {
@@ -1085,30 +890,77 @@ export const spacing = {
  * The whole ladder went up a step in August 2026: it used to top out at 16 and
  * almost everything in the app sat on 8, which reads flat next to anything
  * drawn in the last few years.
+ *
+ * Which ladder is drawn is a setting (Appearance > Border radius): `round`
+ * keeps this one, `pointier` steps down and goes flat on the big surfaces
+ * (4/8/12, then 12). The object below is rewritten in place when it changes,
+ * the way `colors` is: anything reading `radius.md` while rendering gets the
+ * current step, and `themed()` styles rebuild with it.
  */
-const DEFAULT_RADIUS = {
-  sm: 6,
-  md: 10,
-  lg: 16,
-  xl: 24,
-  /** A sheet rising from the bottom, and anything else that owns the screen. */
-  xxl: 32,
-  pill: 999,
-};
+/**
+ * Which corner ladder the app draws.
+ */
+export type BorderStyle = 'round' | 'pointier';
 
-/** The corners a theme can ask for. Circles stay circles in all three. */
-const CORNERS: Record<ThemeCorners, typeof DEFAULT_RADIUS> = {
-  /** Machined, not soft: the chrome theme's. */
-  sharp: { sm: 2, md: 3, lg: 5, xl: 8, xxl: 12, pill: 999 },
-  soft: { sm: 4, md: 6, lg: 10, xl: 14, xxl: 20, pill: 999 },
-  round: DEFAULT_RADIUS,
-};
+/** This ladder: sm 6, md 10, lg 16, xl 24, sheets 32. */
+const RADIUS_ROUND = { sm: 6, md: 10, lg: 16, xl: 24, xxl: 32, pill: 999 };
 
 /**
- * Rewritten in place by the theme, like `colors`, so it is only current where
- * it is read inside a `themed()` sheet or while rendering.
+ * The padding of a chip, the pills that filter and switch views. A little
+ * over the spacing it used to take (4 and 12), so a chip is some 32 points
+ * tall instead of 26 and a thumb lands on it rather than beside it.
  */
-export const radius: Readonly<typeof DEFAULT_RADIUS> = { ...DEFAULT_RADIUS };
+export const CHIP_PAD_V = 7;
+export const CHIP_PAD_H = 14;
+/** The flatter ladder: 4/8/12, then 12 everywhere but pills. */
+const RADIUS_POINTIER = { sm: 4, md: 8, lg: 12, xl: 12, xxl: 12, pill: 999 };
+
+export interface RadiusScale {
+  sm: number;
+  md: number;
+  lg: number;
+  xl: number;
+  /** A sheet rising from the bottom, and anything else that owns the screen. */
+  xxl: number;
+  pill: number;
+}
+
+/** The corner ladder in force. Rewritten in place by `applyBorderStyle`. */
+export const radius: RadiusScale = { ...RADIUS_ROUND };
+
+/** The ladder `radius` currently draws. Read live by the helpers below. */
+let borderStyle: BorderStyle = 'round';
+
+/**
+ * Swaps the corner ladder for the whole app and repaints everyone reading
+ * it (same wake-up as a theme change: `themed()` styles rebuild, subscribed
+ * components paint again).
+ */
+export function applyBorderStyle(style: BorderStyle): void {
+  borderStyle = style;
+  Object.assign(radius, style === 'round' ? RADIUS_ROUND : RADIUS_POINTIER);
+  rebuild();
+}
+
+/**
+ * Settings › Appearance › Text size: hands the factor to the text wrapper and
+ * repaints everyone, the same wake-up as a theme change, so the rows that are
+ * memoised and only listen to the theme pick it up too.
+ */
+export function applyTextScale(scale: number): void {
+  setTextScale(scale);
+  rebuild();
+}
+
+/**
+ * A value that differs between the two ladders by more than the ladder step:
+ * `round` with Round, `pointy` with Pointier. Reads the live style, so `themed()` styles (rebuilt on
+ * every theme wake-up, which a style switch triggers) follow it with no
+ * subscription. Pass ladder steps, not numbers, so both stay in scale.
+ */
+export function restyled(round: number, pointy: number): number {
+  return borderStyle === 'round' ? round : pointy;
+}
 
 /**
  * The type scale, from the smallest label to the biggest heading.
@@ -1155,6 +1007,15 @@ export const tracking = {
 } as const;
 
 /**
+ * How dim a row is that you can see but cannot play: an offline song whose
+ * download was deleted, an episode whose file went. One value, so a song
+ * row, an episode card, a shelf row and a settings row dim alike — and a
+ * surface that dims something else (a disabled action, a swatch) says so
+ * itself rather than borrowing this.
+ */
+export const DIM_OPACITY = 0.4;
+
+/**
  * How wide a bottom sheet is allowed to get.
  *
  * A phone never reaches it, so nothing moves there. On a tablet it is what
@@ -1166,6 +1027,14 @@ export const SHEET_MAX_WIDTH = 560;
 
 /** Height of the tab bar (not including the bottom safe area). */
 export const TAB_BAR_HEIGHT = 60;
+
+/** The same bar on a screen too short for it, names beside the icons (#131). */
+export const TAB_BAR_HEIGHT_COMPACT = 44;
+
+/** The optional pill shape of the navigation bar and the MiniPlayer. */
+export const PILL_RADIUS = 32;
+/** How far a pill-shaped navigation bar floats from the screen's edges. */
+export const PILL_MARGIN = 8;
 
 /** Approximate height of the floating MiniPlayer (44px artwork + padding). */
 export const MINI_PLAYER_HEIGHT = 60;

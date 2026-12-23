@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Keyboard,
   Pressable,
+  StyleSheet,
   Text,
   TextInput,
   View,
@@ -17,15 +18,20 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COVER, coverArtUrl, getPlaylists, search } from '@/api/data';
-import { getRadioStations } from '@/api/backend';
+import { getRadioStations, type Album, type Artist } from '@/api/backend';
 import { AlbumCard } from '@/components/AlbumCard';
 import { Cover } from '@/components/Cover';
 import { EmptyState } from '@/components/EmptyState';
 import { Message } from '@/components/Message';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
+import { SearchBox } from '@/components/SearchBox';
 import { TrackRow } from '@/components/TrackRow';
 import { useDebounce } from '@/hooks/useDebounce';
-import { songsLabel, useT } from '@/i18n';
+import { songsLabel, episodesLabel, useT } from '@/i18n';
+import { listChannels, podcastCover } from '@/api/podcasts';
+import { openPodcastMenu } from '@/components/PodcastMenuSheet';
+import { useAlbumTitle } from '@/hooks/useAlbumTitle';
+import { playRadio } from '@/lib/playRadio';
 import { haptic } from '@/lib/haptics';
 import { onTabReselect, takeSearchFocus } from '@/lib/tabOrigin';
 import { bump } from '@/lib/perfLog';
@@ -34,10 +40,11 @@ import { useMediaMenu } from '@/store/mediaMenu';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useRecentSearches, type RecentItem } from '@/store/recentSearches';
 import { useSettings } from '@/store/settings';
+import { commaArtists } from '@/lib/artistSeparators';
 import { useAccent } from '@/hooks/useAccent';
-import { colors, fontSize, radius, spacing, themed, useTheme, skinHeading, tracking } from '@/theme';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
-import { centredPadding, useScreenSize } from '@/hooks/useScreenSize';
+import { centredPadding, columnsFor, useScreenSize } from '@/hooks/useScreenSize';
 
 /**
  * What the chips under the box narrow the answer to.
@@ -47,7 +54,7 @@ import { centredPadding, useScreenSize } from '@/hooks/useScreenSize';
  * always there: a Jellyfin account does not manage them and offline there is
  * nothing to stream (see the query).
  */
-type SearchFilter = 'all' | 'songs' | 'artists' | 'albums' | 'playlists' | 'radio';
+type SearchFilter = 'all' | 'songs' | 'artists' | 'albums' | 'playlists' | 'radio' | 'podcasts';
 
 /** In the order the chips read, which is the order the results come in. */
 const FILTERS: { key: SearchFilter; label: string }[] = [
@@ -56,8 +63,16 @@ const FILTERS: { key: SearchFilter; label: string }[] = [
   { key: 'artists', label: 'Artists' },
   { key: 'albums', label: 'Albums' },
   { key: 'playlists', label: 'Playlists' },
-  { key: 'radio', label: 'Radio' },
+  { key: 'podcasts', label: 'Podcasts' },
+  { key: 'radio', label: 'Stations' },
 ];
+
+/** An artist in the row under `all`. */
+const ARTIST_SIZE = 110;
+/** The width a card in the filtered grid aims for, which sets the columns. */
+const ARTIST_IDEAL = 120;
+const ALBUM_IDEAL = 180;
+const GRID_GAP = spacing.md;
 
 export default function SearchScreen() {
   // Counted, to answer whether a tab you have visited keeps working
@@ -77,6 +92,7 @@ export default function SearchScreen() {
   const canSearch = useAuthStore((s) => !!s.auth || s.offline);
   const auth = useAuthStore((s) => s.auth);
   const t = useT();
+  const albumTitle = useAlbumTitle();
   const lang = useSettings((s) => s.language);
   const bottomPad = useScreenBottomPadding();
   const [query, setQuery] = useState('');
@@ -178,10 +194,11 @@ export default function SearchScreen() {
         )
       : [];
   // Stations, filtered the same way and for the same reason. Server only:
-  // Jellyfin doesn't manage them and offline there's nothing to stream.
+  // offline there's nothing to stream. Jellyfin's are its Live TV radio
+  // channels, and a server without them simply has none.
   /** Whether this account has stations at all, which is also whether the chip
    *  for them is worth drawing. */
-  const canSearchStations = !!auth && !offline && auth.serverType !== 'jellyfin';
+  const canSearchStations = !!auth && !offline;
   const { data: stations } = useQuery({
     queryKey: ['radioStations'],
     queryFn: () => getRadioStations(auth!),
@@ -191,6 +208,19 @@ export default function SearchScreen() {
     debouncedQuery.length > 1
       ? (stations ?? []).filter((r) =>
           r.name.toLowerCase().includes(debouncedQuery.toLowerCase()),
+        )
+      : [];
+
+  // Subscriptions are the phone's own: searched with no server and no gate.
+  const { data: podcastChannels } = useQuery({
+    queryKey: ['podcastChannels'],
+    queryFn: () => listChannels(),
+  });
+  const podcastMatches =
+    debouncedQuery.length > 1
+      ? (podcastChannels ?? []).filter((c) =>
+          c.title.toLowerCase().includes(debouncedQuery.toLowerCase()) ||
+          (c.author ?? '').toLowerCase().includes(debouncedQuery.toLowerCase()),
         )
       : [];
 
@@ -215,7 +245,70 @@ export default function SearchScreen() {
     (shows('albums') ? (data?.albums.length ?? 0) : 0) +
     (shows('songs') ? (data?.songs.length ?? 0) : 0) +
     (shows('playlists') ? playlistMatches.length : 0) +
+    (shows('podcasts') ? podcastMatches.length : 0) +
     (shows('radio') ? stationMatches.length : 0);
+
+  /**
+   * With its own chip pressed, a kind of card has the screen to itself, and a
+   * single row that has to be swiped sideways left the rest of it empty (#280).
+   * It wraps into a grid then, as wide as the screen gives it; under `all`
+   * it is one shelf among others and stays a row.
+   */
+  const contentWidth = width - pagePad * 2;
+  const gridCard = (ideal: number, min: number) => {
+    const columns = columnsFor(width, ideal, min);
+    // Rounded down: a width exact to the fraction wraps the last card of a
+    // row onto the next one as soon as layout rounds a pixel up.
+    return Math.floor((contentWidth - GRID_GAP * (columns - 1)) / columns);
+  };
+  const artistGrid = filter === 'artists';
+  const albumGrid = filter === 'albums';
+  const artistSize = artistGrid ? gridCard(ARTIST_IDEAL, 3) : ARTIST_SIZE;
+  const albumWidth = albumGrid ? gridCard(ALBUM_IDEAL, 2) : undefined;
+
+  const renderArtist = (artist: Artist) => (
+    <Link key={artist.id} href={`/artist/${artist.id}`} asChild>
+      <Pressable
+        style={StyleSheet.flatten([styles.artist, { width: artistSize }])}
+        onPress={() =>
+          addRecent({
+            kind: 'artist',
+            id: artist.id,
+            title: artist.name,
+            coverArt: artist.coverArt ?? artist.id,
+            href: `/artist/${artist.id}`,
+          })
+        }
+      >
+        <Cover
+          uri={coverArtUrl(artist.coverArt ?? artist.id, COVER.thumb)}
+          size={artistSize}
+          rounded
+        />
+        <Text style={styles.artistName} numberOfLines={1}>
+          {artist.name}
+        </Text>
+      </Pressable>
+    </Link>
+  );
+
+  const renderAlbum = (album: Album) => (
+    <AlbumCard
+      key={album.id}
+      album={album}
+      width={albumWidth}
+      onPress={() =>
+        addRecent({
+          kind: 'album',
+          id: album.id,
+          title: albumTitle(album),
+          artist: album.artist,
+          coverArt: album.coverArt ?? album.id,
+          href: `/album/${album.id}`,
+        })
+      }
+    />
+  );
 
   const isEmpty = query.trim().length === 0;
   // With the box empty the screen is what was opened from it before. Genres
@@ -225,8 +318,12 @@ export default function SearchScreen() {
   /** Recent item subtitle: type (+ artist for albums/songs). */
   const recentLabel = (item: RecentItem): string => {
     if (item.kind === 'artist') return t('Artist');
+    if (item.kind === 'podcast') return t('Podcast');
     const type = item.kind === 'album' ? t('Album') : t('Song');
-    return item.artist ? `${type} · ${item.artist}` : type;
+    // Saved before answers had their separators turned into commas (see
+    // `artistSeparators`), so the old ones are rewritten on the way out.
+    const artist = commaArtists(item.artist);
+    return artist ? `${type} · ${artist}` : type;
   };
 
   // From JS, not a `SafeAreaView`: that one pads a frame late on a tab's first
@@ -235,26 +332,14 @@ export default function SearchScreen() {
 
   return (
     <View style={[styles.safe, { paddingTop: insets.top }]}>
-      <View style={styles.searchBar}>
-        <Icon name="search" size={20} color={colors.textMuted} />
-        <TextInput
-          ref={inputRef}
-          style={styles.input}
-          placeholder={t('What do you want to listen to?')}
-          placeholderTextColor={colors.textMuted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          value={query}
-          onChangeText={setQuery}
-          returnKeyType="search"
-        />
-        {query.length > 0 ? (
-          <Pressable hitSlop={10} accessibilityLabel={t('Clear')} onPress={() => setQuery('')}>
-            <Icon name="close-circle" size={20} color={colors.textMuted} />
-          </Pressable>
-        ) : null}
-        <OfflineIndicator />
-      </View>
+      <SearchBox
+        style={{ margin: spacing.lg }}
+        ref={inputRef}
+        placeholder={t('What do you want to listen to?')}
+        value={query}
+        onChangeText={setQuery}
+        after={<OfflineIndicator />}
+      />
 
       {/* Only while something is being searched for. With the box empty this
           screen is the recent searches, and a filter over those narrows
@@ -360,72 +445,41 @@ export default function SearchScreen() {
         {shows('artists') && data && data.artists.length > 0 ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('Artists')}</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.albumRow}
-              // Its own, and not the page's: a nested scroll view does not
-              // inherit it, so with the keyboard up the first tap on a card
-              // was spent closing it and the second one was the one that
-              // opened the artist.
-              keyboardShouldPersistTaps="handled"
-            >
-              {data.artists.map((artist) => (
-                <Link key={artist.id} href={`/artist/${artist.id}`} asChild>
-                  <Pressable
-                    style={styles.artist}
-                    onPress={() =>
-                      addRecent({
-                        kind: 'artist',
-                        id: artist.id,
-                        title: artist.name,
-                        coverArt: artist.coverArt ?? artist.id,
-                        href: `/artist/${artist.id}`,
-                      })
-                    }
-                  >
-                    <Cover
-                      uri={coverArtUrl(artist.coverArt ?? artist.id, COVER.thumb)}
-                      size={110}
-                      rounded
-                    />
-                    <Text style={styles.artistName} numberOfLines={1}>
-                      {artist.name}
-                    </Text>
-                  </Pressable>
-                </Link>
-              ))}
-            </ScrollView>
+            {artistGrid ? (
+              <View style={styles.grid}>{data.artists.map(renderArtist)}</View>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.albumRow}
+                // Its own, and not the page's: a nested scroll view does not
+                // inherit it, so with the keyboard up the first tap on a card
+                // was spent closing it and the second one was the one that
+                // opened the artist.
+                keyboardShouldPersistTaps="handled"
+              >
+                {data.artists.map(renderArtist)}
+              </ScrollView>
+            )}
           </View>
         ) : null}
 
         {shows('albums') && data && data.albums.length > 0 ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('Albums')}</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.albumRow}
-              // Its own, like the row of artists above it.
-              keyboardShouldPersistTaps="handled"
-            >
-              {data.albums.map((album) => (
-                <AlbumCard
-                  key={album.id}
-                  album={album}
-                  onPress={() =>
-                    addRecent({
-                      kind: 'album',
-                      id: album.id,
-                      title: album.name,
-                      artist: album.artist,
-                      coverArt: album.coverArt ?? album.id,
-                      href: `/album/${album.id}`,
-                    })
-                  }
-                />
-              ))}
-            </ScrollView>
+            {albumGrid ? (
+              <View style={styles.grid}>{data.albums.map(renderAlbum)}</View>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.albumRow}
+                // Its own, like the row of artists above it.
+                keyboardShouldPersistTaps="handled"
+              >
+                {data.albums.map(renderAlbum)}
+              </ScrollView>
+            )}
           </View>
         ) : null}
 
@@ -482,29 +536,55 @@ export default function SearchScreen() {
           </View>
         ) : null}
 
+        {shows('podcasts') && podcastMatches.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t('Podcasts')}</Text>
+            {podcastMatches.map((c) => (
+              <Link key={c.id} href={`/podcast/${c.id}`} asChild>
+                <Pressable
+                  style={styles.recentRow}
+                  onLongPress={() => {
+                    haptic('light');
+                    openPodcastMenu(c);
+                  }}
+                  onPress={() =>
+                    addRecent({
+                      kind: 'podcast',
+                      id: c.id,
+                      title: c.title,
+                      artist: c.author,
+                      coverArt: c.imageUrl ?? c.id,
+                      href: `/podcast/${c.id}`,
+                    })
+                  }
+                >
+                  <Cover
+                    uri={coverArtUrl(podcastCover(c) ?? c.id, COVER.thumb)}
+                    size={48}
+                    placeholderIcon="headset-outline"
+                  />
+                  <View style={styles.recentInfo}>
+                    <Text style={styles.recentTitle} numberOfLines={1}>
+                      {c.title}
+                    </Text>
+                    <Text style={styles.recentSub} numberOfLines={1}>
+                      {episodesLabel(c.episodeCount ?? 0, lang)}
+                    </Text>
+                  </View>
+                </Pressable>
+              </Link>
+            ))}
+          </View>
+        ) : null}
+
         {shows('radio') && stationMatches.length > 0 ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{t('Radio')}</Text>
+            <Text style={styles.sectionTitle}>{t('Stations')}</Text>
             {stationMatches.map((r) => (
               <Pressable
                 key={r.id}
                 style={styles.recentRow}
-                onPress={() =>
-                  playQueue(
-                    [
-                      {
-                        id: r.id,
-                        title: r.name,
-                        url: r.streamUrl,
-                        artist: t('Radio'),
-                        coverArt: r.coverArt,
-                      },
-                    ],
-                    0,
-                    r.name,
-                    '/radio',
-                  )
-                }
+                onPress={() => void playRadio(r)}
               >
                 <Cover
                   uri={coverArtUrl(r.coverArt, COVER.thumb)}
@@ -537,22 +617,7 @@ export default function SearchScreen() {
 const styles = themed((colors) => ({
   safe: {
     flex: 1,
-    backgroundColor: colors.background,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.surfaceHighlight,
-    margin: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-  },
-  input: {
-    flex: 1,
-    color: colors.text,
-    fontSize: fontSize.md,
-    paddingVertical: spacing.md,
+    backgroundColor: colors.page,
   },
   content: {
     paddingHorizontal: spacing.lg,
@@ -577,10 +642,10 @@ const styles = themed((colors) => ({
     paddingBottom: spacing.md,
   },
   filter: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
+    paddingVertical: CHIP_PAD_V,
+    paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
   filterText: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
   filterTextActive: { color: colors.onAccent },
@@ -592,7 +657,6 @@ const styles = themed((colors) => ({
     fontSize: fontSize.lg,
     letterSpacing: tracking.heading,
     fontWeight: '500',
-    ...skinHeading(),
     marginBottom: spacing.md,
   },
   recentHeader: {
@@ -613,8 +677,13 @@ const styles = themed((colors) => ({
   albumRow: {
     gap: spacing.md,
   },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: GRID_GAP,
+    rowGap: spacing.lg,
+  },
   artist: {
-    width: 110,
     alignItems: 'center',
     gap: spacing.xs,
   },

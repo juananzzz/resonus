@@ -91,7 +91,7 @@ export default function ArtistSongsScreen() {
   const playQueue = usePlayerStore((s) => s.playQueue);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
   const downloadSongs = useDownloads((s) => s.downloadSongs);
-  const deleteSongs = useDownloads((s) => s.deleteSongs);
+  const deleteDownloadsOnDisk = useDownloads((s) => s.deleteDownloadsOnDisk);
   const downloadArtist = useDownloads((s) => s.downloadArtist);
   const cancelDownload = useDownloads((s) => s.cancelDownload);
   const openPlaylistPicker = usePlaylistPicker((s) => s.open);
@@ -188,14 +188,7 @@ export default function ArtistSongsScreen() {
   const selectionMenu = useSelectionMenu(runSelection);
 
   async function deleteArtistDownloads() {
-    const files = useDownloads.getState().files;
-    const ids = all.filter((s) => files[s.id]).map((s) => s.id);
-    if (ids.length === 0) {
-      toast(t('Nothing here is downloaded'));
-      return;
-    }
-    await deleteSongs(ids);
-    toast(t('{n} songs deleted', { n: ids.length }));
+    await deleteDownloadsOnDisk(all.map((s) => s.id));
   }
 
   if (isLoading || (!artist && canFetch)) return <TrackListSkeleton />;
@@ -238,7 +231,7 @@ export default function ArtistSongsScreen() {
           <BackChevron />
         )}
         <Text style={styles.title} numberOfLines={1}>
-          {selecting ? t('{n} selected', { n: selectedIds.size }) : (name ?? '')}
+          {selecting ? t(selectedIds.size === 1 ? '{n} selected::one' : '{n} selected', { n: selectedIds.size }) : (name ?? '')}
         </Text>
         {selecting ? (
           <Pressable
@@ -324,7 +317,7 @@ export default function ArtistSongsScreen() {
               accessibilityLabel={t('Play')}
               onPress={() => void playQueue(shown, 0, name, `/artist/${id}`)}
             >
-              <Icon name="play" size={28} color={colors.onAccent} style={{ marginLeft: 3 }} />
+              <Icon name="play" size={28} color={colors.onAccent} />
             </Pressable>
           </View>
         </View>
@@ -466,7 +459,7 @@ export default function ArtistSongsScreen() {
 }
 
 const styles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

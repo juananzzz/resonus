@@ -70,9 +70,9 @@ export function TrackListSkeleton() {
 
 // See `AlbumRowsSkeleton` for why `block` lives inside the factory.
 const styles = themed((colors) => {
-  const block = { backgroundColor: colors.surfaceHighlight, borderRadius: radius.sm } as const;
+  const block = { backgroundColor: colors.cardHighlight, borderRadius: radius.sm } as const;
   return {
-    root: { flex: 1, backgroundColor: colors.background },
+    root: { flex: 1, backgroundColor: colors.page },
     content: { paddingHorizontal: spacing.lg },
     coverWrap: { alignItems: 'center', marginBottom: spacing.lg },
     cover: { ...block, borderRadius: radius.md },

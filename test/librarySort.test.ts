@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { byCodepoint, matches, normQ, sortItems } from '@/lib/librarySort';
+import { byArtistSortName, byCodepoint, byFolderName, byLibraryName, matches, normQ, sortItems } from '@/lib/librarySort';
 
 interface Row {
   name: string;
@@ -66,6 +66,13 @@ describe('byCodepoint', () => {
   });
 });
 
+describe('byLibraryName', () => {
+  it('keeps "+" playlists on top and accents among the letters', () => {
+    const out = ['Zoo', 'Álbum', '[x]', '+pin', 'Beta'].sort(byLibraryName);
+    assert.deepEqual(out, ['+pin', '[x]', 'Álbum', 'Beta', 'Zoo']);
+  });
+});
+
 describe('normQ', () => {
   it('lowercases and drops accents', () => {
     assert.equal(normQ('Café Niño'), 'cafe nino');
@@ -85,5 +92,95 @@ describe('matches', () => {
 
   it('is false when no field holds it', () => {
     assert.equal(matches('xyz', 'Café', undefined), false);
+  });
+
+  it('matches words in any order', () => {
+    assert.equal(matches('rojo nino', 'Niño Rojo'), true);
+    assert.equal(matches('nino rojo', 'Niño Rojo'), true);
+  });
+
+  it('matches a missing letter', () => {
+    assert.equal(matches('madona', 'Madonna'), true);
+    assert.equal(matches('madnna', 'Madonna'), true);
+  });
+
+  it('matches a swapped pair', () => {
+    assert.equal(matches('teh', 'The Who'), true);
+    assert.equal(matches('madnoa', 'Madonna'), true);
+  });
+
+  it('matches a partial word', () => {
+    assert.equal(matches('madon', 'Madonna'), true);
+  });
+
+  it('does not match short words an edit away', () => {
+    assert.equal(matches('u3', 'U2'), false);
+    assert.equal(matches('ab', 'ac dc'), false);
+  });
+
+  it('is false when a query word lands nowhere', () => {
+    assert.equal(matches('madonna xyz', 'Madonna'), false);
+  });
+
+  it('skips stopwords instead of failing on them', () => {
+    assert.equal(matches('metal of', 'Heavy Metal'), true);
+  });
+
+  it('forgives three edits in a long word', () => {
+    assert.equal(matches('abXdeYghiZ', 'Abcdefghij'), true);
+  });
+
+  it('takes one slip in a short word, not two', () => {
+    assert.equal(matches('qeen', 'Queen'), true);
+    assert.equal(matches('drake', 'Brave'), false);
+    assert.equal(matches('queen', 'Green'), false);
+  });
+});
+
+describe('byArtistSortName', () => {
+  it('files an artist under its sort name, the name where there is none (#275)', () => {
+    const artists = [
+      { name: 'The Knife', sortName: 'knife' },
+      { name: 'Air' },
+      { name: 'The Beatles', sortName: 'Beatles, The' },
+      { name: 'Muse', sortName: 'muse' },
+    ];
+    assert.deepEqual(
+      artists.slice().sort(byArtistSortName).map((a) => a.name),
+      ['Air', 'The Beatles', 'The Knife', 'Muse'],
+    );
+  });
+});
+
+describe('byFolderName', () => {
+  it('orders album folders by the name on screen, not the tagged year (#377)', () => {
+    // Gonic sends these by the album's year, so the folder tagged 2022 comes
+    // last however its name reads. The reader only sees the name.
+    const sent = [
+      '2000 - Мечты-третий_сорт',
+      '2001 - Алло, Супермен!',
+      '2003 - Треугольник',
+      '2015 - Best',
+      '1997 - Нечеловек-Видимка',
+    ];
+    assert.deepEqual(sent.slice().sort(byFolderName), [
+      '1997 - Нечеловек-Видимка',
+      '2000 - Мечты-третий_сорт',
+      '2001 - Алло, Супермен!',
+      '2003 - Треугольник',
+      '2015 - Best',
+    ]);
+  });
+
+  it('reads runs of digits as numbers, so Disc 2 comes before Disc 10', () => {
+    assert.deepEqual(['Disc 10', 'Disc 2', 'Disc 1'].sort(byFolderName), [
+      'Disc 1',
+      'Disc 2',
+      'Disc 10',
+    ]);
+  });
+
+  it('keeps names that differ only in case apart, and in a stable order', () => {
+    assert.deepEqual(['b', 'A', 'a', 'B'].sort(byFolderName), ['A', 'a', 'B', 'b']);
   });
 });

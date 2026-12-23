@@ -20,13 +20,19 @@
  *   than rolled back, and the second run finishes what the first started.
  */
 import { getSong, type SubsonicAuth } from '@/api/subsonic';
-import { remapCatalogIds, someSongIds } from '@/lib/downloadsDb';
+import {
+  CatalogCollisionError,
+  catalogKinds,
+  dropAlbumRows,
+  remapCatalogIds,
+  someSongIds,
+} from '@/lib/downloadsDb';
 import { remapMirrorIds } from '@/lib/mirrorDb';
 import { canonicalId } from '@/lib/navidromeIds';
 import { probeCandidates, probeMigration, type Verdict } from '@/lib/navidromeMigration';
 import { getItem, setItem } from '@/lib/storage';
 import { pathsFor as mirrorPathsFor } from '@/store/libraryMirror';
-import { serverDir } from '@/store/downloads';
+import { serverDir, useDownloads } from '@/store/downloads';
 import { useAuthStore } from '@/store/auth';
 import { useAutoDownloads } from '@/store/autoDownloads';
 import { useOfflineQueue } from '@/store/offlineQueue';
@@ -45,6 +51,22 @@ function markKey(auth: SubsonicAuth): string {
 
 function versionKey(auth: SubsonicAuth): string {
   return `${markKey(auth)}.version`;
+}
+
+/**
+ * Which probe last reached a verdict here. Before revision 2 the probe asked
+ * for the old id through the request path, whose retry under the migrated id
+ * answered for it, so a migrated server read as "both ids exist" and never as
+ * migrated. A profile whose server was upgraded under that probe kept its
+ * "not migrated" from before, with nothing left to trigger another look: the
+ * version had already been noted. Every profile not yet repaired gets one
+ * look with the corrected probe, and a look that concludes nothing is not
+ * written down, so it is tried again at the next start.
+ */
+const PROBE_REV = '2';
+
+function probeKey(auth: SubsonicAuth): string {
+  return `${markKey(auth)}.probe`;
 }
 
 /**
@@ -78,6 +100,14 @@ export async function noteServerVersion(auth: SubsonicAuth, version: string): Pr
   if (versionInMemory.get(key) === version) return;
   const seen = versionInMemory.get(key) ?? (await getItem(key));
   versionInMemory.set(key, version);
+  // Downloads the server stopped knowing (a library added again gives every
+  // album in it new ids). Once a session, a minute in, out of the way of the
+  // start; at most weekly, it keeps its own date.
+  setTimeout(() => {
+    void import('@/lib/staleDownloads')
+      .then((m) => m.fixStaleDownloads(auth))
+      .catch(() => {});
+  }, 60_000);
   if (seen !== version) await setItem(key, version).catch(() => {});
 
   const mark = await repairMark(auth);
@@ -98,8 +128,13 @@ export async function noteServerVersion(auth: SubsonicAuth, version: string): Pr
   // could not conclude anything about, which is the case that wants retrying.
   // A profile with nothing downloaded costs no requests at all, since
   // `candidatesFor` has nothing to ask about.
-  if (mark === null || (seen !== null && seen !== version)) {
-    void repairIfMigrated(auth).catch(() => {});
+  const rev = await getItem(probeKey(auth)).catch(() => null);
+  if (mark === null || rev !== PROBE_REV || (seen !== null && seen !== version)) {
+    void repairIfMigrated(auth)
+      .then((verdict) => {
+        if (verdict !== 'inconclusive') void setItem(probeKey(auth), PROBE_REV).catch(() => {});
+      })
+      .catch(() => {});
   }
 }
 
@@ -204,8 +239,15 @@ export async function repairIfMigrated(auth: SubsonicAuth): Promise<Verdict> {
     // Proof in hand. The catalog first: it is the only one of the three
     // holding something that cannot simply be asked for again.
     let done: { songs: number; albums: number };
+    let duplicates = 0;
     try {
-      done = await remapCatalogIds(serverDir(auth), canonicalId);
+      try {
+        done = await remapCatalogIds(serverDir(auth), canonicalId);
+      } catch (e) {
+        if (!(e instanceof CatalogCollisionError)) throw e;
+        duplicates = await settleCollisions(auth, e);
+        done = await remapCatalogIds(serverDir(auth), canonicalId);
+      }
     } catch (e) {
       // Left unmarked on purpose, so the next attempt tries again rather than
       // believing this one worked.
@@ -232,11 +274,42 @@ export async function repairIfMigrated(auth: SubsonicAuth): Promise<Verdict> {
       useAutoDownloads.getState().remapIds(canonicalId);
     }
 
-    outcome = `repaired: ${done.songs} songs, ${done.albums} albums`;
+    outcome =
+      `repaired: ${done.songs} songs, ${done.albums} albums` +
+      (duplicates > 0 ? `, ${duplicates} duplicates removed` : '');
     await setItem(key, 'repaired').catch(() => {});
     return verdict;
   })().finally(() => running.delete(key));
 
   running.set(key, run);
   return run;
+}
+
+/**
+ * Ids held twice, under the old id and the new: what an album downloaded again
+ * after the server migrated leaves behind. The remap cannot put two rows on
+ * one id, and it used to give up on the whole profile because of them.
+ *
+ * A song: the old copy goes, file and all, since the same song is downloaded
+ * under the id the server uses now. An album: only the old row, and its songs
+ * follow the remap into the new one. Returns how many songs went.
+ *
+ * Only for the profile on screen, whose downloads the store holds: anything
+ * else is left to fail as before, and to be retried when it is loaded.
+ */
+async function settleCollisions(auth: SubsonicAuth, e: CatalogCollisionError): Promise<number> {
+  const now = useAuthStore.getState().auth;
+  if (!now || now.username !== auth.username || primaryUrl(now) !== primaryUrl(auth)) throw e;
+  const dir = serverDir(auth);
+  const from = e.pairs.map((p) => p.from);
+  const { songs, albums } = await catalogKinds(dir, from);
+  if (songs.length + albums.length !== from.length) throw e;
+  // The new copy has to be a file on this phone, not just a row: otherwise the
+  // old one is the only copy there is.
+  const files = useDownloads.getState().files;
+  const to = new Map(e.pairs.map((p) => [p.from, p.to]));
+  if (songs.some((id) => !files[to.get(id) ?? ''])) throw e;
+  if (songs.length > 0) await useDownloads.getState().deleteSongs(songs);
+  await dropAlbumRows(dir, albums);
+  return songs.length;
 }

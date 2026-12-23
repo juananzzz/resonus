@@ -21,6 +21,7 @@
     "expo-font": "~57.0.1",
     "expo-haptics": "~57.0.1",
     "expo-image": "~57.0.3",
+    "expo-image-manipulator": "~57.0.21",
     "expo-image-picker": "~57.0.12",
     "expo-linear-gradient": "~57.0.1",
     "expo-linking": "~57.0.7",
@@ -34,16 +35,19 @@
     "expo-sqlite": "~57.0.1",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.2",
+    "expo-video": "~57.0.5",
     "expo-web-browser": "~57.0.2",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "react-freeze": "^1.0.4",
     "react-native": "0.86.2",
     "react-native-gesture-handler": "~2.32.0",
     "react-native-image-colors": "^2.6.0",
-    "react-native-reanimated": "4.5.1",
-    "react-native-reorderable-list": "^0.18.0",
+    "react-native-reanimated": "4.5.5",
+    "react-native-reorderable-list": "^0.18.3",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "4.26.2",
+    "react-native-view-shot": "5.1.0",
     "react-native-web": "~0.21.0",
     "react-native-worklets": "0.10.1",
     "reanimated-color-picker": "5.1.3",
@@ -71,6 +75,8 @@
     "i18n:docs": "node scripts/i18n-docs.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
     "i18n:rename": "node scripts/i18n-rename.mjs",
+    "settings:index": "node scripts/settings-index.mjs",
+    "fastlane:changelog": "node scripts/fastlane-changelog.mjs",
     "harness:extractor": "bash scripts/native-harness/run.sh"
   },
   "private": true,
@@ -82,7 +88,12 @@
       "buildFromSource": [
         "expo-audio",
         "expo-network"
-      ]
+      ],
+      "android": {
+        "buildFromSource": [
+          ".*"
+        ]
+      }
     }
   }
 }

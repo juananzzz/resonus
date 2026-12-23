@@ -8,7 +8,9 @@ data class Track(
   val albumArtist: String?,
   val album: String?,
   val artworkUrl: String?,
-  val durationSeconds: Int
+  val durationSeconds: Int,
+  /** The song's id in the app, handed back so it can tell which one is playing. */
+  val id: String? = null
 )
 
 object Didl {
@@ -31,6 +33,7 @@ object Didl {
   fun forTrack(track: Track): String = buildString {
     append("<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\"")
     append(" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"")
+    append(" xmlns:dlna=\"urn:schemas-dlna-org:metadata-1-0/\"")
     append(" xmlns:r=\"urn:schemas-rinconnetworks-com:metadata-1-0/\"")
     append(" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">")
     append("<item id=\"0\" parentID=\"-1\" restricted=\"1\">")
@@ -48,7 +51,12 @@ object Didl {
     track.artworkUrl
       ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
       ?.let {
-        append("<upnp:albumArtURI>").append(Soap.escape(it)).append("</upnp:albumArtURI>")
+        // With the DLNA profile, the way the usual controllers send it: some
+        // renderers look for it before showing a cover. AirPin on a Fire Stick
+        // (#285) shows none, and this is the piece our metadata was missing.
+        append("<upnp:albumArtURI dlna:profileID=\"JPEG_TN\">")
+          .append(Soap.escape(it))
+          .append("</upnp:albumArtURI>")
       }
     append("<upnp:class>object.item.audioItem.musicTrack</upnp:class>")
     append("<res protocolInfo=\"http-get:*:").append(Soap.escape(track.mime)).append(":*\"")

@@ -1,0 +1,29 @@
+{
+  "highlights": [
+    {
+      "image": "share-image.webp",
+      "title": "Share as image",
+      "body": "Share a song as an image for stories: its cover on the cover's color, the blurred cover or a dark background, with up to four lines of its lyrics. In a song's menu › Share."
+    },
+    {
+      "image": "see-next.webp",
+      "title": "See the next song",
+      "body": "Hold next or previous in the player to see which song it goes to, without skipping."
+    },
+    {
+      "image": "album-version.webp",
+      "title": "Album version",
+      "body": "Choose whether an album's edition, like Deluxe, shows after its name, under it or not at all. In Settings › Appearance › Album pages."
+    },
+    {
+      "image": "change-password.webp",
+      "title": "Change your password",
+      "body": "Change your server password from the profile, or save one you already changed elsewhere, without removing the profile."
+    },
+    {
+      "image": "dialogs.webp",
+      "title": "New dialogs",
+      "body": "Dialogs rise from the bottom like the menus, with full-width buttons that are easy to reach."
+    }
+  ]
+}

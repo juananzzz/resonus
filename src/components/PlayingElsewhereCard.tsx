@@ -180,7 +180,10 @@ export function PlayingElsewhereCard() {
   const vivid = useDominantColor(cover, true);
   const calm = useDominantColor(cover);
 
-  if (!entry) return null;
+  // Offline the queries stop, but their last answers stay in the cache: the
+  // card kept saying what the computer was playing when the server was last
+  // heard from, and a tap on it went to that server for the queue.
+  if (!entry || !serverSide) return null;
 
   const player = entry.playerName || t('another device');
   const heading = entry.left
@@ -295,7 +298,7 @@ const styles = themed((colors) => ({
     right: 0,
     bottom: 0,
     height: 3,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
   bar: { height: 3, opacity: 0.8 },
 }));

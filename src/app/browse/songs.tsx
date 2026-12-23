@@ -24,7 +24,6 @@ import {
   Keyboard,
   Pressable,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 // The list must use gesture-handler so the row swipe-to-queue doesn't fight
@@ -32,6 +31,8 @@ import {
 import { FlatList as GHFlatList } from 'react-native-gesture-handler';
 
 import { getSongList, searchSongs, songListSorts } from '@/api/data';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
+import * as Local from '@/lib/localQueries';
 import { type Song, type SongListSort } from '@/api/subsonic';
 import { AlbumCardsSkeleton } from '@/components/AlbumCardsSkeleton';
 import { AlbumRowsSkeleton } from '@/components/AlbumRowsSkeleton';
@@ -56,7 +57,6 @@ import { useToast } from '@/store/toast';
 import {
   colors,
   fontSize,
-  radius,
   spacing,
   SCREEN_BOTTOM_PADDING,
   themed,
@@ -69,6 +69,7 @@ import { useListPadding } from '@/hooks/useScreenSize';
 import { BackChevron } from '@/components/BackChevron';
 import { BrowseFrame, useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
 import { BrowseToolbar } from '@/components/BrowseToolbar';
+import { SearchBox } from '@/components/SearchBox';
 
 const PAGE = 50;
 
@@ -104,11 +105,20 @@ const SORT_LABEL: Record<SongListSort, string> = {
   random: 'Shuffle',
 };
 
+const DOWNLOADED_SORTS: SongListSort[] = ['recent', 'frequent', 'added', 'alpha', 'random'];
+
 export default function BrowseSongsScreen() {
-  return <SongsBrowser />;
+  const { downloaded } = useLocalSearchParams<{ downloaded?: string }>();
+  return <SongsBrowser downloaded={downloaded === '1'} />;
 }
 
-export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) {
+/** `downloaded` lists the songs on the phone, online too (#310). */
+export function SongsBrowser({
+  embedded,
+  actionRef,
+  searchOpen,
+  downloaded,
+}: BrowserProps & { downloaded?: boolean }) {
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
@@ -119,6 +129,8 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
   // Through the hook, not straight off `colors`: it is what the light
   // appearance darkens, and what the marked pill and the card ticks repaint on.
   const accent = useAccent();
+  const title = downloaded ? t('Downloads') : t('Songs');
+  const href = downloaded ? '/browse/songs?downloaded=1' : '/browse/songs';
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const offline = useAuthStore((s) => s.offline);
   const toast = useToast((s) => s.show);
@@ -140,7 +152,8 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
   });
   const card = cardWidth(columns);
   // What this server can actually order by; the first one is what it opens on.
-  const sorts = canFetch ? songListSorts() : [];
+  // The downloads answer every order, whatever the server can.
+  const sorts = !canFetch ? [] : downloaded ? DOWNLOADED_SORTS : songListSorts();
   /**
    * Arrived at from a Home shelf, this says which one. Only the value it opens
    * on: each visit is its own screen, so there is nothing to keep in step. An
@@ -149,7 +162,7 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
    */
   const { sort: sortParam } = useLocalSearchParams<{ sort?: string }>();
   const [sort, setSort] = useBrowseSort<SongListSort>(
-    'browseSongs',
+    downloaded ? 'downloadedSongs' : 'browseSongs',
     sorts,
     sorts[0] ?? 'server',
     sorts.find((s) => s === sortParam),
@@ -165,8 +178,8 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
 
   const { data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery({
-      queryKey: ['browseSongs', sort, recentKey],
-      queryFn: ({ pageParam }) => getSongList(sort, PAGE, pageParam),
+      queryKey: [downloaded ? 'downloadedSongs' : 'browseSongs', sort, recentKey],
+      queryFn: ({ pageParam }) => (downloaded ? Local.getSongList : getSongList)(sort, PAGE, pageParam),
       initialPageParam: 0,
       getNextPageParam: (last, pages) => (last.length === PAGE ? pages.length * PAGE : undefined),
       enabled: canFetch,
@@ -176,13 +189,14 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
       // and asking for them again on every visit was most of the traffic of a
       // session. It goes back to the ordinary five minutes, and the album
       // details behind it are shared with the album screens now.
-      refetchOnMount: sort === 'recent' ? 'always' : undefined,
+      refetchOnMount: downloaded || sort === 'recent' ? 'always' : undefined,
     });
 
   // ── Search ─────────────────────────────────────────────────────────────
   // Server-side, like browsing albums: filtering the loaded pages would look
   // like it works and quietly leave the rest of the library out.
   const listRef = useRef<GHFlatList<Song>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : 'browse-songs', listRef);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [debounced, setDebounced] = useState('');
@@ -197,8 +211,8 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
     isError: searchError,
     refetch: refetchSearch,
   } = useQuery({
-    queryKey: ['searchSongs', debounced, SEARCH_COUNT],
-    queryFn: () => searchSongs(debounced, SEARCH_COUNT),
+    queryKey: [downloaded ? 'searchDownloadedSongs' : 'searchSongs', debounced, SEARCH_COUNT],
+    queryFn: () => (downloaded ? Local.searchSongs : searchSongs)(debounced, SEARCH_COUNT),
     enabled: canFetch && debounced.length > 0,
   });
 
@@ -263,7 +277,7 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
       accessibilityLabel={t('View')}
       onPress={openGridMenu}
     >
-      <Icon name={grid ? 'grid-outline' : 'list'} size={22} color={colors.textSecondary} />
+      <Icon name={grid ? 'grid-outline' : 'list'} size={20} color={colors.textSecondary} />
     </Pressable>
   );
   const selectAll = !selecting ? null : (
@@ -308,13 +322,13 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
             <BackChevron />
           )}
           <Text style={styles.title} numberOfLines={1}>
-            {selecting ? t('{n} selected', { n: selectedIds.size }) : t('Songs')}
+            {selecting ? t(selectedIds.size === 1 ? '{n} selected::one' : '{n} selected', { n: selectedIds.size }) : title}
           </Text>
           {/* Embedded, the view menu is drawn by the Explore tab and this slot
               only carries the select-all. It keeps its width either way, so the
               title stays centred. */}
           <View style={styles.headerAction}>
-            {selecting ? selectAll : embedded ? null : viewButton}
+            {selecting ? selectAll : null}
           </View>
         </View>
       )}
@@ -323,31 +337,14 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
           the box is for. In the tab the magnifier asks for it. */}
       {showSearch ? (
         <View style={styles.searchRow}>
-          <View style={styles.searchBar}>
-            <Icon name="search" size={18} color={colors.textMuted} />
-            <TextInput
-              style={styles.input}
-              placeholder={t('Find a song')}
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={query}
-              onChangeText={setQuery}
-              onFocus={() => setSearching(true)}
-              returnKeyType="search"
-              autoFocus={embedded}
-            />
-            {query.length > 0 ? (
-              <Pressable
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={t('Clear')}
-                onPress={() => setQuery('')}
-              >
-                <Icon name="close-circle" size={18} color={colors.textMuted} />
-              </Pressable>
-            ) : null}
-          </View>
+          <SearchBox
+            style={{ flex: 1 }}
+            placeholder={t('Find a song')}
+            value={query}
+            onChangeText={setQuery}
+            onFocus={() => setSearching(true)}
+            autoFocus={embedded}
+          />
           {/* Only on its own screen: in the tab the X in the header is the way
               out of the bar. */}
           {searching && !embedded ? (
@@ -369,7 +366,9 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
             setSort(key);
             setSelectedIds(null);
           }}
-          play={{ sort, source: t('Songs'), href: '/browse/songs' }}
+          view={viewButton}
+          // It plays the server's library, which is not this list.
+          play={downloaded ? undefined : { sort, source: t('Songs'), href: '/browse/songs' }}
         />
       )}
 
@@ -428,7 +427,7 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
               // deselect the very song you entered selection with.
               if (justLongPressed.current === item.id) return;
               if (selecting) toggleSelect(item.id);
-              else void playQueue(songs, index, t('Songs'), '/browse/songs');
+              else void playQueue(songs, index, title, href);
             };
             return grid ? (
               <SongCard
@@ -471,6 +470,8 @@ export function SongsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
                 title={t('No results')}
                 subtitle={t('No results for “{q}”', { q: query.trim() })}
               />
+            ) : downloaded && sort !== 'recent' && sort !== 'frequent' ? (
+              <EmptyState icon="download-outline" title={t('Nothing here is downloaded')} />
             ) : sort === 'recent' || sort === 'frequent' ? (
               // These two only hold what has been played, so on a fresh account
               // they are empty and that is not the library being empty.
@@ -560,22 +561,6 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     // The gap to the row below is part of the height, not an outer margin.
     paddingBottom: spacing.md,
-  },
-  searchBar: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    height: 44,
-    backgroundColor: colors.surfaceHighlight,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-  },
-  input: {
-    flex: 1,
-    color: colors.text,
-    fontSize: fontSize.md,
-    paddingVertical: 0,
   },
   searchCancel: {
     color: colors.text,

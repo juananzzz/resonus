@@ -14,6 +14,7 @@
 import { useEffect, useState } from 'react';
 
 import { CACHED_COVER, COVER } from '@/api/data';
+import { cacheWrite } from '@/lib/boundedCache';
 import { BACKGROUND_TINTS, colors as theme, useThemeMode, type ThemeMode } from '@/theme';
 
 function hexToRgb(hex: string): [number, number, number] | null {
@@ -266,8 +267,14 @@ export function isPlainTint(c: string): boolean {
  * covers are read, so a screen opened again draws its tint on the first frame
  * instead of starting from the plain one and jumping (which `getColors`'s own
  * cache cannot prevent: it answers asynchronously even when it has the answer).
+ *
+ * The key multiplies with every cover seen, so the map is bounded: past
+ * `RESOLVED_CAP` the entry that came first leaves, and a colour that left is
+ * worked out again from the palette the image loader already keeps.
  */
 const resolved = new Map<string, string>();
+/** Addresses × appearance × band; the same ceiling the cover memo holds to. */
+const RESOLVED_CAP = 4096;
 
 function resolvedKey(src: string, mode: ThemeMode, vivid: boolean): string {
   return `${mode}|${vivid ? 'v' : 'c'}|${src}`;
@@ -306,7 +313,7 @@ export function useCoverTint(uri?: string, vivid = false): { color: string; know
       const c = read ?? theme.surfaceHighlight;
       // A cover that could not be read is not remembered: the next screen
       // that shows it asks again.
-      if (read) resolved.set(key, c);
+      if (read) cacheWrite(resolved, key, c, RESOLVED_CAP);
       if (active) setRead({ key, color: c });
     });
     return () => {
@@ -329,4 +336,107 @@ export function useDominantColor(uri?: string, vivid = false): string {
   const [last, setLast] = useState(color);
   if (known && color !== last) setLast(color);
   return known ? color : last;
+}
+
+/** Relative luminance of a `#rrggbb` colour, 0..1; anything else reads as 0. */
+function lum(hex: string | undefined): number {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex ?? '');
+  if (!m) return 0;
+  const n = parseInt(m[1], 16);
+  const ch = (v: number) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+}
+
+/** The lightest and the darkest of a cover's average and most common colour. */
+export interface CoverBrightness {
+  lightest: number;
+  darkest: number;
+}
+
+const brightness = new Map<string, CoverBrightness>();
+
+/**
+ * How light a cover is, 0..1, for whatever is drawn over a blurred copy of it:
+ * its average colour and its most common one, the lighter and the darker of
+ * the two. Light text over it minds the lightest (a mostly white cover with a
+ * dark figure in the middle still counts as light), dark text the darkest.
+ * Null until read, and for a cover that cannot be read. Same small copy and
+ * same cached palette as the tint, so it costs no second download.
+ */
+export function useCoverBrightness(uri?: string): CoverBrightness | null {
+  const readable = !!uri && !uri.startsWith(CACHED_COVER);
+  const src = readable ? paletteUri(uri) : undefined;
+  const [read, setRead] = useState<{ src: string; v: CoverBrightness } | undefined>(undefined);
+  useEffect(() => {
+    if (!src || brightness.has(src)) return;
+    let active = true;
+    (async () => {
+      try {
+        const { getColors } = await import('react-native-image-colors');
+        // The tint's own fallback, not one of its own: the two share one cached
+        // palette, and the tint tells a swatch the palette did not find by it.
+        const fallback = theme.surfaceHighlight;
+        const res = await getColors(src, { fallback, cache: true, key: src, quality: 'high' });
+        let found: (string | undefined)[] = [];
+        if (res.platform === 'android') found = [res.average, res.dominant];
+        else if (res.platform === 'ios') found = [res.background];
+        else if (res.platform === 'web') found = [res.dominant];
+        const lums = found.filter((x): x is string => !!x && x !== fallback).map(lum);
+        if (lums.length === 0) return;
+        const v = { lightest: Math.max(...lums), darkest: Math.min(...lums) };
+        brightness.set(src, v);
+        if (active) setRead({ src, v });
+      } catch {
+        // Unreadable: the plain wash, as before.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [src]);
+  if (!src) return null;
+  return read?.src === src ? read.v : brightness.get(src) ?? null;
+}
+
+/** Brightest a blurred cover may show through its wash under the dark
+ *  appearance (relative luminance): white text keeps about 7:1 on it. */
+const DARK_WASH_CEILING = 0.1;
+/** Darkest it may show under the light appearance, as a gamma-encoded channel
+ *  (0.82 is about #d1d1d1): the grey secondary text still reads. */
+const LIGHT_WASH_FLOOR = 0.82;
+/** How far a patch of the blurred cover strays from the palette's reading. */
+const LOCAL_SPREAD = 2;
+
+/**
+ * The wash over a blurred cover (album pages, the player, the lyrics), there
+ * so the page's text keeps its contrast. A fixed one was not enough at the
+ * ends: under the dark appearance a nearly white cover left light text on mid
+ * grey, and under the light one a nearly black cover left grey text on grey.
+ * The further the cover is from the page's own side, the stronger the wash;
+ * covers already near it keep `colors.coverWash`, which is also the answer
+ * until the cover has been read.
+ */
+export function useCoverWash(uri?: string): string {
+  const b = useCoverBrightness(uri);
+  const mode = useThemeMode();
+  if (!b) return theme.coverWash;
+  // The palette reads the whole cover, but blurred over a screen its light and
+  // dark parts spread out unevenly: a white cover with a dark pattern measured
+  // a third of the brightness its white corners showed through the wash. So
+  // the brightest patch is taken as twice the reading, the darkest as half.
+  const lightest = Math.min(1, b.lightest * LOCAL_SPREAD);
+  const darkest = b.darkest / LOCAL_SPREAD;
+  if (mode === 'dark') {
+    // Washed black by `a`, a luminance drops roughly by (1 - a)^2.2.
+    if (lightest <= 0) return theme.coverWash;
+    const a = Math.min(0.8, Math.max(0.42, 1 - Math.pow(DARK_WASH_CEILING / lightest, 1 / 2.2)));
+    return `rgba(0,0,0,${a.toFixed(2)})`;
+  }
+  // Washed white by `a`, a channel v (gamma encoded) becomes v + (1 - v) a.
+  const v = Math.pow(darkest, 1 / 2.2);
+  const a = v >= LIGHT_WASH_FLOOR ? 0.5 : Math.min(0.85, Math.max(0.5, (LIGHT_WASH_FLOOR - v) / (1 - v)));
+  return `rgba(255,255,255,${a.toFixed(2)})`;
 }

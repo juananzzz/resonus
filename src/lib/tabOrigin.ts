@@ -11,17 +11,57 @@
  * only ever written while the tabs themselves are on screen, which is the one
  * moment the answer is known for certain.
  */
-export type TabSegment = 'index' | 'search' | 'library' | 'explore' | 'options';
+export type TabSegment =
+  | 'index'
+  | 'search'
+  | 'library'
+  | 'explore'
+  | 'options'
+  | 'browse-albums'
+  | 'browse-artists'
+  | 'browse-songs'
+  | 'browse-genres'
+  | 'browse-podcasts'
+  | 'browse-radio';
 
-/** Route of each tab, and the label to call it by (translated where used). */
-export const TABS: { segment: TabSegment; href: string; label: string }[] = [
-  { segment: 'index', href: '/', label: 'Home' },
-  { segment: 'search', href: '/search', label: 'Search' },
-  { segment: 'library', href: '/library', label: 'Your library' },
-  { segment: 'explore', href: '/explore', label: 'Explore' },
+/** A tab's icon: the filled glyph, whose `-outline` twin is drawn when it is not the current one. */
+export type TabIcon =
+  | 'home'
+  | 'search'
+  | 'library'
+  | 'albums'
+  | 'settings'
+  | 'disc'
+  | 'person'
+  | 'musical-notes'
+  | 'pricetags'
+  | 'headset'
+  | 'radio';
+
+/**
+ * Route of each tab, and the label to call it by (translated where used).
+ * `bar` is the name under the icon when it differs from `label`: a `::tab`
+ * key, so a language whose name for the screen does not fit under an icon can
+ * give the bar a shorter one ("Deine Bibliothek" was cut off) and keep the long
+ * one everywhere else.
+ */
+export const TABS: { segment: TabSegment; href: string; label: string; bar?: string; icon: TabIcon }[] = [
+  { segment: 'index', href: '/', label: 'Home', bar: 'Home::tab', icon: 'home' },
+  { segment: 'search', href: '/search', label: 'Search', icon: 'search' },
+  { segment: 'library', href: '/library', label: 'Your library', bar: 'Your library::tab', icon: 'library' },
+  { segment: 'explore', href: '/explore', label: 'Explore', icon: 'albums' },
   // Settings as a tab, off by default. Not `/settings`: that is the screen the
   // gear opens, and this tab shows the same one.
-  { segment: 'options', href: '/options', label: 'Settings' },
+  { segment: 'options', href: '/options', label: 'Settings', icon: 'settings' },
+  // Sections of Explore as tabs of their own, all off by default. Named
+  // `browse-*` because `/genres`, `/radio` and `/podcasts` are already the
+  // screens these show.
+  { segment: 'browse-albums', href: '/browse-albums', label: 'Albums', icon: 'disc' },
+  { segment: 'browse-artists', href: '/browse-artists', label: 'Artists', icon: 'person' },
+  { segment: 'browse-songs', href: '/browse-songs', label: 'Songs', icon: 'musical-notes' },
+  { segment: 'browse-genres', href: '/browse-genres', label: 'Genres', icon: 'pricetags' },
+  { segment: 'browse-podcasts', href: '/browse-podcasts', label: 'Podcasts', icon: 'headset' },
+  { segment: 'browse-radio', href: '/browse-radio', label: 'Stations', icon: 'radio' },
 ];
 
 let origin: TabSegment = 'index';

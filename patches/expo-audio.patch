@@ -1,5 +1,5 @@
 diff --git a/android/src/main/AndroidManifest.xml b/android/src/main/AndroidManifest.xml
-index 36a19f2d9c4a979a940ab681a1fb844ce45f7c75..5480b0a7f7f587c13cfb03292831766e130aa2b2 100644
+index 36a19f2d9c4a979a940ab681a1fb844ce45f7c75..3509de4747f3ebdda1a014f05fb02f0710563498 100644
 --- a/android/src/main/AndroidManifest.xml
 +++ b/android/src/main/AndroidManifest.xml
 @@ -1,3 +1,8 @@
@@ -12,7 +12,7 @@ index 36a19f2d9c4a979a940ab681a1fb844ce45f7c75..5480b0a7f7f587c13cfb03292831766e
 +  <uses-permission android:name="android.permission.WAKE_LOCK" />
  </manifest>
 diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac78f07bca 100644
+index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..1ec592df140555b5bb12f7f38daa61561692f672 100644
 --- a/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -18,6 +18,7 @@ import androidx.media3.common.C.CONTENT_TYPE_HLS
@@ -23,7 +23,15 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
  import androidx.media3.common.Player
  import androidx.media3.common.util.Util
  import androidx.media3.datasource.DataSource
-@@ -57,6 +58,8 @@ class AudioModule : Module() {
+@@ -28,6 +29,7 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
+ import androidx.media3.exoplayer.smoothstreaming.SsMediaSource
+ import androidx.media3.exoplayer.source.MediaSource
+ import androidx.media3.exoplayer.source.ProgressiveMediaSource
++import expo.modules.audio.service.PreloadingBitmapLoader
+ import expo.modules.interfaces.permissions.Permissions
+ import expo.modules.kotlin.Promise
+ import expo.modules.kotlin.exception.Exceptions
+@@ -57,6 +59,8 @@ class AudioModule : Module() {
    private var shouldPlayInBackground = false
    private var audioEnabled = true
    private var shouldRouteThroughEarpiece = false
@@ -32,7 +40,47 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
    private var focusAcquired = false
    private var interruptionMode: InterruptionMode? = null
    private var allowsBackgroundRecording = false
-@@ -140,6 +143,17 @@ class AudioModule : Module() {
+@@ -96,19 +100,15 @@ class AudioModule : Module() {
+         }
+ 
+         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+-          if (interruptionMode == InterruptionMode.DUCK_OTHERS) {
+-            allPlayables.forEach { playable ->
+-              if (playable.previousVolume != playable.volume) {
+-                playable.previousVolume = playable.volume
+-              }
+-              playable.setVolume(playable.previousVolume * 0.5f)
+-            }
+-          } else {
+-            allPlayables.forEach { playable ->
+-              if (playable.isPlaying) {
+-                playable.isPaused = true
+-                playable.pause()
+-              }
++          // CAN_DUCK is what a notification sound asks for: keep playing,
++          // quieter. Upstream paused here unless the mode was DUCK_OTHERS, so
++          // every WhatsApp or Gmail notification stopped the music for a few
++          // seconds. The player's volume is set directly: setVolume would
++          // store the ducked level as previousVolume, which GAIN restores, so
++          // a second CAN_DUCK would duck again from the ducked level.
++          allPlayables.forEach { playable ->
++            if (!playable.isMuted) {
++              playable.player.volume = playable.previousVolume * 0.5f
+             }
+           }
+         }
+@@ -121,7 +121,9 @@ class AudioModule : Module() {
+           }
+ 
+           allPlayables.forEach { playable ->
+-            playable.setVolume(playable.previousVolume)
++            if (!playable.isMuted) {
++              playable.player.volume = playable.previousVolume
++            }
+             if (playable.isPaused) {
+               playable.isPaused = false
+               playable.play()
+@@ -140,6 +142,17 @@ class AudioModule : Module() {
      return playsInSilentMode || audioManager.ringerMode == AudioManager.RINGER_MODE_NORMAL
    }
  
@@ -50,7 +98,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
    private fun requestAudioFocus() {
      if (focusAcquired || !audioEnabled || interruptionMode == InterruptionMode.MIX_WITH_OTHERS) {
        return
-@@ -148,14 +162,23 @@ class AudioModule : Module() {
+@@ -148,14 +161,23 @@ class AudioModule : Module() {
      val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
        val requestType = interruptionMode?.let {
          if (it == InterruptionMode.DO_NOT_MIX) {
@@ -76,7 +124,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
              .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
              .build()
          )
-@@ -169,7 +192,7 @@ class AudioModule : Module() {
+@@ -169,7 +191,7 @@ class AudioModule : Module() {
      } else {
        @Suppress("DEPRECATION")
        val requestType = if (interruptionMode == InterruptionMode.DO_NOT_MIX) {
@@ -85,7 +133,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
        } else {
          AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
        }
-@@ -363,7 +386,16 @@ class AudioModule : Module() {
+@@ -363,7 +385,16 @@ class AudioModule : Module() {
              bufferDurationMs
            )
            player.onPlaybackStateChange = { isPlaying ->
@@ -103,7 +151,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
                releaseAudioFocus()
              }
            }
-@@ -376,6 +408,15 @@ class AudioModule : Module() {
+@@ -376,6 +407,15 @@ class AudioModule : Module() {
          player.id
        }
  
@@ -119,7 +167,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
        Property("isBuffering") { player ->
          runOnMain {
            player.ref.playbackState == Player.STATE_BUFFERING
-@@ -507,6 +548,27 @@ class AudioModule : Module() {
+@@ -507,6 +547,27 @@ class AudioModule : Module() {
          }
        }
  
@@ -147,7 +195,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
        Function("setActiveForLockScreen") { ref: AudioPlayer, active: Boolean, metadata: Metadata?, options: AudioLockScreenOptions? ->
          runOnMain {
            ref.setActiveForLockScreen(active, metadata, options)
-@@ -519,12 +581,26 @@ class AudioModule : Module() {
+@@ -519,12 +580,26 @@ class AudioModule : Module() {
          }
        }
  
@@ -174,7 +222,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
        Function("setAudioSamplingEnabled") { player: AudioPlayer, enabled: Boolean ->
          runOnMain {
            player.setSamplingEnabled(enabled)
-@@ -685,7 +761,16 @@ class AudioModule : Module() {
+@@ -685,7 +760,16 @@ class AudioModule : Module() {
            }
            playlist.loadInitialPlaylist()
            playlist.onPlaybackStateChange = { isPlaying ->
@@ -192,7 +240,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
                releaseAudioFocus()
              }
            }
-@@ -860,13 +945,29 @@ class AudioModule : Module() {
+@@ -860,13 +944,29 @@ class AudioModule : Module() {
  
    private fun createMediaItem(source: AudioSource?): MediaSource? = source?.uri?.let { uriString ->
      val uri = uriString.toUri()
@@ -215,7 +263,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
 +          .setTitle(meta.title)
 +          .setArtist(meta.artist)
 +          .setAlbumTitle(meta.albumTitle)
-+          .setArtworkUri(meta.artworkUrl?.toString()?.toUri())
++          .setArtworkUri(PreloadingBitmapLoader.mask(meta.artworkUrl?.toString()))
 +          .setDurationMs(meta.durationMs)
 +          .build()
 +      ).build()
@@ -223,7 +271,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
  
      val preloadedBytes = AudioPreloadManager.get(uriString)
      val factory: DataSource.Factory = if (preloadedBytes != null) {
-@@ -914,10 +1015,32 @@ class AudioModule : Module() {
+@@ -914,10 +1014,32 @@ class AudioModule : Module() {
      }
    }
  
@@ -257,7 +305,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
    }
  
    private fun retrieveStreamType(uri: Uri): Int = Util.inferContentType(uri)
-@@ -931,7 +1054,7 @@ class AudioModule : Module() {
+@@ -931,7 +1053,7 @@ class AudioModule : Module() {
        CONTENT_TYPE_SS -> SsMediaSource.Factory(factory)
        CONTENT_TYPE_DASH -> DashMediaSource.Factory(factory)
        CONTENT_TYPE_HLS -> HlsMediaSource.Factory(factory)
@@ -267,7 +315,7 @@ index 992239ba7631ce0c97c0b41c5fbf61cc842386fe..3acd4b1b7e4bddc79bf9312323ddc3ac
      }.createMediaSource(mediaItem)
    }
 diff --git a/android/src/main/java/expo/modules/audio/AudioPlayer.kt b/android/src/main/java/expo/modules/audio/AudioPlayer.kt
-index c76a9fd2a53743a691782e0f67d0d71401df58f6..d44d6822a4490c88f782e0cab14c318665590036 100644
+index c76a9fd2a53743a691782e0f67d0d71401df58f6..7c9025af6a1645f79f9964b67e040764d8eceb71 100644
 --- a/android/src/main/java/expo/modules/audio/AudioPlayer.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioPlayer.kt
 @@ -8,15 +8,19 @@ import android.util.Log
@@ -502,7 +550,7 @@ index c76a9fd2a53743a691782e0f67d0d71401df58f6..d44d6822a4490c88f782e0cab14c3186
  
    private fun sendAudioSampleUpdate(sample: List<Float>) {
 diff --git a/android/src/main/java/expo/modules/audio/AudioRecords.kt b/android/src/main/java/expo/modules/audio/AudioRecords.kt
-index 86880d92fd5b6413e8596e1b2b8ae28f2981addd..7f6248375cf03ffb5a1f9faa9e9b3d639ba70a76 100644
+index 86880d92fd5b6413e8596e1b2b8ae28f2981addd..34044354b228072c1020dfbde62fee049d1521fe 100644
 --- a/android/src/main/java/expo/modules/audio/AudioRecords.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioRecords.kt
 @@ -12,7 +12,27 @@ import expo.modules.kotlin.types.OptimizedRecord
@@ -563,7 +611,7 @@ index 86880d92fd5b6413e8596e1b2b8ae28f2981addd..7f6248375cf03ffb5a1f9faa9e9b3d63
  
  enum class InterruptionMode(val value: String) : Enumerable {
 diff --git a/android/src/main/java/expo/modules/audio/AudioUtils.kt b/android/src/main/java/expo/modules/audio/AudioUtils.kt
-index dca91c32a2787a7bc3ecba26f0f3f2ad9cc40d3d..354120331123b4a86378cd05d4fcdbd6c865c5f7 100644
+index dca91c32a2787a7bc3ecba26f0f3f2ad9cc40d3d..089dcee0b9fe6a369f0809ecdf99a1fa42ea9ef3 100644
 --- a/android/src/main/java/expo/modules/audio/AudioUtils.kt
 +++ b/android/src/main/java/expo/modules/audio/AudioUtils.kt
 @@ -3,6 +3,8 @@ package expo.modules.audio
@@ -703,7 +751,7 @@ index dca91c32a2787a7bc3ecba26f0f3f2ad9cc40d3d..354120331123b4a86378cd05d4fcdbd6
      .build()
  }
 diff --git a/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt b/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
-index 149e9075c8630b14a69318aa6c37d9ff82b23f05..40f5d256923a603933c7c436367bac864d832b50 100644
+index 149e9075c8630b14a69318aa6c37d9ff82b23f05..422d2d18677223f48b0106e44f573659b90160dd 100644
 --- a/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
 +++ b/android/src/main/java/expo/modules/audio/BaseAudioPlayer.kt
 @@ -78,7 +78,6 @@ abstract class BaseAudioPlayer(
@@ -1169,7 +1217,7 @@ index 0000000000000000000000000000000000000000..a4e9d208d0fa8f34440bc355de02f811
 +  }
 +}
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 196a5d57f887c2667a88543bd2f6a80044a044f2..0ddb26beedd3ca3ac064bf3682564c120e60f780 100644
+index 196a5d57f887c2667a88543bd2f6a80044a044f2..f795ace73af25b6c19bf74f3a0664a24fab904c1 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 @@ -27,6 +27,7 @@ import expo.modules.audio.AudioLockScreenOptions
@@ -1354,7 +1402,7 @@ index 196a5d57f887c2667a88543bd2f6a80044a044f2..0ddb26beedd3ca3ac064bf3682564c12
    private fun postOrStartForegroundNotification(startInForeground: Boolean) {
      if (startInForeground) {
        postOrStartForegroundNotificationNow(startInForeground = true)
-@@ -321,12 +429,21 @@ class AudioControlsService : MediaSessionService() {
+@@ -321,17 +429,36 @@ class AudioControlsService : MediaSessionService() {
    }
  
    private fun resolveSessionPlayer(player: AudioPlayer, options: AudioLockScreenOptions?): Player {
@@ -1368,17 +1416,37 @@ index 196a5d57f887c2667a88543bd2f6a80044a044f2..0ddb26beedd3ca3ac064bf3682564c12
 +      { positionMs -> player.emitRemoteSeek(positionMs) }
 +    )
      val isLive = options?.isLiveStream ?: player.isLive
-     if (!isLive) {
+-    if (!isLive) {
 -      return player.ref
-+      return base
-     }
+-    }
  
 -    return object : ForwardingPlayer(player.ref) {
 +    return object : ForwardingPlayer(base) {
++      // The player only offers "next" while gapless has the next track loaded,
++      // and media3 drops a command the player does not offer before
++      // AudioMediaSessionCallback.onPlayerCommandRequest sees it: Garmin's next
++      // worked some of the time (#307). Previous never had the problem, a
++      // single track can always go back to its start. The callback runs all
++      // four in JS, so the player is never asked to.
        override fun getAvailableCommands(): Player.Commands {
-         return super.getAvailableCommands().buildUpon()
-           .remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
-@@ -371,7 +488,14 @@ class AudioControlsService : MediaSessionService() {
+-        return super.getAvailableCommands().buildUpon()
+-          .remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+-          .build()
++        val commands = super.getAvailableCommands().buildUpon()
++          .add(Player.COMMAND_SEEK_TO_NEXT)
++          .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
++          .add(Player.COMMAND_SEEK_TO_PREVIOUS)
++          .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
++        if (isLive) commands.remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
++        return commands.build()
+       }
++
++      override fun isCommandAvailable(command: Int): Boolean =
++        getAvailableCommands().contains(command)
+     }
+   }
+ 
+@@ -371,7 +498,14 @@ class AudioControlsService : MediaSessionService() {
            updateMetadata(metadata)
          }
          val session = MediaSession.Builder(context, sessionPlayer)
@@ -1394,7 +1462,7 @@ index 196a5d57f887c2667a88543bd2f6a80044a044f2..0ddb26beedd3ca3ac064bf3682564c12
            .build()
  
          // Replace the basic media session with a session connected to our playback service.
-@@ -452,7 +576,14 @@ class AudioControlsService : MediaSessionService() {
+@@ -452,7 +586,14 @@ class AudioControlsService : MediaSessionService() {
            updateMetadata(metadata)
          }
          val session = MediaSession.Builder(context, sessionPlayer)
@@ -1410,7 +1478,7 @@ index 196a5d57f887c2667a88543bd2f6a80044a044f2..0ddb26beedd3ca3ac064bf3682564c12
            .build()
  
          player.mediaSession.release()
-@@ -558,6 +689,9 @@ class AudioControlsService : MediaSessionService() {
+@@ -558,6 +699,9 @@ class AudioControlsService : MediaSessionService() {
  
      const val ACTION_SEEK_FORWARD = "expo.modules.audio.action.SEEK_FORWARD"
      const val ACTION_SEEK_BACKWARD = "expo.modules.audio.action.SEEK_BACKWARD"
@@ -1421,10 +1489,10 @@ index 196a5d57f887c2667a88543bd2f6a80044a044f2..0ddb26beedd3ca3ac064bf3682564c12
      const val SEEK_INTERVAL_MS = 10000L
    }
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-index 839aaef12d7699ea1a89037b31849775daa079f4..a7785cd6b1fc49c5b51fede555bd675590ebb96f 100644
+index 839aaef12d7699ea1a89037b31849775daa079f4..97cc2d7ea824fa87ac958031a283cc56b8676031 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-@@ -1,6 +1,9 @@
+@@ -1,40 +1,54 @@
  package expo.modules.audio.service
  
 +import android.content.Intent
@@ -1434,7 +1502,10 @@ index 839aaef12d7699ea1a89037b31849775daa079f4..a7785cd6b1fc49c5b51fede555bd6755
  import androidx.media3.common.Player
  import androidx.media3.session.MediaSession
  import androidx.media3.session.SessionCommand
-@@ -10,7 +13,12 @@ import androidx.media3.common.util.UnstableApi
++import androidx.media3.session.SessionError
+ import androidx.media3.session.SessionResult
+ import androidx.annotation.OptIn
+ import androidx.media3.common.util.UnstableApi
  import com.google.common.util.concurrent.ListenableFuture
  
  @OptIn(UnstableApi::class)
@@ -1448,7 +1519,39 @@ index 839aaef12d7699ea1a89037b31849775daa079f4..a7785cd6b1fc49c5b51fede555bd6755
    override fun onConnect(
      session: MediaSession,
      controller: MediaSession.ControllerInfo
-@@ -35,6 +43,9 @@ class AudioMediaSessionCallback : MediaSession.Callback {
+   ): MediaSession.ConnectionResult {
+     try {
++      val playerCommands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
++        // Keep seek commands for the seek slider
++        .add(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
++        .add(Player.COMMAND_SEEK_FORWARD)
++        .add(Player.COMMAND_SEEK_BACK)
++      // Only the notification goes without them, which has skip buttons of its own.
++      // Other apps (Garmin, #307) skip through these, see onPlayerCommandRequest.
++      if (session.isMediaNotificationController(controller)) {
++        playerCommands
++          .remove(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
++          .remove(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
++          .remove(Player.COMMAND_SEEK_TO_PREVIOUS)
++          .remove(Player.COMMAND_SEEK_TO_NEXT)
++      }
+       // Configure commands - custom layout buttons will be rendered from session
+       return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+-        .setAvailablePlayerCommands(
+-          MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+-            // Keep seek commands for the seek slider
+-            .add(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+-            .add(Player.COMMAND_SEEK_FORWARD)
+-            .add(Player.COMMAND_SEEK_BACK)
+-            // Remove track navigation commands
+-            .remove(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+-            .remove(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+-            .remove(Player.COMMAND_SEEK_TO_PREVIOUS)
+-            .remove(Player.COMMAND_SEEK_TO_NEXT)
+-            .build()
+-        )
++        .setAvailablePlayerCommands(playerCommands.build())
+         .setAvailableSessionCommands(
            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
              .add(SessionCommand(AudioControlsService.ACTION_SEEK_BACKWARD, Bundle.EMPTY))
              .add(SessionCommand(AudioControlsService.ACTION_SEEK_FORWARD, Bundle.EMPTY))
@@ -1458,10 +1561,24 @@ index 839aaef12d7699ea1a89037b31849775daa079f4..a7785cd6b1fc49c5b51fede555bd6755
              .build()
          )
          .build()
-@@ -43,6 +54,40 @@ class AudioMediaSessionCallback : MediaSession.Callback {
+@@ -43,6 +57,54 @@ class AudioMediaSessionCallback : MediaSession.Callback {
      }
    }
  
++  /** The real queue lives in JS, so the player must never run these itself. */
++  override fun onPlayerCommandRequest(
++    session: MediaSession,
++    controller: MediaSession.ControllerInfo,
++    playerCommand: Int
++  ): Int {
++    when (playerCommand) {
++      Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> onSkipNext()
++      Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> onSkipPrevious()
++      else -> return super.onPlayerCommandRequest(session, controller, playerCommand)
++    }
++    return SessionError.ERROR_NOT_SUPPORTED
++  }
++
 +  /**
 +   * Hardware / AVRCP / wired media buttons send next & previous as the standard
 +   * SEEK_TO_NEXT/PREVIOUS player commands, which onConnect removes (the ExoPlayer
@@ -1499,7 +1616,7 @@ index 839aaef12d7699ea1a89037b31849775daa079f4..a7785cd6b1fc49c5b51fede555bd6755
    override fun onCustomCommand(
      session: MediaSession,
      controller: MediaSession.ControllerInfo,
-@@ -56,6 +101,9 @@ class AudioMediaSessionCallback : MediaSession.Callback {
+@@ -56,6 +118,9 @@ class AudioMediaSessionCallback : MediaSession.Callback {
        AudioControlsService.ACTION_SEEK_BACKWARD -> {
          session.player.seekTo(session.player.currentPosition - AudioControlsService.SEEK_INTERVAL_MS)
        }
@@ -1510,7 +1627,7 @@ index 839aaef12d7699ea1a89037b31849775daa079f4..a7785cd6b1fc49c5b51fede555bd6755
      return super.onCustomCommand(session, controller, command, args)
    }
 diff --git a/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt b/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
-index 18203a364d17dcf3de95d22a20175308e3363889..1f246fe53678289de51c7b63adff3a271c1919b1 100644
+index 18203a364d17dcf3de95d22a20175308e3363889..317382e2b89ec80576a0878675e52636d621f0a8 100644
 --- a/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
 +++ b/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
 @@ -3,10 +3,20 @@ package expo.modules.audio.service
@@ -1573,7 +1690,7 @@ index 18203a364d17dcf3de95d22a20175308e3363889..1f246fe53678289de51c7b63adff3a27
    override fun addListener(listener: Player.Listener) {
      val forwardingListener = synchronized(listeners) {
        listeners.getOrPut(listener) { MetadataForwardingListener(listener) }
-@@ -37,6 +79,9 @@ internal class MetadataInjectingPlayer(
+@@ -37,13 +79,16 @@ internal class MetadataInjectingPlayer(
    }
  
    override fun getMediaMetadata(): MediaMetadata {
@@ -1583,6 +1700,14 @@ index 18203a364d17dcf3de95d22a20175308e3363889..1f246fe53678289de51c7b63adff3a27
      val metadata = injectedMetadata
      return super.getMediaMetadata()
        .buildUpon()
+       .setTitle(metadata?.title)
+       .setArtist(metadata?.artist)
+       .setAlbumTitle(metadata?.albumTitle)
+-      .setArtworkUri(metadata?.artworkUrl?.toString()?.toUri())
++      .setArtworkUri(PreloadingBitmapLoader.mask(metadata?.artworkUrl?.toString()))
+       .setArtworkData(null, null)
+       .build()
+   }
 @@ -56,6 +101,9 @@ internal class MetadataInjectingPlayer(
  
      val previousMetadata = mediaMetadata
@@ -1718,10 +1843,10 @@ index 18203a364d17dcf3de95d22a20175308e3363889..1f246fe53678289de51c7b63adff3a27
  }
 diff --git a/android/src/main/java/expo/modules/audio/service/PreloadingBitmapLoader.kt b/android/src/main/java/expo/modules/audio/service/PreloadingBitmapLoader.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..e0bd757158c66f762766a76e6c486cbd26e0a827
+index 0000000000000000000000000000000000000000..5cd423a7887ac9b5748de734ccd13c08fd4c9cd5
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/audio/service/PreloadingBitmapLoader.kt
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,116 @@
 +package expo.modules.audio.service
 +
 +import android.content.Context
@@ -1735,6 +1860,7 @@ index 0000000000000000000000000000000000000000..e0bd757158c66f762766a76e6c486cbd
 +import com.google.common.util.concurrent.Futures
 +import com.google.common.util.concurrent.ListenableFuture
 +import com.google.common.util.concurrent.MoreExecutors
++import java.security.MessageDigest
 +
 +/**
 + * The media session's artwork loader, able to have a cover ready before the
@@ -1746,6 +1872,13 @@ index 0000000000000000000000000000000000000000..e0bd757158c66f762766a76e6c486cbd
 + * always come back for the second one: a Tesla keeps showing nothing. A cover
 + * fetched while the previous track plays is a done future, so the title and
 + * the picture reach the car in the same update.
++ *
++ * It is also the only thing that reads the real address of a cover. A server's
++ * cover URL carries the account's credentials in its query, and the session
++ * hands its metadata to every app allowed to control media: scrobblers,
++ * watches, automation apps. So the session is given an opaque
++ * `resonus-art://<id>` instead (see [mask]), and this loader, in our own
++ * process, is the one that knows which URL each id stands for.
 + */
 +@UnstableApi
 +internal class PreloadingBitmapLoader(context: Context) : BitmapLoader {
@@ -1756,11 +1889,41 @@ index 0000000000000000000000000000000000000000..e0bd757158c66f762766a76e6c486cbd
 +  override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> = delegate.decodeBitmap(data)
 +
 +  override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
-+    ready.get(uri.toString())?.let { return Futures.immediateFuture(it) }
-+    return load(delegate, uri)
++    val real = unmask(uri)
++    ready.get(real.toString())?.let { return Futures.immediateFuture(it) }
++    return load(delegate, real)
 +  }
 +
 +  companion object {
++    private const val MASKED_SCHEME = "resonus-art"
++
++    /** Opaque id to real address. Big enough to outlive the queue around the
++     *  track playing, which is all the session ever asks about. */
++    private val masked = LruCache<String, String>(256)
++
++    /**
++     * What the session publishes for [url]: the url itself when it is a local
++     * file or a resource, which tells nobody anything, and an opaque
++     * `resonus-art://<id>` for a network address, which may carry credentials.
++     */
++    fun mask(url: String?): Uri? {
++      if (url.isNullOrEmpty()) return null
++      val uri = Uri.parse(url)
++      if (uri.scheme != "http" && uri.scheme != "https") return uri
++      val id = MessageDigest.getInstance("SHA-256")
++        .digest(url.toByteArray())
++        .take(16)
++        .joinToString("") { "%02x".format(it) }
++      masked.put(id, url)
++      return Uri.parse("$MASKED_SCHEME://$id")
++    }
++
++    /** The address behind a masked uri, or the uri itself if it is not one. */
++    fun unmask(uri: Uri): Uri {
++      if (uri.scheme != MASKED_SCHEME) return uri
++      return masked.get(uri.host ?: return uri)?.let(Uri::parse) ?: uri
++    }
++
 +    /** A few: the track playing, the one queued behind it, and some slack. */
 +    private val ready = LruCache<String, Bitmap>(4)
 +
@@ -1794,13 +1957,14 @@ index 0000000000000000000000000000000000000000..e0bd757158c66f762766a76e6c486cbd
 +
 +    /** Fetches a cover ahead of its track. Does nothing if it is already here. */
 +    fun preload(context: Context, uri: Uri?) {
-+      if (uri == null || ready.get(uri.toString()) != null) return
-+      load(loaderFor(context), uri)
++      val real = uri?.let(::unmask) ?: return
++      if (ready.get(real.toString()) != null) return
++      load(loaderFor(context), real)
 +    }
 +  }
 +}
 diff --git a/build/Audio.types.d.ts b/build/Audio.types.d.ts
-index 25604783649fe9b64f6655172f08471a5efcbf45..885474cb5e5ce99b758c307f95bb6782d6d63ba0 100644
+index 25604783649fe9b64f6655172f08471a5efcbf45..dde071902d07312f2c0511ac4b34701e94701021 100644
 --- a/build/Audio.types.d.ts
 +++ b/build/Audio.types.d.ts
 @@ -34,6 +34,28 @@ export type AudioSource = string | number | null | {
@@ -1849,7 +2013,7 @@ index 25604783649fe9b64f6655172f08471a5efcbf45..885474cb5e5ce99b758c307f95bb6782
  /**
   * Loop mode for audio playlist playback.
 diff --git a/build/AudioConstants.d.ts b/build/AudioConstants.d.ts
-index cfd92ad0ff5765254c4e6db974fe44bce34aad06..d16fb49bb630dd95f26abfb6260ade9cbf3bee23 100644
+index cfd92ad0ff5765254c4e6db974fe44bce34aad06..78fa084cf34a5f56743d636b6501f90971d7898b 100644
 --- a/build/AudioConstants.d.ts
 +++ b/build/AudioConstants.d.ts
 @@ -15,5 +15,9 @@ export type AudioLockScreenOptions = {
@@ -1864,10 +2028,10 @@ index cfd92ad0ff5765254c4e6db974fe44bce34aad06..d16fb49bb630dd95f26abfb6260ade9c
  //# sourceMappingURL=AudioConstants.d.ts.map
 \ No newline at end of file
 diff --git a/build/AudioModule.types.d.ts b/build/AudioModule.types.d.ts
-index f3ae4ee4044d86032cd5c6dbcfee6f905d1ce99f..f0ef7c9b823ce5c7154f9f1af88fe1f11ff21763 100644
+index f3ae4ee4044d86032cd5c6dbcfee6f905d1ce99f..42933ee69678b8bdfa28345582dd32e8f1d7efdb 100644
 --- a/build/AudioModule.types.d.ts
 +++ b/build/AudioModule.types.d.ts
-@@ -16,6 +16,18 @@ export declare class NativeAudioModule extends NativeModule {
+@@ -16,6 +16,30 @@ export declare class NativeAudioModule extends NativeModule {
      clearPreloadedSource(source: AudioSource): Promise<void>;
      clearAllPreloadedSources(): Promise<void>;
      getPreloadedSources(): Promise<string[]>;
@@ -1883,10 +2047,22 @@ index f3ae4ee4044d86032cd5c6dbcfee6f905d1ce99f..f0ef7c9b823ce5c7154f9f1af88fe1f1
 +     * @param fps The frame rate, 30 or 60.
 +     */
 +    setArtworkFps(fps: number): void;
++    /**
++     * Hands the lock screen a tall HLS clip from the animated-artwork
++     * endpoint for one static cover — or clears it with a null clip.
++     * @param artworkUrl The static cover URL the clip was fetched for.
++     * @param tallUrl The tall `.m3u8`, or null when there is none.
++     */
++    setAnimatedClipUrls(artworkUrl: string, tallUrl: string | null): void;
++    /**
++     * What the last stream-clip export did (`stage` and one line of
++     * `detail`), for the diagnostics screen.
++     */
++    animatedClipState(): { stage: string; detail: string };
      readonly AudioPlayer: typeof AudioPlayer;
      readonly AudioRecorder: typeof AudioRecorder;
      readonly AudioPlaylist: typeof AudioPlaylist;
-@@ -31,6 +43,11 @@ export declare class AudioPlayer extends SharedObject<AudioEvents> {
+@@ -31,6 +55,11 @@ export declare class AudioPlayer extends SharedObject<AudioEvents> {
       * Unique identifier for the player object.
       */
      id: string;
@@ -1898,7 +2074,7 @@ index f3ae4ee4044d86032cd5c6dbcfee6f905d1ce99f..f0ef7c9b823ce5c7154f9f1af88fe1f1
      /**
       * Boolean value indicating whether the player is currently playing.
       */
-@@ -141,6 +158,14 @@ export declare class AudioPlayer extends SharedObject<AudioEvents> {
+@@ -141,6 +170,14 @@ export declare class AudioPlayer extends SharedObject<AudioEvents> {
       * Replaces the current audio source with a new one.
       */
      replace(source: AudioSource): void;
@@ -1913,7 +2089,7 @@ index f3ae4ee4044d86032cd5c6dbcfee6f905d1ce99f..f0ef7c9b823ce5c7154f9f1af88fe1f1
      /**
       * Seeks the playback by the given number of seconds.
       * @param seconds The number of seconds to seek by.
-@@ -183,6 +208,24 @@ export declare class AudioPlayer extends SharedObject<AudioEvents> {
+@@ -183,6 +220,24 @@ export declare class AudioPlayer extends SharedObject<AudioEvents> {
       * This will clear the lock screen's now playing info.
       */
      clearLockScreenControls(): void;
@@ -1938,7 +2114,7 @@ index f3ae4ee4044d86032cd5c6dbcfee6f905d1ce99f..f0ef7c9b823ce5c7154f9f1af88fe1f1
      /**
       * Remove the player from memory to free up resources.
       */
-@@ -222,6 +265,29 @@ export type AudioEvents = {
+@@ -222,6 +277,29 @@ export type AudioEvents = {
      playbackStatusUpdate(status: AudioStatus): void;
      /** Fired when audio sampling is enabled and new sample data is available. */
      audioSampleUpdate(data: AudioSample): void;
@@ -1970,10 +2146,10 @@ index f3ae4ee4044d86032cd5c6dbcfee6f905d1ce99f..f0ef7c9b823ce5c7154f9f1af88fe1f1
      /**
 diff --git a/ios/AnimatedArtwork.swift b/ios/AnimatedArtwork.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..7e949bf2fb325d00f0ae39ce158d5365de15228a
+index 0000000000000000000000000000000000000000..2db79308e6395518e094d7f5b3e7806461523a6e
 --- /dev/null
 +++ b/ios/AnimatedArtwork.swift
-@@ -0,0 +1,702 @@
+@@ -0,0 +1,989 @@
 +import AVFoundation
 +import CoreGraphics
 +import CoreImage
@@ -2675,10 +2851,297 @@ index 0000000000000000000000000000000000000000..7e949bf2fb325d00f0ae39ce158d5365
 +  }
 +}
 +
++/// Tall HLS clip from the animated-artwork endpoint: downloaded once for
++/// offline playback — the system only plays local video — then handed out
++/// like an encoded clip. One download per artwork URL, shared by whoever
++/// asks while it runs, and reused from disk after. Nil when the stream
++/// cannot be read: the caller falls back to the static artwork, which is
++/// always there.
++@available(iOS 26.0, tvOS 26.0, *)
++final class StreamArtworkClip {
++  private static let lock = NSLock()
++  private static var inflight: [String: Task<MPMediaItemAnimatedArtwork?, Never>] = [:]
++
++  /// What the last export did, for the diagnostics screen: the stage and one
++  /// line of detail. Written from background tasks, read from anywhere.
++  private static var lastStage = "idle"
++  private static var lastDetail = ""
++
++  static func state() -> [String: String] {
++    lock.lock()
++    defer { lock.unlock() }
++    return ["stage": lastStage, "detail": lastDetail]
++  }
++
++  private static func setStage(_ stage: String, _ detail: String = "") {
++    lock.lock()
++    lastStage = stage
++    lastDetail = detail
++    lock.unlock()
++  }
++
++  private static func identifier(for url: URL) -> String {
++    SHA256.hash(data: Data(url.absoluteString.utf8))
++      .map { String(format: "%02x", $0) }
++      .joined()
++  }
++
++  private static func destination(id: String) -> URL? {
++    guard let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
++      return nil
++    }
++    return base
++      .appendingPathComponent("animated-artwork", isDirectory: true)
++      .appendingPathComponent(id + "-stream-3x4.mp4")
++  }
++
++  /// A cover stream is one file behind two playlists: the master lists the
++  /// variants, the media one the file. Anything else (segments per scene) is
++  /// a real stream, not a cover clip, and is left alone.
++  private static let widestStream = 1100
++
++  private static func playlistLines(_ text: String) -> [String] {
++    text.components(separatedBy: .newlines)
++      .map { $0.trimmingCharacters(in: .whitespaces) }
++      .filter { !$0.isEmpty }
++  }
++
++  private static func streamAttributes(_ tag: String) -> [String: String] {
++    var out: [String: String] = [:]
++    guard let regex = try? NSRegularExpression(pattern: "([A-Z0-9-]+)=(\"[^\"]*\"|[^,]*)") else {
++      return out
++    }
++    let range = NSRange(tag.startIndex..., in: tag)
++    for match in regex.matches(in: tag, range: range) {
++      if let key = Range(match.range(at: 1), in: tag),
++         let value = Range(match.range(at: 2), in: tag) {
++        out[String(tag[key])] = String(tag[value]).trimmingCharacters(in: CharacterSet(charactersIn: "\""))
++      }
++    }
++    return out
++  }
++
++  private static func pickStream(master: String, base: URL) -> URL? {
++    let lines = playlistLines(master)
++    var best: URL?
++    var bestHEVC = false
++    var bestArea = 0
++    var bestRate = 0
++    var index = 0
++    while index + 1 < lines.count {
++      defer { index += 1 }
++      let tag = lines[index]
++      let uri = lines[index + 1]
++      guard tag.hasPrefix("#EXT-X-STREAM-INF:"), !uri.hasPrefix("#") else { continue }
++      let attributes = streamAttributes(tag)
++      let size = (attributes["RESOLUTION"] ?? "").split(separator: "x").compactMap { Int($0) }
++      guard size.count == 2, size[0] <= widestStream else { continue }
++      let codecs = attributes["CODECS"] ?? ""
++      let hevc = codecs.hasPrefix("hvc1") || codecs.hasPrefix("hev1")
++      let area = size[0] * size[1]
++      let rate = Int(attributes["AVERAGE-BANDWIDTH"] ?? attributes["BANDWIDTH"] ?? "") ?? 0
++      let better = best == nil || (hevc && !bestHEVC) ||
++        (hevc == bestHEVC && (area > bestArea || (area == bestArea && rate < bestRate)))
++      if !better { continue }
++      guard let url = URL(string: uri, relativeTo: base)?.absoluteURL else { continue }
++      best = url
++      bestHEVC = hevc
++      bestArea = area
++      bestRate = rate
++    }
++    return best
++  }
++
++  private static func singleFile(media: String, base: URL) -> URL? {
++    var file: String?
++    for line in playlistLines(media) {
++      let uri: String?
++      if line.hasPrefix("#EXT-X-MAP:") {
++        uri = streamAttributes(line)["URI"]
++      } else if line.hasPrefix("#") {
++        uri = nil
++      } else {
++        uri = line
++      }
++      guard let uri else { continue }
++      if let file, file != uri { return nil }
++      file = uri
++    }
++    guard let file else { return nil }
++    return URL(string: file, relativeTo: base)?.absoluteURL
++  }
++
++  private static func downloadText(_ url: URL) async -> String? {
++    guard let (data, response) = try? await URLSession.shared.data(from: url),
++          (response as? HTTPURLResponse)?.statusCode == 200,
++          let text = String(data: data, encoding: .utf8) else {
++      return nil
++    }
++    return text
++  }
++
++  private static func downloadFile(_ url: URL, to destination: URL) async -> Bool {
++    guard let (data, response) = try? await URLSession.shared.data(from: url),
++          (response as? HTTPURLResponse)?.statusCode == 200,
++          !data.isEmpty else {
++      return false
++    }
++    do {
++      try? FileManager.default.removeItem(at: destination)
++      try data.write(to: destination, options: .atomic)
++      return true
++    } catch {
++      return false
++    }
++  }
++
++  static func item(m3u8: URL) -> Task<MPMediaItemAnimatedArtwork?, Never> {
++    let id = identifier(for: m3u8)
++    lock.lock()
++    if let running = inflight[id] {
++      lock.unlock()
++      return running
++    }
++    let task = Task<MPMediaItemAnimatedArtwork?, Never> {
++      defer {
++        lock.lock()
++        inflight.removeValue(forKey: id)
++        lock.unlock()
++      }
++      return await exportWithTimeout(m3u8: m3u8, id: id)
++    }
++    inflight[id] = task
++    lock.unlock()
++    return task
++  }
++
++  /// The export, bounded: a hanging HLS load must turn into a diagnosed
++  /// timeout, not a task that never answers and a lock screen that never
++  /// animates.
++  private static func exportWithTimeout(m3u8: URL, id: String) async -> MPMediaItemAnimatedArtwork? {
++    await withTaskGroup(
++      of: MPMediaItemAnimatedArtwork?.self,
++      returning: MPMediaItemAnimatedArtwork?.self
++    ) { group in
++      group.addTask { await Self.export(m3u8: m3u8, id: id) }
++      group.addTask {
++        try? await Task.sleep(nanoseconds: 45_000_000_000)
++        // Cancelled because the export already answered: leave its stage.
++        if Task.isCancelled { return nil }
++        Self.setStage("timeout", m3u8.host ?? "")
++        return nil
++      }
++      for await result in group {
++        group.cancelAll()
++        return result
++      }
++      return nil
++    }
++  }
++
++  private static func export(m3u8: URL, id: String) async -> MPMediaItemAnimatedArtwork? {
++    guard let destination = destination(id: id) else {
++      setStage("failed", "no-cache-dir")
++      return nil
++    }
++    if !FileManager.default.fileExists(atPath: destination.path) {
++      setStage("downloading", m3u8.host ?? "")
++      try? FileManager.default.createDirectory(
++        at: destination.deletingLastPathComponent(),
++        withIntermediateDirectories: true
++      )
++      // The download keeps running after the app backgrounds: without time
++      // the system suspends it mid-file and the clip never lands.
++      var backgroundTask: UIBackgroundTaskIdentifier = .invalid
++      backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "stream-clip-download") {}
++      defer {
++        if backgroundTask != .invalid {
++          UIApplication.shared.endBackgroundTask(backgroundTask)
++        }
++      }
++      guard let master = await downloadText(m3u8) else {
++        setStage("failed", "master")
++        return nil
++      }
++      guard let stream = pickStream(master: master, base: m3u8) else {
++        setStage("failed", "stream")
++        return nil
++      }
++      guard let media = await downloadText(stream) else {
++        setStage("failed", "media")
++        return nil
++      }
++      guard let file = singleFile(media: media, base: stream),
++            await downloadFile(file, to: destination) else {
++        setStage("failed", "file")
++        return nil
++      }
++    } else {
++      setStage("cached", "")
++    }
++    // The preview is cut from the downloaded clip itself: local, fast, and
++    // the exact frames the lock screen plays, so the two cannot drift apart.
++    // It is composed to the tall shape exactly: a still more than a hair off
++    // makes the system drop the animated artwork.
++    guard let preview = previewComposed(file: destination) else {
++      setStage("failed", "preview")
++      return nil
++    }
++    setStage("ready", "")
++    return MPMediaItemAnimatedArtwork(
++      artworkID: id + "-stream-3x4",
++      previewImageRequestHandler: { _ in preview },
++      videoAssetFileURLRequestHandler: { _ in destination }
++    )
++  }
++
++  private static func previewComposed(file: URL) -> UIImage? {
++    let generator = AVAssetImageGenerator(asset: AVURLAsset(url: file))
++    generator.appliesPreferredTrackTransform = true
++    guard let frame = try? generator.copyCGImage(
++      at: CMTime(seconds: 0.5, preferredTimescale: 600),
++      actualTime: nil
++    ) else {
++      return nil
++    }
++    let image = UIImage(cgImage: frame)
++    guard image.size.width > 0, image.size.height > 0 else {
++      return nil
++    }
++    let size = CGSize(width: 900, height: 1200)
++    let format = UIGraphicsImageRendererFormat.preferred()
++    format.scale = 1
++    format.opaque = true
++    return UIGraphicsImageRenderer(size: size, format: format).image { _ in
++      let scale = max(size.width / image.size.width, size.height / image.size.height)
++      let drawn = CGSize(width: image.size.width * scale, height: image.size.height * scale)
++      image.draw(in: CGRect(
++        x: (size.width - drawn.width) / 2,
++        y: (size.height - drawn.height) / 2,
++        width: drawn.width,
++        height: drawn.height
++      ))
++    }
++  }
++
++  private static func previewFirstFrame(file: URL) -> UIImage? {
++    let generator = AVAssetImageGenerator(asset: AVURLAsset(url: file))
++    generator.appliesPreferredTrackTransform = true
++    generator.maximumSize = CGSize(width: 768, height: 1024)
++    guard let image = try? generator.copyCGImage(
++      at: CMTime(seconds: 0.5, preferredTimescale: 600),
++      actualTime: nil
++    ) else {
++      return nil
++    }
++    return UIImage(cgImage: image)
++  }
++}
++
 +#endif
 diff --git a/ios/ArtworkPreloader.swift b/ios/ArtworkPreloader.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..3f23f0177668f354b005580174b2a30bde0ccbfa
+index 0000000000000000000000000000000000000000..324f3800712d70577a341b40ed49666bd6bf993e
 --- /dev/null
 +++ b/ios/ArtworkPreloader.swift
 @@ -0,0 +1,103 @@
@@ -2786,10 +3249,10 @@ index 0000000000000000000000000000000000000000..3f23f0177668f354b005580174b2a30b
 +  }
 +}
 diff --git a/ios/AudioModule.swift b/ios/AudioModule.swift
-index d26560627c2dfa97370440ad28304617f3f9f0f7..59dd6edd368dddec03162acca38a474371c28ca6 100644
+index d26560627c2dfa97370440ad28304617f3f9f0f7..31a715beb88474b4029784074070a0c11d8ffc01 100644
 --- a/ios/AudioModule.swift
 +++ b/ios/AudioModule.swift
-@@ -32,6 +32,25 @@ public class AudioModule: Module {
+@@ -32,6 +32,49 @@ public class AudioModule: Module {
        try setAudioMode(mode: mode)
      }
  
@@ -2812,10 +3275,34 @@ index d26560627c2dfa97370440ad28304617f3f9f0f7..59dd6edd368dddec03162acca38a4743
 +      }
 +    }
 +
++    /// Tall HLS clip from the animated-artwork endpoint for one static cover:
++    /// published to the lock screen under it, or cleared with a null clip.
++    /// The static cover URL keys it, so a clip arriving late still lands on
++    /// the track it was fetched for — and never on the next one.
++    Function("setAnimatedClipUrls") { (artworkUrlString: String?, tallUrlString: String?) in
++      guard let artworkUrlString, let artworkUrl = URL(string: artworkUrlString) else {
++        return
++      }
++      let tallUrl = tallUrlString.flatMap { URL(string: $0) }
++      MediaController.shared.setStreamClip(tallUrl: tallUrl, for: artworkUrl)
++    }
++
++    /// What the last stream-clip export did, for the diagnostics screen.
++    Function("animatedClipState") { () -> [String: String] in
++#if compiler(>=6.2)
++      if #available(iOS 26.0, tvOS 26.0, *) {
++        return StreamArtworkClip.state()
++      }
++      return [:]
++#else
++      return [:]
++#endif
++    }
++
      AsyncFunction("setIsAudioActiveAsync") { (isActive: Bool)  in
        try setIsAudioActive(isActive)
      }
-@@ -241,6 +260,18 @@ public class AudioModule: Module {
+@@ -241,6 +284,18 @@ public class AudioModule: Module {
          }
        }
  
@@ -2835,7 +3322,7 @@ index d26560627c2dfa97370440ad28304617f3f9f0f7..59dd6edd368dddec03162acca38a4743
          player.ref.pause()
          if !player.keepAudioSessionActive {
 diff --git a/ios/AudioPlayer.swift b/ios/AudioPlayer.swift
-index 074294321e872bb53c0b2d41044dac3c612f14f0..c3f06ed799a991d94e9cd2516ed9b80f57f3159b 100644
+index 074294321e872bb53c0b2d41044dac3c612f14f0..10a9ec0ce086f81072bdbc6ded1aadae41fc687d 100644
 --- a/ios/AudioPlayer.swift
 +++ b/ios/AudioPlayer.swift
 @@ -4,6 +4,7 @@ import Combine
@@ -2984,7 +3471,15 @@ index 074294321e872bb53c0b2d41044dac3c612f14f0..c3f06ed799a991d94e9cd2516ed9b80f
      let wasPlaying = ref.timeControlStatus == .playing
      let wasSamplingEnabled = samplingEnabled
      removeQueuedLoopItems()
-@@ -319,6 +384,7 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
+@@ -308,6 +373,7 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
+   }
+ 
+   private func replacePlayer(with source: AudioSource, restoreSampling: Bool) {
++    MediaController.shared.removeSession(for: ref)
+     teardownPlayer()
+ 
+     ref = AudioUtils.createAVPlayer(from: source)
+@@ -319,6 +385,7 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
    }
  
    private func teardownPlayer() {
@@ -2992,7 +3487,7 @@ index 074294321e872bb53c0b2d41044dac3c612f14f0..c3f06ed799a991d94e9cd2516ed9b80f
      removeQueuedLoopItems()
      if samplingEnabled {
        uninstallTap()
-@@ -346,7 +412,7 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
+@@ -346,7 +413,7 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
  
    private func restorePlaybackState(time: Double, shouldResume: Bool, rate: Float) {
      let cmTime = CMTime(seconds: time, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
@@ -3001,7 +3496,7 @@ index 074294321e872bb53c0b2d41044dac3c612f14f0..c3f06ed799a991d94e9cd2516ed9b80f
        guard let self, shouldResume else { return }
        self.play(at: rate)
      }
-@@ -405,6 +471,11 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
+@@ -405,6 +472,11 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
    }
  
    private func replacePlayerItem(with item: AVPlayerItem?) {
@@ -3013,7 +3508,7 @@ index 074294321e872bb53c0b2d41044dac3c612f14f0..c3f06ed799a991d94e9cd2516ed9b80f
      if let queuePlayer = ref as? AVQueuePlayer {
        queuePlayer.removeAllItems()
        if let item {
-@@ -429,12 +500,67 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
+@@ -429,12 +501,67 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
      queuePlayer.insert(nextItem, after: currentItem)
    }
  
@@ -3082,7 +3577,7 @@ index 074294321e872bb53c0b2d41044dac3c612f14f0..c3f06ed799a991d94e9cd2516ed9b80f
        queuePlayer.remove(item)
      }
    }
-@@ -459,7 +585,21 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
+@@ -459,7 +586,21 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
          return
        }
  
@@ -3104,8 +3599,16 @@ index 074294321e872bb53c0b2d41044dac3c612f14f0..c3f06ed799a991d94e9cd2516ed9b80f
          let currentTime = finishedItem.duration.seconds
          self.updateStatus(with: [
            "playing": false,
+@@ -511,6 +652,7 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable {
+       MediaController.shared.setActivePlayer(nil)
+     }
+ 
++    MediaController.shared.removeSession(for: ref)
+     teardownPlayer()
+ 
+     audioProcessor?.invalidate()
 diff --git a/ios/AudioRecords.swift b/ios/AudioRecords.swift
-index 33db27c3b8fb40fa9db6659a0787c6b2b503d1ab..ae00508e44a1632dafe1bedc2d326c31acc2a45c 100644
+index 33db27c3b8fb40fa9db6659a0787c6b2b503d1ab..a5c41356f93d3d4a45bf14020af1cb1943731751 100644
 --- a/ios/AudioRecords.swift
 +++ b/ios/AudioRecords.swift
 @@ -64,12 +64,17 @@ struct Metadata: Record {
@@ -3127,7 +3630,7 @@ index 33db27c3b8fb40fa9db6659a0787c6b2b503d1ab..ae00508e44a1632dafe1bedc2d326c31
  
  enum BitRateStrategy: String, Enumerable {
 diff --git a/ios/AudioSource.swift b/ios/AudioSource.swift
-index 0c8c2fede4b079f6d71217bafe07b5de55438821..9870ce6b1e038ab701591c7bebead6b95db80dd4 100644
+index 0c8c2fede4b079f6d71217bafe07b5de55438821..98b021e42f27fac73d103835779d65ec983c11b1 100644
 --- a/ios/AudioSource.swift
 +++ b/ios/AudioSource.swift
 @@ -10,4 +10,13 @@ struct AudioSource: Record {
@@ -3145,7 +3648,7 @@ index 0c8c2fede4b079f6d71217bafe07b5de55438821..9870ce6b1e038ab701591c7bebead6b9
 +  var metadata: Metadata?
  }
 diff --git a/ios/AudioUtils.swift b/ios/AudioUtils.swift
-index 79c7c0b256581a768c42a0291bf84bdff4c4b142..ca13e59c53a7f9a3a5fc49d94b266c621201983a 100644
+index 79c7c0b256581a768c42a0291bf84bdff4c4b142..13bbad46de02ac1b42a05877e510f9055769a2a5 100644
 --- a/ios/AudioUtils.swift
 +++ b/ios/AudioUtils.swift
 @@ -84,9 +84,23 @@ struct AudioUtils {
@@ -3175,31 +3678,124 @@ index 79c7c0b256581a768c42a0291bf84bdff4c4b142..ca13e59c53a7f9a3a5fc49d94b266c62
  
      let asset = AVURLAsset(url: finalUrl, options: options)
 diff --git a/ios/MediaController.swift b/ios/MediaController.swift
-index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d8067cdb1cda 100644
+index e977f577cd2e16b194b56537ad76b423f40d2496..a3ea966cf083987ff78169e5c3edde173b9f6377 100644
 --- a/ios/MediaController.swift
 +++ b/ios/MediaController.swift
-@@ -11,9 +11,12 @@ class MediaController {
+@@ -6,11 +6,76 @@ class MediaController {
+   static let shared = MediaController()
+ 
+   private var activePlayer: AudioPlayer?
+-  private var remoteCommandCenter = MPRemoteCommandCenter.shared()
+-  private var nowPlayingInfoCenter = MPNowPlayingInfoCenter.default()
++  private var activeSession: MPNowPlayingSession?
++  private var sessions: [ObjectIdentifier: MPNowPlayingSession] = [:]
++  private var remoteCommandTargets: [ObjectIdentifier: [Any]] = [:]
++
++  private var remoteCommandCenter: MPRemoteCommandCenter? {
++    activeSession?.remoteCommandCenter
++  }
++
++  private var nowPlayingInfoCenter: MPNowPlayingInfoCenter? {
++    activeSession?.nowPlayingInfoCenter
++  }
++
++  private func session(for player: AudioPlayer) -> MPNowPlayingSession {
++    let key = ObjectIdentifier(player.ref)
++    if let session = sessions[key] {
++      return session
++    }
++
++    let session = MPNowPlayingSession(players: [player.ref])
++    session.automaticallyPublishesNowPlayingInfo = false
++    sessions[key] = session
++    return session
++  }
++
++  private func activateSession(for player: AudioPlayer, completion: @escaping (Bool) -> Void) {
++    let session = session(for: player)
++    activeSession = session
++    session.becomeActiveIfPossible { [weak self] isActive in
++      self?.performOnMain {
++#if DEBUG
++        if !isActive {
++          print("Now Playing session activation failed for player \(player.id)")
++        }
++#endif
++        completion(isActive)
++      }
++    }
++  }
++
++  func removeSession(for player: AVPlayer) {
++    performOnMain {
++      let key = ObjectIdentifier(player)
++      guard let session = self.sessions.removeValue(forKey: key) else { return }
++      self.disableRemoteCommands(for: key, remoteCommandCenter: session.remoteCommandCenter)
++      if self.activeSession === session {
++        self.activeSession = nil
++      }
++    }
++  }
++
++  private func registerCommandTarget(
++    for playerKey: ObjectIdentifier,
++    command: MPRemoteCommand,
++    handler: @escaping (MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus
++  ) {
++    remoteCommandTargets[playerKey]?.append(command.addTarget(handler: handler))
++  }
  
    private var currentArtworkUrl: URL?
    private var cachedArtwork: MPMediaItemArtwork?
 +  private var cachedAnimatedSquareArtwork: AnyObject?
 +  private var cachedAnimatedTallArtwork: AnyObject?
++  /// Tall HLS clip from the animated-artwork endpoint, keyed by the static
++  /// cover it was fetched for. Set per track from JS; a late arrival lands
++  /// only while the key still matches, so it never leaks onto the next one.
++  /// Deliberately kept out of `resetArtworkState`: the reset runs on every
++  /// artwork change, and wiping here would drop a clip fetched just before
++  /// the metadata carrying it — the key mismatch already invalidates those.
++  private var streamTallClip: AnyObject?
++  private var streamTallArtworkUrl: URL?
    private var artworkLoadToken: UUID?
    private var currentArtworkItemIdentifier: ObjectIdentifier?
    private var isLiveStream = false
-+  private var remoteCommandTargetsRegistered = false
+@@ -39,8 +104,11 @@ class MediaController {
+     isLiveStream = options?.isLiveStream ?? player?.isLive ?? false
  
-   func setActivePlayer(_ player: AudioPlayer?, options: LockScreenOptions? = nil) {
-     performOnMain {
-@@ -68,6 +71,7 @@ class MediaController {
+     if let player {
+-      enableRemoteCommands(options: options)
+-      updateNowPlayingInfoOnMain(for: player)
++      activateSession(for: player) { [weak self] isActive in
++        guard let self, isActive, self.activePlayer?.id == player.id, self.activeSession === self.session(for: player) else { return }
++        self.enableRemoteCommands(options: options)
++        self.updateNowPlayingInfoOnMain(for: player)
++      }
+     } else {
+       disableRemoteCommands()
+       clearNowPlayingInfoOnMain()
+@@ -51,6 +119,15 @@ class MediaController {
+     guard player.id == activePlayer?.id else {
+       return
+     }
++    let session = session(for: player)
++    if activeSession !== session || !session.isActive {
++      activateSession(for: player) { [weak self] isActive in
++        guard isActive else { return }
++        self?.updateNowPlayingInfoOnMain(for: player)
++      }
++      return
++    }
++    guard let nowPlayingInfoCenter else { return }
+ 
+     let nextArtworkItemIdentifier = player.ref.currentItem.map { ObjectIdentifier($0) }
+     if currentArtworkItemIdentifier != nextArtworkItemIdentifier {
+@@ -68,10 +145,16 @@ class MediaController {
      } else {
        resetArtworkState()
        nowPlayingInfo.removeValue(forKey: MPMediaItemPropertyArtwork)
 +      removeAnimatedArtwork(&nowPlayingInfo)
        applyAssetMetadata(&nowPlayingInfo, for: player)
-     }
- 
-@@ -72,7 +76,12 @@ class MediaController {
      }
  
      nowPlayingInfoCenter.nowPlayingInfo = nowPlayingInfo
@@ -3211,8 +3807,7 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
    }
  
    private func applyPlaybackInfo(_ info: inout [String: Any], for player: AudioPlayer) {
-     if isLiveStream {
-@@ -80,7 +89,11 @@ class MediaController {
+@@ -80,7 +163,11 @@ class MediaController {
        info.removeValue(forKey: MPMediaItemPropertyPlaybackDuration)
        info.removeValue(forKey: MPNowPlayingInfoPropertyElapsedPlaybackTime)
      } else {
@@ -3225,7 +3820,7 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = player.currentTime
      }
      info[MPNowPlayingInfoPropertyPlaybackRate] = player.isPlaying ? player.ref.rate : 0.0
-@@ -139,17 +152,21 @@ class MediaController {
+@@ -139,17 +226,21 @@ class MediaController {
      guard let artworkUrl = metadata.artworkUrl else {
        resetArtworkState()
        info.removeValue(forKey: MPMediaItemPropertyArtwork)
@@ -3247,7 +3842,7 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
        return
      }
  
-@@ -173,16 +190,67 @@ class MediaController {
+@@ -173,20 +264,79 @@ class MediaController {
          return
        }
  
@@ -3260,12 +3855,12 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
 +      self.cachedArtwork = still
 +      self.cachedAnimatedSquareArtwork = artwork.square
 +      self.cachedAnimatedTallArtwork = artwork.tall
- 
-       var latestNowPlayingInfo = self.nowPlayingInfoCenter.nowPlayingInfo ?? [String: Any]()
--      latestNowPlayingInfo[MPMediaItemPropertyArtwork] = artwork
++
++      guard let nowPlayingInfoCenter = self.nowPlayingInfoCenter else { return }
++      var latestNowPlayingInfo = nowPlayingInfoCenter.nowPlayingInfo ?? [String: Any]()
 +      latestNowPlayingInfo[MPMediaItemPropertyArtwork] = still
 +      self.applyAnimatedArtwork(&latestNowPlayingInfo)
-       self.nowPlayingInfoCenter.nowPlayingInfo = latestNowPlayingInfo
++      nowPlayingInfoCenter.nowPlayingInfo = latestNowPlayingInfo
 +
 +      // A clip that was still encoding goes up as soon as it is on disk. The
 +      // keys are only ever handed over with a file the system can open at
@@ -3277,7 +3872,10 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
 +      self.publishAnimatedWhenReady(artwork.tall, url: artworkUrl, player: player, item: currentItemIdentifier)
 +    }
 +  }
-+
+ 
+-      var latestNowPlayingInfo = self.nowPlayingInfoCenter.nowPlayingInfo ?? [String: Any]()
+-      latestNowPlayingInfo[MPMediaItemPropertyArtwork] = artwork
+-      self.nowPlayingInfoCenter.nowPlayingInfo = latestNowPlayingInfo
 +  /**
 +   * Publishes the animated artwork keys once `clip` is on disk, and only if
 +   * this is still the artwork on screen. Every variant is written each time
@@ -3308,9 +3906,10 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
 +            return
 +          }
 +
-+          var latestNowPlayingInfo = self.nowPlayingInfoCenter.nowPlayingInfo ?? [String: Any]()
++          guard let nowPlayingInfoCenter = self.nowPlayingInfoCenter else { return }
++          var latestNowPlayingInfo = nowPlayingInfoCenter.nowPlayingInfo ?? [String: Any]()
 +          self.applyAnimatedArtwork(&latestNowPlayingInfo)
-+          self.nowPlayingInfoCenter.nowPlayingInfo = latestNowPlayingInfo
++          nowPlayingInfoCenter.nowPlayingInfo = latestNowPlayingInfo
 +        }
 +      }
      }
@@ -3318,18 +3917,18 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
    }
  
    private func clearNowPlayingInfoOnMain() {
-@@ -188,7 +256,10 @@ class MediaController {
-   private func clearNowPlayingInfoOnMain() {
-     nowPlayingInfoCenter.nowPlayingInfo = nil
-+    if #available(iOS 13.0, *) {
-+      nowPlayingInfoCenter.playbackState = .stopped
+-    nowPlayingInfoCenter.nowPlayingInfo = nil
++    if let nowPlayingInfoCenter {
++      nowPlayingInfoCenter.nowPlayingInfo = nil
++      if #available(iOS 13.0, *) {
++        nowPlayingInfoCenter.playbackState = .stopped
++      }
 +    }
++    activeSession = nil
      activePlayer = nil
      isLiveStream = false
      resetArtworkState()
-     currentArtworkItemIdentifier = nil
-   }
-@@ -204,34 +275,120 @@ class MediaController {
+@@ -204,35 +354,180 @@ class MediaController {
    private func resetArtworkState() {
      currentArtworkUrl = nil
      cachedArtwork = nil
@@ -3341,18 +3940,12 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
 -  private func loadArtworkFromURL(url: URL, completion: @escaping (MPMediaItemArtwork?) -> Void) {
 -    URLSession.shared.dataTask(with: url) { data, _, error in
 -      if error != nil {
--        self.performOnMain {
--          completion(nil)
--        }
--        return
--      }
 +  private struct LoadedArtwork {
 +    let still: MPMediaItemArtwork?
 +    let square: AnyObject?
 +    let tall: AnyObject?
 +  }
- 
--      guard let data, let image = UIImage(data: data) else {
++
 +  private func loadArtworkFromURL(url: URL, completion: @escaping (LoadedArtwork) -> Void) {
 +    // Through the preloader, which `setNextSource` warms while the track it
 +    // belongs to is still the NEXT one: the bytes, and the clip's encode
@@ -3368,7 +3961,9 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
          return
        }
  
--      let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+-      guard let data, let image = UIImage(data: data) else {
+-        self.performOnMain {
+-          completion(nil)
 +      // The request carries the size the surface wants: a square one (the
 +      // Dynamic Island's compact artwork) gets the cover's centered square,
 +      // while a taller one keeps the whole tall picture — which is what the
@@ -3377,9 +3972,12 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
 +      let still = MPMediaItemArtwork(boundsSize: image.size) { requested in
 +        if let square, Self.isSquare(requested) {
 +          return square
-+        }
+         }
+-        return
 +        return image
-+      }
+       }
+-
+-      let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
        self.performOnMain {
 -        completion(artwork)
 +        completion(LoadedArtwork(still: still, square: ready.square, tall: ready.tall))
@@ -3407,10 +4005,69 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
 +        info[MPNowPlayingInfoProperty3x4AnimatedArtwork] = item
 +      } else {
 +        info.removeValue(forKey: MPNowPlayingInfoProperty3x4AnimatedArtwork)
-       }
-     }
--    .resume()
++      }
++      // An endpoint clip wins over an encoded one when it belongs to this
++      // artwork: it was already streaming while the encoder was still working.
++      if let key = streamTallArtworkUrl, key == currentArtworkUrl, let item = streamTallClip {
++        info[MPNowPlayingInfoProperty3x4AnimatedArtwork] = item
++      }
++    }
 +#endif
++  }
++
++  /**
++   * Tall HLS clip from the animated-artwork endpoint for one static cover.
++   * Exported in the background and published only while it still belongs to
++   * this artwork: a slow export landing after a skip is dropped, and its file
++   * stays cached for the album either way. The static cover stays for every
++   * surface that asks square.
++   *
++   * The published info is rewritten ONLY when the export lands — the same
++   * moment the GIF path publishes. A bare rewrite at track-change time races
++   * the player's own metadata write and can publish an empty "now playing",
++   * which takes the lock screen and the Dynamic Island away until the next
++   * play/pause beat re-writes them (#260): with it, backgrounding a track
++   * showed no media controls at all.
++   */
++  func setStreamClip(tallUrl: URL?, for artworkUrl: URL?) {
++    performOnMain {
++      self.streamTallArtworkUrl = tallUrl == nil ? nil : artworkUrl
++      self.streamTallClip = nil
++      guard let tallUrl, let artworkUrl else {
++        return
++      }
++#if compiler(>=6.2)
++      if #available(iOS 26.0, tvOS 26.0, *) {
++        let playerId = self.activePlayer?.id
++        let item = self.currentArtworkItemIdentifier
++        Task.detached(priority: .userInitiated) { [weak self] in
++          let clip = await StreamArtworkClip.item(m3u8: tallUrl).value
++          guard let self, let clip else {
++            return
++          }
++          self.performOnMain {
++            guard self.streamTallArtworkUrl == artworkUrl,
++                  self.currentArtworkUrl == artworkUrl,
++                  self.currentArtworkItemIdentifier == item,
++                  self.activePlayer?.id == playerId,
++                  let nowPlayingInfoCenter = self.nowPlayingInfoCenter,
++                  let published = nowPlayingInfoCenter.nowPlayingInfo,
++                  !published.isEmpty
++            else {
++              // Nothing published yet: the metadata write that follows picks
++              // the clip up through `applyAnimatedArtwork` — publishing an
++              // empty info here is what took the controls away.
++              return
++            }
++            self.streamTallClip = clip
++            var latest = published
++            self.applyAnimatedArtwork(&latest)
++            nowPlayingInfoCenter.nowPlayingInfo = latest
++          }
++        }
+       }
++#endif
++    }
 +  }
 +
 +  private func removeAnimatedArtwork(_ info: inout [String: Any]) {
@@ -3420,7 +4077,7 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
 +      info.removeValue(forKey: MPNowPlayingInfoProperty3x4AnimatedArtwork)
 +    }
 +#endif
-   }
++  }
 +
 +  // Whether a requested artwork size reads as a square: what the Dynamic
 +  // Island's compact artwork asks for, as opposed to the tall sizes the
@@ -3447,23 +4104,51 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
 +    format.scale = image.scale
 +    return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
 +      image.draw(at: CGPoint(x: (side - width) / 2, y: (side - height) / 2))
-+    }
-+  }
+     }
+-    .resume()
+   }
  
    private func enableRemoteCommands(options: LockScreenOptions?) {
+-    remoteCommandCenter.playCommand.addTarget { [weak self] _ in
++    guard let remoteCommandCenter else { return }
 +    updateRemoteCommandAvailability(options: options)
 +
-+    // Registering once is what keeps a tap on next from skipping several
-+    // tracks: the command centre is process wide, the closures read
-+    // `activePlayer` at press time, and `removeTarget(self)` does not remove
-+    // them, so every lock screen handoff would pile on another live handler.
-+    guard !remoteCommandTargetsRegistered else { return }
-+    remoteCommandTargetsRegistered = true
++    guard let activePlayer else { return }
++    let playerKey = ObjectIdentifier(activePlayer.ref)
++    guard remoteCommandTargets[playerKey] == nil else { return }
++    remoteCommandTargets[playerKey] = []
 +
-     remoteCommandCenter.playCommand.addTarget { [weak self] _ in
++    registerCommandTarget(for: playerKey, command: remoteCommandCenter.playCommand) { [weak self] _ in
        guard let player = self?.activePlayer else {
          return .commandFailed
-@@ -270,7 +427,7 @@ class MediaController {
+       }
+@@ -241,7 +536,7 @@ class MediaController {
+       return .success
+     }
+ 
+-    remoteCommandCenter.pauseCommand.addTarget { [weak self] _ in
++    registerCommandTarget(for: playerKey, command: remoteCommandCenter.pauseCommand) { [weak self] _ in
+       guard let player = self?.activePlayer else {
+         return .commandFailed
+       }
+@@ -250,7 +545,7 @@ class MediaController {
+       return .success
+     }
+ 
+-    remoteCommandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
++    registerCommandTarget(for: playerKey, command: remoteCommandCenter.togglePlayPauseCommand) { [weak self] _ in
+       guard let player = self?.activePlayer else {
+         return .commandFailed
+       }
+@@ -263,20 +558,20 @@ class MediaController {
+       return .success
+     }
+ 
+-    remoteCommandCenter.changePlaybackPositionCommand.addTarget { [weak self] event in
++    registerCommandTarget(for: playerKey, command: remoteCommandCenter.changePlaybackPositionCommand) { [weak self] event in
+       guard let player = self?.activePlayer,
+       let event = event as? MPChangePlaybackPositionCommandEvent else {
+         return .commandFailed
        }
  
        let seekTime = CMTime(seconds: event.positionTime, preferredTimescale: 1)
@@ -3472,11 +4157,27 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
  
        return .success
      }
-@@ -303,12 +460,34 @@ class MediaController {
+ 
+     remoteCommandCenter.skipForwardCommand.preferredIntervals = [10.0]
+-    remoteCommandCenter.skipForwardCommand.addTarget { [weak self] event in
++    registerCommandTarget(for: playerKey, command: remoteCommandCenter.skipForwardCommand) { [weak self] event in
+       guard let player = self?.activePlayer,
+       let event = event as? MPSkipIntervalCommandEvent else {
+         return .commandFailed
+@@ -290,7 +585,7 @@ class MediaController {
+     }
+ 
+     remoteCommandCenter.skipBackwardCommand.preferredIntervals = [10.0]
+-    remoteCommandCenter.skipBackwardCommand.addTarget { [weak self] event in
++    registerCommandTarget(for: playerKey, command: remoteCommandCenter.skipBackwardCommand) { [weak self] event in
+       guard let player = self?.activePlayer,
+       let event = event as? MPSkipIntervalCommandEvent else {
+         return .commandFailed
+@@ -303,28 +598,69 @@ class MediaController {
        return .success
      }
  
-+    remoteCommandCenter.nextTrackCommand.addTarget { [weak self] _ in
++    registerCommandTarget(for: playerKey, command: remoteCommandCenter.nextTrackCommand) { [weak self] _ in
 +      guard let player = self?.activePlayer else {
 +        return .commandFailed
 +      }
@@ -3485,7 +4186,7 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
 +      return .success
 +    }
 +
-+    remoteCommandCenter.previousTrackCommand.addTarget { [weak self] _ in
++    registerCommandTarget(for: playerKey, command: remoteCommandCenter.previousTrackCommand) { [weak self] _ in
 +      guard let player = self?.activePlayer else {
 +        return .commandFailed
 +      }
@@ -3496,6 +4197,7 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
 +  }
 +
 +  private func updateRemoteCommandAvailability(options: LockScreenOptions?) {
++    guard let remoteCommandCenter else { return }
      remoteCommandCenter.playCommand.isEnabled = true
      remoteCommandCenter.pauseCommand.isEnabled = true
      remoteCommandCenter.togglePlayPauseCommand.isEnabled = true
@@ -3507,12 +4209,45 @@ index e977f577cd2e16b194b56537ad76b423f40d2496..4f16e709309c0a9f8b690232ae23d806
    }
  
    private func disableRemoteCommands() {
-@@ -318,6 +497,8 @@ class MediaController {
++    guard let remoteCommandCenter, let activePlayer else { return }
++    disableRemoteCommands(for: ObjectIdentifier(activePlayer.ref), remoteCommandCenter: remoteCommandCenter)
++  }
++
++  private func disableRemoteCommands(
++    for playerKey: ObjectIdentifier,
++    remoteCommandCenter: MPRemoteCommandCenter
++  ) {
+     remoteCommandCenter.playCommand.isEnabled = false
+     remoteCommandCenter.pauseCommand.isEnabled = false
+     remoteCommandCenter.togglePlayPauseCommand.isEnabled = false
      remoteCommandCenter.changePlaybackPositionCommand.isEnabled = false
      remoteCommandCenter.skipForwardCommand.isEnabled = false
      remoteCommandCenter.skipBackwardCommand.isEnabled = false
+-
+-    // Remove event targets
+-    remoteCommandCenter.playCommand.removeTarget(self)
+-    remoteCommandCenter.pauseCommand.removeTarget(self)
+-    remoteCommandCenter.togglePlayPauseCommand.removeTarget(self)
+-    remoteCommandCenter.changePlaybackPositionCommand.removeTarget(self)
+-    remoteCommandCenter.skipForwardCommand.removeTarget(self)
+-    remoteCommandCenter.skipBackwardCommand.removeTarget(self)
 +    remoteCommandCenter.nextTrackCommand.isEnabled = false
 +    remoteCommandCenter.previousTrackCommand.isEnabled = false
- 
-     // Remove event targets
-     remoteCommandCenter.playCommand.removeTarget(self)
++
++    if let targets = remoteCommandTargets.removeValue(forKey: playerKey) {
++      let commands = [
++        remoteCommandCenter.playCommand,
++        remoteCommandCenter.pauseCommand,
++        remoteCommandCenter.togglePlayPauseCommand,
++        remoteCommandCenter.changePlaybackPositionCommand,
++        remoteCommandCenter.skipForwardCommand,
++        remoteCommandCenter.skipBackwardCommand,
++        remoteCommandCenter.nextTrackCommand,
++        remoteCommandCenter.previousTrackCommand,
++      ]
++      for (command, target) in zip(commands, targets) {
++        command.removeTarget(target)
++      }
++    }
+   }
+ }

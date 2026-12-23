@@ -72,5 +72,5 @@ export function BrowseFrame({ embedded, children }: { embedded?: boolean; childr
 }
 
 const styles = themed((colors) => ({
-  frame: { flex: 1, backgroundColor: colors.background },
+  frame: { flex: 1, backgroundColor: colors.page },
 }));

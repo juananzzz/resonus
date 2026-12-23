@@ -12,11 +12,12 @@
  *
  * Nothing on screen announces the long press, which is why it is a shortcut and
  * not the answer: whoever wants the way out in plain sight turns on the
- * navigation bar in Settings › Appearance.
+ * navigation bar in Settings › Navigation.
  */
 import Icon from '@/components/Icon';
 import { useRouter } from 'expo-router';
-import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
+import { createContext, useContext, type ReactNode } from 'react';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
@@ -33,9 +34,19 @@ interface Props {
   onPress?: () => void;
 }
 
+/** A screen shown as a tab of the bar: there is nothing to go back to. */
+const AsTabContext = createContext(false);
+
+export function AsTab({ children }: { children: ReactNode }) {
+  return <AsTabContext.Provider value>{children}</AsTabContext.Provider>;
+}
+
 export function BackChevron({ size = 26, color = colors.text, label, style, onPress }: Props) {
+  const asTab = useContext(AsTabContext);
   const router = useRouter();
   const t = useT();
+  // Its room is kept, so a title centred against it stays put.
+  if (asTab) return <View style={[{ width: size, height: size }, style]} />;
   return (
     <Pressable
       hitSlop={12}

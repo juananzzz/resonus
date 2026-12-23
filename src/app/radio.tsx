@@ -5,7 +5,7 @@
  */
 import Icon from '@/components/Icon';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -14,7 +14,6 @@ import {
   RefreshControl,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,8 +32,11 @@ import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
 import { Message } from '@/components/Message';
 import { RadioEditSheet, type RadioEdit } from '@/components/RadioEditSheet';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import { useT } from '@/i18n';
+import { playRadio } from '@/lib/playRadio';
 import { queryClient } from '@/lib/query';
+import { stationSubtitle } from '@/lib/stationLabel';
 import { useAuthStore } from '@/store/auth';
 import { MAX_PINS, usePins } from '@/store/pins';
 import { currentSong, usePlayerStore } from '@/store/player';
@@ -42,6 +44,7 @@ import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, SCREEN_BOTTOM_PADDING, SHEET_MAX_WIDTH, spacing, themed, useTheme, tracking } from '@/theme';
 import { BackChevron } from '@/components/BackChevron';
 import { BrowseFrame, useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
+import { SearchBox } from '@/components/SearchBox';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useListPadding } from '@/hooks/useScreenSize';
 import { listPerf } from '@/lib/listPerf';
@@ -56,6 +59,8 @@ export default function RadioScreen() {
 }
 
 export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) {
+  const reselectRef = useRef<FlatList<any>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : 'browse-radio', reselectRef);
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
@@ -66,7 +71,6 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
   const insets = useSafeAreaInsets();
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
-  const playQueue = usePlayerStore((s) => s.playQueue);
   const playingId = usePlayerStore((s) => currentSong(s)?.id);
   const toast = useToast((s) => s.show);
 
@@ -185,30 +189,21 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
       {embedded ? null : (
         <View style={styles.header}>
           <BackChevron />
-          <Text style={styles.title}>{t('Radio')}</Text>
+          <Text style={styles.title}>{t('Stations')}</Text>
           {addButton ?? <View style={{ width: 28 }} />}
         </View>
       )}
 
       {(embedded ? boxOpen : showSearch) ? (
-        <View style={styles.searchBar}>
-          <Icon name="search" size={18} color={colors.textMuted} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder={t('Find a station')}
-            placeholderTextColor={colors.textMuted}
-            autoCapitalize="none"
-            autoCorrect={false}
-            value={query}
-            onChangeText={setQuery}
-            autoFocus={embedded}
-          />
-          {query ? (
-            <Pressable hitSlop={8} onPress={() => setQuery('')} accessibilityLabel={t('Clear')}>
-              <Icon name="close-circle" size={18} color={colors.textMuted} />
-            </Pressable>
-          ) : null}
-        </View>
+        /* The box "Your library" has, to the same measurements, which is what every
+            section of Explore now opens. */
+        <SearchBox
+          style={{ marginHorizontal: spacing.lg, marginBottom: spacing.md }}
+          placeholder={t('Find a station')}
+          value={query}
+          onChangeText={setQuery}
+          autoFocus={embedded}
+        />
       ) : null}
 
       {isLoading ? (
@@ -217,6 +212,7 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
         <Message text={t("Couldn't load radio stations.")} onRetry={() => refetch()} />
       ) : (
         <FlatList
+          ref={reselectRef}
           {...listPerf}
           // With the filter box open, a tap opens the row instead of only closing the keyboard.
           keyboardShouldPersistTaps="handled"
@@ -234,22 +230,7 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
             return (
               <Pressable
                 style={styles.row}
-                onPress={() =>
-                  playQueue(
-                    [
-                      {
-                        id: item.id,
-                        title: item.name,
-                        url: item.streamUrl,
-                        artist: t('Radio'),
-                        coverArt: item.coverArt,
-                      },
-                    ],
-                    0,
-                    item.name,
-                    '/radio',
-                  )
-                }
+                onPress={() => void playRadio(item)}
                 onLongPress={() => setMenu(item)}
               >
                 <Cover
@@ -274,8 +255,12 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
                       {item.name}
                     </Text>
                   </View>
-                  {item.homePageUrl ? (
-                    <Text style={styles.rowSub} numberOfLines={1}>{item.homePageUrl}</Text>
+                  {/* Where it comes from, as a person would say it: the web
+                      page's host, or the stream's when it has no page. */}
+                  {stationSubtitle(item.homePageUrl, item.streamUrl) ? (
+                    <Text style={styles.rowSub} numberOfLines={1}>
+                      {stationSubtitle(item.homePageUrl, item.streamUrl)}
+                    </Text>
                   ) : null}
                 </View>
                 {/* Always: pinning is ours and works on any server, so there is
@@ -293,7 +278,11 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
               subtitle={
                 canManage
                   ? t('Tap + to add an internet radio station.')
-                  : t("Add internet radio stations on your server and they'll show up here.")
+                  : auth?.serverType === 'jellyfin'
+                    ? // Jellyfin keeps its stations as Live TV channels (see
+                      // `getRadioStations` there): where to add them is not obvious.
+                      t('In Jellyfin, add your stations as an M3U tuner under Live TV and they will show up here.')
+                    : t("Add internet radio stations on your server and they'll show up here.")
               }
             />
           }
@@ -408,20 +397,6 @@ const styles = themed((colors) => ({
   // The MCI pin comes vertical; rotated 45° it looks like Spotify's, which is
   // how it is drawn everywhere else in the app.
   rowSub: { color: colors.textSecondary, fontSize: fontSize.xs, marginTop: 2 },
-  // The box "Your library" has, to the same measurements, which is what every
-  // section of Explore now opens.
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    height: 44,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
-  },
-  searchInput: { flex: 1, color: colors.text, fontSize: fontSize.md, padding: 0 },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.backdrop },
   sheet: {
     position: 'absolute',
@@ -430,7 +405,7 @@ const styles = themed((colors) => ({
     alignSelf: 'center',
     width: '100%',
     maxWidth: SHEET_MAX_WIDTH,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     borderTopLeftRadius: radius.xxl,
     borderTopRightRadius: radius.xxl,
     paddingHorizontal: spacing.lg,

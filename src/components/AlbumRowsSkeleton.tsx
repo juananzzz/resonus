@@ -41,7 +41,7 @@ export function AlbumRowsSkeleton({ count = 10 }: { count?: number }) {
 // the colour once at import and the skeleton would keep the appearance the app
 // started in. Same in every skeleton here.
 const styles = themed((colors) => {
-  const block = { backgroundColor: colors.surfaceHighlight } as const;
+  const block = { backgroundColor: colors.cardHighlight } as const;
   return {
     list: { paddingHorizontal: spacing.lg, gap: spacing.lg },
     row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

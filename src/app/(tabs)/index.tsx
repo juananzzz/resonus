@@ -2,7 +2,7 @@
 import Icon from '@/components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, router } from 'expo-router';
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -28,34 +28,54 @@ import {
   type Playlist,
   type Song,
 } from '@/api/data';
-import { listRecentEpisodes, type RecentEpisode } from '@/api/podcasts';
+import {
+  getChannel,
+  getStoredChannel,
+  isFeedUrl,
+  listNextEpisodes,
+  listRecentEpisodes,
+  podcastCover,
+  type RecentEpisode,
+} from '@/api/podcasts';
 import { AlbumCard } from '@/components/AlbumCard';
 import { AlbumCardsSkeleton } from '@/components/AlbumCardsSkeleton';
 import { ArtistCard } from '@/components/ArtistCard';
+import { JamCards } from '@/components/jam/JamCard';
 import { PlayingElsewhereCard } from '@/components/PlayingElsewhereCard';
 import { Cover } from '@/components/Cover';
 import { FavoritesArt } from '@/components/FavoritesArt';
 import { Message } from '@/components/Message';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
 import { PlaylistCard } from '@/components/PlaylistCard';
+import { NextEpisodeCard } from '@/components/NextEpisodeCard';
 import { PodcastEpisodeCard } from '@/components/PodcastEpisodeCard';
 import { RadioCard } from '@/components/RadioCard';
+import { SavedQueueCard } from '@/components/SavedQueueCard';
+import { WrappedCard } from '@/components/WrappedCard';
 import { TrackRow } from '@/components/TrackRow';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
+import { episodeUnavailable } from '@/hooks/useEpisodeUnavailable';
 import { columnsFor, useScreenSize } from '@/hooks/useScreenSize';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import { songsLabel, useT } from '@/i18n';
 import { greetingHours } from '@/i18n/languages';
+import { timeGreeting } from '@/lib/greeting';
 import { haptic } from '@/lib/haptics';
 import { listPerf } from '@/lib/listPerf';
 import { bump } from '@/lib/perfLog';
 import { playShuffle } from '@/lib/playShuffle';
+import { shelf, shelfStamp, type SavedQueueEntry } from '@/lib/savedQueues';
 import { refreshRadios } from '@/lib/radioBuild';
 import { requestSearchFocus } from '@/lib/tabOrigin';
-import { useAuthStore } from '@/store/auth';
+import { profileScopeId, useAuthStore } from '@/store/auth';
 import { checkAutoUrlNow } from '@/store/autoUrl';
 import { useLastPlayed } from '@/store/lastPlayed';
+import { usePlayHistory } from '@/store/playHistory';
 import { usePlayerStore } from '@/store/player';
+import { useDownloads } from '@/store/downloads';
 import { useRadios } from '@/store/radios';
+import { albumWanted, artistWanted, songWanted, useUnwantedKey } from '@/store/ratings';
+import { useSavedQueues } from '@/store/savedQueues';
 import { useScanProgress } from '@/store/scanProgress';
 import {
   useSettings,
@@ -64,7 +84,7 @@ import {
   type HomeSectionKey,
 } from '@/store/settings';
 import { useSongMenu } from '@/store/songMenu';
-import { colors, fontSize, radius, spacing, themed, useTheme, skinHeading, tracking } from '@/theme';
+import { colors, fontSize, radius, restyled, spacing, themed, useTheme, tracking } from '@/theme';
 
 /**
  * How wide a quick tile wants to be, in dp.
@@ -140,6 +160,7 @@ function QuickGrid() {
   const withFavorites = useSettings((s) => s.quickGridFavorites);
   const withAlbums = useSettings((s) => s.quickGridAlbums);
   const withPlaylists = useSettings((s) => s.quickGridPlaylists);
+  const withPodcasts = useSettings((s) => s.quickGridPodcasts);
   const size = useSettings((s) => s.quickGridSize);
   const { data: playlists } = useQuery({
     queryKey: ['playlists'],
@@ -150,6 +171,34 @@ function QuickGrid() {
     queryKey: ['albumList', offline ? 'newest' : 'recent'],
     queryFn: () => getAlbumList(offline ? 'newest' : 'recent'),
     enabled: canFetch && withAlbums,
+  });
+  // A show's picture is the feed's own address, kept in its database row —
+  // there is no server cover id to build a URL from. So the tiles for played
+  // shows ask SQLite for the picture, keyed by the hrefs that were played.
+  const podcastHrefs = Object.keys(times).filter((h) => h.startsWith('/podcast/'));
+  const { data: podcastCovers } = useQuery({
+    // Keyed by the hrefs themselves: a show played for the first time is a
+    // new question. The `['podcast']` prefix is what the show screens
+    // invalidate, so a refresh that changes a picture lands here too.
+    queryKey: ['podcast', 'covers', ...podcastHrefs],
+    queryFn: async () => {
+      const out: Record<string, string> = {};
+      for (const href of podcastHrefs) {
+        // Everything after the kind, not the third piece: a show opened
+        // straight from its feed carries the feed's address, with its own
+        // slashes, as the id.
+        const id = href.slice('/podcast/'.length);
+        const ch = isFeedUrl(id)
+          ? await getStoredChannel(decodeURIComponent(id))
+          : await getChannel(id);
+        if (ch?.imageUrl) {
+          const art = podcastCover(ch);
+          if (art) out[href] = art;
+        }
+      }
+      return out;
+    },
+    enabled: withPodcasts && podcastHrefs.length > 0,
   });
 
   // Spotify-style dynamic grid: mixes playlists and recent albums sorted by
@@ -201,14 +250,34 @@ function QuickGrid() {
         const [, kind, id] = href.split('/');
         const name = names[href];
         if (!name || !id) return null;
-        if (kind === 'album' ? !withAlbums : kind === 'playlist' ? !withPlaylists : true) {
+        if (
+          kind === 'album'
+            ? !withAlbums
+            : kind === 'playlist'
+              ? !withPlaylists
+              : kind === 'podcast'
+                ? !withPodcasts
+                : true
+        ) {
           return null;
         }
-        return { key: href, href, name, cover: coverArtUrl(id, COVER.thumb), ts };
+        return {
+          key: href,
+          href,
+          name,
+          // A show's picture is the feed's own address, read from its database
+          // row above; `coverArtUrl` wears it the offline way (only a picture
+          // already on the phone answers) exactly as it does for remote art.
+          cover:
+            kind === 'podcast'
+              ? coverArtUrl(podcastCovers?.[href], COVER.thumb)
+              : coverArtUrl(id, COVER.thumb),
+          ts,
+        };
       })
       .filter((it): it is Item => it !== null);
     return [...al, ...pl, ...played].sort((x, y) => y.ts - x.ts).slice(0, dynamicCount);
-  }, [playlists, albums, times, names, withPlaylists, withAlbums, dynamicCount]);
+  }, [playlists, albums, podcastCovers, times, names, withPlaylists, withAlbums, withPodcasts, dynamicCount]);
 
   // Without active sources there's nothing to show (the master toggle still
   // decides if the block mounts; this covers "all off" from here).
@@ -245,6 +314,11 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
   );
 }
 
+/** Albums on a shelf, and how many are asked for when some may be left out
+ *  for their rating (`albumWanted`). */
+const SHELF_SIZE = 20;
+const SHELF_POOL = 60;
+
 /**
  * A shelf of albums, and the way through to the rest of them.
  *
@@ -261,11 +335,21 @@ function AlbumSection({
 }) {
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const card = useShelfCard();
-  const { data, isLoading } = useQuery({
-    queryKey: ['albumList', type],
-    queryFn: () => getAlbumList(type),
+  const unwanted = useUnwantedKey();
+  // What was played is history and not a suggestion: it stays whole.
+  const filtered = !!unwanted && type !== 'recent';
+  const { data: all, isLoading } = useQuery({
+    // More of them when some may be left out, so the shelf stays full.
+    queryKey: filtered ? ['albumList', type, SHELF_POOL] : ['albumList', type],
+    queryFn: () => getAlbumList(type, filtered ? SHELF_POOL : undefined),
     enabled: canFetch,
   });
+  const data = useMemo(
+    () => (filtered ? all?.filter(albumWanted).slice(0, SHELF_SIZE) : all),
+    // `unwanted` changes with the ratings `albumWanted` reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, filtered, unwanted],
+  );
 
   if (isLoading) {
     return (
@@ -391,11 +475,18 @@ function SongListCarousel({
 function MostPlayedSongsSection({ title }: { title: string }) {
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const currentId = usePlayerStore((s) => s.queue[s.index]?.id);
-  const { data, isLoading } = useQuery({
-    queryKey: ['browseSongs', 'frequent', MOST_PLAYED_SONGS],
-    queryFn: () => getSongList('frequent', MOST_PLAYED_SONGS),
+  const unwanted = useUnwantedKey();
+  const count = unwanted ? MOST_PLAYED_SONGS * 2 : MOST_PLAYED_SONGS;
+  const { data: all, isLoading } = useQuery({
+    queryKey: ['browseSongs', 'frequent', count],
+    queryFn: () => getSongList('frequent', count),
     enabled: canFetch,
   });
+  const data = useMemo(
+    () => all?.filter((s) => songWanted(s)).slice(0, MOST_PLAYED_SONGS),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, unwanted],
+  );
 
   if (isLoading) {
     return (
@@ -415,6 +506,38 @@ function MostPlayedSongsSection({ title }: { title: string }) {
   );
 }
 
+/**
+ * The songs played last, newest first, as a peek-carousel of small lists.
+ * Read from this phone's own play history, like the Songs screen's "Recently
+ * played", so it costs the server nothing and works offline too. The last
+ * play is in the key, so the row follows along as songs are played.
+ */
+function RecentSongsSection({ title }: { title: string }) {
+  const canFetch = useAuthStore((s) => !!s.auth || s.offline);
+  const currentId = usePlayerStore((s) => s.queue[s.index]?.id);
+  const lastPlayedAt = usePlayHistory((s) => s.entries[0]?.playedAt ?? 0);
+  const profile = useAuthStore(() => profileScopeId());
+  const { data } = useQuery({
+    queryKey: ['browseSongs', 'recent', MOST_PLAYED_SONGS, lastPlayedAt, profile],
+    queryFn: () => getSongList('recent', MOST_PLAYED_SONGS),
+    enabled: canFetch,
+    // Every play is a new key. Without the last answer standing in while the
+    // new one is read, the row vanished for that moment and everything under
+    // it jumped up and back down: the flicker of #398. Only the same
+    // profile's, though: after a switch it showed the last one's songs.
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[4] === profile ? prev : undefined),
+  });
+
+  if (!data || data.length === 0) return null;
+
+  return (
+    <View style={styles.section}>
+      <SectionHeader title={title} href="/browse/songs?sort=recent" />
+      <SongListCarousel songs={data} currentId={currentId} title={title} />
+    </View>
+  );
+}
+
 /** How many random songs to fetch. */
 const RANDOM_SONGS_COUNT = 30;
 
@@ -425,11 +548,18 @@ const RANDOM_SONGS_COUNT = 30;
 function RandomSongsSection({ title }: { title: string }) {
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const currentId = usePlayerStore((s) => s.queue[s.index]?.id);
-  const { data, isLoading } = useQuery({
+  const unwanted = useUnwantedKey();
+  const { data: all, isLoading } = useQuery({
     queryKey: ['randomSongs', RANDOM_SONGS_COUNT],
     queryFn: () => getRandomSongs(RANDOM_SONGS_COUNT),
     enabled: canFetch,
   });
+  // They came filtered; this is for what has been rated since.
+  const data = useMemo(
+    () => all?.filter((s) => songWanted(s)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, unwanted],
+  );
 
   if (isLoading) {
     return (
@@ -486,9 +616,43 @@ function PlaylistsSection({ title }: { title: string }) {
   );
 }
 
-/** The newest podcast episodes. Local, and nothing at all without a subscription. */
+/** The queues that were listened to. Local, and empty until a queue has ended.
+ *  The newest of what the archive keeps, in the order it was updated. */
+function SavedQueuesSection({ title }: { title: string }) {
+  const card = useShelfCard();
+  // A stamp and not the list: the live entry is rewritten while its song plays
+  //  (the position in it moves), which hands the row a new array every time and
+  //  asks Home to redraw for as long as the shelf is open. The stamp is what
+  //  says a card would look different, and the entries are read at the moment
+  //  of that redraw, so the row never sees a value it cannot compare equal.
+  const drawn = useSavedQueues((s) => shelfStamp(s.entries));
+  if (drawn === '') return null;
+  const entries = shelf(useSavedQueues.getState().entries);
+
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <FlatList
+        {...listPerf}
+        horizontal
+        data={entries}
+        keyExtractor={(item: SavedQueueEntry) => item.id}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.rowContent}
+        renderItem={({ item }) => <SavedQueueCard entry={item} width={card} />}
+      />
+    </View>
+  );
+}
+
+/** The newest podcast episodes. Local, and nothing at all until a show is kept. */
 function PodcastEpisodesSection({ title }: { title: string }) {
   const card = useShelfCard();
+  // Hide mode, offline: cards of episodes that are not on disk are not drawn
+  // (the cards themselves dim by the same rule, inside `PodcastEpisodeCard`).
+  const offline = useAuthStore((s) => s.offline);
+  const files = useDownloads((s) => s.files);
+  const hideUnavailable = useSettings((s) => s.hideUnavailableOffline);
   const { data, isLoading } = useQuery({
     // Invalidated by the podcast screens.
     queryKey: ['podcastRecentEpisodes'],
@@ -503,7 +667,11 @@ function PodcastEpisodesSection({ title }: { title: string }) {
       </View>
     );
   }
-  if (!data || data.length === 0) return null;
+  const shown =
+    hideUnavailable
+      ? (data ?? []).filter((r: RecentEpisode) => !episodeUnavailable(offline, files, r.episode.id))
+      : data;
+  if (!shown || shown.length === 0) return null;
 
   return (
     <View style={styles.section}>
@@ -511,11 +679,83 @@ function PodcastEpisodesSection({ title }: { title: string }) {
       <FlatList
         {...listPerf}
         horizontal
-        data={data}
+        data={shown}
         keyExtractor={(item: RecentEpisode) => item.episode.id}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.rowContent}
         renderItem={({ item }) => <PodcastEpisodeCard item={item} width={card} />}
+      />
+    </View>
+  );
+}
+
+/** How many "next episode" cards the carousel shows at most. */
+const NEXT_EPISODE_CARDS = 10;
+
+/**
+ * "Next episode": two tiers of cards, laid out in that order. First each
+ *  show's head: its two newest episodes as long as they are not fully
+ *  listened yet, newest first, as blocks (`listNextEpisodes`); then a
+ *  random carry-on tail: at most two per show out of each show's episodes
+ *  that were started but not finished yet. Every episode once in the
+ *  carousel, the episode now in the player kept out throughout. Pulling
+ *  Home rolls the blocks and the carry-on draw again; hearts, feed reads
+ *  and play state invalidate the shortlist (see `lib/query`).
+ */
+function NextEpisodeSection({ title, reshuffleKey }: { title: string; reshuffleKey: number }) {
+  const currentId = usePlayerStore((s) => s.queue[s.index]?.id);
+  const { width } = useScreenSize();
+  // One card to a view: it reads the width it had on its own, and the next
+  // peeks from the side the way the shelves do.
+  const card = width - spacing.lg * 2;
+  const { data, isLoading } = useQuery({
+    queryKey: ['podcast', 'nextEpisode'],
+    queryFn: listNextEpisodes,
+  });
+  // A fresh draw when the candidates change or on pull-to-refresh
+  // (`reshuffleKey`), as the random shelves do. The head cards stay blocks
+  // per show (newest leads its second one); the carry-on cards pick up to
+  // two per show from its pool and roll into one random tail.
+  const picks = useMemo(() => {
+    const head = new Map<string, RecentEpisode[]>();
+    const carry = new Map<string, RecentEpisode[]>();
+    const put = (byShow: Map<string, RecentEpisode[]>, row: RecentEpisode): void => {
+      const group = byShow.get(row.channel.id);
+      if (group) group.push(row);
+      else byShow.set(row.channel.id, [row]);
+    };
+    for (const row of data?.head ?? []) if (row.episode.id !== currentId) put(head, row);
+    for (const row of data?.carry ?? []) if (row.episode.id !== currentId) put(carry, row);
+    const first = shuffled([...head.values()]).flat();
+    const second = shuffled(
+      shuffled([...carry.values()])
+        .map((group) => shuffled(group).slice(0, 2))
+        .flat(),
+    );
+    return [...first, ...second].slice(0, NEXT_EPISODE_CARDS);
+  }, [data, reshuffleKey, currentId]);
+
+  if (isLoading) {
+    return (
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        <AlbumCardsSkeleton horizontal />
+      </View>
+    );
+  }
+  if (picks.length === 0) return null;
+
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <FlatList
+        {...listPerf}
+        horizontal
+        data={picks}
+        keyExtractor={(item: RecentEpisode) => item.episode.id}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.rowContent}
+        renderItem={({ item }) => <NextEpisodeCard item={item} width={card} />}
       />
     </View>
   );
@@ -568,9 +808,14 @@ function ArtistSection({ title, reshuffleKey }: { title: string; reshuffleKey: n
   // Without that key, when the list doesn't change react-query keeps the same
   // reference (structural sharing) and the memo would always return the same
   // 10 artists.
+  const unwanted = useUnwantedKey();
+  // Dealt first and filtered after: rating one takes it off the shelf and
+  // leaves the others where they were.
+  const dealt = useMemo(() => (data ? shuffled(data) : []), [data, reshuffleKey]);
   const artists = useMemo(
-    () => (data ? shuffled(data).slice(0, 10) : []),
-    [data, reshuffleKey],
+    () => dealt.filter(artistWanted).slice(0, 10),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dealt, unwanted],
   );
 
   // The skeleton covers the wait as well as the request, so the shelf holds
@@ -617,9 +862,14 @@ function DiscoverSection({ title, reshuffleKey }: { title: string; reshuffleKey:
   });
   // Reshuffles when changing the list or on pull-to-refresh (`reshuffleKey`);
   // see the note in ArtistSection about react-query's structural sharing.
+  const unwanted = useUnwantedKey();
+  // Dealt first and filtered after: rating one takes it off the shelf and
+  // leaves the others where they were.
+  const dealt = useMemo(() => (data ? shuffled(data) : []), [data, reshuffleKey]);
   const albums = useMemo(
-    () => (data ? shuffled(data).slice(0, 10) : []),
-    [data, reshuffleKey],
+    () => dealt.filter(albumWanted).slice(0, 10),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dealt, unwanted],
   );
 
   if (isLoading) {
@@ -659,12 +909,19 @@ function DiscoverSection({ title, reshuffleKey }: { title: string; reshuffleKey:
  * artist index does four seconds in.
  */
 function RadiosSection({ title, reshuffleKey }: { title: string; reshuffleKey: number }) {
+  const t = useT();
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const card = useShelfCard();
   const count = useSettings((s) => s.radioCount);
   // Fewer asked for than are saved: the shelf shortens at once, without
   // waiting on the rebuild Settings starts.
-  const defs = useRadios((s) => s.defs).slice(0, count);
+  useUnwantedKey();
+  const defs = useRadios((s) => s.defs)
+    .filter((d) => artistWanted(d.seed))
+    .slice(0, count);
+  // A new set on its way over the old one: the old one dims and the title
+  // says so, until the new one swaps in whole.
+  const building = useRadios((s) => s.building);
   const { isLoading } = useQuery({
     queryKey: ['radios'],
     queryFn: () => refreshRadios().catch(() => useRadios.getState().defs),
@@ -690,10 +947,31 @@ function RadiosSection({ title, reshuffleKey }: { title: string; reshuffleKey: n
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.sectionTitleRow}>
+        <Text style={[styles.sectionTitle, styles.sectionTitleInRow]}>{title}</Text>
+        {/* A new set on demand, the same one pulling Home brings. While it
+            is being made the button is the spinner that says so. */}
+        {building ? (
+          <ActivityIndicator size={18} color={colors.textSecondary} style={styles.radiosRefresh} />
+        ) : (
+          <Pressable
+            hitSlop={12}
+            style={styles.radiosRefresh}
+            accessibilityRole="button"
+            accessibilityLabel={t('New radios')}
+            onPress={() => {
+              haptic('light');
+              void refreshRadios({ force: true }).catch(() => {});
+            }}
+          >
+            <Icon name="refresh" size={18} color={colors.textSecondary} />
+          </Pressable>
+        )}
+      </View>
       <FlatList
         {...listPerf}
         horizontal
+        style={building ? styles.rebuilding : undefined}
         data={defs}
         keyExtractor={(item) => item.seed.id}
         showsHorizontalScrollIndicator={false}
@@ -715,7 +993,7 @@ const CHIPS: Record<HomeChipKey, { href?: string; icon: keyof typeof Icon.glyphM
   songs: { href: '/browse/songs', icon: 'musical-notes-outline', label: 'Songs' },
   genres: { href: '/genres', icon: 'pricetags-outline', label: 'Genres' },
   podcasts: { href: '/podcasts', icon: 'headset-outline', label: 'Podcasts' },
-  radio: { href: '/radio', icon: 'radio-outline', label: 'Radio' },
+  radio: { href: '/radio', icon: 'radio-outline', label: 'Stations' },
   history: { href: '/history', icon: 'time-outline', label: 'History' },
 };
 
@@ -847,8 +1125,8 @@ function ScanningPanel() {
 }
 
 /** Title (i18n key) and list type for the sections that use AlbumSection.
- *  «discover», «randomArtists», «mostPlayedSongs», «randomSongs» and
- *  «podcasts» are drawn by components of their own. */
+ *  «discover», «randomArtists», «mostPlayedSongs», «recentSongs», «randomSongs», «savedQueues»,
+ *  «podcasts» and «nextEpisode» are drawn by components of their own. */
 const HOME_ALBUM_CONFIG: Record<
   Exclude<
     HomeSectionKey,
@@ -857,8 +1135,11 @@ const HOME_ALBUM_CONFIG: Record<
     | 'radios'
     | 'playlists'
     | 'mostPlayedSongs'
+    | 'recentSongs'
     | 'randomSongs'
+    | 'savedQueues'
     | 'podcasts'
+    | 'nextEpisode'
   >,
   { title: string; type: 'newest' | 'recent' | 'frequent' | 'random' | 'byYear' }
 > = {
@@ -928,6 +1209,8 @@ export default function HomeScreen() {
   // supposed to stop them rendering while they are not on screen. If this
   // climbs while you are somewhere else, it does not.
   bump('render · home');
+  const scrollRef = useRef<ScrollView>(null);
+  useScrollTopOnReselect('index', scrollRef);
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
   const bottomPad = useScreenBottomPadding();
@@ -955,15 +1238,7 @@ export default function HomeScreen() {
   // which is why splitting them costs those two nothing.
   const [morning, afternoon, evening] = greetingHours(language);
   const [slotTick, nextSlot] = useReducer((n: number) => n + 1, 0);
-  const hour = new Date().getHours();
-  const byHour =
-    hour >= morning && hour < afternoon
-      ? t('Good morning')
-      : hour >= afternoon && hour < evening
-        ? t('Good afternoon')
-        : hour >= evening
-          ? t('Good evening')
-          : t('Good night');
+  const byHour = timeGreeting(t, language);
   // Custom takes priority; leaving it blank falls back to the time-based one,
   // so clearing it is the way to undo (no need for a "reset" button).
   const greeting = customGreeting.trim() || byHour;
@@ -1014,6 +1289,7 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[styles.content, { paddingBottom: bottomPad }]}
         refreshControl={
           <RefreshControl
@@ -1060,7 +1336,9 @@ export default function HomeScreen() {
         </View>
         {/* First, above the chips: what was playing on the computer is the
             thing to pick up on opening the app, when there is one. */}
+        <JamCards />
         {showPlayingElsewhere ? <PlayingElsewhereCard /> : null}
+        <WrappedCard />
         <HomeChips offline={offline} />
         {!offline && serverUnreachable ? (
           <Message
@@ -1105,12 +1383,24 @@ export default function HomeScreen() {
               if (s.key === 'playlists') {
                 return <PlaylistsSection key={s.key} title={t('Playlists')} />;
               }
+              // The queues listened to: on the device, so nothing to wait for,
+              // and nothing at all until a queue has ended or was saved by hand.
+              if (s.key === 'savedQueues') {
+                return <SavedQueuesSection key={s.key} title={t('Saved queues')} />;
+              }
               // Not gated on the server: the episodes are local.
               if (s.key === 'podcasts') {
                 return <PodcastEpisodesSection key={s.key} title={t('Recent episodes')} />;
               }
+              // Not gated on the server either: the card is read from SQLite.
+              if (s.key === 'nextEpisode') {
+                return <NextEpisodeSection key={s.key} title={t('Next episode')} reshuffleKey={reshuffleKey} />;
+              }
               if (s.key === 'mostPlayedSongs') {
                 return <MostPlayedSongsSection key={s.key} title={t('Most played songs')} />;
+              }
+              if (s.key === 'recentSongs') {
+                return <RecentSongsSection key={s.key} title={t('Recently played songs')} />;
               }
               if (s.key === 'randomSongs') {
                 return <RandomSongsSection key={s.key} title={t('Random songs')} />;
@@ -1126,7 +1416,7 @@ export default function HomeScreen() {
 }
 
 const styles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   topHeader: { paddingTop: spacing.md },
   content: { paddingBottom: spacing.md },
   header: {
@@ -1152,7 +1442,7 @@ const styles = themed((colors) => ({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
   chipText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
   grid: {
@@ -1166,13 +1456,14 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    backgroundColor: colors.card,
+    // md with Round; with Pointier a little over its small step.
+    borderRadius: restyled(radius.md, radius.sm + 1),
     overflow: 'hidden',
     paddingRight: spacing.sm,
   },
-  /** Square: the tile's own corners round it on the outside. */
-  tileCover: { borderRadius: 0 },
+  /** Square with Round (the tile's own corners round it); Pointier rounds it a little. */
+  tileCover: { borderRadius: restyled(0, radius.sm + 1) },
   tileText: {
     flex: 1,
     color: colors.text,
@@ -1186,23 +1477,29 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.md,
   },
-  sectionHeaderTitle: {
-    color: colors.text,
-    fontSize: fontSize.lg,
-    letterSpacing: tracking.heading,
-    fontWeight: '500',
-    ...skinHeading(),
+  // A long title takes a second line rather than push the link off the screen.
+  sectionHeaderTitle: { flexShrink: 1, color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
+  showAll: { flexShrink: 0, color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.md,
   },
-  showAll: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
+  sectionTitleInRow: { paddingHorizontal: 0, marginBottom: 0 },
+  // The radios on screen while new ones are made over them.
+  rebuilding: { opacity: 0.45 },
+  radiosRefresh: { width: 18, height: 18 },
   sectionTitle: {
     color: colors.text,
     fontSize: fontSize.lg,
     letterSpacing: tracking.heading,
     fontWeight: '500',
-    ...skinHeading(),
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.md,
   },
@@ -1214,14 +1511,14 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     marginHorizontal: spacing.lg,
     marginBottom: spacing.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     borderRadius: radius.md,
   },
   scanBarTrack: {
     width: '100%',
     height: 6,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     overflow: 'hidden',
     marginTop: spacing.xs,
   },

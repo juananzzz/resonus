@@ -5,13 +5,14 @@
  * immediately.
  */
 import { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import {
   SelectList,
   SettingRow,
   SettingsGroup,
   SettingsPage,
+  SettingsScroll,
   settingsStyles,
   SliderRow,
   SwitchList,
@@ -55,18 +56,18 @@ export default function EqualizerSettings() {
   if (!supported) {
     return (
       <SettingsPage title={t('Equalizer')}>
-        <ScrollView contentContainerStyle={settingsStyles.content}>
+        <SettingsScroll>
           <Text style={settingsStyles.sectionDescription}>
             {t('This device does not offer an equalizer.')}
           </Text>
-        </ScrollView>
+        </SettingsScroll>
       </SettingsPage>
     );
   }
 
   return (
     <SettingsPage title={t('Equalizer')}>
-      <ScrollView contentContainerStyle={settingsStyles.content}>
+      <SettingsScroll>
         <SettingsGroup>
           <SwitchList
             options={[
@@ -86,6 +87,7 @@ export default function EqualizerSettings() {
                 ...presets.map((name, i) => ({ value: i, label: name })),
               ]}
               value={preset}
+              disabled={!enabled}
               onChange={(v) => {
                 setPreset(v);
                 if (v >= 0) applyPreset(v);
@@ -106,6 +108,9 @@ export default function EqualizerSettings() {
               // 1 dB steps: the range comes in millibels.
               step={100}
               formatValue={formatGain}
+              // Off, the bands still hold their gains but are not heard:
+              // greyed out like any setting another one has turned off.
+              disabled={!enabled}
               onChange={(v) => {
                 setPreset(-1);
                 setBandLevel(band.index, v);
@@ -117,12 +122,13 @@ export default function EqualizerSettings() {
         <SettingRow
           icon="arrow-undo-outline"
           label={t('Reset bands')}
+          disabled={!enabled}
           onPress={() => {
             setPreset(-1);
             reset();
           }}
         />
-      </ScrollView>
+      </SettingsScroll>
     </SettingsPage>
   );
 }

@@ -2,18 +2,21 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import type { Song } from '@/api/subsonic';
+import type { Song, SubsonicAuth } from '@/api/subsonic';
 import {
   appendEnd,
   dealt,
   indexInOriginal,
   insertNext,
+  insertNow,
   moveIn,
   nextPlayable,
   queuedAfterMove,
+  queueKeyFor,
   removeFrom,
   restoreRemoved,
   shuffleOn,
+  unshuffled,
   type QueueState,
 } from '@/lib/queue';
 
@@ -24,14 +27,28 @@ const ids = (q: Song[]) => q.map((s) => s.id).join(' ');
 const album = (): QueueState => ({ queue: list('a b c d e'), index: 1, queuedCount: 0 });
 
 describe('Play next and Add to queue (#184)', () => {
-  it('Play next goes right after the current song and grows the block', () => {
+  it('Play next goes after what was already added, in order (#319)', () => {
     const once = insertNext(album(), [song('x')]);
     assert.equal(ids(once.queue), 'a b x c d e');
     assert.equal(once.queuedCount, 1);
     const twice = insertNext(once, [song('y')]);
-    assert.equal(ids(twice.queue), 'a b y x c d e');
+    assert.equal(ids(twice.queue), 'a b x y c d e');
     assert.equal(twice.queuedCount, 2);
     assert.equal(twice.index, 1);
+  });
+
+  it('once playing into the block, Play next lands after what is left of it', () => {
+    const st = insertNext(album(), list('x y'));
+    const moved = { ...st, index: 2, queuedCount: queuedAfterMove(st, 2) };
+    assert.equal(ids(insertNext(moved, [song('z')]).queue), 'a b x y z c d e');
+  });
+
+  it('a song played now goes ahead of the block, which still comes next', () => {
+    const st = insertNow(insertNext(album(), list('x y')), song('s'));
+    assert.equal(ids(st.queue), 'a b s x y c d e');
+    const moved = { ...st, index: 2, queuedCount: queuedAfterMove(st, 2) };
+    assert.equal(moved.queuedCount, 2);
+    assert.equal(ids(moved.queue.slice(moved.index + 1, moved.index + 1 + moved.queuedCount)), 'x y');
   });
 
   it('Add to queue goes to the very end and leaves the block alone', () => {
@@ -194,10 +211,69 @@ describe('shuffle', () => {
     assert.equal(indexInOriginal(original, song('zz')), 0);
   });
 
+  it('shuffle off keeps what was added since and leaves out what was removed', () => {
+    const original = list('a b c d');
+    const x = song('x');
+    // Shuffled, `b` removed, `x` added by hand and now playing.
+    const st = unshuffled([song('c'), song('a'), x, song('d')], original, x);
+    assert.equal(ids(st.queue), 'a c d x');
+    assert.equal(st.index, 3);
+    assert.equal(unshuffled(list('d c a'), original, song('c')).index, 1);
+  });
+
+  it('shuffle off with a second copy of a song added keeps both', () => {
+    const st = unshuffled(list('b a b'), list('a b'), song('a'));
+    assert.equal(ids(st.queue), 'a b b');
+    assert.equal(st.index, 0);
+  });
+
   it('deals every song exactly once, without touching the list', () => {
     const l = list('a b c d e f');
     const out = dealt(l);
     assert.equal(ids(l), 'a b c d e f');
     assert.equal(ids([...out].sort((x, y) => x.id.localeCompare(y.id))), 'a b c d e f');
+  });
+});
+
+describe('queueKeyFor: the queue belongs to a profile, not to a mode', () => {
+  const account = (url: string, username: string): SubsonicAuth => ({
+    serverUrl: url,
+    username,
+    token: 't',
+    salt: 's',
+  });
+  const one = account('https://one.example.com:8443', 'anna');
+  const two = account('https://two.example.com:8443', 'bertha');
+
+  it('an account that fell into offline mode is still the same account', () => {
+    assert.equal(queueKeyFor(one, true), queueKeyFor(one, false));
+  });
+
+  it('two accounts offline get two queues, not one shared one', () => {
+    assert.notEqual(queueKeyFor(one, true), queueKeyFor(two, true));
+    assert.notEqual(queueKeyFor(one, true), queueKeyFor(null, true));
+  });
+
+  it('the local profile, which has no account, owns the offline key', () => {
+    assert.equal(queueKeyFor(null, true), 'resonus.queue.offline');
+  });
+
+  it('no session has nothing to write to', () => {
+    assert.equal(queueKeyFor(null, false), null);
+  });
+
+  it('the queue does not move when the active network does', () => {
+    const onTheRoad = { ...one, serverUrl: 'http://192.168.1.10:8080', urls: ['https://one.example.com:8443'] };
+    assert.equal(queueKeyFor(onTheRoad, false), queueKeyFor(one, false));
+  });
+
+  it('a profile keeps the name it was filed under, ahead of its addresses', () => {
+    const moved = {
+      ...one,
+      serverUrl: 'http://192.168.1.10:8080',
+      urls: ['http://192.168.1.10:8080'],
+      scopeUrl: 'https://one.example.com:8443',
+    };
+    assert.equal(queueKeyFor(moved, false), queueKeyFor(one, false));
   });
 });

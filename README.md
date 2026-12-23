@@ -10,36 +10,33 @@
   Android, with an experimental iOS build.
 </p>
 
----
-
 <p align="center">
   <a href="https://github.com/juananzzz/resonus/releases/latest"><img src="./assets/images/badges/download.svg" height="28" alt="Download APK" /></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/juananzzz/resonus"><img src="./assets/images/obtainium.svg" height="28" alt="Get via Obtainium" /></a>
-  <a href="#ios-experimental"><img src="./assets/images/badges/ios.svg" height="28" alt="iOS (experimental)" /></a>
-  <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/juananzzz/resonus/main/Source.json"><img src="./assets/images/badges/altsource.svg" height="28" alt="Add as an AltSource" /></a>
-  <br />
-  <a href="https://discord.gg/pecE8MTPVr"><img src="./assets/images/badges/discord.svg" height="28" alt="Discord" /></a>
-  <a href="https://ko-fi.com/juananzzz"><img src="./assets/images/badges/kofi.svg" height="28" alt="Support on Ko-fi" /></a>
+  <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/juananzzz/resonus/main/Source.json"><img src="./assets/images/badges/altsource.svg" height="28" alt="iOS via AltStore" /></a>
 </p>
 
-## Screenshots
+<p align="center">
+  <a href="https://www.navidrome.org"><img src="https://img.shields.io/badge/Navidrome-1F2A44?style=for-the-badge" alt="Works with Navidrome" /></a>
+  <a href="https://opensubsonic.netlify.app"><img src="https://img.shields.io/badge/OpenSubsonic-2E7D32?style=for-the-badge" alt="Works with OpenSubsonic" /></a>
+  <a href="https://jellyfin.org"><img src="https://img.shields.io/badge/Jellyfin-00A4DC?style=for-the-badge" alt="Works with Jellyfin" /></a>
+  <a href="https://ampache.org"><img src="https://img.shields.io/badge/Ampache-E8590C?style=for-the-badge" alt="Works with Ampache" /></a>
+  <br />
+  <a href="https://github.com/juananzzz/resonus/releases"><img src="https://img.shields.io/github/downloads/juananzzz/resonus/total?style=for-the-badge&logo=github&logoColor=white&label=downloads" alt="GitHub downloads" /></a>
+  <a href="https://discord.gg/pecE8MTPVr"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" /></a>
+  <a href="https://ko-fi.com/juananzzz"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Support on Ko-fi" /></a>
+</p>
 
-| Home | Player | Album | Library |
-| :---: | :---: | :---: | :---: |
-| <img src="./assets/screenshots/dark-home.jpg" width="200" alt="Home, dark" /> | <img src="./assets/screenshots/dark-player.jpg" width="200" alt="Player, dark" /> | <img src="./assets/screenshots/dark-album.jpg" width="200" alt="Album, dark" /> | <img src="./assets/screenshots/dark-library.jpg" width="200" alt="Library, dark" /> |
-| <img src="./assets/screenshots/light-home.jpg" width="200" alt="Home, light" /> | <img src="./assets/screenshots/light-player.jpg" width="200" alt="Player, light" /> | <img src="./assets/screenshots/light-album.jpg" width="200" alt="Album, light" /> | <img src="./assets/screenshots/light-library.jpg" width="200" alt="Library, light" /> |
-
-| Artist | Lyrics | Queue | Servers |
-| :---: | :---: | :---: | :---: |
-| <img src="./assets/screenshots/artist.jpg" width="200" alt="Artist" /> | <img src="./assets/screenshots/lyrics.jpg" width="200" alt="Synced lyrics" /> | <img src="./assets/screenshots/queue.jpg" width="200" alt="Queue" /> | <img src="./assets/screenshots/servers.jpg" width="200" alt="Supported servers" /> |
+---
 
 ## Download
+
+You need a Navidrome, OpenSubsonic, Jellyfin or Ampache server, or just music files on your device.
 
 ### Android
 
 Get the latest APK from the [Releases](https://github.com/juananzzz/resonus/releases/latest) page and install it on your Android device.
 
-Also available on [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/juananzzz/resonus) for automatic updates.
+Requires Android 7.0 or newer. Not on F-Droid yet.
 
 ### iOS (experimental)
 
@@ -50,24 +47,56 @@ to get updates. The build is unsigned, so it is not on the App Store or TestFlig
 
 Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 
+## Screenshots
+
+| Home | Player | Lyrics |
+| :---: | :---: | :---: |
+| <img src="./assets/screenshots/framed/dark-home.webp" width="250" alt="Home" /> | <img src="./assets/screenshots/framed/dark-player.webp" width="250" alt="Player" /> | <img src="./assets/screenshots/framed/lyrics.webp" width="250" alt="Synced lyrics" /> |
+
+| Album | Artist | Library |
+| :---: | :---: | :---: |
+| <img src="./assets/screenshots/framed/dark-album.webp" width="250" alt="Album" /> | <img src="./assets/screenshots/framed/artist.webp" width="250" alt="Artist" /> | <img src="./assets/screenshots/framed/dark-library.webp" width="250" alt="Library" /> |
+
+| Queue | Wrapped | Appearance |
+| :---: | :---: | :---: |
+| <img src="./assets/screenshots/framed/queue.webp" width="250" alt="Queue" /> | <img src="./assets/screenshots/framed/wrapped.webp" width="250" alt="Your year's Wrapped" /> | <img src="./assets/screenshots/framed/appearance.webp" width="250" alt="Appearance settings" /> |
+
 ## Features
+
+### Servers and local music
 
 - **Navidrome / OpenSubsonic / Jellyfin / Ampache**: multi-profile login, multi-library support, plus several server addresses with automatic switching
 - **Local mode**: play music straight from your device or a folder, no server needed
+- **Queue sync across devices**
+
+### Listening
+
+- **Sound**: gapless, crossfade, built-in equalizer, ReplayGain normalization, playback speed
+- **Controls**: queue with undo, shuffle, repeat, sleep timer, background & lock-screen controls
+- **Autoplay & mixes**: keep the music going with similar songs, or start a mix from any track
+- **Synced lyrics**: karaoke view with tap-to-seek, word-by-word highlighting (TTML and enhanced LRC), full-screen mode, optional lookup on [LRCLIB](https://lrclib.net) and [lrc.red](https://lrc.red)
+- **Internet radio**: browse and manage your stations
+- **Podcasts**: search for a show or paste its feed, no server needed; download episodes, favorite them and queue them
+- **Cast to speakers**: UPnP/DLNA renderers and Sonos, with room grouping; local music streams to them too
+- **Android Auto** (experimental)
+- **Scrobbling**: plays reach Last.fm or ListenBrainz through your server, with your own rules for when a song counts
+- **Discord**: show what you're playing on your Discord profile
+- **Home screen widget** with the current song and controls
+
+### Library and downloads
+
 - **Offline mode**: your favorites, playlists and albums stay browsable with no connection; downloaded songs play, the rest show grayed out, and it switches automatically when the server is unreachable
 - **Downloads**: albums, playlists, an artist's whole discography or single songs, in original quality or transcoded
-- **Synced lyrics**: karaoke view with tap-to-seek, word-by-word highlighting (TTML and enhanced LRC), full-screen mode, optional LRCLIB lookup
-- **Internet radio**: browse and manage your stations
-- **Cast to speakers**: UPnP/DLNA renderers and Sonos, with room grouping; local music streams to them too
-- **Playback**: gapless, crossfade, built-in equalizer, ReplayGain normalization, playback speed, sleep timer, queue with undo, shuffle, repeat, background & lock-screen controls
-- **Autoplay & mixes**: keep the music going with similar songs, or start a mix from any track
 - **Organize**: multi-select (queue, playlist or download in batch), star ratings, pinned items, play history
-- **Themes**: dark, light, the phone's own or on a schedule, with a palette of accent colors or one of your own
+- **Your year's Wrapped**: stories of your year and a shareable poster of your top artists, songs, minutes and genre, all made on the phone
+
+### Personalization
+
+- **Themes**: dark, light, the phone's own or on a schedule, with a palette of accent colors, one of your own or your wallpaper's (Material You)
 - **Make it yours**: reorder and show/hide Home sections, chips and tabs, app fonts, lyrics size, mini player buttons, swipe actions and more
-- **Android Auto** (experimental)
 - **Landscape and tablet layouts**
-- **Queue sync across devices**
-- **In 12 languages**: English, Spanish, German, Catalan, Russian, Italian, Simplified Chinese, Ukrainian, Polish, Swedish, Brazilian Portuguese, Turkish
+- **Updates from the app**: it tells you when a new version is out and installs it, with what's new
+- **In 15 languages**, see [Translations](#translations)
 
 ## FAQ
 
@@ -77,9 +106,9 @@ Android Auto. The app links to it too, from Settings › About.
 
 ## Translations
 
-More languages are welcome via pull request. See
-[TRANSLATING.md](./TRANSLATING.md) for how to add one, plus context for the
-trickier strings.
+New languages are welcome, see [TRANSLATING.md](./TRANSLATING.md).
+
+<a href="./TRANSLATING.md"><img src="https://raw.githubusercontent.com/juananzzz/resonus/i18n-status/translations.svg" alt="Translation progress per language" /></a>
 
 ## Community
 
@@ -96,3 +125,7 @@ set up the project, run it on an emulator, and open a pull request.
 Resonus is free and open source, built in my spare time. If you enjoy it and
 want to help me keep working on it, you can buy me a coffee on
 [Ko-fi](https://ko-fi.com/juananzzz).
+
+## License
+
+Resonus is licensed under the [GNU General Public License v3.0 or later](./LICENSE).

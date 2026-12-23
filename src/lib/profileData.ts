@@ -20,7 +20,9 @@ import { hashKey } from './localLibrary';
 import { closeMirrorFor } from './mirrorDb';
 import { removeMirrorCovers } from './mirrorCovers';
 import { closePodcastDb, podcastDbDir } from './podcastDb';
+import { safeKey } from './queue';
 import { primaryUrl } from './serverUrls';
+import { fileName as savedQueuesFile } from './savedQueues';
 import { closeCacheDb } from './songCacheDb';
 import { deleteItem } from './storage';
 
@@ -34,11 +36,18 @@ const SCOPED_KEYS = [
   'resonus.localFavorites',
   'resonus.localPlaylists',
   'resonus.librarySizes',
+  'resonus.localPlayCounts',
+  'resonus.idRepair',
+  'resonus.staleCheck',
 ];
+
+/** The older ones, stored as `<key>.server.<url>.<user>`. */
+const ACCOUNT_KEYS = ['resonus.queue', 'resonus.playHistory', 'resonus.recentSearches'];
 
 const DOWNLOADS_DIR = `${FileSystem.documentDirectory}downloads/`;
 const MIRROR_DIR = `${FileSystem.documentDirectory}library-mirror/`;
 const SONG_CACHE_DIR = `${FileSystem.documentDirectory}song-cache/`;
+const PODCAST_DOWNLOADS_DIR = `${FileSystem.documentDirectory}podcast-downloads/`;
 
 async function remove(uri: string): Promise<void> {
   await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
@@ -67,6 +76,10 @@ export async function deleteProfileData(auth: SubsonicAuth): Promise<void> {
   // The podcast subscriptions.
   await remove(podcastDbDir(scope));
 
+  // The episodes downloaded for that profile, which live in a folder of their
+  // own next to the database, keyed by the same hash.
+  await remove(`${PODCAST_DOWNLOADS_DIR}${scope}/`);
+
   // The song cache, index and all (#180).
   const cacheDir = `${SONG_CACHE_DIR}${scope}/`;
   await closeCacheDb(cacheDir);
@@ -88,7 +101,23 @@ export async function deleteProfileData(auth: SubsonicAuth): Promise<void> {
   // file per cover plus the index that says which id each belongs to.
   await removeMirrorCovers(scope);
 
+  // The queues that were listened to. One JSON file, next to the mirror's own
+  // rather than in a folder of its own: a queue is a list of song ids, and an
+  // id means nothing to another account, so the queues of a deleted profile
+  // would come back as songs it cannot play.
+  await remove(`${FileSystem.documentDirectory}${savedQueuesFile(scope)}`);
+
+  // The ratings read from the server.
+  await remove(`${FileSystem.documentDirectory}ratings-${scope}.json`);
+
+  // What was changed offline and never reached the server.
+  await remove(`${FileSystem.documentDirectory}offline-queue/${scope}.json`);
+
   for (const key of SCOPED_KEYS) {
     await deleteItem(`${key}.${scope}`).catch(() => {});
+  }
+  const account = `${safeKey(primaryUrl(auth))}.${safeKey(auth.username)}`;
+  for (const key of ACCOUNT_KEYS) {
+    await deleteItem(`${key}.server.${account}`).catch(() => {});
   }
 }

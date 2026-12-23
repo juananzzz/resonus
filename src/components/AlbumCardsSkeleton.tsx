@@ -46,7 +46,7 @@ export function AlbumCardsSkeleton({ width = 150, count = 6, horizontal }: Props
 
 // See `AlbumRowsSkeleton` for why `block` lives inside the factory.
 const styles = themed((colors) => {
-  const block = { backgroundColor: colors.surfaceHighlight } as const;
+  const block = { backgroundColor: colors.cardHighlight } as const;
   return {
     wrap: { paddingHorizontal: spacing.lg },
     row: { flexDirection: 'row', gap: spacing.md },

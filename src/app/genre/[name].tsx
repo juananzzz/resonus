@@ -55,6 +55,8 @@ import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import {
   colors,
+  CHIP_PAD_H,
+  CHIP_PAD_V,
   fontSize,
   radius,
   spacing,
@@ -156,7 +158,7 @@ export default function GenreScreen() {
   const download = useDownloads(useShallow((s) => groupDownloadState(s, `genre:${genre}`, [])));
   const downloadGenre = useDownloads((s) => s.downloadGenre);
   const cancelDownload = useDownloads((s) => s.cancelDownload);
-  const deleteSongs = useDownloads((s) => s.deleteSongs);
+  const deleteDownloadsOnDisk = useDownloads((s) => s.deleteDownloadsOnDisk);
   const [confirmDownload, setConfirmDownload] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
   /** While reading the genre's songs off the server, before downloading any. */
@@ -256,14 +258,7 @@ export default function GenreScreen() {
   async function deleteGenreDownloads() {
     const gathered = await gatherGenreSongs();
     if (!gathered) return;
-    const files = useDownloads.getState().files;
-    const ids = gathered.filter((s) => files[s.id]).map((s) => s.id);
-    if (ids.length === 0) {
-      toast(t('Nothing here is downloaded'));
-      return;
-    }
-    await deleteSongs(ids);
-    toast(t('{n} songs deleted', { n: ids.length }));
+    await deleteDownloadsOnDisk(gathered.map((s) => s.id));
   }
 
   /** Play and shuffle draw from the SAME pool (the genre's songs), one in the
@@ -352,7 +347,7 @@ export default function GenreScreen() {
           <BackChevron />
         )}
         <Text style={styles.title} numberOfLines={1}>
-          {selecting ? t('{n} selected', { n: selectedIds.size }) : genre}
+          {selecting ? t(selectedIds.size === 1 ? '{n} selected::one' : '{n} selected', { n: selectedIds.size }) : genre}
         </Text>
         {selecting ? (
           <Pressable
@@ -469,7 +464,7 @@ export default function GenreScreen() {
               {starting ? (
                 <ActivityIndicator color={colors.onAccent} />
               ) : (
-                <Icon name="play" size={28} color={colors.onAccent} style={{ marginLeft: 3 }} />
+                <Icon name="play" size={28} color={colors.onAccent} />
               )}
             </Pressable>
           </View>
@@ -703,7 +698,7 @@ export default function GenreScreen() {
 }
 
 const styles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -737,11 +732,11 @@ const styles = themed((colors) => ({
   chip: {
     // Asymmetric padding on purpose: even without includeFontPadding, glyphs
     // end up ~1dp low relative to the pill center (same as the browse chips).
-    paddingTop: spacing.xs - 1,
-    paddingBottom: spacing.xs + 1,
-    paddingHorizontal: spacing.md,
+    paddingTop: CHIP_PAD_V - 1,
+    paddingBottom: CHIP_PAD_V + 1,
+    paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     justifyContent: 'center',
     alignItems: 'center',
   },

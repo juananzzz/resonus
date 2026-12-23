@@ -5,6 +5,7 @@
  * salt (s), and the token (t = md5(password + salt)). This way the password
  * is never sent in the clear. See https://www.subsonic.org/pages/api.jsp
  */
+import { isJamList } from '@/lib/jam';
 import * as Crypto from 'expo-crypto';
 // Not the global `fetch`. React Native's stops delivering answers once the app
 // is in the background: measured at eleven requests sent and none resolved or
@@ -13,11 +14,15 @@ import * as Crypto from 'expo-crypto';
 // This one answers there, and honours `AbortSignal` properly with it.
 import { fetch } from 'expo/fetch';
 
+import { tg } from '@/i18n';
 import { markAbsentCovers, omitsAbsentCovers } from '@/lib/absentCovers';
-import { wordsFromCues } from '@/lib/lyricWords';
+import { commaArtistsIn } from '@/lib/artistSeparators';
+import { byFolderName } from '@/lib/librarySort';
+import { structuredSongLyrics, type ServerStructuredLyrics } from '@/lib/lyricWords';
 import { canonicalId, idWouldChange } from '@/lib/navidromeIds';
 import { netTally, timed } from '@/lib/perfLog';
 import { createSlots } from '@/lib/slots';
+import { DeadlineError, untilAborted, withDeadline } from './deadline';
 import { assertCanRequest } from './netGate';
 
 export const CLIENT_NAME = 'Resonus';
@@ -75,6 +80,11 @@ export interface SubsonicAuth {
    */
   ndPassword?: string;
   /**
+   * OpenSubsonic API key (`apiKeyAuthentication`). Replaces `u` and the
+   * token/salt, which stay empty.
+   */
+  apiKey?: string;
+  /**
    * Jellyfin (own API, see `jellyfin.ts`): session token, user id and device
    * id. In these profiles `token`/`salt` are empty.
    */
@@ -108,12 +118,16 @@ export interface Song {
   starred?: string;
   /** Play count reported by the server (OpenSubsonic). */
   playCount?: number;
+  /** Last time this user played it (OpenSubsonic, Navidrome and Jellyfin). */
+  played?: string;
   /** User rating (1-5); absent or 0 if not rated. */
   userRating?: number;
   /** Direct streaming URL (used for radio; avoids generating Subsonic URL). */
   url?: string;
   /** `url` is a file (a podcast episode), not a live station: speed applies. */
   vod?: boolean;
+  /** Set on a podcast episode: the show it belongs to, for "Go to Podcast". */
+  podcastChannelId?: string;
   /** Song genre (sent by Subsonic and Jellyfin). Used by radio so it doesn't
    *  die when similar artist tracks run out. */
   genre?: string;
@@ -210,13 +224,29 @@ export interface Song {
   };
 }
 
+/** Whether a song's `url` is a stream the phone may reach: radio yes, a
+ *  podcast episode no — its address belongs to the publisher and offline
+ *  mode says no to it like to any other request. The one rule the rows,
+ *  the queue marking and the player's source decision all read. */
+export function streamReachable(song: Song): boolean {
+  return !!song.url && !song.podcastChannelId;
+}
+
 export interface Album {
   id: string;
   name: string;
+  /**
+   * 1-5, absent if never rated. Navidrome keeps a rating per album as it does
+   * per song and per artist, and `setRating` takes the album's id (#261).
+   */
+  userRating?: number;
   artist?: string;
   artistId?: string;
   /** Album description from the comment tag (OpenSubsonic; Navidrome sends it). */
   comment?: string;
+  /** The edition, such as "Deluxe" or MusicBrainz's disambiguation (OpenSubsonic).
+   *  Navidrome also appends it to `name`; see `lib/albumVersion`. */
+  version?: string;
   /** Album artist list (OpenSubsonic extension; Navidrome sends it). */
   artists?: { id: string; name: string }[];
   coverArt?: string;
@@ -296,6 +326,12 @@ export interface Artist {
   albumCount?: number;
   starred?: string;
   /**
+   * What the artist is filed under (OpenSubsonic): the sort tag if the files
+   * have one, else the name without a leading article, so "The Knife" sorts
+   * as "knife" (#275).
+   */
+  sortName?: string;
+  /**
    * 1-5, absent if never rated. `getArtist` passes the artist element through
    * as it comes, so this only needs declaring to be read: a server that rates
    * artists (Navidrome keeps an annotation per artist, same as for a song)
@@ -316,10 +352,14 @@ export interface Playlist {
   public?: boolean;
   /** Playlist owner ("System" for Ampache stock smartlists). */
   owner?: string;
+  /** OpenSubsonic: this user can't change the tracks (smart, synced, someone else's). */
+  readonly?: boolean;
   /** Creation date (ISO); sent by Navidrome/Subsonic and the local profile. */
   created?: string;
   /** Last modification (ISO). */
   changed?: string;
+  /** Offline only: whether any of its songs can play. Unset online. */
+  availableOffline?: boolean;
 }
 
 /** Generates a random salt in hexadecimal. */
@@ -390,6 +430,25 @@ export async function makeAuth(
   };
 }
 
+/** Signs in with an OpenSubsonic API key; the server says whose it is. */
+export async function makeApiKeyAuth(
+  serverUrl: string,
+  apiKey: string,
+  serverType?: string,
+): Promise<SubsonicAuth> {
+  const auth: SubsonicAuth = {
+    serverUrl: normalizeUrl(serverUrl),
+    username: '',
+    token: '',
+    salt: '',
+    serverType,
+    apiKey: apiKey.trim(),
+  };
+  const res = await request<{ tokenInfo?: { username?: string } }>(auth, 'tokenInfo.view', {}, true);
+  auth.username = res.tokenInfo?.username ?? '';
+  return auth;
+}
+
 /** Strips trailing slash and ensures the http(s) scheme. */
 export function normalizeUrl(url: string): string {
   let u = url.trim().replace(/\/+$/, '');
@@ -398,6 +457,10 @@ export function normalizeUrl(url: string): string {
 }
 
 function authParams(auth: SubsonicAuth): URLSearchParams {
+  // The spec treats `u` next to `apiKey` as an error.
+  if (auth.apiKey) {
+    return new URLSearchParams({ apiKey: auth.apiKey, v: API_VERSION, c: CLIENT_NAME, f: 'json' });
+  }
   const base = { u: auth.username, v: API_VERSION, c: CLIENT_NAME, f: 'json' };
   // Classic auth for Ampache; token + salt for the rest.
   if (auth.password !== undefined) {
@@ -409,11 +472,12 @@ function authParams(auth: SubsonicAuth): URLSearchParams {
 function buildUrl(
   auth: SubsonicAuth,
   endpoint: string,
-  extra: Record<string, string | number | undefined> = {},
+  extra: Record<string, string | number | string[] | undefined> = {},
 ): string {
   const params = authParams(auth);
   for (const [key, value] of Object.entries(extra)) {
-    if (value !== undefined) params.set(key, String(value));
+    if (Array.isArray(value)) for (const v of value) params.append(key, v);
+    else if (value !== undefined) params.set(key, String(value));
   }
   return `${auth.serverUrl}/rest/${endpoint}?${params.toString()}`;
 }
@@ -430,7 +494,12 @@ const REQUEST_TIMEOUT_MS = 15000;
  * also ran out their timeout before leaving the phone. Two at a time leaves the
  * others free, and the timeout starts when the request does.
  */
-const AGENT_ENDPOINTS = new Set(['getSimilarSongs2.view', 'getTopSongs.view', 'getArtistInfo2.view']);
+const AGENT_ENDPOINTS = new Set([
+  'getSimilarSongs2.view',
+  'getTopSongs.view',
+  'getArtistInfo2.view',
+  'getAlbumInfo2.view',
+]);
 const agentSlots = createSlots(2);
 
 /** Makes a request and unwraps the Subsonic response. */
@@ -481,7 +550,7 @@ export const ERR_NOT_FOUND = 70;
 async function retryWithCanonicalId<T>(
   auth: SubsonicAuth,
   endpoint: string,
-  extra: Record<string, string | number | undefined>,
+  extra: Record<string, string | number | string[] | undefined>,
   allowOffline: boolean,
 ): Promise<T | null> {
   const id = extra.id;
@@ -504,7 +573,7 @@ async function retryWithCanonicalId<T>(
 async function request<T>(
   auth: SubsonicAuth,
   endpoint: string,
-  extra: Record<string, string | number | undefined> = {},
+  extra: Record<string, string | number | string[] | undefined> = {},
   allowOffline = false,
   /** Set on the retry itself, so one failure is never retried twice. */
   retried = false,
@@ -531,23 +600,26 @@ async function request<T>(
       fetch(buildUrl(auth, endpoint, extra), { signal: controller.signal }),
     );
   } catch {
+    clearTimeout(timer);
     // Counted too, and apart. A request that never arrives costs the radio the
     // same as one that does, and a phone talking to a server that is not there
     // is one of the two shapes this report exists to tell apart.
     netTally(`${endpoint} (no answer)`);
     if (controller.signal.aborted) {
-      throw new SubsonicRequestError('Server took too long to respond', true);
+      throw new SubsonicRequestError(tg('Server took too long to respond'), true);
     }
-    throw new SubsonicRequestError('Could not connect to the server', true);
+    throw new SubsonicRequestError(tg('Could not connect to the server'), true);
   } finally {
-    clearTimeout(timer);
     if (agent) agentSlots.release();
   }
 
   // Before the status is judged: an error is a request that went out and came
   // back like any other, and a storm of them is what a tally is for.
   netTally(endpoint, Number(res.headers.get('content-length')) || 0);
-  if (!res.ok) throw new SubsonicRequestError(`Network error (${res.status})`, false);
+  if (!res.ok) {
+    clearTimeout(timer);
+    throw new SubsonicRequestError(`Network error (${res.status})`, false);
+  }
   // Apart from the request: this is the part that runs on the JS thread, and
   // it grows with the size of the answer.
   //
@@ -556,14 +628,30 @@ async function request<T>(
   // response: a clone taken after `json()` has read it throws "body is already
   // used", synchronously and outside the try above, which took every request
   // with it. React Native's `fetch` let that pass; a spec-abiding one does not.
-  const json = await timed(`json ${endpoint}`, async () => {
-    if (!__DEV__) return res.json();
-    const text = await res.text();
-    console.log(`[perf] size ${endpoint} · ${Math.round(text.length / 1024)} KB`);
-    return JSON.parse(text);
-  });
+  //
+  // The deadline still runs while it reads: `expo/fetch` resolves on the
+  // headers, and the native client under it has no read timeout of its own, so
+  // a server or proxy that sends them and then stalls would otherwise leave the
+  // screen loading for good, with the offline detection never hearing of it.
+  // Raced, since the native read does not hear the abort (see `withDeadline`).
+  let json;
+  try {
+    json = await timed(`json ${endpoint}`, async () => {
+      if (!__DEV__) return Promise.race([res.json(), untilAborted(controller.signal)]);
+      const text = await Promise.race([res.text(), untilAborted(controller.signal)]);
+      console.log(`[perf] size ${endpoint} · ${Math.round(text.length / 1024)} KB`);
+      return JSON.parse(text);
+    });
+  } catch (e) {
+    if (controller.signal.aborted) {
+      throw new SubsonicRequestError(tg('Server took too long to respond'), true);
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
   const sub = json['subsonic-response'];
-  if (!sub) throw new SubsonicRequestError('Unexpected server response', false);
+  if (!sub) throw new SubsonicRequestError(tg('Unexpected server response'), false);
   if (sub.status === 'failed') {
     const code = typeof sub.error?.code === 'number' ? sub.error.code : undefined;
     if (!retried && code === ERR_NOT_FOUND) {
@@ -573,6 +661,7 @@ async function request<T>(
     throw new SubsonicRequestError(sub.error?.message ?? 'Subsonic error', false, code);
   }
   if (omitsAbsentCovers(sub)) markAbsentCovers(sub);
+  commaArtistsIn(sub);
   return sub as T;
 }
 
@@ -633,6 +722,11 @@ const lastVersionSeen = new Map<string, string>();
  * server that sends no `serverVersion` at all it is the Subsonic API level,
  * where 1.16 has nothing to do with anybody's release.
  */
+/** The release the server last reported ("0.65.0"), if it has said. */
+export function serverVersion(auth: SubsonicAuth): string | undefined {
+  return /^\d+(\.\d+)+/.exec(lastVersionSeen.get(`${auth.username}|${auth.serverUrl}`) ?? '')?.[0];
+}
+
 export function serverAtLeast(
   auth: SubsonicAuth,
   major: number,
@@ -657,7 +751,8 @@ export type AlbumListType =
   | 'byYear'
   | 'alphabeticalByName'
   | 'alphabeticalByArtist'
-  | 'starred';
+  | 'starred'
+  | 'highest';
 
 /**
  * Ordering for the Songs screen. Not every server can do all of them, which is
@@ -779,7 +874,9 @@ export async function getMusicDirectory(
       coverArt: c.coverArt,
       // Servers send 0 when they have no year for the album.
       year: c.year || undefined,
-    }));
+    }))
+    // By name, not in the order the server sent them: see byFolderName (#377).
+    .sort((x, y) => byFolderName(x.name, y.name));
   const songs = children.filter((c) => !c.isDir) as Song[];
   return { id: dir.id ?? id, name: dir.name ?? '', dirs, songs };
 }
@@ -826,8 +923,13 @@ export async function getAlbumsByGenre(
  */
 export async function getSong(auth: SubsonicAuth, id: string): Promise<Song | null> {
   try {
-    const res = await request<{ song?: Song }>(auth, 'getSong.view', { id });
-    return res.song ?? null;
+    // Without the retry under the migrated id (marked as the retry itself), and
+    // only a song that answers to the id asked. Otherwise an old id came back as
+    // the new song, the probe read the old id as still there next to the new
+    // one, and a migrated server was never concluded to have migrated: its
+    // downloads kept their old ids and read as not downloaded.
+    const res = await request<{ song?: Song }>(auth, 'getSong.view', { id }, false, true);
+    return res.song?.id === id ? res.song : null;
   } catch (e) {
     if (e instanceof SubsonicRequestError && e.code === ERR_NOT_FOUND) return null;
     throw e;
@@ -870,7 +972,15 @@ export async function getPlaylists(auth: SubsonicAuth): Promise<Playlist[]> {
   const lists = res.playlists?.playlist ?? [];
   // Ampache mixes its stock smartlists (owner "System": "Album 1*"…) with
   // the user's lists; they're hidden because they aren't editable from the app.
-  return isAmpache(auth.serverType) ? lists.filter((p) => p.owner !== 'System') : lists;
+  if (isAmpache(auth.serverType)) return lists.filter((p) => p.owner !== 'System');
+  // Nor what the phones of a Jam write to each other (see `lib/jam`).
+  return lists.filter((p) => !isJamList(p));
+}
+
+/** The playlists the phones of a Jam talk through (see `lib/jam`), all of them. */
+export async function getJamLists(auth: SubsonicAuth): Promise<Playlist[]> {
+  const res = await request<{ playlists?: { playlist?: Playlist[] } }>(auth, 'getPlaylists.view');
+  return (res.playlists?.playlist ?? []).filter(isJamList);
 }
 
 export async function getPlaylist(
@@ -956,17 +1066,37 @@ export async function reorderPlaylist(
   const params = authParams(auth);
   params.set('playlistId', id);
   for (const sid of songIds) params.append('songId', sid);
+  await postForm(auth, 'createPlaylist.view', params);
+}
+
+/** What a phone in a Jam has to say, in its own playlist. Too long for a URL. */
+export async function writeJamList(auth: SubsonicAuth, id: string, comment: string): Promise<void> {
+  const params = authParams(auth);
+  params.set('playlistId', id);
+  params.set('comment', comment);
+  params.set('public', 'true');
+  await postForm(auth, 'updatePlaylist.view', params);
+}
+
+async function postForm(auth: SubsonicAuth, endpoint: string, params: URLSearchParams): Promise<void> {
   assertCanRequest();
-  netTally('createPlaylist.view', params.toString().length);
-  const res = await fetch(`${auth.serverUrl}/rest/createPlaylist.view`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: params.toString(),
+  netTally(endpoint, params.toString().length);
+  const json = await withDeadline(REQUEST_TIMEOUT_MS, async (signal) => {
+    const res = await fetch(`${auth.serverUrl}/rest/${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params.toString(),
+      signal,
+    });
+    if (!res.ok) throw new Error(`Network error (${res.status})`);
+    return res.json();
+  }).catch((e) => {
+    throw e instanceof DeadlineError
+      ? new SubsonicRequestError(tg('Server took too long to respond'), true)
+      : e;
   });
-  if (!res.ok) throw new Error(`Error de red (${res.status})`);
-  const json = await res.json();
   const sub = json['subsonic-response'];
-  if (sub?.status === 'failed') throw new Error(sub.error?.message ?? 'Error de Subsonic');
+  if (sub?.status === 'failed') throw new Error(sub.error?.message ?? 'Subsonic error');
 }
 
 /** Removes a song from a playlist by its index (position in the list). */
@@ -1251,6 +1381,40 @@ export interface ArtistInfo {
   similarArtists: Artist[];
 }
 
+/** Where a cover can come from without handing out the server's credentials. */
+export interface PublicAlbumArt {
+  url?: string;
+  /** The album's MusicBrainz release, for the Cover Art Archive. */
+  musicBrainzId?: string;
+}
+
+/**
+ * An address for the album's cover that carries no credentials: Navidrome
+ * answers `getAlbumInfo2` with a signed `/share/img` link, the one Feishin
+ * hands to Discord too. Other servers may send an outside image or nothing.
+ * The smallest size first: Navidrome draws it on the first request, and a big
+ * one can take longer than Discord waits, which leaves an empty square.
+ */
+export async function getPublicAlbumArt(auth: SubsonicAuth, id: string): Promise<PublicAlbumArt> {
+  const res = await request<{
+    albumInfo?: {
+      largeImageUrl?: string;
+      mediumImageUrl?: string;
+      smallImageUrl?: string;
+      musicBrainzId?: string;
+    };
+  }>(auth, 'getAlbumInfo2.view', { id });
+  const info = res.albumInfo ?? {};
+  // Small first only for Navidrome's own links. Elsewhere the small one is
+  // usually Last.fm's 34 px thumbnail, which Discord shows as a blur.
+  const sizes = [info.smallImageUrl, info.mediumImageUrl, info.largeImageUrl];
+  const own = sizes.some((u) => u?.includes('/share/img'));
+  return {
+    url: (own ? sizes : sizes.reverse()).find((u) => u?.startsWith('http')),
+    musicBrainzId: info.musicBrainzId || undefined,
+  };
+}
+
 /** Extended artist info (bio, photo and similars) from getArtistInfo2. */
 export async function getArtistInfo(
   auth: SubsonicAuth,
@@ -1351,17 +1515,20 @@ export async function setRating(auth: SubsonicAuth, id: string, rating: number):
 export interface ScanStatus {
   scanning: boolean;
   count: number;
+  /** When the last scan finished, ISO. Navidrome sends it, plain Subsonic does not. */
+  lastScan?: string;
 }
 
 /** Status of the server library scan. */
 export async function getScanStatus(auth: SubsonicAuth): Promise<ScanStatus> {
-  const res = await request<{ scanStatus?: { scanning?: boolean; count?: number } }>(
+  const res = await request<{ scanStatus?: { scanning?: boolean; count?: number; lastScan?: string } }>(
     auth,
     'getScanStatus.view',
   );
   return {
     scanning: res.scanStatus?.scanning ?? false,
     count: res.scanStatus?.count ?? 0,
+    lastScan: res.scanStatus?.lastScan,
   };
 }
 
@@ -1409,6 +1576,30 @@ export interface LyricLine {
    * together they are `value`, spaces included.
    */
   words?: LyricWord[];
+  /**
+   * Backing vocals / second voices (`ooh ooh`, counter-chants): sung under
+   * this line, shown only while pronounced. Local TTML files carry them
+   * (`role="x-bg"`), as do servers as further cue lines on the same index.
+   */
+  backing?: LyricBacking[];
+  /**
+   * Starts a new stanza (verse): set from blank lines (LRC/plain text) and
+   * `div` boundaries (TTML). The list breathes a little wider above it.
+   */
+  newStanza?: boolean;
+}
+
+/**
+ * A backing vocal segment: what is sung behind the lead line, and when.
+ * Words when the source timed them (TTML does), so the reveal can wait for
+ * the actual entrance.
+ */
+export interface LyricBacking {
+  /** Milliseconds from the start of the track. */
+  start: number;
+  end?: number;
+  value: string;
+  words?: LyricWord[];
 }
 
 export interface SongLyrics {
@@ -1423,29 +1614,15 @@ export interface SongLyrics {
  *
  * Asked with `enhanced`, which version 2 of the extension answers with each
  * line's words and when they are sung (`cueLine`): Navidrome 0.63 reads those
- * out of TTML, enhanced LRC, SRT and YAML files (#165). A server without it
- * ignores the parameter and answers as before.
+ * out of TTML, enhanced LRC, SRT and YAML files (#165), backing vocals
+ * included as further cue lines sharing their lead line's index. A server
+ * without it ignores the parameter and answers as before.
  */
 export async function getLyricsBySongId(
   auth: SubsonicAuth,
   id: string,
 ): Promise<SongLyrics | null> {
-  interface CueLine {
-    /** The `line` it times. */
-    index?: number;
-    value?: string;
-    cue?: { start: number; end?: number; value?: string; byteStart?: number }[];
-  }
-  interface StructuredLyrics {
-    /** Only with `enhanced`: `main`, `translation` or `pronunciation`. */
-    kind?: string;
-    synced?: boolean;
-    /** Global offset in ms; positive = lyrics should appear earlier. */
-    offset?: number;
-    line?: { start?: number; value?: string }[];
-    cueLine?: CueLine[];
-  }
-  const res = await request<{ lyricsList?: { structuredLyrics?: StructuredLyrics[] } }>(
+  const res = await request<{ lyricsList?: { structuredLyrics?: ServerStructuredLyrics[] } }>(
     auth,
     'getLyricsBySongId.view',
     { id, enhanced: 'true' },
@@ -1455,34 +1632,7 @@ export async function getLyricsBySongId(
   const all = (res.lyricsList?.structuredLyrics ?? []).filter((l) => !l.kind || l.kind === 'main');
   const pick = all.find((l) => l.synced && l.line?.length) ?? all.find((l) => l.line?.length);
   if (!pick?.line?.length) return null;
-  const synced = !!pick.synced;
-  const offset = pick.offset ?? 0;
-  // The first cue line of each index: the spec puts the main voice ahead of
-  // the backing ones that share its line.
-  const cues = new Map<number, CueLine>();
-  if (synced) {
-    pick.cueLine?.forEach((cl, i) => {
-      const at = cl.index ?? i;
-      if (!cues.has(at)) cues.set(at, cl);
-    });
-  }
-  return {
-    synced,
-    lines: pick.line.map((ln, i) => {
-      const text = cues.get(i)?.value;
-      const cue = cues.get(i)?.cue;
-      const words = text && cue?.length ? wordsFromCues(text, cue, offset) : undefined;
-      return {
-        // The cue line's own text when it has words, since they are cut out of
-        // it, and `line` may carry the backing vocals alongside.
-        value: words && text ? text : (ln.value ?? ''),
-        ...(synced && ln.start !== undefined
-          ? { start: Math.max(0, ln.start - offset) }
-          : {}),
-        ...(words ? { words } : {}),
-      };
-    }),
-  };
+  return structuredSongLyrics(pick);
 }
 
 export interface SavedQueue {
@@ -1521,11 +1671,14 @@ export async function savePlayQueue(
     // one that grows with the queue. A mix left running all night is a body of
     // thousands of ids pushed every twenty seconds, which is worth seeing.
     netTally('savePlayQueue.view', params.toString().length);
-    await fetch(`${auth.serverUrl}/rest/savePlayQueue.view`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: params.toString(),
-    });
+    await withDeadline(REQUEST_TIMEOUT_MS, (signal) =>
+      fetch(`${auth.serverUrl}/rest/savePlayQueue.view`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString(),
+        signal,
+      }),
+    );
   } catch {
     // Best-effort; ignore network errors when saving the queue.
   }
@@ -1741,13 +1894,15 @@ export async function deleteRadioStation(
  * small circle, anything card-sized up to the player's full width, and the
  * viewer, which is the picture on its own. `thumb` is also what the palette
  * asks for, so the tint of a list comes from the file the list already has.
+ * The default is `card`, one of the three: a caller that omits `size` must
+ * not invent a fourth one, it would split the cache.
  */
 export const COVER = { thumb: 200, card: 600, full: 1200 } as const;
 
 export function coverArtUrl(
   auth: SubsonicAuth,
   id: string | undefined,
-  size = 300,
+  size: number = COVER.card,
 ): string | undefined {
   if (!id) return undefined;
   return buildUrl(auth, 'getCoverArt.view', { id, size });
@@ -1823,7 +1978,7 @@ function parseJukeboxStatus(raw: unknown): JukeboxStatus {
 async function jukeboxControl(
   auth: SubsonicAuth,
   action: string,
-  extra: Record<string, string | number | undefined> = {},
+  extra: Record<string, string | number | string[] | undefined> = {},
 ): Promise<JukeboxStatus> {
   const res = await request<{ jukeboxStatus?: unknown; jukeboxPlaylist?: unknown }>(
     auth,
@@ -1835,8 +1990,13 @@ async function jukeboxControl(
 }
 
 export const jukeboxStatus = (auth: SubsonicAuth) => jukeboxControl(auth, 'status');
-/** Replaces the server's playlist with a single track (library id). */
-export const jukeboxSet = (auth: SubsonicAuth, id: string) => jukeboxControl(auth, 'set', { id });
+/** Replaces the server's playlist with these tracks (library ids), in order. */
+export const jukeboxSet = (auth: SubsonicAuth, ids: string[]) => jukeboxControl(auth, 'set', { id: ids });
+/** Appends tracks to the end of the server's playlist. */
+export const jukeboxAdd = (auth: SubsonicAuth, ids: string[]) => jukeboxControl(auth, 'add', { id: ids });
+/** Removes one entry of the server's playlist; the current one keeps playing. */
+export const jukeboxRemove = (auth: SubsonicAuth, index: number) =>
+  jukeboxControl(auth, 'remove', { index });
 export const jukeboxStart = (auth: SubsonicAuth) => jukeboxControl(auth, 'start');
 export const jukeboxStop = (auth: SubsonicAuth) => jukeboxControl(auth, 'stop');
 /** Skips to the given index (with optional offset in seconds within the track). */
@@ -1845,6 +2005,34 @@ export const jukeboxSkip = (auth: SubsonicAuth, index: number, offsetSec = 0) =>
 export const jukeboxSetGain = (auth: SubsonicAuth, gain: number) =>
   jukeboxControl(auth, 'setGain', { gain: Math.max(0, Math.min(1, gain)) });
 
+interface UserRoles {
+  jukeboxRole?: boolean;
+  shareRole?: boolean;
+}
+
+/**
+ * `getUser` for the signed-in account, shared. Both role checks below ask for
+ * it, and they ask at the same moment on every start: one request answers
+ * both. Kept a minute, so that a role is never read from a stale answer for
+ * long, and dropped on failure so that the next ask goes to the server again.
+ */
+const userRoles = new Map<string, { at: number; p: Promise<UserRoles | undefined> }>();
+const USER_ROLES_TTL = 60_000;
+
+function getUserRoles(auth: SubsonicAuth): Promise<UserRoles | undefined> {
+  const key = `${auth.serverUrl}\n${auth.username}`;
+  const hit = userRoles.get(key);
+  if (hit && Date.now() - hit.at < USER_ROLES_TTL) return hit.p;
+  const p = request<{ user?: UserRoles }>(auth, 'getUser.view', { username: auth.username }).then(
+    (res) => res.user,
+  );
+  userRoles.set(key, { at: Date.now(), p });
+  p.catch(() => {
+    if (userRoles.get(key)?.p === p) userRoles.delete(key);
+  });
+  return p;
+}
+
 /**
  * Does the server allow jukebox mode for this user? Deduced from the
  * `jukeboxRole` returned by `getUser`. Any failure (missing endpoint,
@@ -1852,10 +2040,7 @@ export const jukeboxSetGain = (auth: SubsonicAuth, gain: number) =>
  */
 export async function hasJukeboxRole(auth: SubsonicAuth): Promise<boolean> {
   try {
-    const res = await request<{ user?: { jukeboxRole?: boolean } }>(auth, 'getUser.view', {
-      username: auth.username,
-    });
-    return res.user?.jukeboxRole === true;
+    return (await getUserRoles(auth))?.jukeboxRole === true;
   } catch {
     return false;
   }
@@ -1890,6 +2075,18 @@ export async function createShare(
   return { id: share.id, url: share.url };
 }
 
+/** The public link of a share made elsewhere (see `createTranscodedShare`). */
+export async function getShareUrl(auth: SubsonicAuth, id: string): Promise<string> {
+  const res = await request<{ shares?: { share?: { id: string; url?: string }[] } }>(
+    auth,
+    'getShares.view',
+    {},
+  );
+  const url = res.shares?.share?.find((s) => s.id === id)?.url;
+  if (!url) throw new SubsonicRequestError('The server did not return a link', false);
+  return url;
+}
+
 /**
  * Can this user create shares? From the `shareRole` of `getUser`, the same way
  * jukebox is detected. Any failure (endpoint missing, sharing disabled on the
@@ -1898,10 +2095,7 @@ export async function createShare(
  */
 export async function hasShareRole(auth: SubsonicAuth): Promise<boolean> {
   try {
-    const res = await request<{ user?: { shareRole?: boolean } }>(auth, 'getUser.view', {
-      username: auth.username,
-    });
-    return res.user?.shareRole === true;
+    return (await getUserRoles(auth))?.shareRole === true;
   } catch (e) {
     // A server that answered and said no is an answer, and `false` is the right
     // one. A connection that never got there is not, and answering `false` for
@@ -1926,14 +2120,30 @@ export interface PodcastChannel {
   imageUrl?: string;
   /** The channel's own web page, not the feed file. */
   siteUrl?: string;
-  /** The feed this was read from. Absent for a channel read another way. */
-  feedUrl?: string;
+  /** The feed this was read from, and the identity of the show: the id is a
+   *  hash of it. A show is only ever opened through that address. */
+  feedUrl: string;
   /** How many episodes are stored. */
   episodeCount?: number;
   /** When the newest stored episode was published. */
   lastPublishedAt?: number;
-  /** When the feed was last read. */
+  /** When the feed was last read — a re-read is asked for past three days. */
   refreshedAt?: number;
+  /** When a read first landed an episode of this show. The episodes whose own
+   *  `firstSeenAt` reaches this are the ones the row marks as new: the moments
+   *  belong to the same read, so "new" means "came over with the last sync that
+   *  landed something". Deliberately not set by the read that files the show
+   *  for the first time — a whole feed arriving at once would wear a badge
+   *  under every title and say nothing. */
+  newSinceAt?: number;
+  /** What the last read got back to re-ask for it: sent again as
+   *  `if-none-match`/`if-modified-since`, so a feed that answers "unchanged"
+   *  costs a header, not its whole body. */
+  etag?: string;
+  lastModified?: string;
+  /** The show's picture on disk, filed by the read that brought the address.
+   *  Drawn instead of `imageUrl`, so manual offline still has a file. */
+  artFile?: string;
   /** Why the last read failed, if it did. */
   error?: string;
 }
@@ -1947,11 +2157,41 @@ export interface PodcastEpisode {
   description?: string;
   /** Publication date, in ms since the epoch. */
   publishedAt?: number;
+  /** The feed's own episode number (`itunes:episode`), when it gave one. */
+  episode?: number;
+  /** When a read first landed this episode, in ms since the epoch — the
+   *  device's own first sighting, which is not the same moment as `publishedAt`:
+   *  a publisher re-dates an old item, back-catalogs a season, or ships no date,
+   *  and the row then prints a date that says nothing about when the episode
+   *  appeared. The row that wears the "new" mark reads this, not the date. */
+  firstSeenAt?: number;
   /** Seconds. */
   duration?: number;
   /** The enclosure, played as `Song.url`. */
   url?: string;
   mimeType?: string;
-  size?: number;
-  imageUrl?: string;
+}
+
+/**
+ * Gives the signed-in user a new password (`changePassword`). Any user may
+ * change their own; the server does not ask for the current one, so the caller
+ * checks it against what the profile holds first (`matchesSaved`).
+ */
+export async function changePassword(auth: SubsonicAuth, password: string): Promise<void> {
+  await request(auth, 'changePassword.view', {
+    username: auth.username,
+    password: `enc:${hexEncodeUtf8(password)}`,
+  });
+}
+
+/**
+ * Whether `password` is the one this profile signs in with, from what it holds:
+ * the cleartext if it keeps one, else the token it was salted into. Undefined
+ * when it holds neither (an API key), so there is nothing to compare.
+ */
+export async function matchesSaved(auth: SubsonicAuth, password: string): Promise<boolean | undefined> {
+  if (auth.password !== undefined) return auth.password === password;
+  if (!auth.token || !auth.salt) return undefined;
+  const token = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.MD5, password + auth.salt);
+  return token === auth.token;
 }

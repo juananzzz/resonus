@@ -14,12 +14,13 @@ import {
   Keyboard,
   Pressable,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { FlatList as GHFlatList } from 'react-native-gesture-handler';
 
 import { getAlbumList, searchAlbums, type Album, type AlbumListType } from '@/api/data';
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
+import * as Local from '@/lib/localQueries';
 import { AlbumCard } from '@/components/AlbumCard';
 import { AlbumCardsSkeleton } from '@/components/AlbumCardsSkeleton';
 import { AlbumRow } from '@/components/AlbumRow';
@@ -32,7 +33,6 @@ import { useSettings } from '@/store/settings';
 import {
   colors,
   fontSize,
-  radius,
   spacing,
   SCREEN_BOTTOM_PADDING,
   themed,
@@ -43,6 +43,7 @@ import { listPerf } from '@/lib/listPerf';
 import { BackChevron } from '@/components/BackChevron';
 import { BrowseFrame, useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
 import { BrowseToolbar } from '@/components/BrowseToolbar';
+import { SearchBox } from '@/components/SearchBox';
 import { useBrowseSort } from '@/hooks/useBrowseSort';
 import { useGridColumns } from '@/hooks/useGridColumns';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
@@ -68,16 +69,15 @@ const SEARCH_COUNT = 50;
 /** Delay before querying the server: without this it'd be one request per keystroke. */
 const DEBOUNCE_MS = 300;
 
-// Same orders, in the same order, as Artists: they're sibling screens and
-// seeing them listed differently felt jarring. 'alphabeticalByArtist' was dropped
-// for this reason, by symmetry: it has no equivalent in Artists, where sorting
-// by artist is exactly what A-Z already does.
+// The same orders as Artists, plus album artist, which Artists has no use for
+// (its A-Z is that) and other clients offer (#327).
 const SORTS: { key: AlbumListType; label: string }[] = [
   { key: 'recent', label: 'Recently played' },
   { key: 'frequent', label: 'Most played::albums' },
   { key: 'newest', label: 'Recently added' },
   { key: 'byYear', label: 'New releases' },
   { key: 'alphabeticalByName', label: 'A-Z' },
+  { key: 'alphabeticalByArtist', label: 'Album artist' },
   { key: 'random', label: 'Shuffle' },
 ];
 
@@ -90,7 +90,16 @@ export default function BrowseAlbumsScreen() {
   return <AlbumsBrowser />;
 }
 
-export function AlbumsBrowser({ embedded, actionRef, searchOpen }: BrowserProps) {
+/**
+ * `downloaded` lists what the downloads catalog holds, online too (#310). An
+ * album with one song saved is in it, and opens whole.
+ */
+export function AlbumsBrowser({
+  embedded,
+  actionRef,
+  searchOpen,
+  downloaded,
+}: BrowserProps & { downloaded?: boolean }) {
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
@@ -105,9 +114,9 @@ export function AlbumsBrowser({ embedded, actionRef, searchOpen }: BrowserProps)
    */
   const { sort: sortParam } = useLocalSearchParams<{ sort?: string }>();
   const [sort, setSort] = useBrowseSort<AlbumListType>(
-    'browseAlbums',
+    downloaded ? 'downloadedAlbums' : 'browseAlbums',
     SORTS.map((s) => s.key),
-    'recent',
+    downloaded ? 'newest' : 'recent',
     sortFromParam(sortParam),
   );
   const layout = useSettings((s) => s.browseAlbumsLayout);
@@ -122,8 +131,9 @@ export function AlbumsBrowser({ embedded, actionRef, searchOpen }: BrowserProps)
 
   const { data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery({
-      queryKey: ['browseAlbums', sort],
-      queryFn: ({ pageParam }) => getAlbumList(sort, PAGE, pageParam),
+      queryKey: [downloaded ? 'downloadedAlbums' : 'browseAlbums', sort],
+      queryFn: ({ pageParam }) =>
+        (downloaded ? Local.getAlbumList : getAlbumList)(sort, PAGE, pageParam),
       initialPageParam: 0,
       getNextPageParam: (last, pages) =>
         last.length === PAGE ? pages.length * PAGE : undefined,
@@ -131,7 +141,8 @@ export function AlbumsBrowser({ embedded, actionRef, searchOpen }: BrowserProps)
       // «Recently played» changes with every listen: refreshes on returning to
       // the screen so it feels alive (other orders change little and keep the
       // global staleTime of 5 min).
-      refetchOnMount: sort === 'recent' ? 'always' : undefined,
+      // Downloads change with no word to this list, and asking costs no network.
+      refetchOnMount: downloaded || sort === 'recent' ? 'always' : undefined,
     });
 
   // ── Pull-down search ───────────────────────────────────────────────────
@@ -141,6 +152,7 @@ export function AlbumsBrowser({ embedded, actionRef, searchOpen }: BrowserProps)
   // would only look at already-scrolled pages — it would seem to work and
   // leave half the library out. So it asks the server.
   const listRef = useRef<GHFlatList<Album>>(null);
+  useScrollTopOnReselect(embedded ? 'explore' : 'browse-albums', listRef);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
 
@@ -158,8 +170,8 @@ export function AlbumsBrowser({ embedded, actionRef, searchOpen }: BrowserProps)
     isError: searchError,
     refetch: refetchSearch,
   } = useQuery({
-    queryKey: ['searchAlbums', debounced],
-    queryFn: () => searchAlbums(debounced, SEARCH_COUNT),
+    queryKey: [downloaded ? 'searchDownloadedAlbums' : 'searchAlbums', debounced],
+    queryFn: () => (downloaded ? Local.searchAlbums : searchAlbums)(debounced, SEARCH_COUNT),
     enabled: canFetch && debounced.length > 0,
   });
 
@@ -210,7 +222,7 @@ export function AlbumsBrowser({ embedded, actionRef, searchOpen }: BrowserProps)
           <Text style={styles.title}>{t('Albums')}</Text>
           {/* Takes the same width as the back chevron so the title stays
               centered; there used to be an empty slot of the same width here. */}
-          <View style={styles.headerAction}>{viewButton}</View>
+          <View style={styles.headerAction} />
         </View>
       )}
 
@@ -218,33 +230,14 @@ export function AlbumsBrowser({ embedded, actionRef, searchOpen }: BrowserProps)
           In the tab the magnifier asks for it (see `useSearchBox`). */}
       {showSearch ? (
         <View style={styles.searchRow}>
-          <View style={styles.searchBar}>
-            <Icon name="search" size={18} color={colors.textMuted} />
-            <TextInput
-              style={styles.input}
-              placeholder={t('Find an album')}
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={query}
-              onChangeText={setQuery}
-              onFocus={() => setSearching(true)}
-              returnKeyType="search"
-              // Embedded it was opened on purpose, so the keyboard is what
-              // comes next; on the screen it would cover the list on arrival.
-              autoFocus={embedded}
-            />
-            {query.length > 0 ? (
-              <Pressable
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={t('Clear')}
-                onPress={() => setQuery('')}
-              >
-                <Icon name="close-circle" size={18} color={colors.textMuted} />
-              </Pressable>
-            ) : null}
-          </View>
+          <SearchBox
+            style={{ flex: 1 }}
+            placeholder={t('Find an album')}
+            value={query}
+            onChangeText={setQuery}
+            onFocus={() => setSearching(true)}
+            autoFocus={embedded}
+          />
           {/* Only on its own screen. In the tab the magnifier has turned into
               an X, and a second way out beside the box is one too many. */}
           {searching && !embedded ? (
@@ -263,7 +256,9 @@ export function AlbumsBrowser({ embedded, actionRef, searchOpen }: BrowserProps)
           options={SORTS}
           value={sort}
           onChange={setSort}
-          play={{ source: t('Library'), href: '/browse/albums' }}
+          view={viewButton}
+          // It plays the server's library, which is not this list.
+          play={downloaded ? undefined : { source: t('Library'), href: '/browse/albums' }}
         />
       )}
 
@@ -311,6 +306,8 @@ export function AlbumsBrowser({ embedded, actionRef, searchOpen }: BrowserProps)
                 title={t('No results')}
                 subtitle={t('No results for “{q}”', { q: query.trim() })}
               />
+            ) : downloaded && sort !== 'frequent' && sort !== 'recent' ? (
+              <EmptyState icon="download-outline" title={t('Nothing here is downloaded')} />
             ) : sort === 'frequent' || sort === 'recent' ? (
               <EmptyState
                 icon="play-outline"
@@ -356,17 +353,6 @@ const styles = themed((colors) => ({
     // The gap to the row below is part of the height, not an outer margin.
     paddingBottom: spacing.md,
   },
-  searchBar: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    height: 44,
-    backgroundColor: colors.surfaceHighlight,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-  },
-  input: { flex: 1, color: colors.text, fontSize: fontSize.md, paddingVertical: 0 },
   searchCancel: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
   list: {
     paddingHorizontal: spacing.lg,

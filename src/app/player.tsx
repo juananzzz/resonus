@@ -1,10 +1,13 @@
 /** Full-screen player (modal): cover art, progress and controls. */
+import { albumHref } from '@/lib/albumHref';
+import { playerArtworkLayout } from '@/lib/artworkLayout';
+import { useArtworkAnimationAllowed } from '@/hooks/useArtworkMotionAllowed';
 import Icon from '@/components/Icon';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useIsFocused, useRouter } from 'expo-router';
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -30,54 +33,72 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { CACHED_COVER, COVER, songCoverUrl, star, unstar, type Song } from '@/api/data';
+import { CACHED_COVER, COVER, canGoIntoPlaylist, songCoverUrl, star, unstar, type Song } from '@/api/data';
+import { episodeHeart, heartedSong, togglePodcastHeart } from '@/api/podcasts';
 import { ArtistPlayerCard } from '@/components/ArtistPlayerCard';
 import { AudioQualityBadge } from '@/components/AudioQualityBadge';
-import { ChromeSilver } from '@/components/Chrome';
 import { SeekBar } from '@/components/SeekBar';
-import { Cover, useRedrawOnReturn, useSettledSource } from '@/components/Cover';
+import { Cover, coverRadius, useRedrawOnReturn, useSettledSource } from '@/components/Cover';
+import {
+  AnimatedArtworkBackground,
+  AnimatedArtworkView,
+  canPlayAnimatedCovers,
+} from '@/components/AnimatedArtworkView';
 import { ExplicitBadge } from '@/components/ExplicitBadge';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { CoverLyrics, LyricsCard } from '@/components/LyricsCard';
 import { MarqueeText } from '@/components/MarqueeText';
+import { JamCatchUp, JamControl, JamCoverPeople, JamFloats, useJamWaiting } from '@/components/jam/JamPlayer';
 import { OutputSheet } from '@/components/OutputSheet';
 import { SpeedSheet } from '@/components/SpeedSheet';
 import { StarRating } from '@/components/StarRating';
+import { StatusBar } from 'expo-status-bar';
+import { BleedArtwork } from '@/components/BleedArtwork';
+import { useArtworkEdgeColor } from '@/hooks/useArtworkEdgeColor';
 import { useAnimatedCover } from '@/hooks/useAnimatedCover';
-import { toneOf, useDominantColor } from '@/hooks/useDominantColor';
+import { useAnimatedArtwork } from '@/hooks/useAnimatedArtwork';
+import { useAudioRoute } from '@/hooks/useAudioRoute';
+import { toneOf, useCoverWash, useDominantColor } from '@/hooks/useDominantColor';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useLyrics } from '@/hooks/useLyrics';
 import { useScreenSize } from '@/hooks/useScreenSize';
-import { useT } from '@/i18n';
-import { revealOffset } from '@/lib/playerReveal';
+import { secondsLabel, useT } from '@/i18n';
+import { playerOnTop, revealOffset } from '@/lib/playerReveal';
 import { artistTargets } from '@/lib/artistNav';
+import { routeLook } from '@/lib/audioRouteTypes';
 import { formatGroupedDeviceLabel } from '@/lib/format';
 import { applyStarChange, resyncFavorites } from '@/lib/favoritesCache';
 import { haptic } from '@/lib/haptics';
+import { SkipPeek } from '@/components/SkipPeek';
 import { localHttpAvailable } from '@/lib/localHttp';
 import { pushOnce } from '@/lib/pushOnce';
 import { pushOrReplace } from '@/lib/pushOrReplace';
+import { usePodcastFavoriteIds } from '@/lib/podcastFavorites';
 import { getItem, setItem } from '@/lib/storage';
+import { requestSearchFocus } from '@/lib/tabOrigin';
 import { useArtistPicker } from '@/store/artistPicker';
 import { useAuthStore } from '@/store/auth';
+import { jamAvailable, jamName, leaderOf, useJam } from '@/store/jam';
+import { openJamSheet } from '@/store/jamSheet';
 import { useJukebox } from '@/store/jukebox';
 import {
   currentSong,
   mixSeedOf,
+  peekSkip,
   playingQueued,
   SOURCE_FAVORITES,
   SOURCE_HISTORY,
   useLiveInfo,
   usePlayerStore,
 } from '@/store/player';
+import { usePlaylistPicker } from '@/store/playlistPicker';
 import { useSettings, type CoverTapAction } from '@/store/settings';
 import { useSongMenu } from '@/store/songMenu';
 import { useToast } from '@/store/toast';
 import { useUpnp } from '@/store/upnp';
 import {
   BACKGROUND_TINTS,
-  chrome,
   colors,
   fontSize,
   radius,
@@ -87,7 +108,6 @@ import {
   transparentOf,
   useTheme,
   useThemeMode,
-  useThemeSpec,
 } from '@/theme';
 import { motion } from '@/theme/motion';
 
@@ -101,6 +121,14 @@ const COVER_MIN = 200;
  * cover sits a touch high, which reads better than dead centre.
  */
 const COVER_TOP_SHARE = 0.4;
+/**
+ * The least room between the cover and the rating under it. Above that floor
+ * the spare height is shared out evenly between the three gaps the rating
+ * makes (over the cover, cover to stars, stars to title), so the stars sit in
+ * the middle of what is left instead of hanging off the artwork with a hole
+ * under them (#259).
+ */
+const STARS_GAP_MIN = spacing.md;
 /** How far a finger has to travel across the cover to count as a skip. */
 const SWIPE_SHARE = 0.25;
 const DISMISS_THRESHOLD = 120;
@@ -133,6 +161,12 @@ getItem(LAYOUT_KEY)
 // How much of the lyrics card peeks below the first page (invites swipe).
 const LYRICS_PEEK = 56;
 /**
+ * Up to this much bottom inset is a gesture handle (24), which may sit on the
+ * peeking card. Above it are buttons (48), which the card has to clear or
+ * they cover its title (#379).
+ */
+const GESTURE_INSET_MAX = 32;
+/**
  * Crossfade between one blurred backdrop and the next. Long on purpose: the
  * background changing is not an event, it is the room's light following the
  * song. Nothing is ever asked to fade while this one is still running (see
@@ -147,9 +181,11 @@ function CircleButton({
   name,
   label,
   onPress,
+  color = colors.text,
 }: {
   name: keyof typeof Icon.glyphMap;
   label: string;
+  color?: string;
   onPress: (e: GestureResponderEvent) => void;
 }) {
   return (
@@ -160,7 +196,7 @@ function CircleButton({
       accessibilityLabel={label}
       onPress={onPress}
     >
-      <Icon name={name} size={22} color={colors.text} />
+      <Icon name={name} size={22} color={color} />
     </Pressable>
   );
 }
@@ -185,6 +221,7 @@ function SleepButton({ onPress, color }: { onPress: () => void; color: string })
   const t = useT();
   const endsAt = usePlayerStore((s) => s.sleepEndsAt);
   const atSongEnd = usePlayerStore((s) => s.sleepAtSongEnd);
+  const songsLeft = usePlayerStore((s) => s.sleepSongsLeft);
   const [, tick] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     if (!endsAt) return;
@@ -213,7 +250,7 @@ function SleepButton({ onPress, color }: { onPress: () => void; color: string })
       sub.remove();
     };
   }, [endsAt]);
-  const on = !!endsAt || atSongEnd;
+  const on = !!endsAt || atSongEnd || songsLeft > 0;
   return (
     <Pressable
       hitSlop={10}
@@ -227,6 +264,10 @@ function SleepButton({ onPress, color }: { onPress: () => void; color: string })
         <Text style={styles.speedText}>
           {`${Math.max(1, Math.ceil((endsAt - Date.now()) / 60_000))}′`}
         </Text>
+      ) : songsLeft > 1 ? (
+        // Songs left rather than minutes: the count is what this timer has.
+        // At one, the lit moon alone says "end of this song", as it always did.
+        <Text style={styles.speedText}>{`${songsLeft}♪`}</Text>
       ) : null}
     </Pressable>
   );
@@ -254,6 +295,19 @@ export default function PlayerScreen() {
   useSettings((s) => s.appFont); // re-render when font changes
   const router = useRouter();
   const isFocused = useIsFocused();
+  const { reveal } = useLocalSearchParams<{ reveal?: string }>();
+  // Only a pull out of the mini player places it. A value left over from a
+  // pull that never got its player would open this one off the screen: an
+  // invisible sheet over the app taking every touch (#324).
+  useLayoutEffect(() => {
+    if (!reveal) revealOffset.value = -1;
+  }, [reveal]);
+  useEffect(() => {
+    playerOnTop.current = isFocused;
+    return () => {
+      playerOnTop.current = false;
+    };
+  }, [isFocused]);
   const song = usePlayerStore(currentSong);
   const live = useLiveInfo(song);
   const source = usePlayerStore((s) => s.source);
@@ -271,6 +325,14 @@ export default function PlayerScreen() {
   const toggle = usePlayerStore((s) => s.toggle);
   const next = usePlayerStore((s) => s.next);
   const previous = usePlayerStore((s) => s.previous);
+  // Holding next or previous shows where it would go, without going.
+  const [peek, setPeek] = useState<{ song: Song; dir: 'next' | 'previous' } | null>(null);
+  const holdPeek = (dir: 'next' | 'previous') => {
+    const target = peekSkip(dir);
+    if (!target) return;
+    haptic('light');
+    setPeek({ song: target, dir });
+  };
   const seekTo = usePlayerStore((s) => s.seekTo);
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
@@ -279,6 +341,7 @@ export default function PlayerScreen() {
   const openMenu = useSongMenu((s) => s.open);
   const openArtistPicker = useArtistPicker((s) => s.open);
   const t = useT();
+  const lang = useSettings((s) => s.language);
   const showQualityBadge = useSettings((s) => s.showAudioQuality);
   const showRating = useSettings((s) => s.showRating);
   const showAlbumInfo = useSettings((s) => s.showAlbumInfo);
@@ -294,7 +357,9 @@ export default function PlayerScreen() {
   const coverDoubleTapAction = useSettings((s) => s.coverDoubleTapAction);
   const marqueeTitles = useSettings((s) => s.marqueeTitles);
   const playerButtons = useSettings((s) => s.playerButtons);
-  const spreadButtons = useSettings((s) => s.playerButtonsLayout === 'spread');
+  const coverCorners = useSettings((s) => s.coverCorners);
+  const buttonsLayout = useSettings((s) => s.playerButtonsLayout);
+  const spreadButtons = buttonsLayout === 'spread';
   const local = useLocalProfile();
   // The local profile can cast now that the phone serves its own files
   // (`lib/localHttp`), so the only reason left to hide the button there is a
@@ -303,6 +368,16 @@ export default function PlayerScreen() {
   const seekButtonsSec = useSettings((s) => s.seekButtonsSec);
   const serverType = useAuthStore((s) => s.auth?.serverType);
   const hasAccount = useAuthStore((s) => !!s.auth);
+  const canJam = useAuthStore((s) => jamAvailable(s.auth, s.offline));
+  const jamRole = useJam((s) => s.role);
+  const jamCount = useJam((s) => s.state?.members.length ?? 0);
+  const jamLeader = useJam((s) => leaderOf(s.state)?.user ?? '');
+  const jamPaused = useJam((s) => s.paused);
+  const jamWaiting = useJamWaiting();
+  // A follower without the controls gets a vote and a way to add instead.
+  // Shuffle and repeat belong to whoever leads, whatever the others may do.
+  const inOthersJam = useJam((s) => s.role === 'guest');
+  const jamHeld = useJam((s) => s.role === 'guest' && s.state?.ctl !== 'all');
   const upnpDevices = useUpnp((s) => s.devices);
   const upnpConnectedDevice = useUpnp((s) =>
     s.connected ? s.devices.find((device) => device.id === s.deviceId) ?? null : null,
@@ -321,6 +396,16 @@ export default function PlayerScreen() {
   }, [upnpConnectedDevice, upnpDevices]);
   const jukeboxActive = useJukebox((s) => s.active);
   const remoteDevice = upnpDevice ?? (jukeboxActive ? t('Server speakers (Jukebox)') : null);
+  // Not casting, and only if asked for (#274), the phone's own output when it
+  // is worth naming (headphones, the car): its icon on the devices button and
+  // its name beside it, the way a cast target shows. The speaker keeps the
+  // plain button.
+  const showLocalOutput = useSettings((s) => s.showLocalOutput);
+  const audioRoute = useAudioRoute();
+  const routeShown =
+    remoteDevice || !showLocalOutput || !audioRoute ? null : routeLook(audioRoute.kind);
+  const localDevice = routeShown ? audioRoute?.name || t(routeShown.fallback) : null;
+  const deviceLabel = remoteDevice ?? localDevice;
   const [outputOpen, setOutputOpen] = useState(false);
   // The speed sheet holds its own visibility (see `SheetModal`): opening it
   // repaints the modal and not this screen, which is the whole reason the
@@ -344,6 +429,12 @@ export default function PlayerScreen() {
   // Whether it draws anything is the card's own question (it needs a
   // biography), and the room below is kept either way, as for the lyrics.
   const wantsArtistCard = !!song?.artistId && showArtistCard;
+  // The room below the first page goes by the settings, not by the song: a
+  // track with no artist to ask about moved the controls and the bottom row
+  // up a peek's worth, for that one track (#259). A station keeps it too,
+  // although it has neither card: going from songs to the radio and back
+  // moved the whole player the same way (#258).
+  const cardRoom = showLyricsCard || showArtistCard;
   /**
    * The heart's state, and it does not ask whether the file is on the phone.
    *
@@ -360,29 +451,65 @@ export default function PlayerScreen() {
    * there is a song.
    */
   const favIds = useFavoriteIds(!!song);
+  // A podcast episode's heart is the device's own, filed in SQLite, so it reads
+  // from the podcast favorites rather than the server's starred list.
+  const podcastFav = usePodcastFavoriteIds(!!song?.podcastChannelId);
 
   // The data layer resolves the cover: from the server (online) or from the
   // local index by album (offline). Base64 is no longer stored per song.
   // A radio has no album, but the station may carry its own image (the server
   // holds it, so it's the same one every client shows).
+  const playerFullBleed = useSettings((s) => s.playerFullBleed);
+  const motionMode = useSettings((s) => s.animatedArtworkMode);
+  // Off, the player costs what it always did: the size `warmArtwork` already
+  // loaded, and no edge sampling.
+  const mayBleed = playerFullBleed || motionMode === 'fullBleed';
   const coverOf = (s?: Song | null) =>
-    s ? songCoverUrl(s, COVER.card) : undefined;
+    s ? songCoverUrl(s, mayBleed ? COVER.full : COVER.card) : undefined;
   const cover = coverOf(song);
   // Spotify-style background: gradient from the cover's dominant color
   // (toggle in Settings → Theme). The color transitions smoothly on song
   // change: a flat color is animated and the gradient toward the background is
   // a fixed overlay (same look as animating the gradient, which can't be done).
+  const { width: screenW, height: screenH, landscape } = useScreenSize();
   const background = useSettings((s) => s.playerBackground);
   const colorBackground = background === 'color';
-  const animatedCoverBg = useSettings((s) => s.animatedCoverBackground);
+  const [headerHeight, setHeaderHeight] = useState(64);
+  const bottomEdge = useArtworkEdgeColor(mayBleed ? cover : undefined);
+  const topEdge = useArtworkEdgeColor(mayBleed ? cover : undefined, 'top', true);
+  const motionAllowed = useArtworkAnimationAllowed();
   // An animated cover (GIF, animated WebP, APNG) can take the whole screen
   // instead of playing inside the square, with a still copy of itself next to
-  // the title. Off by default. A cover that is only in the image cache
+  // the title, when its background mode is selected. A cover only in the image cache
   // (`CACHED_COVER`, offline) is not a URL and would leave the background
   // empty, so it keeps the ordinary layout, where `Cover` knows how to read it.
   const { isAnimated: isAnimatedDetected, onCoverLoad } = useAnimatedCover(cover);
-  const isAnimatedCover =
-    animatedCoverBg && isAnimatedDetected && !!cover && !cover.startsWith(CACHED_COVER);
+  const animatedCovers = useSettings((s) => s.animatedCovers);
+  const animatedImage = animatedCovers && isAnimatedDetected && !!cover && !cover.startsWith(CACHED_COVER);
+  // HLS cover clips from the animated-artwork endpoint win over sniffed
+  // GIF/WebP: they were asked for, so they are the animated cover when the
+  // background option is on — fullscreen video with a still copy by the
+  // title, same as the GIF path. With the option off the clip plays inside
+  // the square instead.
+  // Only a clip this build can play, with clip videos on: otherwise the
+  // background drew nothing while the still cover stood aside for it, and
+  // the player had no cover at all.
+  // Android has no switch for it (an empty server is the same thing), so a
+  // value left off there by an older build is not obeyed.
+  const animatedCoverVideo = useSettings((s) => s.animatedCoverVideo || Platform.OS !== 'ios');
+  const fetchedClips = useAnimatedArtwork(song);
+  const animatedClips = animatedCoverVideo && canPlayAnimatedCovers() ? fetchedClips : null;
+  const artworkLayout = playerArtworkLayout({
+    motionMode, hasMotion: animatedImage || !!animatedClips?.square,
+    staticFullBleed: playerFullBleed, hasCover: !!cover, landscape,
+  });
+  const fullBleed = artworkLayout === 'fullBleed';
+  const isAnimatedCover = artworkLayout === 'background' && animatedImage;
+  // The original background variant uses the square clip. Full bleed fits it
+  // inside the artwork frame; cover mode renders it only in the carousel.
+  const animatedVideoBackground = artworkLayout !== 'cover' ? animatedClips?.square : null;
+  const topRgb = /^#[\da-f]{6}$/i.test(topEdge) ? [1, 3, 5].map((i) => parseInt(topEdge.slice(i, i + 2), 16)) : [0, 0, 0];
+  const headerInk = fullBleed ? (topRgb[0] * 0.299 + topRgb[1] * 0.587 + topRgb[2] * 0.114 > 155 ? '#171717' : '#ffffff') : colors.text;
   // The backdrop holds the previous artwork on purpose while the next decodes,
   // so on its own it cannot tell "not decoded yet" from "never will be". Coming
   // back from the background is the second case (see `useRedrawOnReturn`), and
@@ -399,32 +526,26 @@ export default function PlayerScreen() {
     BACKDROP_FADE,
   );
   const backdrop = useRedrawOnReturn(backdropRef, backdropSource.shown);
+  const wash = useCoverWash(backdropSource.shown);
   const animatedBg = useRedrawOnReturn(animatedBgRef, isAnimatedCover ? cover : undefined);
   // The full-screen animated cover needs the colour too, whatever the
   // background setting says: the gradient under it fades into that colour.
-  const dominant = useDominantColor(colorBackground || isAnimatedCover ? cover : undefined);
+  // And under the blurred cover: it paints the frames before the picture has
+  // decoded, so the screen opens on the cover's colour rather than on grey.
+  const dominant = useDominantColor(
+    colorBackground || background === 'cover' || isAnimatedCover || !!animatedVideoBackground ? cover : undefined,
+  );
   const lightMode = useThemeMode() === 'light';
   // Play, the played part of the bar and, on light, the controls: pale with a
   // deep icon on dark, deep with a pale icon on light. Neutral whatever
   // background shade is picked, so they never pick up its hue.
   const tintBase = BACKGROUND_TINTS.neutral.dark.surfaceHighlight;
   const playFill = lightMode ? toneOf(tintBase, 0.22, 0.2) : toneOf(tintBase, 0.9, 0.3);
-  // A theme can draw the play button in its accent or in silver, and then
-  // the bar takes the accent too.
-  const theme = useThemeSpec();
-  const playStyle = theme?.playButton ?? 'default';
-  const playInk = playStyle === 'silver'
-    ? chrome.ink
-    : playStyle === 'accent'
-      ? colors.onAccent
-      : lightMode
-      ? toneOf(tintBase, 0.97, 0.2)
-      : toneOf(tintBase, 0.14, 0.3);
+  const playInk = lightMode ? toneOf(tintBase, 0.97, 0.2) : toneOf(tintBase, 0.14, 0.3);
   const ink = lightMode ? toneOf(tintBase, 0.2, 0.2) : colors.text;
-  // Under the blurred artwork the flat colour is irrelevant, but it still
-  // paints the frame before the image decodes, so it stays dark rather than
-  // flashing the old grey.
-  const targetBg = colorBackground ? dominant : background === 'cover' ? colors.background : colors.playerPlain;
+  // Under the blurred artwork the flat colour is only seen until the image
+  // decodes: the cover's own colour, so the blur fades in over its own hue.
+  const targetBg = fullBleed ? bottomEdge : colorBackground || background === 'cover' ? dominant : colors.playerPlain;
   const bgColor = useSharedValue(targetBg);
   useEffect(() => {
     // reduceMotion Never: the color fade is part of the look and some devices
@@ -453,10 +574,12 @@ export default function PlayerScreen() {
   // too, and it is the controls that keep clear of the navigation bar (see
   // `styles.bottom` below).
   const insets = useSafeAreaInsets();
-  // Measured as it draws, so turning the phone while the player is open lays
-  // it out for the screen it is on now (#131).
-  const { width: screenW, height: screenH, landscape } = useScreenSize();
   const approxPageH = screenH - insets.top;
+  // The card's peek already lies over the navigation bar, so the bar is not
+  // kept clear a second time above it: that took the bar's height from the
+  // cover with gesture navigation and left the card under the buttons with
+  // three-button navigation (#379).
+  const peekRoom = LYRICS_PEEK + (insets.bottom > GESTURE_INSET_MAX ? insets.bottom : 0);
   /** What the open before this one measured, if it was on this screen. */
   const remembered = lastLayout?.for === screenH ? lastLayout : null;
   const [pageH, setPageH] = useState(remembered?.pageH ?? 0);
@@ -469,6 +592,8 @@ export default function PlayerScreen() {
    * below it — including any row added in the future, with no constants to
    * keep in sync.
    */
+  /** Where the cover really ends up in its slot: centred there on its side. */
+  const [coverY, setCoverY] = useState(0);
   const [coverBoxH, setCoverBoxH] = useState(remembered?.coverH ?? 0);
   /** And how wide it is, which stops being the screen the moment the cover and
    *  the controls sit side by side. */
@@ -479,15 +604,9 @@ export default function PlayerScreen() {
    *  What is remembered may be wrong, and the cover must not be seen correcting
    *  itself: that is the jump. */
   const [laidOut, setLaidOut] = useState(false);
-  // Another screen under an open player: what was measured describes the old
-  // one, so it goes and the page falls back to the estimate.
-  useEffect(() => {
-    if (lastLayout?.for === screenH) return;
-    setPageH(0);
-    setCoverBoxH(0);
-    setCoverBoxW(0);
-    setStarsH(0);
-  }, [screenH]);
+  // Turned on its side with the player open, all of these are measured again on
+  // their own. Clearing them here did it after the new ones had arrived, and
+  // the cover stayed pinned to the top.
   // The cover's size and vertical offset both come from the measured slot
   // (`coverBoxH`) and the page height (`pageH`), neither known on the first
   // paint. Rendered eagerly, the cover flashes full-width pinned to the top and
@@ -611,8 +730,8 @@ export default function PlayerScreen() {
   const jumpTo = usePlayerStore((s) => s.jumpTo);
   const index = usePlayerStore((s) => s.index);
   const queueLen = usePlayerStore((s) => s.queue.length);
-  const canPrev = queueLen > 1 && index > 0;
-  const canNext = queueLen > 1 && (index < queueLen - 1 || repeat === 'all');
+  const canPrev = !jamHeld && queueLen > 1 && index > 0;
+  const canNext = !jamHeld && queueLen > 1 && (index < queueLen - 1 || repeat === 'all');
   // Neighbors in the queue, so the carousel can show them when dragging. Absent
   // at the edges (no wrap), so there's nothing to drag toward past the ends.
   // Stable references: only re-renders if the song changes.
@@ -753,6 +872,18 @@ export default function PlayerScreen() {
     const current = usePlayerStore.getState();
     const track = currentSong(current);
     if (!track) return;
+    // A podcast episode: the device's own SQLite favorite, no server starring.
+    if (track.podcastChannelId) {
+      const next = !podcastFav.has(track.id);
+      haptic('medium');
+      try {
+        await togglePodcastHeart(track.id, 'episode', track.podcastChannelId);
+        useToast.getState().show(next ? t('Added to favorites') : t('Removed from favorites'));
+      } catch {
+        useToast.getState().show(t("Couldn't complete the action"));
+      }
+      return;
+    }
     const next = !(favIds ? favIds.has(track.id) : !!track.starred);
     haptic('medium');
     applyStarChange('song', track.id, next, track);
@@ -794,8 +925,8 @@ export default function PlayerScreen() {
         // On iOS the player modal is replaced (a push out of it would land the
         // album in a sheet); elsewhere it is the guarded push it always was.
         if (song?.albumId) {
-          if (Platform.OS === 'ios') pushOrReplace(`/album/${song.albumId}`, 'player');
-          else pushOnce(`/album/${song.albumId}`);
+          if (Platform.OS === 'ios') pushOrReplace(albumHref(song), 'player');
+          else pushOnce(albumHref(song));
         }
         break;
       default:
@@ -898,22 +1029,39 @@ export default function PlayerScreen() {
   // The central list wins when loaded (refreshes when starred from any
   // screen); `song.starred` from the queue becomes stale, so it only serves
   // as a fallback for local songs or while loading.
-  const favorited = favIds ? favIds.has(song.id) : !!song.starred;
+  const favorited = heartedSong(song, podcastFav, favIds);
+  // The heart writes the device's own SQLite favorite for an episode, so the
+  // button is told which show it belongs to.
+  const podcastHeart = episodeHeart(song);
+  /**
+   * What holding the heart does: opens the app's playlist sheet with this song
+   *  (#286). Nothing about the favourite happens in a hold, and the sheet is
+   *  the one mounted in the root layout, so opening it is a store write and not
+   *  a navigation: the player stays where it is with the sheet over it.
+   *
+   *  A station and a podcast episode are handed nothing: their id names no
+   *  track a playlist can name (`canGoIntoPlaylist`), so their heart stays a
+   *  tap and a hold does nothing, as it always did.
+   */
+  const openPlaylistSheet = canGoIntoPlaylist(song)
+    ? () => usePlaylistPicker.getState().open([song])
+    : undefined;
   // What the header announces, most specific first (#65). A song added by hand
   // is the queue's own, so the queue is what it says, and only for as long as
   // that song plays. A mix that autoplay grew takes over next, since by then
   // the source underneath is the album that ran out. Otherwise it is the source
-  // as before: a station says "Radio", the two sentinels are translated, and a
+  // as before: a station says "Stations", the two sentinels are translated, and a
   // queue that never had a source (one recovered from the server) leaves
-  // "NOW PLAYING" as it did.
+  // "NOW PLAYING" as it did. A podcast episode is a file, not a station, so it
+  // names its show (the source) exactly as an album names its record.
   const sourceLabel = queuedNow
     ? t('Queue')
     : mixSeed
       ? t('Mix of “{name}”', { name: mixSeed.title })
       : !source
         ? null
-        : song.url
-          ? t('Radio')
+        : song.url && !song.vod
+          ? t('Stations')
           : source === SOURCE_FAVORITES
             ? t('Favorites')
             : source === SOURCE_HISTORY
@@ -945,14 +1093,25 @@ export default function PlayerScreen() {
   // the top first. Side by side the slot is half the screen, which is why the
   // cap is measured rather than taken from the screen (#131).
   const coverMax = (landscape ? screenW / 2 : screenW) - spacing.xl * 2;
+  const starsBlock = canRate ? starsH + STARS_GAP_MIN : 0;
   const coverSize = coverBoxH
-    ? Math.max(COVER_MIN, Math.min(coverBoxW || coverMax, coverBoxH - (canRate ? starsH : 0)))
+    ? Math.max(COVER_MIN, Math.min(coverBoxW || coverMax, coverBoxH - starsBlock))
     : coverMax;
+  const coverCorner = coverRadius(coverCorners, coverSize);
   // Left-over height once the cover and the stars have taken their share, split
   // between the two sides. Padding doesn't feed back into the measurement: the
   // slot's height comes from `flex: 1`, not from its contents.
-  const coverSlack = Math.max(0, coverBoxH - coverSize - (canRate ? starsH : 0));
-  const coverTopPad = Math.round(coverSlack * COVER_TOP_SHARE);
+  const coverSlack = Math.max(0, coverBoxH - coverSize - starsBlock);
+  // With the rating the spare height goes in three equal parts, so what the
+  // eye sees above the cover, under it and under the stars is the same. The
+  // first already has the top bar's padding and the slot's own margin in it,
+  // and the second the stars' floor. Without the rating, the old split.
+  const aboveCover = spacing.md + spacing.lg;
+  const evenGap = (coverSlack + aboveCover + STARS_GAP_MIN) / 3;
+  const coverTopPad = canRate
+    ? Math.round(Math.max(0, evenGap - aboveCover))
+    : Math.round(coverSlack * COVER_TOP_SHARE);
+  const starsGap = canRate ? Math.round(Math.max(STARS_GAP_MIN, evenGap)) : 0;
   const duration = durationSec || song.duration || 0;
   const repeatActive = repeat !== 'off';
   /**
@@ -974,17 +1133,155 @@ export default function PlayerScreen() {
   // and the speed button while not at 1×, and then it is there.
   const buttonOn = (key: string) => playerButtons.some((b) => b.key === key && b.enabled);
   const menuOptions = () => ({
-    showLyrics: canOpenLyrics,
+    // Lyrics like devices and speed: in the menu when its button is not on screen.
+    showLyrics: canOpenLyrics && !buttonOn('lyrics'),
     queue: true,
     devices: !buttonOn('devices') && canDevices && !remoteDevice ? () => setOutputOpen(true) : undefined,
     speed: !buttonOn('speed') && canSpeed && speed === 1 ? () => openSpeedSheet.current() : undefined,
   });
 
+  /** One button of the bottom row, or nothing when it is hidden. */
+  const bottomButton = ({ key, enabled }: { key: string; enabled: boolean }) => {
+    switch (key) {
+      case 'devices':
+        // Connected to a remote device it's always shown: it's the
+        // only way to disconnect the cast. Never disabled any more:
+        // downloads cast from the phone, so offline there is
+        // something to send, and going offline mid-cast used to
+        // leave the way out barred.
+        return (enabled && canDevices) || remoteDevice ? (
+          <Pressable
+            key={key}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('Devices')}
+            onPress={() => setOutputOpen(true)}
+            style={styles.deviceRow}
+          >
+            <Icon
+              name={routeShown?.icon ?? 'laptop-outline'}
+              size={26}
+              color={deviceLabel ? colors.accent : ink}
+            />
+            {deviceLabel ? (
+              <Text style={[styles.deviceName, { color: colors.accent }]} numberOfLines={1}>
+                {deviceLabel}
+              </Text>
+            ) : null}
+          </Pressable>
+        ) : null;
+      case 'lyrics':
+        return enabled ? (
+          <Pressable
+            key={key}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('Lyrics')}
+            disabled={!canOpenLyrics}
+            onPress={() => pushOnce('/lyrics')}
+            style={[styles.bottomButton, !canOpenLyrics && styles.bottomButtonOff]}
+          >
+            <Icon name="mic-outline" size={26} color={ink} />
+          </Pressable>
+        ) : null;
+      case 'speed':
+        // Also while hidden, as long as the speed is not 1×: a mode
+        // that is on has to be seen to be turned off.
+        return enabled || speed !== 1 ? (
+          <Pressable
+            key={key}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('Playback speed')}
+            disabled={!canSpeed}
+            onPress={() => openSpeedSheet.current()}
+            style={[styles.bottomButton, !canSpeed && styles.bottomButtonOff]}
+          >
+            <Icon
+              name="speedometer-outline"
+              size={26}
+              color={speed === 1 ? ink : colors.accent}
+            />
+            {/* The number only once it says something, in the accent
+                like the device name beside its own icon. */}
+            {speed === 1 ? null : <Text style={styles.speedText}>{`${speed}×`}</Text>}
+          </Pressable>
+        ) : null;
+      case 'sleep':
+        return enabled ? (
+          <SleepButton
+            key={key}
+            color={ink}
+            onPress={() => openMenu(song, undefined, { ...menuOptions(), sleep: true })}
+          />
+        ) : null;
+      case 'jam':
+        // Always there while in one: it is the way to the others, and out.
+        return (enabled && canJam) || jamRole !== 'off' ? (
+          <Pressable
+            key={key}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('Jam')}
+            onPress={openJamSheet}
+            style={styles.bottomButton}
+          >
+            <Icon name="people-outline" size={26} color={jamRole === 'off' ? ink : colors.accent} />
+          </Pressable>
+        ) : null;
+      case 'queue':
+        return enabled ? (
+          <Pressable
+            key={key}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('View queue')}
+            onPress={() => pushOnce('/queue')}
+            style={styles.bottomButton}
+          >
+            <Icon name="layers-outline" size={26} color={ink} />
+          </Pressable>
+        ) : null;
+    }
+    return null;
+  };
+  // Devices on the left and the rest on the right (#259), when there is a
+  // devices button to put there: without one the row is grouped as before.
+  const devicesShown = buttonOn('devices') && canDevices ? true : !!remoteDevice;
+  const splitRow = buttonsLayout === 'split' && devicesShown;
+
   return (
     <GestureDetector gesture={dismissPan}>
       <Animated.View style={[styles.root, rootStyle]}>
-        <Animated.View style={[StyleSheet.absoluteFill, bgStyle]} />
-        {isAnimatedCover && cover ? (
+        {fullBleed ? <StatusBar style={headerInk === '#171717' ? 'dark' : 'light'} /> : null}
+        {fullBleed ? (
+          // Match the cover gradient's endpoint in the same React render.
+          // A separately animated base can retain its old shade on return
+          // from the background, exposing a hard edge below the artwork.
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: bottomEdge }]} />
+        ) : (
+          <Animated.View style={[StyleSheet.absoluteFill, bgStyle]} />
+        )}
+        {fullBleed && !inlineLyrics ? (
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, animatedBgStyle]}>
+            <View style={{ height: insets.top + headerHeight, backgroundColor: topEdge }} />
+            <BleedArtwork uri={cover} width={screenW} height={screenW} color={bottomEdge}
+              topColor={topEdge} video={animatedVideoBackground} autoplay={animatedCovers} onAnimatedDetected={onCoverLoad} />
+          </Animated.View>
+        ) : animatedVideoBackground && cover ? (
+          /* The endpoint clip itself, unblurred, over the whole screen. */
+          <Animated.View style={[StyleSheet.absoluteFill, animatedBgStyle]}>
+            <AnimatedArtworkBackground key={animatedVideoBackground} square={animatedVideoBackground} fallbackUri={cover} />
+            {/* Its bottom edge fades into the cover's own colour, so the
+                picture ends somewhere instead of being cut off. Inside the
+                same wrapper: it has to travel with it. */}
+            <LinearGradient
+              colors={[transparentOf(dominant), dominant]}
+              style={StyleSheet.absoluteFill}
+              locations={[0.7, 1]}
+            />
+          </Animated.View>
+        ) : isAnimatedCover && cover ? (
           /* The animated cover itself, unblurred, over the whole screen. */
           <Animated.View style={[StyleSheet.absoluteFill, animatedBgStyle]}>
             <Image
@@ -994,6 +1291,7 @@ export default function PlayerScreen() {
               style={StyleSheet.absoluteFill}
               contentFit="cover"
               transition={BACKDROP_FADE}
+              autoplay={motionAllowed}
               onDisplay={animatedBg.onDisplay}
             />
             {/* Its bottom edge fades into the cover's own colour, so the
@@ -1030,13 +1328,13 @@ export default function PlayerScreen() {
                 would swallow the text. It darkens under the dark appearance
                 and lightens under the light one, since what has to survive it
                 is the page's own text colour either way. */}
-            <View style={styles.coverScrim} />
+            <View style={[styles.coverScrim, { backgroundColor: wash }]} />
           </>
         ) : null}
         {/* Only the lower half, where the controls are: the top is left to
             the cover's colour. */}
         <LinearGradient
-          colors={[colors.background + '00', colors.background + 'B3'] as const}
+          colors={fullBleed ? [transparentOf(bottomEdge), bottomEdge] : [colors.background + '00', colors.background + 'B3']}
           locations={[0.45, 1]}
           style={StyleSheet.absoluteFill}
         />
@@ -1087,19 +1385,20 @@ export default function PlayerScreen() {
             //
             // The cost is the strip of empty background under a song with no
             // lyrics. That is the same trade as before, taken the other way: the
-            // gap is quiet, the layout jumping on every skip is not. Only a radio
-            // (no lyrics ever, `wantsLyricsCard` false) gets the room back.
+            // gap is quiet, the layout jumping on every skip is not. A radio,
+            // with no lyrics ever, keeps the room as well (`cardRoom`).
             height:
-              (pageH || approxPageH) - (wantsLyricsCard || wantsArtistCard ? LYRICS_PEEK : 0),
+              (pageH || approxPageH) - (cardRoom ? peekRoom : 0),
           }}
         >
-        <View style={styles.topBar}>
-          <CircleButton name="chevron-down" label={t('Close')} onPress={() => router.back()} />
+        <View style={styles.topBar} onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
+          <CircleButton color={headerInk} name="chevron-down" label={t('Close')} onPress={() => router.back()} />
           <Pressable
             style={styles.topTitleWrap}
-            disabled={!canOpenSource}
-            accessibilityRole={canOpenSource ? 'button' : undefined}
+            disabled={!canOpenSource && jamRole === 'off'}
+            accessibilityRole={canOpenSource || jamRole !== 'off' ? 'button' : undefined}
             onPress={() => {
+              if (jamRole !== 'off') return openJamSheet();
               if (!canOpenSource) return;
               // The queue goes on top of the player, like its own button does:
               // you are looking at where this song sits, not leaving for
@@ -1113,15 +1412,24 @@ export default function PlayerScreen() {
               router.navigate(sourceHref as never);
             }}
           >
-            {sourceLabel ? (
+            {jamRole !== 'off' ? (
               <>
-                <Text style={styles.topLabel}>{t('PLAYING FROM')}</Text>
-                <Text style={styles.topSource} numberOfLines={1}>
+                <Text style={[styles.topLabel, { color: headerInk }]} numberOfLines={1}>
+                  {(jamRole === 'lead' ? t('Your Jam') : t("{name}'s Jam", { name: jamName(jamLeader) })).toUpperCase()}
+                </Text>
+                <Text style={[styles.topSource, { color: headerInk }]} numberOfLines={1}>
+                  {jamWaiting ?? t('{count} listening', { count: jamCount })}
+                </Text>
+              </>
+            ) : sourceLabel ? (
+              <>
+                <Text style={[styles.topLabel, { color: headerInk }]}>{t('PLAYING FROM')}</Text>
+                <Text style={[styles.topSource, { color: headerInk }]} numberOfLines={1}>
                   {sourceLabel}
                 </Text>
               </>
             ) : (
-              <Text style={styles.topTitle}>{t('NOW PLAYING')}</Text>
+              <Text style={[styles.topTitle, { color: headerInk }]}>{t('NOW PLAYING')}</Text>
             )}
           </Pressable>
           {/* Both of these used to sit behind `song.localUri && !offline`, meant
@@ -1145,10 +1453,16 @@ export default function PlayerScreen() {
             // Swapped: the heart takes the corner. It only reports state here —
             // tapping it still works, it's just the awkward spot to reach.
             <View style={styles.topFavorite}>
-              <FavoriteButton id={song.id} starred={favorited} size={24} />
+              <FavoriteButton
+                id={song.id}
+                starred={favorited}
+                podcast={podcastHeart}
+                size={24}
+                hold={openPlaylistSheet}
+              />
             </View>
           ) : (
-            <CircleButton name="ellipsis-horizontal" label={t('More options')} onPress={() => openMenu(song, undefined, menuOptions())} />
+            <CircleButton color={headerInk} name="ellipsis-horizontal" label={t('More options')} onPress={() => openMenu(song, undefined, menuOptions())} />
           )}
         </View>
 
@@ -1165,7 +1479,8 @@ export default function PlayerScreen() {
             styles.coverWrap,
             landscape && styles.coverColumn,
             {
-              paddingTop: coverTopPad,
+              paddingTop: fullBleed ? 0 : coverTopPad,
+              ...(fullBleed ? { marginTop: 0 } : {}),
               // Side by side the cover is the thing that reaches the bottom
               // edge, and the navigation bar is down there: in a column it was
               // the block of controls that kept clear of it for both.
@@ -1184,8 +1499,11 @@ export default function PlayerScreen() {
                 panel's content only changes off-screen and a fade is pointless
                 here. An animated cover is not here at all: it is the background,
                 and the empty slot it leaves is what the picture shows through. */}
-            <Animated.View style={[{ width: coverSize, height: coverSize }, coverAppearStyle]}>
-              {!isAnimatedCover ? (
+            <Animated.View
+              style={[{ width: fullBleed ? screenW - insets.left - insets.right : coverSize, height: fullBleed ? Math.max(coverSize, coverBoxH - starsBlock) : coverSize }, coverAppearStyle]}
+              onLayout={(e) => setCoverY(e.nativeEvent.layout.y)}
+            >
+              {!fullBleed && !isAnimatedCover && !animatedVideoBackground ? (
                 paneStyles.map((paneStyle, k) => {
                   const rel = paneRel(k);
                   const paneSong = rel === 0 ? song : rel === 1 ? nextSong : prevSong;
@@ -1195,15 +1513,27 @@ export default function PlayerScreen() {
                       {/* With lyrics in place the cover is hidden: the lyrics
                           (transparent background) sit on top of the player background. */}
                       {paneSong && !inlineLyrics ? (
+                        <>
                         <Cover
                           uri={paneCover}
                           size={coverSize}
                           contentFit={fitCoverArt ? 'contain' : 'cover'}
                           transition={0}
-                          autoplay={rel === 0}
+                          // An endpoint clip provides the motion: a webp
+                          // underneath stays a still poster instead of playing
+                          // a second animation behind (or through) it.
+                          autoplay={rel === 0 && !animatedClips?.square}
                           onAnimatedDetected={rel === 0 ? onCoverLoad : undefined}
                           placeholderIcon={paneSong.url ? 'radio' : 'musical-notes'}
                         />
+                        {rel === 0 && animatedClips?.square ? (
+                          <AnimatedArtworkView
+                            square={animatedClips.square}
+                            size={coverSize}
+                            corner={coverCorner}
+                          />
+                        ) : null}
+                        </>
                       ) : null}
                     </Animated.View>
                   );
@@ -1211,6 +1541,16 @@ export default function PlayerScreen() {
               ) : null}
             </Animated.View>
           </GestureDetector>
+          {jamRole !== 'off' && !inlineLyrics ? (
+            <View
+              style={[styles.jamOverCover, { top: coverY, width: coverSize, height: coverSize }]}
+              pointerEvents="box-none"
+            >
+              {jamPaused ? <JamCatchUp /> : null}
+              <JamFloats height={coverSize} />
+              <JamCoverPeople ring={colors.background} inside={landscape} />
+            </View>
+          ) : null}
           {/* Lyrics in place of the cover (setting): same frame, on top. */}
           {inlineLyrics && canLyrics ? (
             <View style={[styles.lyricsOverlay, { height: coverSize }]}>
@@ -1226,13 +1566,14 @@ export default function PlayerScreen() {
             // above it is still resolving is what put the stars on screen at
             // one height and then moved them.
             <Animated.View
-              style={[styles.belowCover, coverAppearStyle]}
+              style={[styles.belowCover, { marginTop: fullBleed ? STARS_GAP_MIN : starsGap }, coverAppearStyle]}
               onLayout={(e) => setStarsH(e.nativeEvent.layout.height)}
             >
               <StarRating
+                kind="song"
                 id={song.id}
                 rating={song.userRating}
-                size={20}
+                size={24}
                 onRated={(r) => rateSong(song.id, r)}
               />
             </Animated.View>
@@ -1242,23 +1583,26 @@ export default function PlayerScreen() {
         {/* The bottom inset is kept here rather than on the page: the
             scroll has to reach the bottom edge for the lyrics card, and it is
             this block, the last thing on the first page, that must not end up
-            under the navigation bar. */}
+            under the navigation bar. With a card below, the card's room
+            (`peekRoom`) already holds the bar. */}
         <View
           style={[
             styles.bottom,
             landscape && styles.bottomColumn,
             // With no card peeking below, the row of buttons would sit on the
             // navigation bar; the room comes out of the spare height above.
+            // Over a card it sits close to it and a little further from the
+            // controls, which is what reads as one row belonging to the card's
+            // edge rather than to the controls (#259).
             {
-              paddingBottom:
-                insets.bottom + (wantsLyricsCard || wantsArtistCard ? spacing.md : spacing.xl),
+              paddingBottom: cardRoom ? 0 : insets.bottom + spacing.xl,
             },
           ]}
         >
           <View style={styles.meta}>
             {/* With the cover on the wall behind, a still copy of it sits by
                 the title, the height of the two lines of text. */}
-            {isAnimatedCover && cover ? (
+            {artworkLayout === 'background' && (isAnimatedCover || animatedVideoBackground) && cover ? (
               <Cover
                 uri={cover}
                 size={MINI_COVER}
@@ -1273,7 +1617,7 @@ export default function PlayerScreen() {
                 <Pressable
                   style={styles.tapText}
                   hitSlop={6}
-                  onPress={() => pushOrReplace(`/album/${song.albumId}`, 'player')}
+                  onPress={() => pushOrReplace(albumHref(song), 'player')}
                 >
                   <MarqueeText text={title} style={styles.title} enabled={marqueeTitles} />
                 </Pressable>
@@ -1290,7 +1634,7 @@ export default function PlayerScreen() {
                           ? openArtistPicker(targets)
                           : pushOrReplace(`/artist/${targets[0].id}`, 'player');
                 const goAlbum = song.albumId
-                  ? () => pushOrReplace(`/album/${song.albumId}`, 'player')
+                  ? () => pushOrReplace(albumHref(song), 'player')
                   : undefined;
                 return (
                   <>
@@ -1349,7 +1693,13 @@ export default function PlayerScreen() {
                 onPress={() => openMenu(song, undefined, menuOptions())}
               />
             ) : (
-              <FavoriteButton id={song.id} starred={favorited} size={26} />
+              <FavoriteButton
+                id={song.id}
+                starred={favorited}
+                podcast={podcastHeart}
+                size={26}
+                hold={openPlaylistSheet}
+              />
             )}
           </View>
 
@@ -1363,38 +1713,47 @@ export default function PlayerScreen() {
               which is large: cover, gradient, quality badge, controls, queue
               sheet (#50). The seek buttons read the position when they are
               pressed instead of subscribing to it. */}
-          <SeekBar
-            duration={duration}
-            style={styles.progress}
-            tint={theme ? colors.accent : playFill}
-          />
+          <SeekBar duration={duration} style={styles.progress} tint={playFill} />
 
-          <View style={styles.controls}>
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={t('Shuffle')}
-              onPress={toggleShuffle}
-            >
-              <Icon
-                name="shuffle"
-                size={26}
-                color={shuffle ? colors.accent : ink}
-              />
-            </Pressable>
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={t('Previous')}
-              onPress={previous}
-            >
-              <Icon name="play-skip-back" size={34} color={ink} />
-            </Pressable>
-            {seekButtonsSec > 0 ? (
+          {/* Lifted while the card is up, which sits over the seek bar. */}
+          <View style={[styles.controls, peek && styles.controlsOver]}>
+            {peek ? <SkipPeek key={`${peek.dir}:${peek.song.id}`} song={peek.song} dir={peek.dir} /> : null}
+            {jamHeld ? (
+              <JamControl icon="heart" label={t('Vote')} color={ink} onPress={() => pushOnce('/queue')} />
+            ) : (
+              <>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Shuffle')}
+                  onPress={toggleShuffle}
+                  disabled={inOthersJam}
+                  style={inOthersJam && { opacity: 0.35 }}
+                >
+                  <Icon
+                    name="shuffle"
+                    size={26}
+                    color={shuffle ? colors.accent : ink}
+                  />
+                </Pressable>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Previous')}
+                  onPress={previous}
+                  onLongPress={() => holdPeek('previous')}
+                  delayLongPress={300}
+                  onPressOut={() => setPeek(null)}
+                >
+                  <Icon name="play-skip-back" size={34} color={ink} />
+                </Pressable>
+              </>
+            )}
+            {seekButtonsSec > 0 && !jamHeld ? (
               <Pressable
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel={t('Back {n} seconds', { n: seekButtonsSec })}
+                accessibilityLabel={t('Back {count}', { count: secondsLabel(seekButtonsSec, lang) })}
                 onPress={() =>
                   seekTo(
                     Math.max(0, usePlayerStore.getState().positionSec - seekButtonsSec),
@@ -1409,12 +1768,7 @@ export default function PlayerScreen() {
               </Pressable>
             ) : null}
             <Pressable
-              style={[
-                styles.playButton,
-                playStyle === 'silver'
-                  ? styles.playButtonChrome
-                  : { backgroundColor: playStyle === 'accent' ? colors.accent : playFill },
-              ]}
+              style={[styles.playButton, { backgroundColor: playFill }]}
               accessibilityRole="button"
               accessibilityLabel={isPlaying ? t('Pause') : t('Play')}
               onPress={toggle}
@@ -1439,8 +1793,7 @@ export default function PlayerScreen() {
                   way in. Centred as it comes, the icon still reads as pushed
                   right, so the box itself moves left - padding on the right,
                   the only side with room to take it. */}
-              {playStyle === 'silver' ? <ChromeSilver /> : null}
-              {isBuffering ? (
+              {isBuffering || jamWaiting ? (
                 <ActivityIndicator size="small" color={playInk} />
               ) : (
                 <Icon
@@ -1451,11 +1804,11 @@ export default function PlayerScreen() {
                 />
               )}
             </Pressable>
-            {seekButtonsSec > 0 ? (
+            {seekButtonsSec > 0 && !jamHeld ? (
               <Pressable
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel={t('Forward {n} seconds', { n: seekButtonsSec })}
+                accessibilityLabel={t('Forward {count}', { count: secondsLabel(seekButtonsSec, lang) })}
                 onPress={() =>
                   // Cap before the end: skipping past didJustFinish manually
                   // would leave auto-advance without triggering.
@@ -1473,26 +1826,46 @@ export default function PlayerScreen() {
                 />
               </Pressable>
             ) : null}
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={t('Next')}
-              onPress={next}
-            >
-              <Icon name="play-skip-forward" size={34} color={ink} />
-            </Pressable>
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={t('Repeat')}
-              onPress={cycleRepeat}
-            >
-              <Icon
-                name={repeat === 'one' ? 'repeat-outline' : 'repeat'}
-                size={26}
-                color={repeatActive ? colors.accent : ink}
+            {jamHeld ? (
+              <JamControl
+                icon="add"
+                label={t('Add song')}
+                color={ink}
+                onPress={() => {
+                  requestSearchFocus();
+                  router.back();
+                  router.navigate('/search');
+                }}
               />
-            </Pressable>
+            ) : (
+              <>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Next')}
+                  onPress={next}
+                  onLongPress={() => holdPeek('next')}
+                  delayLongPress={300}
+                  onPressOut={() => setPeek(null)}
+                >
+                  <Icon name="play-skip-forward" size={34} color={ink} />
+                </Pressable>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Repeat')}
+                  onPress={cycleRepeat}
+                  disabled={inOthersJam}
+                  style={inOthersJam && { opacity: 0.35 }}
+                >
+                  <Icon
+                    name={repeat === 'one' ? 'repeat-outline' : 'repeat'}
+                    size={26}
+                    color={repeatActive ? colors.accent : ink}
+                  />
+                </Pressable>
+              </>
+            )}
           </View>
 
           {/* Grouped in the middle, each one where it always is: one that
@@ -1501,101 +1874,22 @@ export default function PlayerScreen() {
           <View
             style={[
               styles.bottomRow,
-              spreadButtons && styles.bottomRowSpread,
+              (spreadButtons || splitRow) && styles.bottomRowSpread,
               // Set a little apart from the controls, in the room the padding
               // below gave up.
-              !(wantsLyricsCard || wantsArtistCard) && { marginTop: spacing.xl },
+              { marginTop: cardRoom ? spacing.lg : spacing.xl },
             ]}
           >
-            {playerButtons.map(({ key, enabled }) => {
-              switch (key) {
-                case 'devices':
-                  // Connected to a remote device it's always shown: it's the
-                  // only way to disconnect the cast. Never disabled any more:
-                  // downloads cast from the phone, so offline there is
-                  // something to send, and going offline mid-cast used to
-                  // leave the way out barred.
-                  return (enabled && canDevices) || remoteDevice ? (
-                    <Pressable
-                      key={key}
-                      hitSlop={10}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('Devices')}
-                      onPress={() => setOutputOpen(true)}
-                      style={styles.deviceRow}
-                    >
-                      <Icon
-                        name="laptop-outline"
-                        size={26}
-                        color={remoteDevice ? colors.accent : ink}
-                      />
-                      {remoteDevice ? (
-                        <Text style={[styles.deviceName, { color: colors.accent }]} numberOfLines={1}>
-                          {remoteDevice}
-                        </Text>
-                      ) : null}
-                    </Pressable>
-                  ) : null;
-                case 'lyrics':
-                  return enabled ? (
-                    <Pressable
-                      key={key}
-                      hitSlop={10}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('Lyrics')}
-                      disabled={!canOpenLyrics}
-                      onPress={() => pushOnce('/lyrics')}
-                      style={[styles.bottomButton, !canOpenLyrics && styles.bottomButtonOff]}
-                    >
-                      <Icon name="mic-outline" size={26} color={ink} />
-                    </Pressable>
-                  ) : null;
-                case 'speed':
-                  // Also while hidden, as long as the speed is not 1×: a mode
-                  // that is on has to be seen to be turned off.
-                  return enabled || speed !== 1 ? (
-                    <Pressable
-                      key={key}
-                      hitSlop={10}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('Playback speed')}
-                      disabled={!canSpeed}
-                      onPress={() => openSpeedSheet.current()}
-                      style={[styles.bottomButton, !canSpeed && styles.bottomButtonOff]}
-                    >
-                      <Icon
-                        name="speedometer-outline"
-                        size={26}
-                        color={speed === 1 ? ink : colors.accent}
-                      />
-                      {/* The number only once it says something, in the accent
-                          like the device name beside its own icon. */}
-                      {speed === 1 ? null : <Text style={styles.speedText}>{`${speed}×`}</Text>}
-                    </Pressable>
-                  ) : null;
-                case 'sleep':
-                  return enabled ? (
-                    <SleepButton
-                      key={key}
-                      color={ink}
-                      onPress={() => openMenu(song, undefined, { ...menuOptions(), sleep: true })}
-                    />
-                  ) : null;
-                case 'queue':
-                  return enabled ? (
-                    <Pressable
-                      key={key}
-                      hitSlop={10}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('View queue')}
-                      onPress={() => pushOnce('/queue')}
-                      style={styles.bottomButton}
-                    >
-                      <Icon name="layers-outline" size={26} color={ink} />
-                    </Pressable>
-                  ) : null;
-              }
-            })}
+            {splitRow ? (
+              <>
+                {bottomButton({ key: 'devices', enabled: true })}
+                <View style={styles.bottomRight}>
+                  {playerButtons.filter((b) => b.key !== 'devices').map(bottomButton)}
+                </View>
+              </>
+            ) : (
+              playerButtons.map(bottomButton)
+            )}
           </View>
         </View>
         </View>
@@ -1687,6 +1981,7 @@ const styles = themed((colors) => ({
   // Carousel panels are absolute (usePaneStyle positions them); the row that
   // reserves the cover art slot is sized inline, since it's dynamic now.
   coverPane: { position: 'absolute', top: 0, left: 0 },
+  jamOverCover: { position: 'absolute', alignSelf: 'center' },
   // Lyrics overlay on top of the cover frame: same height (set inline, it
   // follows the cover) and horizontally centered (coverWrap is wider than the
   // cover; without this the lyrics would be left-aligned).
@@ -1746,6 +2041,7 @@ const styles = themed((colors) => ({
     justifyContent: 'space-between',
     marginVertical: spacing.sm,
   },
+  controlsOver: { zIndex: 10, elevation: 10 },
   playButton: {
     backgroundColor: colors.text,
     width: 72,
@@ -1754,12 +2050,9 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Silver, with a neon halo: the chrome skin's (see `ThemeSkin`).
-  playButtonChrome: {
-    boxShadow: `0px 0px 18px ${colors.accent}99`,
-  },
   // Stars centered below the cover (optional element).
-  belowCover: { alignItems: 'center', marginTop: spacing.md },
+  // Its top margin is the even share worked out with `coverTopPad`.
+  belowCover: { alignItems: 'center' },
   // Same footprint as the CircleButton it replaces when swapped, so the
   // centered title doesn't shift.
   topFavorite: { width: 40, alignItems: 'center', justifyContent: 'center' },
@@ -1772,16 +2065,24 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.sm,
     marginTop: spacing.xs,
   },
-  bottomRowSpread: { justifyContent: 'space-between', gap: 0 },
+  // Edge to edge like the controls above, so the outer icons sit under the
+  // shuffle and the repeat instead of a step further in (#259).
+  bottomRowSpread: { justifyContent: 'space-between', gap: 0, paddingHorizontal: 0 },
+  /** The right-hand group of the split row: devices alone on the left. */
+  bottomRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl, flexShrink: 0 },
   // Like Spotify Connect: icon + device name in accent when casting.
   // The same box as the other buttons in the row; only the device name, while
-  // casting, makes it wider, and it is capped so the row stays centred.
+  // casting, makes it wider, and it is capped so the row stays centred. With
+  // every button on and a long name it is the one that gives way, the name
+  // cut short, instead of pushing the row past both edges of the screen.
   deviceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
     height: 40,
     maxWidth: 160,
+    flexShrink: 1,
+    minWidth: 0,
   },
   deviceName: {
     color: colors.accent,

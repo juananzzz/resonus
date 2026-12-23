@@ -16,19 +16,44 @@ object Services {
 object Soap {
   const val TAG = "UpnpCast"
 
+  private val PREFIXED_ERROR_CODE =
+    Regex("<(?:[A-Za-z0-9_.-]+:)?errorCode\\b[^>]*>([^<]*)</(?:[A-Za-z0-9_.-]+:)?errorCode>")
+
   data class Result(val body: String?, val fault: String?) {
     val ok: Boolean get() = body != null
 
+    /**
+     * Raw UPnP error code from the SOAP fault body, if any.
+     *
+     * The UPnP control namespace puts <u:errorCode> inside <u:UPnPError>, so the
+     * element is normally namespace-prefixed and [Soap.argument] (which matches a
+     * bare tag name) does not find it. Accept an optional prefix here.
+     */
+    val errorCode: String?
+      get() = fault?.let { body ->
+        PREFIXED_ERROR_CODE.find(body)?.groupValues?.get(1)?.let { Soap.unescape(it).trim() }
+      }
+
     /** UPnP error 401 is Invalid Action: the service does not implement it. */
     val unsupportedAction: Boolean
-      get() = argument(fault, "errorCode") == "401"
+      get() = errorCode == "401"
+
+    /**
+     * UPnP error 710 "Seek mode not supported": the renderer refuses this seek mode.
+     * Several DLNA renderers (notably Yamaha MusicCast devices such as the WX-021)
+     * only accept REL_TIME/ABS_TIME seeks once the transport is PLAYING, and answer
+     * 710 to a seek issued right after SetAVTransportURI.
+     */
+    val seekModeUnsupported: Boolean
+      get() = errorCode == "710"
   }
 
   suspend fun call(
     controlUrl: String,
     service: String,
     action: String,
-    arguments: String = ""
+    arguments: String = "",
+    timeoutMs: Int = DEFAULT_TIMEOUT_MS
   ): Result = withContext(Dispatchers.IO) {
     val envelope = buildString {
       append("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
@@ -46,8 +71,8 @@ object Soap {
         setRequestProperty("Content-Type", "text/xml; charset=\"utf-8\"")
         setRequestProperty("SOAPAction", "\"$service#$action\"")
         setRequestProperty("Connection", "close")
-        connectTimeout = TIMEOUT_MS
-        readTimeout = TIMEOUT_MS
+        connectTimeout = timeoutMs
+        readTimeout = timeoutMs
         doOutput = true
         setFixedLengthStreamingMode(envelope.size)
       }
@@ -69,12 +94,12 @@ object Soap {
     }
   }
 
-  suspend fun fetch(url: String): String? = withContext(Dispatchers.IO) {
+  suspend fun fetch(url: String, timeoutMs: Int = DEFAULT_TIMEOUT_MS): String? = withContext(Dispatchers.IO) {
     var connection: HttpURLConnection? = null
     try {
       connection = (URL(url).openConnection() as HttpURLConnection).apply {
-        connectTimeout = TIMEOUT_MS
-        readTimeout = TIMEOUT_MS
+        connectTimeout = timeoutMs
+        readTimeout = timeoutMs
       }
       if (connection.responseCode != HttpURLConnection.HTTP_OK) null
       else connection.inputStream.bufferedReader().use { it.readText() }
@@ -114,6 +139,9 @@ object Soap {
     .replace("&apos;", "'")
     .replace("&amp;", "&")
 
-  private const val TIMEOUT_MS = 5000
+  const val DEFAULT_TIMEOUT_MS = 5000
+
+  /** Shorter than a command's: a poll that cannot get through should say so soon. */
+  const val POLL_TIMEOUT_MS = 3000
   private const val FAULT_LOG_CHARS = 400
 }

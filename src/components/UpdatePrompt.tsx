@@ -28,7 +28,8 @@
  * The download has its own window rather than living in the dialog: 57 MB needs
  * a progress bar and a way out, and `Dialog` is built for a question.
  */
-import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -43,12 +44,15 @@ import { useAccent } from '@/hooks/useAccent';
 import { useT } from '@/i18n';
 import { clearDownloadedApk, currentVersion, RELEASES_PAGE } from '@/lib/appUpdate';
 import { summarize, type NoteKind, type ReleaseNotes } from '@/lib/releaseNotes';
+import { fetchWhatsNew, updatedFrom } from '@/lib/whatsNew';
 import { useAuthStore } from '@/store/auth';
 import { useNetworkType } from '@/store/networkType';
 import { useSettings } from '@/store/settings';
 import { useUpdate } from '@/store/update';
 import { colors, fontSize, radius, spacing, themed } from '@/theme';
 import { Dialog } from './Dialog';
+import { UpdatedScreen } from './UpdatedScreen';
+import { WhatsNewSheet } from './WhatsNewSheet';
 
 /** Whether this launch has already cleaned up after the previous one. */
 let swept = false;
@@ -121,11 +125,33 @@ export function UpdatePrompt() {
 
   const version = release?.version;
   const megabytes = release?.size ? Math.round(release.size / 1_000_000) : 0;
+  // The release's own highlights, when it has some: then the question is the
+  // whole What's new screen rather than a dialog with four lines of it.
+  const { data: news, isPending: newsPending } = useQuery({
+    queryKey: ['whatsNew', version],
+    queryFn: () => fetchWhatsNew(version!),
+    enabled: phase === 'offered' && !!version,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const withCards = !!news && news.highlights.length > 0;
 
   return (
     <>
+      {/* With cards, one screen from the question to the installer: the
+          download shows in its button (see `progress`), and a trip to the
+          permission screen comes back to it. */}
+      <WhatsNewSheet
+        visible={(phase === 'offered' || phase === 'downloading' || phase === 'permission') && withCards}
+        news={news}
+        mode="update"
+        megabytes={cellular && megabytes > 0 ? megabytes : undefined}
+        progress={phase === 'downloading' ? progress : null}
+        onUpdate={start}
+        onClose={close}
+      />
       <Dialog
-        visible={phase === 'offered' && !!version}
+        visible={phase === 'offered' && !!version && !newsPending && !withCards}
         title={t('Update available')}
         message={
           // The size only when it is somebody's data plan. On Wi-Fi it is a
@@ -170,7 +196,7 @@ export function UpdatePrompt() {
       {/* Nothing to say while the system screen is open: it is on top of us and
           the prompt underneath would only be in the way when it closes. */}
       <Modal
-        visible={phase === 'downloading'}
+        visible={phase === 'downloading' && !withCards}
         transparent
         animationType="fade"
         onRequestClose={close}
@@ -209,6 +235,22 @@ export function UpdatePrompt() {
       </Modal>
     </>
   );
+}
+
+/**
+ * The first run after an update: says it worked, with Ko-fi and the Discord
+ * (see `UpdatedScreen`). Not the news again, which was read before the
+ * download; it is a link away. Mounted for every build, since a store or a
+ * hand-installed APK updates too.
+ */
+export function UpdatedNotice() {
+  const [version, setVersion] = useState<string | null>(null);
+  useEffect(() => {
+    void updatedFrom().then((from) => {
+      if (from) setVersion(currentVersion());
+    });
+  }, []);
+  return <UpdatedScreen version={version} onClose={() => setVersion(null)} />;
 }
 
 /** How many lines of the notes the prompt shows, all sections together. */

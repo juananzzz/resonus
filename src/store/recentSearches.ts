@@ -1,13 +1,16 @@
 /** Recent searches, kept per profile, for the Search screen. */
 import { create } from 'zustand';
 
+import { safeKey } from '@/lib/queue';
 import { primaryUrl } from '@/lib/serverUrls';
 import { getItem, setItem } from '@/lib/storage';
 import { useAuthStore } from './auth';
+import { isIncognito } from './incognito';
+import { useSettings } from './settings';
 
 const MAX = 12;
 
-export type RecentKind = 'artist' | 'album' | 'song';
+export type RecentKind = 'artist' | 'album' | 'song' | 'podcast';
 
 /** A result that was tapped, kept with its cover so it can be shown again. */
 export interface RecentItem {
@@ -35,12 +38,6 @@ function itemKey(i: RecentItem): string {
   return `${i.kind}:${i.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}`;
 }
 
-// SecureStore only accepts keys with [A-Za-z0-9._-]; sanitize serverUrl/username
-// (the URL contains ':' and '/') to avoid passing an invalid key.
-function safe(s: string): string {
-  return s.replace(/[^A-Za-z0-9._-]/g, '_');
-}
-
 /**
  * One history per PROFILE, not per mode. A server account that goes offline is
  * the same account with the same history; keying it by mode meant the list in
@@ -50,7 +47,7 @@ function safe(s: string): string {
  */
 function storageKey(): string {
   const { auth, offline } = useAuthStore.getState();
-  if (auth) return `resonus.recentSearches.server.${safe(primaryUrl(auth))}.${safe(auth.username)}`;
+  if (auth) return `resonus.recentSearches.server.${safeKey(primaryUrl(auth))}.${safeKey(auth.username)}`;
   if (offline) return 'resonus.recentSearches.offline';
   return 'resonus.recentSearches';
 }
@@ -85,6 +82,8 @@ export const useRecentSearches = create<RecentSearchesState>((set, get) => ({
   items: [],
 
   add: (item) => {
+    // Neither while incognito nor for someone who asked for no history.
+    if (isIncognito() || !useSettings.getState().saveSearchHistory) return;
     const rest = get().items.filter((x) => itemKey(x) !== itemKey(item));
     const items = [item, ...rest].slice(0, MAX);
     set({ items });

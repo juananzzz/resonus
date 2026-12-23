@@ -1,7 +1,9 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, spacing, TAB_BAR_HEIGHT } from '@/theme';
-import { useMiniPlayerShown, useTabBarShown } from './useTabBar';
+import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, spacing } from '@/theme';
+import { useSelectionBarUp } from '@/store/selectionBar';
+
+import { useMiniPlayerShown, useTabBarBottom, useTabBarHeight, useTabBarShown } from './useTabBar';
 
 /**
  * Bottom space that a list or scroll view must reserve to avoid being covered
@@ -15,10 +17,16 @@ import { useMiniPlayerShown, useTabBarShown } from './useTabBar';
  * the navigation bar wherever there is one, and at the bottom otherwise.
  */
 export function useScreenBottomPadding(): number {
+  return useMiniPlayerBottom() + MINI_PLAYER_HEIGHT + spacing.md;
+}
+
+/** Where the MiniPlayer's bottom edge sits, and the multi-select bar's in its place. */
+export function useMiniPlayerBottom(): number {
   const insets = useSafeAreaInsets();
   const withBar = useTabBarShown();
-  const miniBottom = withBar ? TAB_BAR_HEIGHT + MINI_PLAYER_GAP + insets.bottom : insets.bottom + spacing.sm;
-  return miniBottom + MINI_PLAYER_HEIGHT + spacing.md;
+  const barHeight = useTabBarHeight();
+  const barBottom = useTabBarBottom();
+  return withBar ? barHeight + MINI_PLAYER_GAP + barBottom : insets.bottom + spacing.sm;
 }
 
 /**
@@ -30,9 +38,9 @@ export function useScreenBottomPadding(): number {
  * number.
  */
 export function useFloatingBottom(): number {
-  const insets = useSafeAreaInsets();
-  const withBar = useTabBarShown();
-  const withMini = useMiniPlayerShown();
-  const base = withBar ? TAB_BAR_HEIGHT + MINI_PLAYER_GAP + insets.bottom : insets.bottom + spacing.sm;
-  return base + (withMini ? MINI_PLAYER_HEIGHT + spacing.md : spacing.md);
+  // A multi-select bar stands where the MiniPlayer was, and a toast goes over it.
+  const mini = useMiniPlayerShown();
+  const selecting = useSelectionBarUp();
+  const withMini = mini || selecting;
+  return useMiniPlayerBottom() + (withMini ? MINI_PLAYER_HEIGHT + spacing.md : spacing.md);
 }

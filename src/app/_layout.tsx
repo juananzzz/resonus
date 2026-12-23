@@ -9,35 +9,45 @@ import { Stack } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Freeze } from 'react-freeze';
 
 import { AppStartupTab } from '@/components/AppStartupTab';
 import { ArtistPickerSheet } from '@/components/ArtistPickerSheet';
 import { RadioMenuSheet } from '@/components/RadioMenuSheet';
+import { Backdrop } from '@/components/Backdrop';
 import { BarBlurTarget } from '@/components/BarBlur';
 import { BatteryWarning } from '@/components/BatteryWarning';
 import { CarAutoSync } from '@/components/CarAutoSync';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FrameMeter } from '@/components/FrameMeter';
+import { JamSheet } from '@/components/jam/JamSheet';
 import { GlobalMiniPlayer } from '@/components/GlobalMiniPlayer';
 import { GlobalTabBar } from '@/components/GlobalTabBar';
+import { ArtistMenuSheet } from '@/components/ArtistMenuSheet';
 import { MediaMenuSheet } from '@/components/MediaMenuSheet';
+import { PodcastMenuSheet } from '@/components/PodcastMenuSheet';
 import { GlobalPlaylistPicker } from '@/components/PlaylistPickerSheet';
 import { GlobalShareSheet } from '@/components/ShareSheet';
 import { SongInfoSheet } from '@/components/SongInfoSheet';
 import { SongMenuSheet } from '@/components/SongMenuSheet';
 import { Toast } from '@/components/Toast';
-import { UpdatePrompt } from '@/components/UpdatePrompt';
+import { UpdatedNotice, UpdatePrompt } from '@/components/UpdatePrompt';
+import { SELF_UPDATES } from '@/lib/distribution';
 import { installAppFont, setAppFont } from '@/lib/appFont';
 import { initAppLocale } from '@/lib/appLocale';
+import { startDiscordPresence } from '@/lib/discordPresence';
 import { initHomeWidget } from '@/lib/homeWidget';
 import { loadCustomFont } from '@/lib/customFont';
 import { removeLegacyRadioCovers } from '@/lib/legacyRadioCovers';
+import { systemAccentAvailable } from '@/lib/materialYou';
 import { loadPastEvents, startPerfLog } from '@/lib/perfLog';
 import { queryClient } from '@/lib/query';
 import { primaryUrl } from '@/lib/serverUrls';
+import { useLocalAutoRefresh } from '@/hooks/useLocalAutoRefresh';
+import { usePodcastAutoRefresh } from '@/hooks/usePodcastAutoRefresh';
 import { useAuthStore } from '@/store/auth';
 import { useAutoDownloads } from '@/store/autoDownloads';
 import { checkAutoUrlNow, initAutoUrl } from '@/store/autoUrl';
@@ -53,16 +63,17 @@ import { usePlayCounts } from '@/store/playCounts';
 import { checkBackgroundDeath, initRemoteIntegration, usePlayerStore } from '@/store/player';
 import { usePlayHistory } from '@/store/playHistory';
 import { useRecentSearches } from '@/store/recentSearches';
+import { useSavedQueues } from '@/store/savedQueues';
 import { APP_FONT_FAMILY, useSettings } from '@/store/settings';
 import { useSongCache } from '@/store/songCache';
 import { useSortPrefs } from '@/store/sortPrefs';
-import { colors, themeMode, useTheme, useThemeSpec } from '@/theme';
-
-/** The face a theme can ask for (`font: 'exo2'`), used while no other font is picked. */
-const CHROME_FONT = 'Exo2';
+import { colors, themeMode, useTheme } from '@/theme';
 
 // Patches Text/TextInput once, before the first render.
 installAppFont();
+
+/** Screens that are a picture or a colour of their own, with no backdrop. */
+const OWN_GROUND = new Set(['player', 'queue', 'lyrics', 'share-card', 'wrapped', 'login', 'shortcut']);
 
 /** How long the offline copy of the library waits before being read, when the
  *  app has a server and nothing is going to ask for it yet. */
@@ -114,6 +125,29 @@ const FULL_MODAL = {
  * which debounces the tap and never touches the stack.
  */
 
+/**
+ * Whether the app is out of sight. While it is, React does not render what is
+ * on screen at all: on Android nothing is drawn in the background, so every
+ * change rendered there waited in line, and coming back after a long while
+ * replayed the whole line, the player walking through every song played
+ * since, frozen until it reached the one playing (the same thing #192 did for
+ * the position, here for everything). Frozen, the screen is rendered once on
+ * the way back, with what is true then.
+ */
+function useAway(): boolean {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      // Not 'inactive': that is a call or the notification shade over the app,
+      // which is still on screen.
+      if (st === 'background') setAway(true);
+      else if (st === 'active') setAway(false);
+    });
+    return () => sub.remove();
+  }, []);
+  return away;
+}
+
 export default function RootLayout() {
   // The selected font is applied on every render (and after hydrating settings):
   // so everything that gets repainted picks up the current family.
@@ -124,15 +158,8 @@ export default function RootLayout() {
   // flag: settings hydrate after the first render, and a flag already set by
   // then would apply a family that isn't loaded yet.
   const [loadedCustom, setLoadedCustom] = useState<string | null>(null);
-  const wantsExo = useThemeSpec()?.font === 'exo2';
-  const [chromeFontLoaded, setChromeFontLoaded] = useState(() => Font.isLoaded(CHROME_FONT));
-
-  useEffect(() => {
-    if (!wantsExo || chromeFontLoaded) return;
-    void Font.loadAsync({ [CHROME_FONT]: require('../../assets/fonts/Exo2-Regular.ttf') })
-      .then(() => setChromeFontLoaded(true))
-      .catch(() => {});
-  }, [wantsExo, chromeFontLoaded]);
+  useLocalAutoRefresh();
+  usePodcastAutoRefresh();
 
   useEffect(() => {
     if (appFont !== 'custom' || !customFontFamily || !customFontUri) return;
@@ -151,8 +178,6 @@ export default function RootLayout() {
         ? customFontFamily
         : undefined,
     );
-  } else if (appFont === 'system' && wantsExo && chromeFontLoaded) {
-    setAppFont(CHROME_FONT);
   } else {
     setAppFont(APP_FONT_FAMILY[appFont]);
   }
@@ -170,7 +195,12 @@ export default function RootLayout() {
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
   const offlineSource = useAuthStore((s) => s.offlineSource);
-  const hydrating = useAuthStore((s) => s.hydrating);
+  // The saved settings too, the first time: drawn before them, Home showed the
+  // factory layout for a moment and then jumped to the saved one (its
+  // buttons, the tabs, the quick grid each popping in).
+  const authHydrating = useAuthStore((s) => s.hydrating);
+  const settingsLoaded = useSettings((s) => s.loadedOnce);
+  const hydrating = authHydrating || !settingsLoaded;
   const hydrate = useAuthStore((s) => s.hydrate);
   // With downloads, the local profile works without having chosen a music source.
   const hasDownloads = useDownloads(anyDownloads);
@@ -219,6 +249,9 @@ export default function RootLayout() {
     initAppLocale();
   }, []);
 
+  /** The profile the per-profile reads below were last made for. */
+  const loadedFor = useRef<string | null>(null);
+
   /**
    * And this much again whenever the profile changes, because it is the
    * profile's: its downloads, its mirror, its libraries, its server.
@@ -230,6 +263,20 @@ export default function RootLayout() {
     // is what happened when they were moved up to the effect above.
     const authReady = hydrate();
     void authReady.then(() => {
+      // Once per profile. At every start this effect runs twice: first with
+      // no profile yet, and again when restoring the session above fills it
+      // in, which changes `activeProfile`. Both land here with the same,
+      // restored profile, and the second used to read it all again: the
+      // downloads twice, the settings, the libraries, the mirror (it showed up
+      // as two reads of the downloads in every report).
+      const now = useAuthStore.getState();
+      const key = now.auth
+        ? `${primaryUrl(now.auth)}|${now.auth.username}`
+        : now.offline
+          ? 'offline'
+          : '';
+      if (key === loadedFor.current) return;
+      loadedFor.current = key;
       useSettings.getState().hydrate();
       useRecentSearches.getState().hydrate();
       usePlayCounts.getState().hydrate();
@@ -238,56 +285,59 @@ export default function RootLayout() {
       void useLastPlayed.getState().hydrate();
       void usePins.getState().hydrate();
       void useAutoDownloads.getState().hydrate();
-    });
-    // After the session is restored, never before: the downloads store reads
-    // the account's own catalog, and with no account yet it falls back to
-    // reading every one of them, which is both slow and wrong (#50).
-    // The song cache first: offline, what the restored queue can play is read
-    // from both, and the queue waits on the downloads alone.
-    const downloadsReady = authReady.then(async () => {
-      await useSongCache.getState().hydrate();
-      await useDownloads.getState().hydrate();
-    });
-    // Mirror + outbox for offline. Offline it is the library, so it is opened
-    // right away: a query could otherwise resolve before it is readable and
-    // stay empty until manually reloaded. Online nothing reads it, only writes
-    // to it, so it waits.
-    //
-    // The wait was written for the mirror that was one JSON file, where opening
-    // it meant parsing tens of MB on the JS thread in the middle of the cold
-    // start, which is where the app was left showing placeholders (#50). It has
-    // been SQLite since 0.6.0 and opening it is cheap, but the first open after
-    // upgrading still migrates whatever JSON is on disk, and that one is as
-    // expensive as it ever was (see `migrateFromJson`).
-    const startMirror = () =>
-      Promise.all([
-        useLibraryMirror.getState().load(),
-        useOfflineQueue.getState().load(),
-      ]).then(() => {
-        if (useAuthStore.getState().offline) {
-          void queryClient.invalidateQueries({ queryKey: ['playlists'] });
-          void queryClient.invalidateQueries({ queryKey: ['starred'] });
-        }
+      // The queues that were listened to: Home draws its shelf from these, so
+      // they are read with the rest of what belongs to the profile.
+      void useSavedQueues.getState().hydrate();
+      // After the session is restored, never before: the downloads store reads
+      // the account's own catalog, and with no account yet it falls back to
+      // reading every one of them, which is both slow and wrong (#50).
+      // The song cache first: offline, what the restored queue can play is read
+      // from both, and the queue waits on the downloads alone.
+      const downloadsReady = (async () => {
+        await useSongCache.getState().hydrate();
+        await useDownloads.getState().hydrate();
+      })();
+      // Mirror + outbox for offline. Offline it is the library, so it is opened
+      // right away: a query could otherwise resolve before it is readable and
+      // stay empty until manually reloaded. Online nothing reads it, only writes
+      // to it, so it waits.
+      //
+      // The wait was written for the mirror that was one JSON file, where opening
+      // it meant parsing tens of MB on the JS thread in the middle of the cold
+      // start, which is where the app was left showing placeholders (#50). It has
+      // been SQLite since 0.6.0 and opening it is cheap, but the first open after
+      // upgrading still migrates whatever JSON is on disk, and that one is as
+      // expensive as it ever was (see `migrateFromJson`).
+      const startMirror = () =>
+        Promise.all([
+          useLibraryMirror.getState().load(),
+          useOfflineQueue.getState().load(),
+        ]).then(() => {
+          if (useAuthStore.getState().offline) {
+            void queryClient.invalidateQueries({ queryKey: ['playlists'] });
+            void queryClient.invalidateQueries({ queryKey: ['starred'] });
+          }
+        });
+      const mirrorReady = useAuthStore.getState().offline
+        ? startMirror()
+        : new Promise<void>((resolve) => setTimeout(() => resolve(startMirror()), MIRROR_DELAY_MS));
+      // Clearing out a mirror grown before there was a rule for what belongs in
+      // it. After the downloads, never before: an album whose songs are on disk
+      // is worth keeping, and until they're hydrated it doesn't look like it.
+      void Promise.all([downloadsReady, mirrorReady]).then(() => {
+        useLibraryMirror.getState().prune(useDownloads.getState());
       });
-    const mirrorReady = useAuthStore.getState().offline
-      ? startMirror()
-      : new Promise<void>((resolve) => setTimeout(() => resolve(startMirror()), MIRROR_DELAY_MS));
-    // Clearing out a mirror grown before there was a rule for what belongs in
-    // it. After the downloads, never before: an album whose songs are on disk
-    // is worth keeping, and until they're hydrated it doesn't look like it.
-    void Promise.all([downloadsReady, mirrorReady]).then(() => {
-      useLibraryMirror.getState().prune(useDownloads.getState());
+      // The server may be a different one, so where it answers is asked again.
+      checkAutoUrlNow();
+      // Libraries: hydrates the saved filter and refreshes the server list.
+      void useLibraries
+        .getState()
+        .hydrate()
+        .then(() => {
+          const current = useAuthStore.getState().auth;
+          if (current) void useLibraries.getState().load(current);
+        });
     });
-    // The server may be a different one, so where it answers is asked again.
-    checkAutoUrlNow();
-    // Libraries: hydrates the saved filter and refreshes the server list.
-    void useLibraries
-      .getState()
-      .hydrate()
-      .then(() => {
-        const current = useAuthStore.getState().auth;
-        if (current) void useLibraries.getState().load(current);
-      });
   }, [hydrate, activeProfile]);
 
   // On entering a profile (server or local), resumes the saved queue
@@ -301,6 +351,19 @@ export default function RootLayout() {
 
   // Keep screen awake (setting). The native flag only acts with the app in
   // the foreground, so it doesn't waste extra battery in the background.
+  const away = useAway();
+
+  // The wallpaper's accent can only have changed while somebody was away
+  // choosing a new wallpaper, so it is read again on the way back.
+  const systemAccent = useSettings((s) => s.systemAccent);
+  useEffect(() => {
+    if (!systemAccentAvailable || !systemAccent) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') useSettings.getState().refreshSystemAccent();
+    });
+    return () => sub.remove();
+  }, [systemAccent]);
+
   const keepScreenAwake = useSettings((s) => s.keepScreenAwake);
   useEffect(() => {
     if (!keepScreenAwake) return;
@@ -309,6 +372,28 @@ export default function RootLayout() {
       void deactivateKeepAwake('setting');
     };
   }, [keepScreenAwake]);
+
+  const discordPresence = useSettings((s) => s.discordPresence);
+  // Changing any of these restarts it, so what the profile shows follows the
+  // switch at once rather than waiting for the next song to happen.
+  const discordShowPaused = useSettings((s) => s.discordShowPaused);
+  const discordStatusDisplay = useSettings((s) => s.discordStatusDisplay);
+  const discordCardTitle = useSettings((s) => s.discordCardTitle);
+  const discordShowPodcasts = useSettings((s) => s.discordShowPodcasts);
+  const discordDelaySec = useSettings((s) => s.discordDelaySec);
+  const discordShowCover = useSettings((s) => s.discordShowCover);
+  useEffect(
+    () => (discordPresence ? startDiscordPresence() : undefined),
+    [
+      discordPresence,
+      discordShowPaused,
+      discordStatusDisplay,
+      discordCardTitle,
+      discordShowPodcasts,
+      discordDelaySec,
+      discordShowCover,
+    ],
+  );
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
@@ -332,14 +417,26 @@ export default function RootLayout() {
         ) : (
           <ErrorBoundary>
           <View style={{ flex: 1 }}>
+            <Freeze freeze={away}>
             <BarBlurTarget>
             <Stack
+              screenLayout={({ children, route }) =>
+                OWN_GROUND.has(route.name) ? (
+                  <>{children}</>
+                ) : (
+                  <View style={{ flex: 1 }}>
+                    <Backdrop />
+                    {children}
+                  </View>
+                )
+              }
               screenOptions={{
                 headerShown: false,
-                // Fast crossfade between screens: on Android native transition
-                // durations can't be adjusted and lateral pushes
-                // (slide/ios_from_right) felt sluggish.
-                animation: 'fade',
+                // The platform's own push: on Android 14+ the system
+                // transition, a short slide in from the right with a fade, so
+                // going in and coming back look different. It was 'fade',
+                // which looks the same both ways.
+                animation: 'default',
                 // A screen you have navigated away from stops re-rendering
                 // until you come back. It stays mounted either way, which is
                 // the point of a stack, but without this every screen still
@@ -368,6 +465,7 @@ export default function RootLayout() {
                 <Stack.Screen name="favorites" />
                 <Stack.Screen name="favorites-add" />
                 <Stack.Screen name="history" />
+                <Stack.Screen name="wrapped" />
                 <Stack.Screen name="settings/index" />
                 <Stack.Screen name="settings/downloads" />
                 <Stack.Screen name="settings/cache" />
@@ -375,15 +473,10 @@ export default function RootLayout() {
                 <Stack.Screen name="settings/playback" />
                 <Stack.Screen name="settings/player" />
                 <Stack.Screen name="settings/language" />
-                <Stack.Screen name="settings/font" />
-                <Stack.Screen name="settings/theme-editor" />
                 <Stack.Screen name="settings/personalization" />
-                <Stack.Screen name="settings/home-chips" />
-                <Stack.Screen name="settings/home-sections" />
-                <Stack.Screen name="settings/radios" />
+                <Stack.Screen name="settings/home-navigation" />
                 <Stack.Screen name="settings/equalizer" />
                 <Stack.Screen name="settings/scrobbling" />
-                <Stack.Screen name="settings/theme" />
                 <Stack.Screen name="settings/about" />
               </Stack.Protected>
               <Stack.Protected guard={offline && !offlineSource && !hasDownloads}>
@@ -427,6 +520,10 @@ export default function RootLayout() {
                 name="lyrics"
                 options={FULL_MODAL}
               />
+              <Stack.Screen
+                name="share-card"
+                options={FULL_MODAL}
+              />
             </Stack>
             </BarBlurTarget>
             {auth || offline ? <AppStartupTab /> : null}
@@ -443,14 +540,23 @@ export default function RootLayout() {
             {auth || offline ? <ArtistPickerSheet /> : null}
             {auth || offline ? <RadioMenuSheet /> : null}
             {auth || offline ? <MediaMenuSheet /> : null}
+            {auth || offline ? <ArtistMenuSheet /> : null}
+            {/* Not behind the profile guard: a show has no server, so its menu
+                opens with no account and offline too, like the Library's shelf. */}
+            <PodcastMenuSheet />
             {auth || offline ? <GlobalPlaylistPicker /> : null}
             {auth || offline ? <GlobalShareSheet /> : null}
+            {auth ? <JamSheet /> : null}
+            </Freeze>
+            {/* Outside the freeze: it is what keeps the car up to date, and
+                the car is used with the app in the background. */}
             {auth || offline ? <CarAutoSync /> : null}
             {auth || offline ? <BatteryWarning /> : null}
             {/* Not behind the profile guard on a whim: the check reaches
                 GitHub, not the music server, and somebody stuck on the login
                 screen because a two-release-old bug is exactly who needs it. */}
-            <UpdatePrompt />
+            {SELF_UPDATES ? <UpdatePrompt /> : null}
+            <UpdatedNotice />
             <Toast />
           </View>
           </ErrorBoundary>

@@ -126,7 +126,10 @@ export const useEqualizer = create<EqState>((set, get) => ({
   },
 
   attach: (sessionId) => {
-    if (!native || !get().supported) return;
+    // Also before `hydrate` has answered: the module only takes note, and the
+    // player of a restored queue is often there first. Turned away, its session
+    // got the effect, and its first sound (#393), only at the first song.
+    if (!native) return;
     native.attach(sessionId);
   },
 

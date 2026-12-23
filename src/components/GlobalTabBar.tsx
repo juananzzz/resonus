@@ -29,33 +29,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { BarBlur, useBarBlur } from '@/components/BarBlur';
-import { ChromeBar } from '@/components/Chrome';
 
-import { useTabBarShown } from '@/hooks/useTabBar';
+import { useCompactTabBar, useTabBarHeight, useTabBarShown } from '@/hooks/useTabBar';
 import { motion } from '@/theme/motion';
 import { useT } from '@/i18n';
 import { rememberTab, reselectTab, tabOrigin, TABS } from '@/lib/tabOrigin';
 import { useSettings } from '@/store/settings';
-import {
-  colors,
-  MINI_PLAYER_GAP,
-  MINI_PLAYER_HEIGHT,
-  TAB_BAR_HEIGHT,
-  themed,
-  useThemeMode,
-  useThemeSpec,
-} from '@/theme';
+import { colors, MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, themed, useThemeMode } from '@/theme';
 
-const ICONS: Record<string, 'home' | 'search' | 'library' | 'albums' | 'settings'> = {
-  index: 'home',
-  search: 'search',
-  library: 'library',
-  explore: 'albums',
-  options: 'settings',
-};
 
 /**
- * The gradient fill (Settings › Appearance › Navigation bar style: Gradient).
+ * The gradient fill (Settings › Navigation › Navigation bar style: Gradient).
  *
  * The shape the first draft was after, taken off a Figma ramp: clear at the
  * bar's top edge, a scrim by 19%, most of the ink in by the middle, solid a
@@ -100,6 +84,7 @@ export function GlobalTabBar() {
   // the blur only works from out here (`BarBlur`). The setting only decides
   // where else it shows.
   const blur = useBarBlur('tabs');
+  const pills = useSettings((s) => s.navbarPills);
   // The style that is on wins over the blur, and over the solid colour too:
   // they fill the same pixels and only one of them is ever drawn.
   const navStyle = useSettings((s) => s.navBarStyle);
@@ -107,12 +92,12 @@ export function GlobalTabBar() {
   // on the light one. Also what makes this bar repaint when the appearance
   // changes underneath it.
   const mode = useThemeMode();
-  // A theme can draw the bar in metal, whatever the style and blur say, and
-  // marks the tab you are on in its accent.
-  const theme = useThemeSpec();
-  const metal = theme?.bars === 'metal';
   const bottomTabs = useSettings((s) => s.bottomTabs);
-  const showLabels = useSettings((s) => s.showTabLabels);
+  // Past five tabs a name no longer fits under its icon and gets cut in two:
+  // icons alone read better than half-words.
+  const showLabels = useSettings((s) => s.showTabLabels) && bottomTabs.filter((t) => t.enabled).length <= 5;
+  const compact = useCompactTabBar();
+  const barHeight = useTabBarHeight();
   const root = segments[0];
   const inTabs = root === '(tabs)' || root === undefined;
   // Where a stack opened from here would belong; the back arrow reads the same
@@ -136,7 +121,7 @@ export function GlobalTabBar() {
    * player. Fading, being early or late by a few frames costs a little more or
    * a little less of something already almost transparent.
    */
-  const fade = useSharedValue(shown ? 1 : 0);
+  const fade = useSharedValue(1);
   // The blur redraws every frame it is on screen, invisible or not, so it goes
   // once the bar has faded out.
   const [blurOn, setBlurOn] = useState(shown);
@@ -145,12 +130,19 @@ export function GlobalTabBar() {
     // Straight back on the way in: coming out of the player the bar was there
     // before and belongs there again, and until the modal finishes dismissing
     // nobody can see it anyway.
-    fade.value = shown
-      ? 1
-      : withTiming(0, { duration: motion.duration.exit }, (done) => {
-          if (done) scheduleOnRN(setBlurOn, false);
-        });
-  }, [shown, fade]);
+    //
+    // And back to 1 once it is gone too, so it never mounts at 0. A view
+    // mounts with whatever the value is right then, and React keeps that:
+    // Reanimated only hands it the later 1 from a timer, one to two seconds
+    // on. With the JS thread busy just then the 1 was dropped, and the next
+    // render of the bar left it invisible until the player was opened again.
+    fade.value =
+      shown || !blurOn
+        ? 1
+        : withTiming(0, { duration: motion.duration.exit }, (done) => {
+            if (done) scheduleOnRN(setBlurOn, false);
+          });
+  }, [shown, blurOn, fade]);
   const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
 
   /** Leaves for a tab, dropping the screens piled on top of it. */
@@ -162,6 +154,11 @@ export function GlobalTabBar() {
     router.navigate(href);
   };
 
+  // Faded out, it goes. Left at opacity 0 it came back over the queue opened
+  // from the player on Android, where the opacity did not reach the redrawn
+  // bar, and it sat there over the list with nothing to press.
+  if (!shown && !blurOn) return null;
+
   return (
     <Animated.View
       // Nothing to press once it is on its way out, so a tap meant for the
@@ -169,15 +166,16 @@ export function GlobalTabBar() {
       pointerEvents={shown ? 'auto' : 'none'}
       style={[
         styles.bar,
-        { height: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom },
-        metal || navStyle === 'gradient' ? null : blur ? null : styles.solid,
+        { height: barHeight + insets.bottom, paddingBottom: insets.bottom },
+        compact && styles.barCompact,
+        navStyle === 'gradient' ? null : blur ? null : styles.solid,
         fadeStyle,
+        pills && { left: insets.left + PILL_MARGIN, right: insets.right + PILL_MARGIN, bottom: Math.max(insets.bottom, PILL_MARGIN), height: barHeight, paddingBottom: 0, borderRadius: PILL_RADIUS, overflow: 'hidden' },
       ]}
     >
-      {metal ? <ChromeBar /> : null}
-      {!metal && blur && blurOn ? <BarBlur /> : null}
+      {blur && blurOn ? <BarBlur /> : null}
       {/* The fill, under everything else in here. */}
-      {!metal && navStyle === 'gradient' ? (
+      {navStyle === 'gradient' ? (
         <LinearGradient
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { top: -GRADIENT_REACH }]}
@@ -186,8 +184,8 @@ export function GlobalTabBar() {
         />
       ) : null}
       {/* Where the glass starts, when something bright passes under it. */}
-      {blur && !metal ? <View pointerEvents="none" style={styles.edge} /> : null}
-      {/* The user's order, and only the ones they kept (Settings › Appearance
+      {blur && !pills ? <View pointerEvents="none" style={styles.edge} /> : null}
+      {/* The user's order, and only the ones they kept (Settings › Navigation
           › Navigation bar). `TABS` stays the catalogue: it is what says where
           each one goes and what it is called. */}
       {bottomTabs
@@ -200,13 +198,16 @@ export function GlobalTabBar() {
         // enough to keep the bar from looking dead.
         const here = current === tab.segment;
         const from = !inTabs && origin === tab.segment;
-        const color = theme && here ? colors.accent : here || from ? colors.text : colors.textSecondary;
+        const color = here || from ? colors.text : colors.textSecondary;
         return (
           <Pressable
             key={tab.href}
             // Same height without the names, so nothing else has to move: the
             // icons just sit in the middle of it.
-            style={[styles.item, !showLabels && styles.itemIconOnly]}
+            style={[
+              styles.item,
+              compact ? styles.itemCompact : !showLabels && styles.itemIconOnly,
+            ]}
             accessibilityRole="button"
             accessibilityState={{ selected: here }}
             accessibilityLabel={t(tab.label)}
@@ -220,19 +221,20 @@ export function GlobalTabBar() {
           >
             <View style={styles.iconBox}>
               <Icon
-                name={here || from ? ICONS[tab.segment] : `${ICONS[tab.segment]}-outline`}
+                name={here || from ? tab.icon : `${tab.icon}-outline`}
                 size={25}
                 color={color}
               />
             </View>
             {showLabels ? (
-              <Text style={[styles.label, { color }]} numberOfLines={1}>
-                {t(tab.label)}
+              <Text style={[styles.label, compact && styles.labelCompact, { color }]} numberOfLines={1}>
+                {t(tab.bar ?? tab.label)}
               </Text>
             ) : null}
           </Pressable>
           );
         })}
+      {pills ? <View pointerEvents="none" style={styles.pillOutline} /> : null}
     </Animated.View>
   );
 }
@@ -248,6 +250,12 @@ const styles = themed((colors) => ({
     paddingTop: 6,
   },
   solid: { backgroundColor: colors.background },
+  pillOutline: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: PILL_RADIUS,
+    borderWidth: 0.5,
+    borderColor: colors.highlight,
+  },
   edge: {
     position: 'absolute',
     top: 0,
@@ -258,6 +266,11 @@ const styles = themed((colors) => ({
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', padding: 5 },
   itemIconOnly: { justifyContent: 'center', paddingBottom: 11 },
+  // A short screen (#131): the name beside the icon, the row centred in the
+  // shorter bar.
+  barCompact: { paddingTop: 0 },
+  itemCompact: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 },
+  labelCompact: { fontSize: 12 },
   iconBox: { width: 31, height: 28, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 10 },
 }));

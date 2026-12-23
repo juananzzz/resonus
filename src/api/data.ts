@@ -17,21 +17,26 @@ import {
   readAlbumCache,
   writeAlbumCache,
 } from '@/store/libraries';
+import { byArtistSortName } from '@/lib/librarySort';
 import { hashKey } from '@/lib/localLibrary';
+import { canEditTracks, indicesToRemove, missingFrom, needsFetch, presentIn } from '@/lib/playlistMembership';
 import { bump } from '@/lib/perfLog';
 import { queryClient } from '@/lib/query';
 import { getItem, setItem } from '@/lib/storage';
 import { useLastPlayed } from '@/store/lastPlayed';
 import { useLibraryMirror } from '@/store/libraryMirror';
-import { outboxFileFor, useOfflineQueue, type PlayOp, type QueuePlaylist } from '@/store/offlineQueue';
+import { ratingsReady, songWanted } from '@/store/ratings';
+import { fillWanted } from '@/lib/unwanted';
+import { outboxFileFor, useOfflineQueue, type PlayOp } from '@/store/offlineQueue';
 import { usePlayHistory } from '@/store/playHistory';
 import { isManualOffline } from './netGate';
-import { getLocalLyrics, getOnlineLyrics } from '@/lib/localLyrics';
+import { anyOnline, getLocalLyrics, getOnlineLyrics, NO_ONLINE, type OnlineProviders } from '@/lib/localLyrics';
 import { useSettings, type LyricsSource } from '@/store/settings';
 import { cachedUri } from '@/store/songCache';
 import * as Navidrome from './navidrome';
 import * as Subsonic from './backend';
 import * as Local from '@/lib/localQueries';
+import { ERR_NOT_FOUND, streamReachable } from './subsonic';
 import type { Song } from './subsonic';
 
 function isOffline() { return useAuthStore.getState().offline; }
@@ -179,7 +184,12 @@ function isRemoteArt(id: string): boolean {
 export function coverArtUrl(id: string | undefined, _size?: number): string | undefined {
   // Empty is an item the server says has no artwork (see `lib/absentCovers`).
   if (!id) return undefined;
-  if (isRemoteArt(id)) return id;
+  // A remote address (a podcast feed's picture, an iTunes artwork): a URL given
+  // to the image loader is a request like any other, so a manual "use no
+  // network" wears the `cached-cover:` mark and the `Cover` component shows it
+  // only if it is already on the phone. Automatic offline (server down,
+  // connection fine) leaves the publisher's pictures reachable.
+  if (isRemoteArt(id)) return isManualOffline() ? CACHED_COVER + id : id;
   // If the album art is downloaded (album/artist on disk), use it even
   // when in server mode: it works offline and doesn't use data, just
   // like audio plays from the downloaded file.
@@ -211,7 +221,8 @@ export function coverArtUrl(id: string | undefined, _size?: number): string | un
  * which picture is better but which one is here: asking for art that was never
  * saved draws a grey square, and that is what the rows of a playlist used to
  * show. So offline the song's own is preferred only once this phone is known to
- * have it, and the album's is what stands in when it does not.
+ * have it, and the album's is what stands in when that one is. With neither on
+ * the phone it asks for what it asked for online (see below).
  *
  * Which pulls the two cases apart, and they were one before (#214). A download
  * saves a track's own picture and files the song under it (`downloadTrackArt`),
@@ -231,8 +242,14 @@ export function songCoverUrl(
 ): string | undefined {
   const album = song.url ? undefined : song.albumId;
   if (!isOffline()) return coverArtUrl(song.coverArt ?? album, size);
-  const here = song.coverArt && Local.coverUrl(song.coverArt) ? song.coverArt : undefined;
-  return coverArtUrl(here ?? album ?? song.coverArt, size);
+  if (song.coverArt && Local.coverUrl(song.coverArt)) return coverArtUrl(song.coverArt, size);
+  if (album && Local.coverUrl(album)) return coverArtUrl(album, size);
+  // Nothing of it downloaded: the address it had online, since that is the one
+  // the image cache filed the picture under. Standing the album's in here asked
+  // the cache for a picture it had never been given, and the cover that was on
+  // screen a second before turned into the placeholder the moment the app went
+  // offline.
+  return coverArtUrl(song.coverArt ?? album, size);
 }
 
 /**
@@ -249,7 +266,10 @@ export function markUnplayableOffline(songs: Song[]): Song[] {
   const files = useDownloads.getState().files;
   return songs.map((s) => {
     const uri = s.localUri ?? files[s.id] ?? cachedUri(s.id);
-    if (s.url) return { ...s, unavailable: false };
+    // A podcast episode's `url` is the publisher's address, not a stream the
+    // phone may reach while offline mode says no to: only a downloaded file
+    // plays it. Radios keep their own rule (a station is what it is).
+    if (streamReachable(s)) return { ...s, unavailable: false };
     return uri ? { ...s, localUri: uri, unavailable: false } : { ...s, unavailable: true };
   });
 }
@@ -336,16 +356,31 @@ async function byYearPage(
   return all.slice(offset, offset + size);
 }
 
-export function getAlbum(id: string): Promise<{ album: Subsonic.Album; songs: Subsonic.Song[] }> {
-  if (isOffline()) {
-    if (serverOffline()) return mirrorAlbum(id);
-    return Local.getAlbum(id);
-  }
+export function getAlbum(
+  id: string,
+  viaSong?: string,
+): Promise<{ album: Subsonic.Album; songs: Subsonic.Song[] }> {
+  if (isOffline()) return offlineAlbum(id, viaSong);
   return Subsonic.getAlbum(auth(), id).then((res) => {
     useLibraryMirror.getState().saveAlbum(id, res.album, res.songs, useDownloads.getState());
     void noteDownloadedAlbum(auth(), res.album, res.songs);
     return res;
   });
+}
+
+/**
+ * Offline, by the id; and when that finds nothing, by the album the song it
+ * was opened from was downloaded under, which is where the songs are (#388).
+ */
+async function offlineAlbum(
+  id: string,
+  viaSong?: string,
+): Promise<{ album: Subsonic.Album; songs: Subsonic.Song[] }> {
+  const byId = (key: string) => (serverOffline() ? mirrorAlbum(key) : Local.getAlbum(key));
+  const res = await byId(id);
+  if (res.songs.length > 0 || !viaSong) return res;
+  const saved = await Local.albumIdOfSong(viaSong).catch(() => undefined);
+  return saved && saved !== id ? byId(saved) : res;
 }
 
 async function mirrorAlbum(
@@ -365,7 +400,7 @@ export function getArtists(): Promise<Subsonic.Artist[]> {
   if (ids.length === 1) return Subsonic.getArtists(a, ids[0]);
   return Promise.all(ids.map((id) => Subsonic.getArtists(a, id))).then((lists) => {
     const merged = dedupeById(lists.flat());
-    merged.sort((x, y) => (x.name ?? '').localeCompare(y.name ?? ''));
+    merged.sort(byArtistSortName);
     return merged;
   });
 }
@@ -380,8 +415,35 @@ export function rescanLocal(): Promise<void> {
   return Local.rescan();
 }
 
-/** Server genres (global; the API doesn't filter genres by library). */
+/** Writes a local playlist into a folder as an `.m3u8` (#335). */
+export function exportPlaylistFile(id: string, folderUri: string): Promise<void> {
+  return Local.exportPlaylistFile(id, folderUri);
+}
+
+/** How much music the local profile has, and when it was last looked at. */
+export function localInfo(): Promise<{ songs: number; checkedAt: number } | null> {
+  return Local.localInfo();
+}
+
+/** Looks for music added or removed on the phone since the last scan. */
+export function refreshLocal(force = false): Promise<boolean> {
+  return Local.refreshLocal(force);
+}
+
+/**
+ * Server genres (global; the API doesn't filter genres by library).
+ *
+ * Offline there is nothing to answer with: the local catalog carries no genre at
+ * all — `localDb.ts` has no genre column and the scan never reads one — so the
+ * answer is `[]`, on the same terms as the two genre menus next to it already
+ * answer offline (`genreAlbumSorts`, `genreSongSorts`) and as `getSimilarSongs`
+ * states in its header. The screens then show their empty state instead of
+ * failing: asked offline these four reached `auth()` (null in the local
+ * profile) and were stopped by netGate's `assertCanRequest` with an
+ * `OfflineError`, which is an error on screen, not "the phone has no genres".
+ */
 export function getGenres(): Promise<Subsonic.Genre[]> {
+  if (isOffline()) return Promise.resolve([]);
   return Subsonic.getGenres(auth());
 }
 
@@ -432,6 +494,8 @@ export function getAlbumsByGenre(
   sort: AlbumListSort = 'server',
   dir?: Subsonic.SortDirection,
 ): Promise<Subsonic.Album[]> {
+  // Online only: no genre tags on the phone (see `getGenres`).
+  if (isOffline()) return Promise.resolve([]);
   const a = auth();
   if ((sort !== 'server' || dir) && canListNative(a)) {
     return ndGenreMap(a)
@@ -463,6 +527,9 @@ export function getAlbumsByGenre(
  * requests (each parsed on the JS thread) for two covers a card.
  */
 export function getGenreArt(genre: string, count: number): Promise<Subsonic.Album[]> {
+  // Online only (see `getGenres`). Guarded here as well as in the door below,
+  // so the `auth()` in the sort argument never runs offline either.
+  if (isOffline()) return Promise.resolve([]);
   return getAlbumsByGenre(genre, count, 0, canListNative(auth()) ? 'alpha' : 'server');
 }
 
@@ -616,6 +683,28 @@ export function getSongList(
   return subsonicSongList(a, sort, count, offset);
 }
 
+/**
+ * Songs with the last time they were played, a page at a time, for the year's
+ * Wrapped. Navidrome and Jellyfin hand them over newest play first, so the
+ * caller stops at the first song played before the year; `ordered` is false
+ * where the server has no such order (any other Subsonic server), and the
+ * whole library has to be read instead.
+ */
+export async function playedSongsPage(
+  count: number,
+  offset: number,
+): Promise<{ songs: Subsonic.Song[]; ordered: boolean }> {
+  const a = auth();
+  if (canListNative(a)) {
+    const songs = await Navidrome.listSongs(a, 'play_date', count, offset, enabledFolderIds(a));
+    return { songs, ordered: true };
+  }
+  if (a.serverType === 'jellyfin') {
+    return { songs: await Subsonic.getSongList(a, 'recent', count, offset), ordered: true };
+  }
+  return { songs: await Subsonic.getSongList(a, 'server', count, offset), ordered: false };
+}
+
 /** What a Subsonic server can do about listing songs, orders included. */
 function subsonicSongList(
   a: Subsonic.SubsonicAuth,
@@ -758,6 +847,8 @@ export function getSongsByGenre(
   sort: Subsonic.SongListSort = 'server',
   dir?: Subsonic.SortDirection,
 ): Promise<Subsonic.Song[]> {
+  // Online only: no genre tags on the phone (see `getGenres`).
+  if (isOffline()) return Promise.resolve([]);
   const a = auth();
   if (canListNative(a)) {
     return ndGenreMap(a)
@@ -804,6 +895,8 @@ function subsonicGenreSongs(
 // ── Folder navigation (Subsonic servers only; the UI hides it on
 // Jellyfin and offline) ───────────────────────────────────────────────────
 export function getMusicFolders(): Promise<Subsonic.MusicFolder[]> {
+  // The local profile's folders are the real ones the files are in.
+  if (isOffline() && !serverOffline()) return Local.getMusicFolders();
   return Subsonic.getMusicFolders(auth());
 }
 
@@ -814,6 +907,7 @@ export function getFolderIndexes(musicFolderId?: string): Promise<Subsonic.Folde
 
 /** Contents of a directory: subfolders + songs. */
 export function getMusicDirectory(id: string): Promise<Subsonic.FolderContents> {
+  if (isOffline() && !serverOffline()) return Local.getMusicDirectory(id);
   return Subsonic.getMusicDirectory(auth(), id);
 }
 
@@ -896,10 +990,27 @@ export function getTopSongs(
   return Subsonic.getTopSongs(auth(), artist, count, artistId);
 }
 
-/** Songs similar to a given one (suggestions). Online only. */
-export function getSimilarSongs(id: string, count?: number): Promise<Subsonic.Song[]> {
-  if (isOffline()) return Promise.resolve([]);
-  return Subsonic.getSimilarSongs(auth(), id, count);
+/** Songs similar to a given one (suggestions), without what is rated low
+ *  (`songWanted`). Online only. */
+export async function getSimilarSongs(id: string, count?: number): Promise<Subsonic.Song[]> {
+  if (isOffline()) return [];
+  await ratingsReady();
+  return (await similarSongs(id, count)).filter((s) => songWanted(s));
+}
+
+async function similarSongs(id: string, count?: number): Promise<Subsonic.Song[]> {
+  const a = auth();
+  const songs = await Subsonic.getSimilarSongs(a, id, count);
+  // The server answers from every library; keep to the ones turned on (#408).
+  // Only Navidrome can say where a song lives, and not knowing keeps them all.
+  const ids = enabledFolderIds(a);
+  if (!ids || !canListNative(a) || songs.length === 0) return songs;
+  try {
+    const keep = await Navidrome.songIdsInLibraries(a, songs.map((s) => s.id), ids);
+    return songs.filter((s) => keep.has(s.id));
+  } catch {
+    return songs;
+  }
 }
 
 /** Most played songs (composition over "frequent" albums in Subsonic). */
@@ -931,8 +1042,16 @@ export function getMostPlayedSongs(size = 50): Promise<Subsonic.Song[]> {
  * A genre is left alone: those weights say how much music a library holds, not
  * how much of a given genre, and a library that happens to own most of it would
  * be asked for a fraction of what it could give.
+ *
+ * What is rated low is left out, and made up for with more.
  */
 export async function getRandomSongs(size = 200, genre?: string): Promise<Subsonic.Song[]> {
+  if (useSettings.getState().hideRatedUpTo === 0) return randomSongs(size, genre);
+  await ratingsReady();
+  return fillWanted(size, (n) => randomSongs(n, genre), (s) => songWanted(s));
+}
+
+async function randomSongs(size: number, genre?: string): Promise<Subsonic.Song[]> {
   if (isOffline()) return Local.getRandomSongs(size);
   const a = auth();
   const ids = enabledFolderIds(a);
@@ -1116,6 +1235,7 @@ async function mirrorPlaylists(): Promise<Subsonic.Playlist[]> {
   // The ids are resolved in one go rather than one at a time inside the loop.
   const firstDownloaded = (songIds: string[]) => songIds.find((sid) => files[sid]);
   const firstShowable = (songIds: string[]) => firstDownloaded(songIds) ?? songIds[0];
+  const playable = (songIds: string[]) => songIds.some((sid) => files[sid] ?? cachedUri(sid));
   const wanted: string[] = [];
   for (const edit of Object.values(qpls)) {
     if (!edit.created || edit.deleted) continue;
@@ -1170,7 +1290,23 @@ async function mirrorPlaylists(): Promise<Subsonic.Playlist[]> {
       // downloaded album art is only a fallback for playlists without one,
       // where it's better than nothing.
       coverArt: p.coverArt ?? (firstDl ? covers.get(firstDl)?.albumId : undefined),
+      availableOffline: playable(songIds),
     });
+  }
+  return out;
+}
+
+/** The playlists with every song on disk. One whose tracklist isn't stored yet isn't among them. */
+export async function downloadedPlaylistIds(): Promise<Set<string>> {
+  await loadMirror();
+  const tracklists = new Map(await useLibraryMirror.getState().playlistSongIds());
+  for (const [id, edit] of Object.entries(useOfflineQueue.getState().data.playlists ?? {})) {
+    if (edit.songIds) tracklists.set(id, edit.songIds);
+  }
+  const files = useDownloads.getState().files;
+  const out = new Set<string>();
+  for (const [id, songIds] of tracklists) {
+    if (songIds.length > 0 && songIds.every((sid) => files[sid])) out.add(id);
   }
   return out;
 }
@@ -1335,6 +1471,15 @@ export function flushOfflineQueue(auth: Subsonic.SubsonicAuth): Promise<void> {
   return run;
 }
 
+/** The server no longer has what this was about: trying again changes nothing. */
+function goneFromServer(e: unknown): boolean {
+  return e instanceof Subsonic.SubsonicRequestError && e.code === ERR_NOT_FOUND;
+}
+
+function noNetwork(e: unknown): boolean {
+  return e instanceof Subsonic.SubsonicRequestError && !!e.network;
+}
+
 async function flushOutbox(auth: Subsonic.SubsonicAuth, file: string): Promise<void> {
   const q = useOfflineQueue.getState();
   await q.load();
@@ -1372,37 +1517,39 @@ async function flushOutbox(auth: Subsonic.SubsonicAuth, file: string): Promise<v
   // account's queue into the same store.
   const ours = () => useOfflineQueue.getState().loadedFile === file;
   if (!ours()) return;
-  const favs = data().favs ?? {};
-  const favFailed: [string, { type: Subsonic.StarType; starred: boolean }][] = [];
-  for (const [id, op] of Object.entries(favs)) {
+  // Only what went up leaves the queue, and only if it is still what went up:
+  // the connection can drop halfway, and what is changed from then on is
+  // queued here too.
+  const favs = Object.entries(data().favs ?? {});
+  const favsSent: [string, unknown][] = [];
+  for (const [id, op] of favs) {
     try {
       if (op.starred) await Subsonic.star(auth, id, op.type);
       else await Subsonic.unstar(auth, id, op.type);
-    } catch {
-      favFailed.push([id, op]);
+      favsSent.push([id, op]);
+    } catch (e) {
+      if (goneFromServer(e)) favsSent.push([id, op]);
+      // The ones behind would each wait out a timeout to learn the same.
+      else if (noNetwork(e)) break;
     }
   }
   if (!ours()) return;
-  if (Object.keys(favs).length > 0) {
-    q.clearFavs();
-    for (const [id, op] of favFailed) q.setFav(id, op.type, op.starred);
-  }
+  q.settle('favs', favsSent);
 
   // Ratings.
-  const ratings = data().ratings ?? {};
-  const ratingFailed: [string, number][] = [];
-  for (const [id, rating] of Object.entries(ratings)) {
+  const ratings = Object.entries(data().ratings ?? {});
+  const ratingsSent: [string, unknown][] = [];
+  for (const [id, rating] of ratings) {
     try {
       await Subsonic.setRating(auth, id, rating);
-    } catch {
-      ratingFailed.push([id, rating]);
+      ratingsSent.push([id, rating]);
+    } catch (e) {
+      if (goneFromServer(e)) ratingsSent.push([id, rating]);
+      else if (noNetwork(e)) break;
     }
   }
   if (!ours()) return;
-  if (Object.keys(ratings).length > 0) {
-    q.clearRatings();
-    for (const [id, rating] of ratingFailed) q.setRating(id, rating);
-  }
+  q.settle('ratings', ratingsSent);
 
   // Listens. Each one goes up with the time it happened, so an evening's music
   // lands where it belongs in the server's history (and in Last.fm) instead of
@@ -1420,7 +1567,7 @@ async function flushOutbox(auth: Subsonic.SubsonicAuth, file: string): Promise<v
     } catch (e) {
       // Out of network again: the ones behind would each wait out a timeout to
       // learn the same thing. They keep their turn for the next reconnection.
-      if (e instanceof Subsonic.SubsonicRequestError && e.network) {
+      if (noNetwork(e)) {
         bump('outbox · plays no network');
         break;
       }
@@ -1439,19 +1586,28 @@ async function flushOutbox(auth: Subsonic.SubsonicAuth, file: string): Promise<v
 
   // Playlists. Rewrites the final state of each one (create/delete/rename +
   // full tracklist via reorderPlaylist, which avoids index juggling).
-  const playlists = data().playlists ?? {};
-  const plFailed: [string, QueuePlaylist][] = [];
-  for (const [id, edit] of Object.entries(playlists)) {
+  // Each leaves the queue as it goes up: stopped halfway, a playlist already
+  // created would otherwise be created again by the next flush.
+  for (const [id, edit] of Object.entries(data().playlists ?? {})) {
+    if (!ours()) return;
     try {
       if (edit.created) {
-        if (edit.deleted) continue; // created and deleted offline: nothing to upload
-        const realId = await Subsonic.createPlaylist(auth, edit.name ?? '');
-        if (edit.songIds?.length) await Subsonic.reorderPlaylist(auth, realId, edit.songIds);
-        if (edit.comment !== undefined || edit.public !== undefined) {
-          await Subsonic.updatePlaylist(auth, realId, {
-            comment: edit.comment,
-            public: edit.public,
-          });
+        // Created and deleted offline: nothing to upload.
+        if (!edit.deleted) {
+          const realId = await Subsonic.createPlaylist(auth, edit.name ?? '');
+          if (!ours()) return;
+          q.playlistCreated(id, realId);
+          const rest = data().playlists?.[realId] ?? edit;
+          if (rest.songIds?.length) await Subsonic.reorderPlaylist(auth, realId, rest.songIds);
+          if (rest.comment !== undefined || rest.public !== undefined) {
+            await Subsonic.updatePlaylist(auth, realId, {
+              comment: rest.comment,
+              public: rest.public,
+            });
+          }
+          if (!ours()) return;
+          q.settle('playlists', [[realId, rest]]);
+          continue;
         }
       } else if (edit.deleted) {
         await Subsonic.deletePlaylist(auth, id);
@@ -1465,14 +1621,14 @@ async function flushOutbox(auth: Subsonic.SubsonicAuth, file: string): Promise<v
         }
         if (edit.songIds) await Subsonic.reorderPlaylist(auth, id, edit.songIds);
       }
-    } catch {
-      plFailed.push([id, edit]);
+      if (!ours()) return;
+      q.settle('playlists', [[id, edit]]);
+    } catch (e) {
+      if (!ours()) return;
+      // Deleted on the server meanwhile: there is nothing left to change.
+      if (!edit.created && goneFromServer(e)) q.settle('playlists', [[id, edit]]);
+      else if (noNetwork(e)) break;
     }
-  }
-  if (!ours()) return;
-  if (Object.keys(playlists).length > 0) {
-    q.clearPlaylists();
-    for (const [id, edit] of plFailed) q.setPlaylist(id, edit);
   }
 }
 
@@ -1560,42 +1716,45 @@ export function search(query: string): Promise<Subsonic.SearchResult> {
  *
  * Three places have them, and they are not interchangeable. A downloaded song
  * kept its `.lrc` beside the file, and a track from the phone's own library can
- * carry them inside (USLT). The server has whatever it was given. LRCLIB is a
- * public database, and whether it is asked at all is the person's choice
- * (Settings › Lyrics): as a fallback, as the first place to look, or never.
+ * carry them inside (USLT). The server has whatever it was given. LRCLIB and
+ * lrc.red are public databases, and whether they are asked at all is the
+ * person's choice (Settings › Lyrics): which of them, as a fallback, as the
+ * first place to look, or never.
  */
 export async function getSongLyrics(
   song: Song,
   source: LyricsSource,
+  providers: OnlineProviders,
 ): Promise<Subsonic.SongLyrics | null> {
-  const allowOnline = source !== 'off';
+  const allowOnline = source !== 'off' && anyOnline(providers);
+  const online = allowOnline ? providers : NO_ONLINE;
   const preferOnline = source === 'online';
   const downloaded = () =>
     song.localUri ?? useDownloads.getState().files[song.id] ?? cachedUri(song.id);
   // Offline: the phone first, and the question is whether anything else is
-  // allowed at all. LRCLIB is not this server: an offline the app fell into
+  // allowed at all. LRCLIB and lrc.red are not this server: an offline the app fell into
   // means one server stopped answering, and the phone's connection is very
   // probably fine, so the lyrics are still there to be found. An offline
-  // somebody chose means use no network, and that covers LRCLIB too (#89).
+  // somebody chose means use no network, and that covers them too (#89).
   if (isOffline()) {
-    const online = allowOnline && !isManualOffline();
+    const reachable = isManualOffline() ? NO_ONLINE : online;
     const uri = downloaded();
-    if (uri) return getLocalLyrics({ ...song, localUri: uri }, online, preferOnline);
-    return online ? getOnlineLyrics(song) : null;
+    if (uri) return getLocalLyrics({ ...song, localUri: uri }, reachable, preferOnline);
+    return getOnlineLyrics(song, reachable);
   }
   // A file already on the phone is read first even online: it is right there,
   // and it is what the person chose to carry.
-  if (song.localUri) return getLocalLyrics(song, allowOnline, preferOnline);
+  if (song.localUri) return getLocalLyrics(song, online, preferOnline);
   if (!useAuthStore.getState().auth) return null;
   if (__DEV__) {
     console.log(`[lyrics] asking · source=${source} · ${song.artist} — ${song.title}`);
   }
   try {
-    // 'online': LRCLIB first (it absorbs its own network errors and answers
+    // 'online': the online providers first (they absorb its own network errors and answers
     // null), then the server.
     if (preferOnline) {
-      const online = await getOnlineLyrics(song);
-      if (online) return online;
+      const found = await getOnlineLyrics(song, online);
+      if (found) return found;
     }
     try {
       const structured = await Subsonic.getLyricsBySongId(auth(), song.id);
@@ -1605,14 +1764,14 @@ export async function getSongLyrics(
       // already given: seventy of them in a twenty three minute session, queued
       // in front of what the screens were waiting for (#50). Only a server that
       // rejects the modern one, which throws, gets the old question.
-      return allowOnline && !preferOnline ? getOnlineLyrics(song) : null;
+      return !preferOnline ? getOnlineLyrics(song, online) : null;
     } catch {
       // Server without the songLyrics extension: try the classic endpoint.
     }
     const plain = await Subsonic.getLyrics(auth(), song.artist ?? '', song.title ?? '');
     if (plain) return { synced: false, lines: plain.split('\n').map((value) => ({ value })) };
-    // The server has none: LRCLIB if allowed and not already tried above.
-    if (allowOnline && !preferOnline) return getOnlineLyrics(song);
+    // The server has none: online if allowed and not already tried above.
+    if (!preferOnline) return getOnlineLyrics(song, online);
     return null;
   } catch (e) {
     if (__DEV__) console.log('[lyrics] the server path threw', e);
@@ -1620,7 +1779,7 @@ export async function getSongLyrics(
     // absorbed a server without the extension. A downloaded song still has the
     // `.lrc` saved next to it when it was downloaded.
     const dl = downloaded();
-    if (dl) return getLocalLyrics({ ...song, localUri: dl }, allowOnline, preferOnline);
+    if (dl) return getLocalLyrics({ ...song, localUri: dl }, online, preferOnline);
     throw e;
   }
 }
@@ -1631,6 +1790,20 @@ export function scrobble(id: string): Promise<void> {
   // had: the player is what decides to keep a refused listen, and it does not
   // come through here.
   return Subsonic.scrobble(auth(), id).catch(() => {});
+}
+
+/**
+ * Whether a song is the kind a playlist can name: a track the server has an
+ *  id for. A radio station and a podcast episode carry a `url` of their own
+ *  instead (`playRadio`, `episodeToSong`): the station's id belongs to the
+ *  station list and an episode belongs to its show, so `updatePlaylist` would
+ *  be asked of an id it knows nothing about. Library tracks, downloads and
+ *  the phone's own files carry no address and do go in. The song menu and the
+ *  queue spelled the episode half of this out; as one rule it also answers for
+ *  the heart, which offers its hold only where this says yes (#286).
+ */
+export function canGoIntoPlaylist(song: Song): boolean {
+  return !song.url;
 }
 
 export async function addToPlaylist(playlistId: string, songId: string): Promise<void> {
@@ -1676,10 +1849,38 @@ export function getPlaylist(id: string): Promise<{ playlist: Subsonic.Playlist; 
     if (serverOffline()) return mirrorPlaylist(id);
     return Local.getPlaylist(id);
   }
-  return Subsonic.getPlaylist(auth(), id).then((res) => {
+  const a = auth();
+  return Subsonic.getPlaylist(a, id).then(async (res) => {
     useLibraryMirror.getState().savePlaylistDetail(id, res.playlist, res.songs);
-    return res;
+    return { ...res, songs: await keepToLibraries(a, id, res.songs) };
   });
+}
+
+/**
+ * A playlist's songs without the ones from libraries turned off in the app
+ * (#275). Only Navidrome says which library a playlist track is in; anywhere
+ * else, or if asking fails, the playlist stays whole: better every song than
+ * an empty list.
+ */
+async function keepToLibraries(
+  a: Subsonic.SubsonicAuth,
+  playlistId: string,
+  songs: Subsonic.Song[],
+): Promise<Subsonic.Song[]> {
+  const ids = enabledFolderIds(a);
+  if (!ids || !canListNative(a) || songs.length === 0) return songs;
+  try {
+    const libraries = await Navidrome.playlistTrackLibraries(a, playlistId);
+    const keep = new Set(ids);
+    // A song the native listing did not mention is kept: not knowing is not
+    // a reason to hide it.
+    return songs.filter((s) => {
+      const library = libraries.get(s.id);
+      return library === undefined || keep.has(library);
+    });
+  } catch {
+    return songs;
+  }
 }
 
 async function mirrorPlaylist(
@@ -1753,6 +1954,117 @@ export async function reorderPlaylist(id: string, songIds: string[]): Promise<vo
     return;
   }
   return Subsonic.reorderPlaylist(auth(), id, songIds);
+}
+
+/** Whether the active profile can change this playlist's tracks. */
+export function canEditPlaylist(playlist: Subsonic.Playlist): boolean {
+  return canEditTracks(playlist, useAuthStore.getState().auth?.username);
+}
+
+/**
+ * Reports which of these songs each playlist holds. Subsonic can't ask this
+ * of a song, so it reads the stored tracklists first and fetches only the ones
+ * absent or changed, which the mirror then keeps. A failed fetch reports what
+ * was stored: adding checks again anyway. `stop` ends it when the sheet closes.
+ */
+export async function playlistMembership(
+  lists: Subsonic.Playlist[],
+  songIds: string[],
+  report: (playlistId: string, present: string[]) => void,
+  stop: () => boolean,
+): Promise<void> {
+  if (isOffline() && !serverOffline()) {
+    const stored = await Local.playlistTracklists();
+    for (const p of lists) report(p.id, presentIn(stored.get(p.id) ?? [], songIds));
+    return;
+  }
+  await loadMirror();
+  const mirror = useLibraryMirror.getState();
+  const stored = await mirror.playlistSongIds();
+  if (isOffline()) {
+    const edits = useOfflineQueue.getState().data.playlists ?? {};
+    for (const p of lists) {
+      report(p.id, presentIn(edits[p.id]?.songIds ?? stored.get(p.id) ?? [], songIds));
+    }
+    return;
+  }
+  const versions = await mirror.playlistVersions();
+  const stale = lists.filter((p) => needsFetch(p, versions));
+  const fetching = new Set(stale.map((p) => p.id));
+  // A changed list shows what was stored while it comes down; only one never
+  // stored has nothing to show yet.
+  for (const p of lists) {
+    if (!fetching.has(p.id) || p.id in versions) {
+      report(p.id, presentIn(stored.get(p.id) ?? [], songIds));
+    }
+  }
+  const a = auth();
+  const CONCURRENCY = 4;
+  for (let i = 0; i < stale.length && !stop(); i += CONCURRENCY) {
+    await Promise.all(
+      stale.slice(i, i + CONCURRENCY).map(async (p) => {
+        try {
+          const res = await Subsonic.getPlaylist(a, p.id);
+          mirror.savePlaylistDetail(p.id, res.playlist, res.songs);
+          report(p.id, presentIn(res.songs.map((s) => s.id), songIds));
+        } catch {
+          report(p.id, presentIn(stored.get(p.id) ?? [], songIds));
+        }
+      }),
+    );
+  }
+}
+
+/** Adds the songs a playlist doesn't hold yet, reading it first: the marks may be stale. */
+export async function addSongsToPlaylist(id: string, songs: Subsonic.Song[]): Promise<void> {
+  if (isOffline()) {
+    const current = serverOffline()
+      ? await currentPlaylistSongIds(id)
+      : ((await Local.playlistTracklists()).get(id) ?? []);
+    for (const s of missingFrom(current, songs)) await addToPlaylist(id, s.id);
+    return;
+  }
+  const a = auth();
+  const { playlist, songs: current } = await Subsonic.getPlaylist(a, id);
+  const adding = missingFrom(current.map((s) => s.id), songs);
+  for (const s of adding) await Subsonic.addToPlaylist(a, id, s.id);
+  saveMembershipChange(id, playlist, [...current, ...adding]);
+}
+
+/**
+ * Takes every copy of these songs out. The whole list is rewritten rather than
+ * removed by index: Navidrome's positions count tracks whose file is missing and
+ * `getPlaylist` leaves those out, so an index could take a different song. Only
+ * an empty result goes by index, as the playlist screen does.
+ */
+export async function removeSongsFromPlaylist(id: string, songIds: string[]): Promise<void> {
+  const drop = new Set(songIds);
+  if (isOffline()) {
+    const current = serverOffline()
+      ? await currentPlaylistSongIds(id)
+      : ((await Local.playlistTracklists()).get(id) ?? []);
+    await reorderPlaylist(id, current.filter((sid) => !drop.has(sid)));
+    return;
+  }
+  const a = auth();
+  // From the backend, not `getPlaylist`: that one hides turned-off libraries,
+  // and a rewrite from it would delete their tracks.
+  const { playlist, songs } = await Subsonic.getPlaylist(a, id);
+  const ids = songs.map((s) => s.id);
+  const left = songs.filter((s) => !drop.has(s.id));
+  if (left.length > 0) {
+    if (left.length < songs.length) await Subsonic.reorderPlaylist(a, id, left.map((s) => s.id));
+  } else {
+    for (const i of indicesToRemove(ids, songIds)) await Subsonic.removeFromPlaylist(a, id, i);
+  }
+  saveMembershipChange(id, playlist, left);
+}
+
+/** Written now rather than in a few seconds, or reopening the sheet shows the old marks. */
+function saveMembershipChange(id: string, playlist: Subsonic.Playlist, songs: Subsonic.Song[]) {
+  const mirror = useLibraryMirror.getState();
+  mirror.savePlaylistDetail(id, playlist, songs);
+  void mirror.flush();
 }
 
 // ── Multi-library merging (subset mode) ──

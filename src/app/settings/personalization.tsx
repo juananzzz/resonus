@@ -1,312 +1,99 @@
-/** Settings › Appearance: language, theme, song lists and interface. */
-import { useRouter } from 'expo-router';
-import { ScrollView, Text } from 'react-native';
+/**
+ * Settings › Appearance: everything about how the app looks, with an album
+ * page in sight (see `CustomizeScreen` and `AlbumPagePreview`). Theme and
+ * font change the whole app the moment they are picked, the preview with
+ * it; lists, album pages, corners and swipes are seen on the album as they
+ * change. The search in Settings reads every row here as this screen's, and
+ * a result opens its chip (`appearanceChips`).
+ */
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 
+import { AlbumPagePreview, type AlbumZone } from '@/components/AppearancePreview';
+import { AccentSettings, BackgroundSettings, FontSettings, ThemeSettings } from '@/components/ThemeSettingsSections';
 import {
-  SelectList,
-  SettingRow,
-  SettingsGroup,
-  SettingsPage,
-  settingsStyles,
-  SwitchList,
-} from '@/components/SettingsUI';
-import { canBlurBars } from '@/components/BarBlur';
-import { useLocalProfile } from '@/hooks/useLocalProfile';
+  AlbumPageSettings,
+  CornersSettings,
+  GestureSettings,
+  ListSettings,
+} from '@/components/AppearanceSettingsSections';
+import { CustomizePanel, CustomizeScreen } from '@/components/CustomizeScreen';
+import { PHONE_H, PHONE_W } from '@/components/PlayerPreview';
 import { useT } from '@/i18n';
-import { haptic } from '@/lib/haptics';
-import { useAuthStore } from '@/store/auth';
-import { useTheme } from '@/theme';
-import {
-  APP_FONT_LABELS,
-  LANGUAGE_NAMES,
-  useSettings,
-  type CoverCorners,
-  type DefaultTab,
-  type SwipeAction,
-} from '@/store/settings';
+import { APPEARANCE_CHIPS, appearanceChipForSetting, type AppearanceChip as Chip } from '@/lib/appearanceChips';
+import { applyLook, currentLook, defaultLook, LIST_LOOK_KEYS } from '@/store/settings';
+import { useToast } from '@/store/toast';
+
+const CHIPS = APPEARANCE_CHIPS;
+
+/** Which chip a tap on each part of the album page opens, and back. */
+const ZONE_CHIP: Record<AlbumZone, Chip> = { cover: 'corners', header: 'album', rows: 'lists' };
+// Album pages and Corners change the cover and the header both, so both show.
+const CHIP_ZONE: Partial<Record<Chip, AlbumZone | readonly AlbumZone[]>> = {
+  // Its description switch is in the header, over the rows.
+  lists: ['header', 'rows'],
+  album: ['cover', 'header'],
+  corners: ['cover', 'header'],
+  gestures: 'rows',
+};
+
+const SECTION: Record<Chip, () => React.ReactElement> = {
+  theme: () => <ThemeSettings />,
+  background: () => <BackgroundSettings />,
+  accent: () => <AccentSettings />,
+  font: () => <FontSettings />,
+  lists: () => <ListSettings />,
+  album: () => <AlbumPageSettings />,
+  corners: () => <CornersSettings />,
+  gestures: () => <GestureSettings />,
+};
 
 export default function AppearanceSettings() {
-  // Repaints on a change of appearance or accent: a stack keeps this screen
-  // mounted while you are on another one, out of reach of anything else.
-  useTheme();
-  const router = useRouter();
   const t = useT();
-  // The folders tab only exists with a Subsonic server (see library).
-  const offline = useAuthStore((s) => s.offline);
-  const local = useLocalProfile();
-  const serverType = useAuthStore((s) => s.auth?.serverType);
-  // Jellyfin has no folder tree to browse, so for that server the setting does
-  // not exist at all. Offline it exists and is simply out of reach, which is a
-  // different thing and reads as one: greyed out, where it always was (#114).
-  // The local profile is the first case, not the second: the tab reads folders
-  // off a Subsonic server and there is none, so the switch would be promising a
-  // tab that cannot appear. (The phone's music does live in folders, and
-  // browsing them is a thing worth having — but it is a thing to build, not a
-  // switch to un-grey: `getMusicDirectory` has no local side.)
-  const canBrowseFolders = !local && (offline || serverType !== 'jellyfin');
-  const language = useSettings((s) => s.language);
-  const themeMode = useSettings((s) => s.themeMode);
-  const themeModeLabel = {
-    system: t('System'),
-    dark: t('Dark'),
-    light: t('Light'),
-    schedule: t('Scheduled'),
-  }[themeMode];
-  const alwaysShowTabs = useSettings((s) => s.alwaysShowTabs);
-  const setAlwaysShowTabs = useSettings((s) => s.setAlwaysShowTabs);
-  const showTabLabels = useSettings((s) => s.showTabLabels);
-  const setShowTabLabels = useSettings((s) => s.setShowTabLabels);
-  const showPlayingElsewhere = useSettings((s) => s.showPlayingElsewhere);
-  const setShowPlayingElsewhere = useSettings((s) => s.setShowPlayingElsewhere);
-  const blurBars = useSettings((s) => s.blurBars);
-  const setBlurBars = useSettings((s) => s.setBlurBars);
-  const navBarStyle = useSettings((s) => s.navBarStyle);
-  const setNavBarStyle = useSettings((s) => s.setNavBarStyle);
-  const defaultTab = useSettings((s) => s.defaultTab);
-  const setDefaultTab = useSettings((s) => s.setDefaultTab);
-  const libraryShowsPlaylists = useSettings((s) => s.libraryShowsPlaylists);
-  const setLibraryShowsPlaylists = useSettings((s) => s.setLibraryShowsPlaylists);
-  const swipeAction = useSettings((s) => s.swipeAction);
-  const setSwipeAction = useSettings((s) => s.setSwipeAction);
-  const swipeLeftAction = useSettings((s) => s.swipeLeftAction);
-  const setSwipeLeftAction = useSettings((s) => s.setSwipeLeftAction);
-  const showFolderBrowser = useSettings((s) => s.showFolderBrowser);
-  const setShowFolderBrowser = useSettings((s) => s.setShowFolderBrowser);
-  const hapticsEnabled = useSettings((s) => s.hapticsEnabled);
-  const setHapticsEnabled = useSettings((s) => s.setHapticsEnabled);
-  const appFont = useSettings((s) => s.appFont);
-  const coverCorners = useSettings((s) => s.coverCorners);
-  const setCoverCorners = useSettings((s) => s.setCoverCorners);
+  const toast = useToast((s) => s.show);
+  // A search result names the setting it was asked for: its chip opens.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const [chip, setChip] = useState<Chip>(() => appearanceChipForSetting(focus, t) ?? 'theme');
+  const label = (key: Chip) => t(CHIPS.find((c) => c.key === key)!.label);
+
+  /** Back to how a new install looks, with the way back in the toast. */
+  const restore = () => {
+    const before = currentLook(LIST_LOOK_KEYS);
+    applyLook(defaultLook(LIST_LOOK_KEYS));
+    // The label through a name: in place, the settings search reads a
+    // `label: t(…)` as a setting of this screen.
+    const undo = t('Undo');
+    toast(t('Settings restored'), { label: undo, run: () => applyLook(before) });
+  };
 
   return (
-    <SettingsPage title={t('Appearance')}>
-      <ScrollView contentContainerStyle={settingsStyles.content}>
-        <SettingsGroup>
-          <SettingRow
-            label={t('Language')}
-            description={LANGUAGE_NAMES[language]}
-            chevron
-            onPress={() => router.push('/settings/language')}
-          />
-          <SettingRow
-            label={t('Theme')}
-            description={themeModeLabel}
-            chevron
-            onPress={() => router.push('/settings/theme')}
-          />
-          <SettingRow
-            label={t('Font')}
-            description={APP_FONT_LABELS[appFont]}
-            chevron
-            onPress={() => router.push('/settings/font')}
-          />
-          <SelectList<CoverCorners>
-            label={t('Cover corners')}
-            options={[
-              { value: 'square', label: t('Square') },
-              { value: 'rounded', label: t('Rounded') },
-              { value: 'round', label: t('More rounded') },
-            ]}
-            value={coverCorners}
-            onChange={setCoverCorners}
-          />
-        </SettingsGroup>
-
-        {/* Under its own heading, where the seven switches used to be, and not
-            up with the language and the theme: it is its own thing and reads
-            like one. */}
-        <Text style={settingsStyles.sectionTitle}>{t('Song lists')}</Text>
-        <SettingRow
-          label={t('Song lists')}
-          chevron
-          onPress={() => router.push('/settings/song-lists')}
+    <CustomizeScreen
+      title={t('Appearance')}
+      chips={CHIPS}
+      chip={chip}
+      onChip={setChip}
+      previewSize={{ width: PHONE_W, height: PHONE_H }}
+      onRestore={restore}
+      renderPreview={(scale, stage) => (
+        <AlbumPagePreview
+          scale={scale}
+          stage={stage}
+          // The swipes show on the first two rows, pulled aside, while their
+          // chip is open.
+          swipes={chip === 'gestures'}
+          // Rows carry covers on playlists only, so those settings are shown
+          // on one; the album page is what its own and the corners change.
+          kind={chip === 'lists' || chip === 'gestures' ? 'playlist' : 'album'}
+          zone={CHIP_ZONE[chip]}
+          onZone={(z) => setChip(ZONE_CHIP[z])}
+          zoneLabel={(z) => label(ZONE_CHIP[z])}
         />
-
-        <Text style={settingsStyles.sectionTitle}>{t('Navigation')}</Text>
-        <SettingsGroup>
-          <SwitchList
-            options={[
-              {
-                label: t('Always show the navigation bar'),
-                value: alwaysShowTabs,
-                onChange: setAlwaysShowTabs,
-              },
-              {
-                label: t('Show tab names'),
-                value: showTabLabels,
-                onChange: setShowTabLabels,
-              },
-            ]}
-          />
-          <SettingRow
-            label={t('Navigation bar')}
-            chevron
-            onPress={() => router.push('/settings/navigation-bar')}
-          />
-          {/* One choice for what fills the bar. Underneath it is still the
-              blur switch and the style, so what anyone had saved holds. Blur
-              is offered where the system draws it: Android 12 on, since
-              before that there is only a tint, which was tried and dropped
-              (b8bb8b1). */}
-          <SelectList<'solid' | 'blur' | 'gradient'>
-            label={t('Navigation bar style')}
-            options={[
-              { value: 'solid', label: t('Solid') },
-              ...(canBlurBars ? [{ value: 'blur' as const, label: t('Blur') }] : []),
-              { value: 'gradient', label: t('Gradient') },
-            ]}
-            value={
-              navBarStyle === 'gradient' ? 'gradient' : blurBars && canBlurBars ? 'blur' : 'solid'
-            }
-            onChange={(v) => {
-              setNavBarStyle(v === 'gradient' ? 'gradient' : 'solid');
-              if (v !== 'gradient') setBlurBars(v === 'blur');
-            }}
-          />
-        </SettingsGroup>
-
-        <Text style={settingsStyles.sectionTitle}>{t('Explore')}</Text>
-        <SettingsGroup>
-          <SettingRow
-            label={t('Explore sections')}
-            chevron
-            onPress={() => router.push('/settings/explore-sections')}
-          />
-          {/* Guarded as a whole, not with a spread inside the list: SwitchList
-              always draws its card, so an empty array left a blank box. */}
-          {canBrowseFolders ? (
-            <SwitchList
-              options={[
-                {
-                  label: t('Folder browsing'),
-                  value: showFolderBrowser,
-                  onChange: setShowFolderBrowser,
-                  disabled: offline,
-                },
-              ]}
-            />
-          ) : null}
-        </SettingsGroup>
-
-        <Text style={settingsStyles.sectionTitle}>{t('Home')}</Text>
-        <SettingsGroup>
-          <SwitchList
-            options={[
-              {
-                label: t('Playing on other devices'),
-                description: t(
-                  'At the top of Home, what is playing in your other apps and devices, ready to carry on here.',
-                ),
-                value: showPlayingElsewhere,
-                onChange: setShowPlayingElsewhere,
-              },
-            ]}
-          />
-          <SettingRow
-            label={t('Home buttons')}
-            chevron
-            onPress={() => router.push('/settings/home-buttons')}
-          />
-
-          <SettingRow
-            label={t('Quick grid')}
-            chevron
-            onPress={() => router.push('/settings/quick-grid')}
-          />
-
-          <SettingRow
-            label={t('Home chips')}
-            chevron
-            onPress={() => router.push('/settings/home-chips')}
-          />
-
-          <SettingRow
-            label={t('Home sections')}
-            chevron
-            onPress={() => router.push('/settings/home-sections')}
-          />
-
-          <SettingRow
-            label={t('Radios')}
-            chevron
-            onPress={() => router.push('/settings/radios')}
-          />
-
-          <SettingRow
-            label={t('Greeting')}
-            chevron
-            onPress={() => router.push('/settings/greeting')}
-          />
-        </SettingsGroup>
-
-        <Text style={settingsStyles.sectionTitle}>{t('Interface')}</Text>
-        <SettingsGroup>
-          <SelectList<DefaultTab>
-            label={t('Open the app on')}
-            options={[
-              { value: 'index', label: t('Home') },
-              { value: 'search', label: t('Search') },
-              { value: 'explore', label: t('Explore') },
-              { value: 'library', label: t('Your library') },
-            ]}
-            value={defaultTab}
-            onChange={setDefaultTab}
-          />
-          <SwitchList
-            options={[
-              {
-                label: t('Start on your playlists'),
-                description: t(
-                  'With no chip pressed, Your library shows Favorites and your playlists instead of everything mixed together.',
-                ),
-                value: libraryShowsPlaylists,
-                onChange: setLibraryShowsPlaylists,
-              },
-            ]}
-          />
-        </SettingsGroup>
-
-        <Text style={settingsStyles.sectionTitle}>{t('Interaction')}</Text>
-        <SettingsGroup>
-          <SelectList<SwipeAction>
-            label={t('Swipe right')}
-            options={[
-              { value: 'off', label: t('Off') },
-              { value: 'queue', label: t('Add to queue') },
-              { value: 'next', label: t('Play next') },
-              { value: 'favorite', label: t('Add to favorites') },
-              { value: 'menu', label: t('More options') },
-            ]}
-            value={swipeAction}
-            onChange={setSwipeAction}
-          />
-          <SelectList<SwipeAction>
-            label={t('Swipe left')}
-            options={[
-              { value: 'off', label: t('Off') },
-              { value: 'queue', label: t('Add to queue') },
-              { value: 'next', label: t('Play next') },
-              { value: 'favorite', label: t('Add to favorites') },
-              { value: 'menu', label: t('More options') },
-            ]}
-            value={swipeLeftAction}
-            onChange={setSwipeLeftAction}
-          />
-          <SwitchList
-            options={[
-              {
-                label: t('Haptic feedback'),
-                value: hapticsEnabled,
-                onChange: (v: boolean) => {
-                  setHapticsEnabled(v);
-                  // Vibrates on enable: immediate confirmation that it works.
-                  if (v) haptic('medium');
-                },
-              },
-            ]}
-          />
-        </SettingsGroup>
-      </ScrollView>
-    </SettingsPage>
+      )}
+      renderPanel={({ side, bottomPad }) => (
+        <CustomizePanel side={side} bottomPad={bottomPad}>
+          {SECTION[chip]()}
+        </CustomizePanel>
+      )}
+    />
   );
 }

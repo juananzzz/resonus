@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COVER, coverArtUrl, type Album } from '@/api/data';
 import { useMediaMenu } from '@/store/mediaMenu';
+import { useAlbumTitle } from '@/hooks/useAlbumTitle';
 import { haptic } from '@/lib/haptics';
 import { fontSize, lineHeight, spacing, themed, useTheme } from '@/theme';
 import { bump } from '@/lib/perfLog';
@@ -27,6 +28,7 @@ export const AlbumCard = memo(function AlbumCard({ album, width = 150, onPress }
   const cover = coverArtUrl(album.coverArt ?? album.id, COVER.card);
   const openMenu = useMediaMenu((s) => s.open);
   const explicit = useExplicitBadge(album.explicitStatus);
+  const albumTitle = useAlbumTitle();
 
   return (
     <Link href={`/album/${album.id}`} asChild>
@@ -42,7 +44,7 @@ export const AlbumCard = memo(function AlbumCard({ album, width = 150, onPress }
       >
         <Cover uri={cover} size={width} />
         <Text style={styles.title} numberOfLines={1}>
-          {album.name}
+          {albumTitle(album)}
         </Text>
         {explicit || album.artist ? (
           <View style={styles.subRow}>

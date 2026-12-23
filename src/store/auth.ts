@@ -10,6 +10,7 @@
 import { create } from 'zustand';
 
 import {
+  changeServerPassword,
   makeAuth,
   normalizeUrl,
   ping,
@@ -17,10 +18,12 @@ import {
   SubsonicRequestError,
   type SubsonicAuth,
 } from '@/api/backend';
+import { renewedCredentials } from '@/lib/renewCredentials';
 import { primaryUrl } from '@/lib/serverUrls';
 import { bump, timed } from '@/lib/perfLog';
 import { clearLocalCatalog, folderSetKey } from '@/lib/localLibrary';
 import { deleteProfileData } from '@/lib/profileData';
+import { avatarKey, useAvatars } from './avatars';
 import { setOfflineMode } from '@/api/netGate';
 import { clearProfileCache, queryClient } from '@/lib/query';
 import { deleteItem, getItem, setItem } from '@/lib/storage';
@@ -100,15 +103,21 @@ function sameSource(a: OfflineSource, b: OfflineSource): boolean {
   return a.mode === b.mode;
 }
 
+/** The local profile's stored name when no folder names it. Never shown (the
+ *  list says "Local profile"), but it is what `same` compares, so profiles
+ *  saved under the old Spanish name are renamed when they are read. */
+const OFFLINE_NAME = 'Offline';
+const LEGACY_OFFLINE_NAME = 'Sin conexión';
+
 /** The profile's name: the first folder's, and only the first. Adding folders
  *  to a profile does not rename it, which it must not — profiles are told apart
  *  by name (see `same`). */
 function offlineLabel(source: OfflineSource): string {
   if (source.mode === 'folder' && source.uris[0]) {
     const decoded = decodeURIComponent(source.uris[0]);
-    return decoded.split(/[:/]/).filter(Boolean).pop() ?? 'Sin conexión';
+    return decoded.split(/[:/]/).filter(Boolean).pop() ?? OFFLINE_NAME;
   }
-  return 'Sin conexión';
+  return OFFLINE_NAME;
 }
 
 /**
@@ -153,6 +162,8 @@ interface AuthState {
     password: string,
     serverType?: string,
     plainAuth?: boolean,
+    /** `password` is an OpenSubsonic API key and `username` is ignored. */
+    apiKey?: boolean,
   ) => Promise<void>;
   /**
    * Enters a saved profile. With a server profile and no network, instead of
@@ -179,6 +190,19 @@ interface AuthState {
    * (for profiles created before login stored it).
    */
   saveNativePassword: (password: string) => Promise<void>;
+  /**
+   * Gives the active profile a new password, keeping everything else it has,
+   * for one that was already changed somewhere else (the server's own pages,
+   * an admin). Checked against the server before anything is saved; throws
+   * with a message fit to show when the server refuses it or cannot be reached.
+   */
+  savePassword: (password: string) => Promise<void>;
+  /**
+   * Changes the signed-in user's password on the server, then saves it here
+   * (`savePassword`). Throws with a message fit to show; a server that refused
+   * leaves both ends with the password they had.
+   */
+  changePassword: (current: string, next: string) => Promise<void>;
   enterOffline: () => Promise<void>;
   /**
    * Puts the server account into offline mode (show/play downloads)
@@ -238,7 +262,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             if (p._type === 'offline') {
               // A profile whose source cannot be read keeps its place in the
               // list, reading the phone, rather than disappearing from it.
-              return { ...p, source: migrateSource(p.source) ?? { mode: 'device' } } as OfflineProfile;
+              return {
+                ...p,
+                name: p.name === LEGACY_OFFLINE_NAME ? OFFLINE_NAME : p.name,
+                source: migrateSource(p.source) ?? { mode: 'device' },
+              } as OfflineProfile;
             }
             // Server profiles (with or without `_type`): ensure `urls`.
             return { ...withUrls(p), _type: 'server' } as ServerProfile;
@@ -264,8 +292,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  login: async (serverUrl, username, password, serverType, plainAuth) => {
-    const base = await makeAuth(serverUrl, username, password, serverType, plainAuth);
+  login: async (serverUrl, username, password, serverType, plainAuth, apiKey) => {
+    const base = await makeAuth(serverUrl, username, password, serverType, plainAuth, apiKey);
     const auth: ServerProfile = {
       ...base,
       // Born with its URL as the only candidate; more are added from Settings › Network.
@@ -318,6 +346,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Moves the chosen profile to the front (last-used ordering).
     const reordered = [profile, ...get().profiles.filter((p) => !same(p, profile))];
     if (profile._type === 'offline') {
+      // The server session goes from storage too, not only from memory. The
+      // profile's effects read the session back from storage on every switch,
+      // and a server account left there came back as that account in offline
+      // mode, with its downloads, under the local profile's name.
+      await deleteItem(ACTIVE_KEY);
       await setItem(OFFLINE_KEY, '1');
       await deleteItem(OFFLINE_AUTO_KEY);
       await setItem(OFFLINE_SOURCE_KEY, JSON.stringify(profile.source));
@@ -379,6 +412,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Its downloads and its offline library go with it. The local profile owns
     // none of that: it is the phone's own music.
     if (profile._type === 'server') await deleteProfileData(profile);
+    await useAvatars.getState().remove(avatarKey(profile._type === 'server' ? profile : null));
   },
 
   setActiveUrl: async (url) => {
@@ -472,6 +506,56 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!current) return;
     const auth: SubsonicAuth = { ...current, autoUrl: value };
     await persistActive(get, set, auth, (p) => ({ ...p, autoUrl: value }));
+  },
+
+  changePassword: async (currentPassword, next) => {
+    const auth = get().auth;
+    if (!auth) return;
+    await changeServerPassword(auth, currentPassword, next);
+    // Changed on the server: from here the old password no longer works, so
+    // a save that fails (the network went in between) says so rather than
+    // leaving the profile on a password that is gone.
+    await get().savePassword(next);
+  },
+
+  savePassword: async (password) => {
+    const current = get().auth;
+    if (!current) return;
+    // Until now the only way to a new password was through the sign-in screen,
+    // which keeps a known profile's addresses and name but has to be reached by
+    // leaving the profile first, and nothing said so: people concluded they had
+    // to delete it and lose its downloads and history (#380).
+    //
+    // The credentials are made the way a sign-in makes them, for this server
+    // and this user, so every form a profile can hold is renewed at once: the
+    // token and salt, the cleartext a proxy or Ampache needs, the native
+    // Navidrome password, Jellyfin's session. Only those change. Its addresses,
+    // the one in use and the name its data is filed under stay as they were,
+    // which is what keeps the downloads, settings and queue its own.
+    const fresh = await makeAuth(
+      current.serverUrl,
+      current.username,
+      password,
+      current.serverType,
+      current.plainAuth,
+      false,
+      current.jfDeviceId,
+    );
+    const credentials = renewedCredentials(current, fresh, password);
+    const scopeUrl = primaryUrl(current);
+    const auth: SubsonicAuth = { ...current, ...credentials, scopeUrl };
+    // Refused or unreachable, this throws and nothing has been written: the
+    // profile keeps the password it had, right or wrong.
+    await ping(auth);
+    await persistActive(get, set, auth, (p) => ({ ...p, ...credentials, scopeUrl }));
+    // What waited offline for a password that works goes up now, as after a
+    // sign-in. Best-effort: the password is saved either way.
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      await require('@/api/data').flushOfflineQueue(auth);
+    } catch {
+      // Sent again on the next occasion.
+    }
   },
 
   saveNativePassword: async (password) => {

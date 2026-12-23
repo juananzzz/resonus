@@ -1,0 +1,10 @@
+Added
+
+- Discord: options to keep podcasts and radio off your profile, hide the cover, wait a few seconds before a new song shows, and pick what comes after "Listening to".
+- Home: a Recently played songs row, from this phone's own history, so it asks the server nothing (#394).
+
+Changed
+
+- Screens open with Android's own transition, a short slide in from the right, instead of a fade.
+…
+https://github.com/juananzzz/resonus/releases/tag/v0.8.10

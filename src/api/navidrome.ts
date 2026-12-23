@@ -10,6 +10,7 @@
 import { File, UploadType, type UploadResult } from 'expo-file-system';
 import { fetch } from 'expo/fetch';
 import { type Album, type Song, type SortDirection, type SubsonicAuth } from './subsonic';
+import { DeadlineError, withDeadline } from './deadline';
 import { assertCanRequest } from './netGate';
 import { netTally } from '@/lib/perfLog';
 
@@ -40,6 +41,19 @@ export class NavidromeError extends Error {
 let cached: { key: string; token: string; at: number } | null = null;
 const TOKEN_TTL = 30 * 60 * 1000;
 
+/** Each request, its answer read included (see `withDeadline`). */
+const ND_TIMEOUT_MS = 15000;
+
+/** `withDeadline`, with running out said the way the rest of this file says things. */
+async function ndWithin<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  try {
+    return await withDeadline(ND_TIMEOUT_MS, work);
+  } catch (e) {
+    if (e instanceof DeadlineError) throw new NavidromeError('Server took too long to respond', 'other');
+    throw e;
+  }
+}
+
 function tokenKey(auth: SubsonicAuth): string {
   return `${auth.serverUrl}|${auth.username}`;
 }
@@ -49,54 +63,64 @@ async function ndLogin(auth: SubsonicAuth, fresh = false): Promise<string> {
   // `password` is there when the profile authenticates in cleartext, and it is
   // the same password: no reason to ask for it twice.
   const password = auth.ndPassword ?? auth.password;
-  if (!password) throw new NavidromeError('Sin contraseña guardada', 'auth');
+  if (!password) throw new NavidromeError('No saved password', 'auth');
+  // Offline mode stops here, before the socket (see netGate) — and it has to
+  // stop above the cached token, not below it. A token is not an answer, it is
+  // the key the caller goes to fetch with (see `ndJson`), so handing a warm one
+  // back while the mode is on lets that request out anyway: packets leaving a
+  // phone whose owner said not to ask for any, which is what the gate exists
+  // to rule out.
+  assertCanRequest();
   const key = tokenKey(auth);
   if (!fresh && cached?.key === key && Date.now() - cached.at < TOKEN_TTL) return cached.token;
-  // Offline mode stops here, before the socket (see netGate).
-  assertCanRequest();
-  let res: Response;
-  try {
-    res = await fetch(`${auth.serverUrl}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: auth.username, password }),
-    });
-  } catch {
-    throw new NavidromeError('No se pudo conectar con el servidor', 'other');
-  }
-  if (res.status === 401) throw new NavidromeError('Credenciales incorrectas', 'auth');
-  if (!res.ok) throw new NavidromeError(`Error de red (${res.status})`, 'other');
-  const json = (await res.json()) as { token?: string };
-  if (!json.token) throw new NavidromeError('Respuesta inesperada del servidor', 'other');
+  const json = await ndWithin(async (signal) => {
+    let res: Response;
+    try {
+      res = await fetch(`${auth.serverUrl}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: auth.username, password }),
+        signal,
+      });
+    } catch {
+      throw new NavidromeError('Could not reach the server', 'other');
+    }
+    if (res.status === 401) throw new NavidromeError('Wrong credentials', 'auth');
+    if (!res.ok) throw new NavidromeError(`Network error (${res.status})`, 'other');
+    return (await res.json()) as { token?: string };
+  });
+  if (!json.token) throw new NavidromeError('Unexpected response from the server', 'other');
   cached = { key, token: json.token, at: Date.now() };
   return json.token;
 }
 
 /** What an answer from the native API means, for the paths that write. */
 function ndStatusError(status: number): NavidromeError {
-  if (status === 401) return new NavidromeError('Credenciales incorrectas', 'auth');
-  if (status === 403) return new NavidromeError('Subida de carátulas deshabilitada', 'forbidden');
+  if (status === 401) return new NavidromeError('Wrong credentials', 'auth');
+  if (status === 403) return new NavidromeError('Cover upload is disabled', 'forbidden');
   if (status === 404 || status === 405) {
-    return new NavidromeError('El servidor no soporta carátulas', 'unsupported');
+    return new NavidromeError('The server does not support covers', 'unsupported');
   }
-  return new NavidromeError(`Error del servidor (${status})`, 'other', status);
+  return new NavidromeError(`Server error (${status})`, 'other', status);
 }
 
 /** Authenticated request to the native API, with errors mapped to NavidromeError. */
 async function ndFetch(auth: SubsonicAuth, path: string, init: RequestInit): Promise<void> {
   const token = await ndLogin(auth, true);
-  let res: Response;
   netTally(`nd ${path.split('?')[0]}`);
-  try {
-    res = await fetch(`${auth.serverUrl}${path}`, {
-      ...init,
-      headers: { ...init.headers, 'x-nd-authorization': `Bearer ${token}` },
-    });
-  } catch {
-    throw new NavidromeError('No se pudo conectar con el servidor', 'other');
-  }
-  if (res.ok) return;
-  throw ndStatusError(res.status);
+  const status = await ndWithin(async (signal) => {
+    try {
+      const res = await fetch(`${auth.serverUrl}${path}`, {
+        ...init,
+        headers: { ...init.headers, 'x-nd-authorization': `Bearer ${token}` },
+        signal,
+      });
+      return res.ok ? 0 : res.status;
+    } catch {
+      throw new NavidromeError('Could not reach the server', 'other');
+    }
+  });
+  if (status) throw ndStatusError(status);
 }
 
 /**
@@ -122,6 +146,40 @@ export async function setShareDownloadable(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ downloadable, description: description ?? '' }),
   });
+}
+
+/**
+ * Creates a share whose songs are converted on the way out (#276). Subsonic's
+ * `createShare` has no word for that and Navidrome's update leaves both fields
+ * alone, so it has to be the native create, the same one its web UI uses. It
+ * answers with the id only: the link itself is then read back through Subsonic,
+ * which is what knows the public address the server wants handed out.
+ */
+export async function createTranscodedShare(
+  auth: SubsonicAuth,
+  share: {
+    id: string;
+    description?: string;
+    expiresAt?: number;
+    downloadable: boolean;
+    format: string;
+    maxBitRate: number;
+  },
+): Promise<string> {
+  const res = await ndJson<{ id?: string }>(auth, '/api/share', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      resourceIds: share.id,
+      description: share.description ?? '',
+      downloadable: share.downloadable,
+      ...(share.expiresAt ? { expiresAt: new Date(share.expiresAt).toISOString() } : {}),
+      format: share.format,
+      maxBitRate: share.maxBitRate,
+    }),
+  });
+  if (!res?.id) throw new NavidromeError('The server did not return a share', 'other');
+  return res.id;
 }
 
 /** What the image belongs to; both live under the same native API shape. */
@@ -172,7 +230,7 @@ export async function uploadCoverImage(
       },
     );
   } catch {
-    throw new NavidromeError('No se pudo conectar con el servidor', 'other');
+    throw new NavidromeError('Could not reach the server', 'other');
   }
   if (result.status < 200 || result.status >= 300) throw ndStatusError(result.status);
 }
@@ -254,6 +312,7 @@ interface NdSong {
   imageAbsent?: boolean;
   size?: number;
   playCount?: number;
+  playDate?: string;
   starred?: boolean;
   starredAt?: string;
   rating?: number;
@@ -261,6 +320,8 @@ interface NdSong {
   rgTrackPeak?: number;
   rgAlbumGain?: number;
   rgAlbumPeak?: number;
+  /** Every tag the file has, by lower-case name; `isrc` is the one read. */
+  tags?: Record<string, string[] | undefined>;
 }
 
 /**
@@ -298,7 +359,11 @@ function toSong(m: NdSong): Song {
     genre: m.genre,
     comment: m.comment,
     explicitStatus: spellExplicit(m.explicitStatus),
+    // What Subsonic sends as `isrc`, here among the tags. lrc.red finds a
+    // song's lyrics by it.
+    isrc: m.tags?.isrc?.length ? m.tags.isrc : undefined,
     playCount: m.playCount,
+    played: m.playDate,
     starred: m.starred ? (m.starredAt ?? new Date().toISOString()) : undefined,
     userRating: m.rating || undefined,
     ...(gain === undefined
@@ -315,31 +380,37 @@ function toSong(m: NdSong): Song {
 }
 
 /** Authenticated GET returning JSON, retrying once with a fresh token. */
-async function ndJson<T>(auth: SubsonicAuth, path: string): Promise<T> {
+async function ndJson<T>(auth: SubsonicAuth, path: string, init: RequestInit = {}): Promise<T> {
   for (const fresh of [false, true]) {
     const token = await ndLogin(auth, fresh);
-    let res: Response;
     // By the endpoint and not by the whole path: the sort and the window are
     // in the query string, and a table keyed by those would have one row per
     // call and say nothing.
     netTally(`nd ${path.split('?')[0]}`);
-    try {
-      res = await fetch(`${auth.serverUrl}${path}`, {
-        headers: { 'x-nd-authorization': `Bearer ${token}` },
-      });
-    } catch {
-      throw new NavidromeError('No se pudo conectar con el servidor', 'other');
-    }
-    // A token this old server no longer accepts: drop it and ask for another,
-    // once. Anything else is an answer, good or bad.
-    if (res.status === 401 && !fresh) continue;
-    if (res.status === 401) throw new NavidromeError('Credenciales incorrectas', 'auth');
-    if (res.status === 403) throw new NavidromeError('Sin permiso', 'forbidden');
-    if (res.status === 404) throw new NavidromeError('El servidor no lo soporta', 'unsupported');
-    if (!res.ok) throw new NavidromeError(`Error del servidor (${res.status})`, 'other');
-    return (await res.json()) as T;
+    const answer = await ndWithin(async (signal) => {
+      let res: Response;
+      try {
+        res = await fetch(`${auth.serverUrl}${path}`, {
+          ...init,
+          headers: { ...init.headers, 'x-nd-authorization': `Bearer ${token}` },
+          signal,
+        });
+      } catch {
+        throw new NavidromeError('Could not reach the server', 'other');
+      }
+      // A token this old server no longer accepts: drop it and ask for another,
+      // once. Anything else is an answer, good or bad.
+      if (res.status === 401 && !fresh) return { retry: true as const };
+      if (res.status === 401) throw new NavidromeError('Wrong credentials', 'auth');
+      if (res.status === 403) throw new NavidromeError('Not allowed', 'forbidden');
+      if (res.status === 404) throw new NavidromeError('The server does not support it', 'unsupported');
+      if (!res.ok) throw new NavidromeError(`Server error (${res.status})`, 'other');
+      return { retry: false as const, value: (await res.json()) as T };
+    });
+    if (answer.retry) continue;
+    return answer.value;
   }
-  throw new NavidromeError('Credenciales incorrectas', 'auth');
+  throw new NavidromeError('Wrong credentials', 'auth');
 }
 
 /**
@@ -382,6 +453,40 @@ export async function listSongs(
   return Array.isArray(rows) ? rows.map(toSong) : [];
 }
 
+/** Rows per page of the rated ones, and pages read at most. */
+const RATED_PAGE = 200;
+const RATED_PAGES = 40;
+
+/**
+ * This user's ratings of artists or albums, by id. The rated ones come first
+ * and `has_rating` leaves the rest out; a server that does not know the filter
+ * either fails, and the caller has another way, or sends the rest behind them,
+ * where the first one without a rating is the end.
+ */
+export async function listRated(
+  auth: SubsonicAuth,
+  kind: 'artist' | 'album',
+): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  for (let page = 0; page < RATED_PAGES; page++) {
+    const q = new URLSearchParams({
+      _sort: 'rating',
+      _order: 'DESC',
+      _start: String(page * RATED_PAGE),
+      _end: String((page + 1) * RATED_PAGE),
+      has_rating: 'true',
+    });
+    const rows = await ndJson<{ id: string; rating?: number }[]>(auth, `/api/${kind}?${q.toString()}`);
+    if (!Array.isArray(rows)) throw new NavidromeError('Unexpected answer', 'other');
+    for (const r of rows) {
+      if (!r.rating) return out;
+      out[r.id] = r.rating;
+    }
+    if (rows.length < RATED_PAGE) break;
+  }
+  return out;
+}
+
 /**
  * What Navidrome's REST layer accepts for ordering albums.
  *
@@ -418,6 +523,8 @@ interface NdAlbum {
   explicitStatus?: string;
   /** Navidrome 0.64: the album has no artwork. */
   imageAbsent?: boolean;
+  /** This user's rating, 0 when none. */
+  rating?: number;
 }
 
 function toAlbum(a: NdAlbum): Album {
@@ -440,6 +547,7 @@ function toAlbum(a: NdAlbum): Album {
     playCount: a.playCount,
     genre: a.genre,
     explicitStatus: spellExplicit(a.explicitStatus),
+    userRating: a.rating || undefined,
   };
 }
 
@@ -529,4 +637,149 @@ export async function listStarredPlaylistIds(auth: SubsonicAuth): Promise<string
   // `starred` is checked as well as filtered on, so a server that ignored the
   // filter hands back nothing rather than everything.
   return rows.filter((p) => p?.id && p.starred).map((p) => p.id as string);
+}
+
+/**
+ * The library each track of a playlist lives in, by song id. The Subsonic
+ * playlist says nothing about libraries, so with only some of them turned on
+ * in the app it listed songs from all of them (#275); the native listing of
+ * the same tracks carries `libraryId`, which is the Subsonic music folder id.
+ */
+export async function playlistTrackLibraries(
+  auth: SubsonicAuth,
+  playlistId: string,
+): Promise<Map<string, string>> {
+  const rows = await ndJson<{ mediaFileId?: string; libraryId?: number | string }[]>(
+    auth,
+    `/api/playlist/${encodeURIComponent(playlistId)}/tracks?_start=0&_end=100000`,
+  );
+  const out = new Map<string, string>();
+  if (!Array.isArray(rows)) return out;
+  for (const r of rows) {
+    if (r?.mediaFileId && r.libraryId != null) out.set(r.mediaFileId, String(r.libraryId));
+  }
+  return out;
+}
+
+/**
+ * Which of these songs live in the given libraries. Subsonic's
+ * `getSimilarSongs2` takes no music folder, so suggestions came from every
+ * library (#408); the native listing filters by id and library in one request.
+ */
+export async function songIdsInLibraries(
+  auth: SubsonicAuth,
+  songIds: string[],
+  libraryIds: string[],
+): Promise<Set<string>> {
+  const q = new URLSearchParams({ _start: '0', _end: String(songIds.length) });
+  for (const id of songIds) q.append('id', id);
+  for (const id of libraryIds) q.append('library_id', id);
+  const rows = await ndJson<{ id?: string }[]>(auth, `/api/song?${q.toString()}`);
+  if (!Array.isArray(rows)) throw new Error('songIdsInLibraries: not a list');
+  return new Set(rows.flatMap((r) => (r?.id ? [r.id] : [])));
+}
+
+/** The account as Navidrome keeps it; only the fields we change are named. */
+interface NdUser {
+  id: string;
+  name?: string;
+  email?: string;
+  [field: string]: unknown;
+}
+
+/**
+ * Signs in with `password` and reads the account it belongs to. Its own login
+ * rather than `ndLogin`: changing the password has to prove the current one,
+ * and a wrong one says so here, before anything is sent.
+ */
+async function ndSelf(auth: SubsonicAuth, password: string): Promise<{ token: string; user: NdUser }> {
+  assertCanRequest();
+  return ndWithin(async (signal) => {
+    let res: Response;
+    try {
+      res = await fetch(`${auth.serverUrl}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: auth.username, password }),
+        signal,
+      });
+    } catch {
+      throw new NavidromeError('Could not reach the server', 'other');
+    }
+    if (res.status === 401) throw new NavidromeError('Wrong credentials', 'auth');
+    if (!res.ok) throw new NavidromeError(`Server error (${res.status})`, 'other', res.status);
+    const login = (await res.json()) as { token?: string; id?: string };
+    if (!login.token || !login.id) throw new NavidromeError('Unexpected response from the server', 'other');
+    try {
+      res = await fetch(`${auth.serverUrl}/api/user/${encodeURIComponent(login.id)}`, {
+        headers: { 'x-nd-authorization': `Bearer ${login.token}` },
+        signal,
+      });
+    } catch {
+      throw new NavidromeError('Could not reach the server', 'other');
+    }
+    if (!res.ok) throw ndStatusError(res.status);
+    return { token: login.token, user: (await res.json()) as NdUser };
+  });
+}
+
+/** The account's display name and email, as the server has them. */
+export async function getOwnAccount(auth: SubsonicAuth): Promise<{ name: string; email: string }> {
+  const password = auth.ndPassword ?? auth.password;
+  if (!password) throw new NavidromeError('No saved password', 'auth');
+  const { user } = await ndSelf(auth, password);
+  return { name: user.name ?? '', email: user.email ?? '' };
+}
+
+/**
+ * Changes the signed-in user's own account: its display name, its email or its
+ * password. Never the username, which the server keeps as it is for anyone
+ * but an admin and which is what this profile's data is filed under.
+ *
+ * `currentPassword` signs in and, for a new password, is what Navidrome asks
+ * for to prove it is the owner changing it. The whole account goes back as it
+ * was read with only these fields changed: the server writes every column it
+ * is sent, and a field left out would be blanked.
+ *
+ * A server can forbid this (`EnableUserEditing = false`): that is a 403, said
+ * as `forbidden`.
+ */
+export async function updateOwnAccount(
+  auth: SubsonicAuth,
+  currentPassword: string,
+  changes: { name?: string; email?: string; password?: string },
+): Promise<void> {
+  const { token, user } = await ndSelf(auth, currentPassword);
+  const body: NdUser = { ...user };
+  if (changes.name !== undefined) body.name = changes.name;
+  if (changes.email !== undefined) body.email = changes.email;
+  // Only with a new password: Navidrome refuses a current one sent alone.
+  if (changes.password) {
+    body.password = changes.password;
+    body.currentPassword = currentPassword;
+  }
+  netTally('nd /api/user');
+  const res = await ndWithin(async (signal) => {
+    try {
+      return await fetch(`${auth.serverUrl}/api/user/${encodeURIComponent(user.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'x-nd-authorization': `Bearer ${token}` },
+        body: JSON.stringify(body),
+        signal,
+      });
+    } catch {
+      throw new NavidromeError('Could not reach the server', 'other');
+    }
+  });
+  if (res.status === 403) throw new NavidromeError('Account editing is turned off on this server', 'forbidden');
+  if (res.status === 400) {
+    // A validation error names the field: a current password that does not
+    // match is the one a person can do something about.
+    const text = await res.text().catch(() => '');
+    if (text.includes('currentPassword')) throw new NavidromeError('Wrong credentials', 'auth');
+    throw new NavidromeError(`Server error (${res.status})`, 'other', res.status);
+  }
+  if (!res.ok) throw new NavidromeError(`Server error (${res.status})`, 'other', res.status);
+  // A new password retires every token issued under the old one.
+  if (changes.password) cached = null;
 }

@@ -8,15 +8,18 @@
 import Constants from 'expo-constants';
 
 import { COVER, songCoverUrl, songListSorts } from '@/api/data';
+import { DISTRIBUTION, SELF_UPDATES } from '@/lib/distribution';
 import { widgetStatus } from '@/lib/homeWidget';
 import { coverSourceOf, mirrorCoverState } from '@/lib/mirrorCovers';
 import { repairStatus } from '@/lib/navidromeRepair';
 import { formatMs, pastEvents, perfEnabled, perfEvents, perfReport, perfTime } from '@/lib/perfLog';
+import { staleStatus } from '@/lib/staleDownloads';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, useDownloads } from '@/store/downloads';
 import { useJukebox } from '@/store/jukebox';
 import { enabledFolderIds } from '@/store/libraries';
 import { currentSong, usePlayerStore } from '@/store/player';
+import { ratingsStatus } from '@/store/ratings';
 import { useSettings } from '@/store/settings';
 import { useUpnp } from '@/store/upnp';
 
@@ -40,7 +43,7 @@ export function profileLines(): string[] {
     st.autoOfflineSwitch && 'auto offline',
     st.syncQueueFromServer && 'queue sync',
     st.animatedCoverBackground && 'animated cover',
-    st.updateCheck && 'update check',
+    SELF_UPDATES && st.updateCheck && 'update check',
   ]
     .filter(Boolean)
     .join(', ');
@@ -48,7 +51,7 @@ export function profileLines(): string[] {
     // Which build this is, since a test APK carries the same version as the
     // release it was branched from and there is otherwise no telling them
     // apart from inside the app.
-    `build: ${Constants.expoConfig?.version ?? '?'}${COMMIT ? ` (${COMMIT})` : ' (local)'}`,
+    `build: ${Constants.expoConfig?.version ?? '?'}${COMMIT ? ` (${COMMIT})` : ' (local)'}${DISTRIBUTION === 'fdroid' ? ' F-Droid' : ''}`,
     `type: ${auth?.serverType ?? '—'}`,
     `native password: ${auth?.ndPassword || auth?.password ? 'yes' : 'no'}`,
     `plain auth: ${auth?.plainAuth ? 'yes' : 'no'}`,
@@ -57,6 +60,8 @@ export function profileLines(): string[] {
     // Navidrome 0.64 renumbers every id and this is what repaired it. Silent
     // everywhere else, so this line is the only way to tell what it did.
     `id repair: ${repairStatus()}`,
+    `stale downloads: ${staleStatus()}`,
+    `skip low ratings: ${ratingsStatus()}`,
     `song sorts: ${(auth || offline ? songListSorts() : []).join(', ') || '—'}`,
     `costly settings: ${costly || 'none'}`,
   ];

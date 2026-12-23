@@ -1,5 +1,7 @@
 /**
- * Settings › Quality & playback: streaming bitrate, crossfade and autoplay.
+ * Settings › Quality & playback: streaming bitrate, sound and autoplay.
+ * Scrobbling and Discord are in Connected services, and the screen and
+ * battery switches in General.
  *
  * Offline, what is server-side stays where it is and is greyed out instead of
  * being taken away, so looking for a setting never ends in an empty screen
@@ -12,16 +14,19 @@
  * Download-related settings live in Settings › Downloads, and lyrics options in
  * Settings › Player.
  */
-import { useRouter } from 'expo-router';
-import { Platform, ScrollView, Text } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Platform, Text } from 'react-native';
 
 import {
   SelectList,
   SettingRow,
   SettingsGroup,
   SettingsPage,
+  SettingsScroll,
   settingsStyles,
   SliderRow,
+  SegmentedTabs,
   SwitchList,
 } from '@/components/SettingsUI';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
@@ -31,6 +36,8 @@ import { useTheme } from '@/theme';
 import {
   BITRATE_OPTIONS,
   clampReplayGainPreamp,
+  HIDE_RATED_OPTIONS,
+  PAUSE_FADE_OPTIONS,
   REPLAY_GAIN_PREAMP_LIMIT,
   TRANSCODE_FORMATS,
   useSettings,
@@ -43,6 +50,7 @@ export default function PlaybackSettings() {
   const t = useT();
   const router = useRouter();
   const offline = useAuthStore((s) => s.offline);
+  const serverType = useAuthStore((s) => s.auth?.serverType);
   const local = useLocalProfile();
   const maxBitRate = useSettings((s) => s.maxBitRate);
   const setMaxBitRate = useSettings((s) => s.setMaxBitRate);
@@ -54,12 +62,19 @@ export default function PlaybackSettings() {
   const setStreamFormatCellular = useSettings((s) => s.setStreamFormatCellular);
   const streamLosslessOnly = useSettings((s) => s.streamLosslessOnly);
   const setStreamLosslessOnly = useSettings((s) => s.setStreamLosslessOnly);
+  const radiosEnabled = useSettings((s) => s.radiosEnabled);
+  const radioEndless = useSettings((s) => s.radioEndless);
+  const setRadioEndless = useSettings((s) => s.setRadioEndless);
   const autoplaySimilar = useSettings((s) => s.autoplaySimilar);
+  const hideRatedUpTo = useSettings((s) => s.hideRatedUpTo);
+  const setHideRatedUpTo = useSettings((s) => s.setHideRatedUpTo);
   const syncQueueFromServer = useSettings((s) => s.syncQueueFromServer);
   const setSyncQueueFromServer = useSettings((s) => s.setSyncQueueFromServer);
   const setAutoplaySimilar = useSettings((s) => s.setAutoplaySimilar);
   const crossfadeSec = useSettings((s) => s.crossfadeSec);
   const setCrossfadeSec = useSettings((s) => s.setCrossfadeSec);
+  const pauseFadeMs = useSettings((s) => s.pauseFadeMs);
+  const setPauseFadeMs = useSettings((s) => s.setPauseFadeMs);
   const preloadUpcoming = useSettings((s) => s.preloadUpcoming);
   const preferDownloads = useSettings((s) => s.preferDownloads);
   const setPreferDownloads = useSettings((s) => s.setPreferDownloads);
@@ -70,10 +85,12 @@ export default function PlaybackSettings() {
   const setReplayGain = useSettings((s) => s.setReplayGain);
   const replayGainPreampDb = useSettings((s) => s.replayGainPreampDb);
   const setReplayGainPreampDb = useSettings((s) => s.setReplayGainPreampDb);
-  const keepScreenAwake = useSettings((s) => s.keepScreenAwake);
-  const batteryWarning = useSettings((s) => s.batteryWarning);
-  const setBatteryWarning = useSettings((s) => s.setBatteryWarning);
-  const setKeepScreenAwake = useSettings((s) => s.setKeepScreenAwake);
+  // Which network's quality is on show. A search result for the mobile data
+  // pair opens on its tab.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const [network, setNetwork] = useState<'wifi' | 'mobile'>(() =>
+    focus === t('Streaming quality (mobile data)') || focus === t('Streaming codec (mobile data)') ? 'mobile' : 'wifi',
+  );
 
   // Only "Original" is a word; the rest are a number and a unit that read the
   // same in every language.
@@ -88,7 +105,7 @@ export default function PlaybackSettings() {
 
   return (
     <SettingsPage title={t('Quality & playback')}>
-      <ScrollView contentContainerStyle={settingsStyles.content}>
+      <SettingsScroll>
         {/* Nothing here exists without a server to stream from, so the local
             profile does not get the section at all: it is the one profile where
             these will never do anything (see `useLocalProfile`). Everything
@@ -112,7 +129,7 @@ export default function PlaybackSettings() {
               <SelectList
                 label={t('Play downloaded songs from the phone')}
                 description={t(
-                  'Playing the file costs no data. Choose otherwise if your downloads are smaller copies. Offline, the file is always used.',
+                  'Uses no data. Choose otherwise if your downloads are smaller copies. Offline they always play from the phone.',
                 )}
                 options={[
                   { value: 'always', label: t('Always') },
@@ -128,6 +145,9 @@ export default function PlaybackSettings() {
                 options={[
                   {
                     label: t('Preload upcoming tracks'),
+                    description: t(
+                      'For slow servers. Nothing is saved on the phone.',
+                    ),
                     value: preloadUpcoming,
                     onChange: setPreloadUpcoming,
                     disabled: offline,
@@ -138,7 +158,7 @@ export default function PlaybackSettings() {
                         {
                           label: t('Precise timing'),
                           description: t(
-                            'Asks the file for frame-exact seeks and durations before playing. On a stream with no index that means scanning it first, which is the wait before a track starts. Off, tracks start at once: the clock still follows the audio, seeks may land a fraction of a second off.',
+                            'Exact seeking, but some tracks take a moment to start. Off, they start at once and a seek may land slightly off.',
                           ),
                           value: preferPreciseTiming,
                           onChange: setPreferPreciseTiming,
@@ -147,9 +167,9 @@ export default function PlaybackSettings() {
                       ]
                     : []),
                   {
-                    label: t('Transcode lossless files only'),
+                    label: t('Convert lossless files only (streaming)'),
                     description: t(
-                      'MP3, AAC, Opus and other lossy files stream as they are. Only files like FLAC are transcoded.',
+                      'Only lossless files like FLAC are converted. MP3, AAC and Opus stream as they are.',
                     ),
                     value: streamLosslessOnly,
                     onChange: setStreamLosslessOnly,
@@ -159,63 +179,68 @@ export default function PlaybackSettings() {
                 ]}
               />
             </SettingsGroup>
-            {/* One set per network, each under a heading of its own, instead of
-                four rows in a row telling them apart by what is in brackets. The
-                brackets stay: read on its own, out of the group it is under, a row
-                still has to say which network it is about. Last in the section, so
-                nothing after them falls under a heading it has nothing to do
-                with. */}
-            <Text style={settingsStyles.groupTitle}>Wi-Fi</Text>
-            <SettingsGroup>
-              <SelectList
-                label={t('Streaming quality (Wi-Fi)')}
-                options={bitrateOptions}
-                value={maxBitRate}
-                onChange={setMaxBitRate}
-                disabled={offline}
-              />
-              {/* Each codec right under its own quality: the codec only applies
-                  where a bitrate is set. At "Original" nothing is transcoded, so the
-                  codec of that network has nothing to do and is greyed out rather
-                  than silently ignored (#72). */}
-              <SelectList
-                label={t('Streaming codec (Wi-Fi)')}
-                description={
-                  maxBitRate > 0
-                    ? t('Your server must support it.')
-                    : t('At “Original” quality nothing is transcoded.')
-                }
-                options={codecOptions}
-                value={streamFormat}
-                onChange={setStreamFormat}
-                disabled={offline || maxBitRate === 0}
-                // "Not used" is about the quality above being "Original", which is
-                // still worth saying offline; being offline is not, or every row in
-                // the section would repeat the line already above it.
-                disabledLabel={maxBitRate === 0 ? t('Not used') : undefined}
-              />
-            </SettingsGroup>
-            <Text style={settingsStyles.groupTitle}>{t('Mobile data')}</Text>
-            {/* No descriptions in this group on purpose: they would be the same two
-                paragraphs as above, in the same section. The Wi-Fi pair explains
-                both. */}
-            <SettingsGroup>
-              <SelectList
-                label={t('Streaming quality (mobile data)')}
-                options={bitrateOptions}
-                value={maxBitRateCellular}
-                onChange={setMaxBitRateCellular}
-                disabled={offline}
-              />
-              <SelectList
-                label={t('Streaming codec (mobile data)')}
-                options={codecOptions}
-                value={streamFormatCellular}
-                onChange={setStreamFormatCellular}
-                disabled={offline || maxBitRateCellular === 0}
-                disabledLabel={maxBitRateCellular === 0 ? t('Not used') : undefined}
-              />
-            </SettingsGroup>
+            {/* One card per network, picked with the tabs above it, instead of
+                the same two rows twice in a row telling them apart by what is
+                in brackets. The brackets stay in the labels: read on its own,
+                as a search result, a row still has to say which network. Each
+                codec sits right under its own quality: it only applies where a
+                bitrate is set, and at "Original" nothing is transcoded, so it is
+                greyed out rather than silently ignored (#72). */}
+            <SegmentedTabs
+              options={[
+                { value: 'wifi', label: 'Wi-Fi' },
+                { value: 'mobile', label: t('Mobile data') },
+              ]}
+              value={network}
+              onChange={setNetwork}
+            />
+            {network === 'wifi' ? (
+              <SettingsGroup>
+                <SelectList
+                  label={t('Streaming quality (Wi-Fi)')}
+                  options={bitrateOptions}
+                  value={maxBitRate}
+                  onChange={setMaxBitRate}
+                  disabled={offline}
+                />
+                <SelectList
+                  label={t('Streaming codec (Wi-Fi)')}
+                  description={
+                    maxBitRate > 0
+                      ? t('Your server must support it.')
+                      : t('At “Original” quality nothing is converted.')
+                  }
+                  options={codecOptions}
+                  value={streamFormat}
+                  onChange={setStreamFormat}
+                  disabled={offline || maxBitRate === 0}
+                  disabledLabel={maxBitRate === 0 ? t('Not used') : undefined}
+                />
+              </SettingsGroup>
+            ) : (
+              <SettingsGroup>
+                <SelectList
+                  label={t('Streaming quality (mobile data)')}
+                  options={bitrateOptions}
+                  value={maxBitRateCellular}
+                  onChange={setMaxBitRateCellular}
+                  disabled={offline}
+                />
+                <SelectList
+                  label={t('Streaming codec (mobile data)')}
+                  description={
+                    maxBitRateCellular > 0
+                      ? t('Your server must support it.')
+                      : t('At “Original” quality nothing is converted.')
+                  }
+                  options={codecOptions}
+                  value={streamFormatCellular}
+                  onChange={setStreamFormatCellular}
+                  disabled={offline || maxBitRateCellular === 0}
+                  disabledLabel={maxBitRateCellular === 0 ? t('Not used') : undefined}
+                />
+              </SettingsGroup>
+            )}
           </>
         )}
 
@@ -223,12 +248,27 @@ export default function PlaybackSettings() {
             heading that sticks to the header wants no margin above it. */}
         <Text style={[settingsStyles.sectionTitle, local && { marginTop: 0 }]}>{t('Sound')}</Text>
         <SettingsGroup>
+          <SettingRow
+            label={t('Equalizer')}
+            chevron
+            onPress={() => router.push('/settings/equalizer')}
+          />
           <SliderRow
             label={t('Crossfade')}
             value={crossfadeSec}
             max={12}
-            formatValue={(v) => (v === 0 ? t('No') : `${v} s`)}
+            formatValue={(v) => (v === 0 ? t('Off') : `${v} s`)}
             onChange={setCrossfadeSec}
+          />
+          <SelectList
+            label={t('Fade on pause and resume')}
+            description={t('Only from the app: the notification and headphones stay instant.')}
+            options={PAUSE_FADE_OPTIONS.map((ms) => ({
+              value: ms as number,
+              label: ms === 0 ? t('Off') : `${ms} ms`,
+            }))}
+            value={pauseFadeMs}
+            onChange={setPauseFadeMs}
           />
           <SelectList
             label={t('Normalize volume')}
@@ -260,11 +300,6 @@ export default function PlaybackSettings() {
               onChange={setReplayGainPreampDb}
             />
           )}
-          <SettingRow
-            label={t('Equalizer')}
-            chevron
-            onPress={() => router.push('/settings/equalizer')}
-          />
         </SettingsGroup>
 
         <Text style={settingsStyles.sectionTitle}>{t('Playback')}</Text>
@@ -282,43 +317,53 @@ export default function PlaybackSettings() {
                   onChange: setAutoplaySimilar,
                   disabled: offline,
                 },
-                {
-                  label: t('Pick up the queue from other players'),
-                  description: t(
-                    'On opening with nothing playing, take the newer queue another player left on the server.',
-                  ),
-                  value: syncQueueFromServer,
-                  onChange: setSyncQueueFromServer,
-                  disabled: offline,
-                },
+                // Jellyfin keeps no queue on the server.
+                ...(serverType === 'jellyfin'
+                  ? []
+                  : [
+                      {
+                        label: t('Pick up the queue from other players'),
+                        description: t(
+                          'On opening with nothing playing, continue where another player left off.',
+                        ),
+                        value: syncQueueFromServer,
+                        onChange: setSyncQueueFromServer,
+                        disabled: offline,
+                      },
+                    ]),
               ]}
             />
           )}
-          {/* Its own screen: two sliders and a line of explanation is more than
-              fits under a heading here, and it is a thing somebody sets once. */}
-          <SettingRow
-            label={t('Scrobbling')}
-            chevron
-            onPress={() => router.push('/settings/scrobbling')}
-          />
+          {radiosEnabled ? (
+            <SwitchList
+              options={[
+                {
+                  label: t('Keep playing when a radio ends'),
+                  description: t('When its songs run out, another round from the same artists.'),
+                  value: radioEndless,
+                  onChange: setRadioEndless,
+                },
+              ]}
+            />
+          ) : null}
+          {/* Ratings are the server's, and Jellyfin has none of one's own. */}
+          {local || serverType === 'jellyfin' ? null : (
+            <SelectList
+              label={t('Skip low-rated music')}
+              description={t(
+                'Artists, albums and songs with this rating or lower stay out of shuffle, mixes, radios and Home. You can still play them yourself.',
+              )}
+              options={HIDE_RATED_OPTIONS.map((n) => ({
+                value: n,
+                label:
+                  n === 0 ? t('Off') : n === 1 ? t('1 star') : t('{n} stars or fewer', { n }),
+              }))}
+              value={hideRatedUpTo}
+              onChange={setHideRatedUpTo}
+            />
+          )}
         </SettingsGroup>
-
-        <Text style={settingsStyles.sectionTitle}>{t('System::section')}</Text>
-        <SwitchList
-          options={[
-            {
-              label: t('Keep screen on'),
-              value: keepScreenAwake,
-              onChange: setKeepScreenAwake,
-            },
-            {
-              label: t('Warn about battery optimization'),
-              value: batteryWarning,
-              onChange: setBatteryWarning,
-            },
-          ]}
-        />
-      </ScrollView>
+      </SettingsScroll>
     </SettingsPage>
   );
 }

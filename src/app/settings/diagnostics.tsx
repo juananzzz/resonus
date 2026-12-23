@@ -8,9 +8,9 @@
  */
 import { useRootNavigationState } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Share, Text, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 
-import { SettingRow, SettingsPage, settingsStyles } from '@/components/SettingsUI';
+import { SettingsScroll, SettingRow, SettingsPage, settingsStyles } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
 import { eventLines, fullReport, profileLines, stateLines } from '@/lib/diagnosticsReport';
 import {
@@ -51,8 +51,7 @@ export default function DiagnosticsSettings() {
 
   return (
     <SettingsPage title={t('Diagnostics')}>
-      <ScrollView
-        contentContainerStyle={settingsStyles.content}
+      <SettingsScroll
         // Any scroll refreshes the numbers; no timer polling behind this.
         onScrollEndDrag={() => setTick(tick + 1)}
       >
@@ -67,21 +66,21 @@ export default function DiagnosticsSettings() {
             : t('Measuring is off (Settings › About), so there is nothing to show.')}
         </Text>
 
-        <Text style={settingsStyles.sectionTitle}>{t('Profile')}</Text>
+        <Text style={[settingsStyles.sectionTitle, styles.flush]}>{t('Profile')}</Text>
         {profile.map((line) => (
           <Text key={line} style={styles.line}>
             {line}
           </Text>
         ))}
 
-        <Text style={settingsStyles.sectionTitle}>{t('State')}</Text>
+        <Text style={[settingsStyles.sectionTitle, styles.flush]}>{t('State')}</Text>
         {state.map((line) => (
           <Text key={line} style={styles.line}>
             {line}
           </Text>
         ))}
 
-        <Text style={settingsStyles.sectionTitle}>Recent problems</Text>
+        <Text style={[settingsStyles.sectionTitle, styles.flush]}>Recent problems</Text>
         <Text style={settingsStyles.sectionDescription}>
           Kept even with measuring off, the last 30.
         </Text>
@@ -97,7 +96,7 @@ export default function DiagnosticsSettings() {
 
         {nets.length > 0 ? (
           <>
-            <Text style={settingsStyles.sectionTitle}>{t('Requests')}</Text>
+            <Text style={[settingsStyles.sectionTitle, styles.flush]}>{t('Requests')}</Text>
             <Text style={settingsStyles.sectionDescription}>
               {t(
                 'Everything asked of the server, most often first. The music itself is not here: the player opens that connection and this never sees it.',
@@ -117,7 +116,7 @@ export default function DiagnosticsSettings() {
           </>
         ) : null}
 
-        <Text style={settingsStyles.sectionTitle}>Interface freezes</Text>
+        <Text style={[settingsStyles.sectionTitle, styles.flush]}>Interface freezes</Text>
         <Text style={settingsStyles.sectionDescription}>
           Moments when the app stopped responding, longest first.
         </Text>
@@ -131,7 +130,7 @@ export default function DiagnosticsSettings() {
           ))
         )}
 
-        <Text style={settingsStyles.sectionTitle}>Time spent</Text>
+        <Text style={[settingsStyles.sectionTitle, styles.flush]}>Time spent</Text>
         {ops.length === 0 ? (
           <Text style={styles.line}>Nothing measured yet.</Text>
         ) : (
@@ -149,7 +148,7 @@ export default function DiagnosticsSettings() {
 
         {away.length > 0 ? (
           <>
-            <Text style={settingsStyles.sectionTitle}>{t('While minimized')}</Text>
+            <Text style={[settingsStyles.sectionTitle, styles.flush]}>{t('While minimized')}</Text>
             <Text style={settingsStyles.sectionDescription}>
               {t(
                 'The player keeps beating twice a second while the app is away. Long silences here mean the app stopped following what it was playing.',
@@ -170,7 +169,7 @@ export default function DiagnosticsSettings() {
 
         {counts.length > 0 ? (
           <>
-            <Text style={settingsStyles.sectionTitle}>{t('Counted')}</Text>
+            <Text style={[settingsStyles.sectionTitle, styles.flush]}>{t('Counted')}</Text>
             <Text style={settingsStyles.sectionDescription}>
               {t('What happened, rather than how long it took.')}
             </Text>
@@ -203,12 +202,15 @@ export default function DiagnosticsSettings() {
             setTick(tick + 1);
           }}
         />
-      </ScrollView>
+      </SettingsScroll>
     </SettingsPage>
   );
 }
 
 const styles = themed((colors) => ({
+  // The titles elsewhere sit a little in, over the edge of a card; here the
+  // lines under them are bare text, so they line up with it instead.
+  flush: { marginLeft: 0 },
   line: { color: colors.textSecondary, fontSize: fontSize.sm, paddingVertical: 2 },
   row: { flexDirection: 'row', gap: spacing.md, paddingVertical: 2 },
   tag: { color: colors.text, fontSize: fontSize.sm, flex: 1 },

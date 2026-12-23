@@ -6,8 +6,11 @@
  * Stores and screens that need to pass explicit `auth` import from
  * here (others use `data.ts`, which also handles offline mode).
  */
+import { tg } from '@/i18n';
 import * as Jellyfin from './jellyfin';
+import * as Navidrome from './navidrome';
 import * as Subsonic from './subsonic';
+import { SubsonicRequestError } from './subsonic';
 import {
   type AlbumListType,
   type SongListSort,
@@ -49,8 +52,12 @@ export function makeAuth(
   password: string,
   serverType?: string,
   plainAuth?: boolean,
+  apiKey?: boolean,
+  /** Jellyfin: sign in as this device again rather than as a new one. */
+  deviceId?: string,
 ): Promise<SubsonicAuth> {
-  if (serverType === 'jellyfin') return Jellyfin.makeAuth(serverUrl, username, password);
+  if (apiKey) return Subsonic.makeApiKeyAuth(serverUrl, password, serverType);
+  if (serverType === 'jellyfin') return Jellyfin.makeAuth(serverUrl, username, password, deviceId);
   return Subsonic.makeAuth(serverUrl, username, password, serverType, plainAuth);
 }
 
@@ -149,6 +156,9 @@ export const getArtists = (auth: SubsonicAuth, musicFolderId?: string) =>
 export const getArtist = (auth: SubsonicAuth, id: string) => api(auth).getArtist(auth, id);
 
 export const getArtistInfo = (auth: SubsonicAuth, id: string) => api(auth).getArtistInfo(auth, id);
+
+export const getPublicAlbumArt = (auth: SubsonicAuth, id: string) =>
+  api(auth).getPublicAlbumArt(auth, id);
 
 export const getAppearsOn = (
   auth: SubsonicAuth,
@@ -274,6 +284,18 @@ export const reportPlayback = (
 
 export const getRadioStations = (auth: SubsonicAuth) => api(auth).getRadioStations(auth);
 
+/**
+ * A station's stream, at the moment of playing it: its own address where it
+ * has one (every Subsonic station, most Jellyfin ones), else whatever
+ * Jellyfin opens for that channel.
+ */
+export const radioStreamUrl = async (
+  auth: SubsonicAuth,
+  station: Subsonic.RadioStation,
+): Promise<string | null> =>
+  station.streamUrl ||
+  (auth.serverType === 'jellyfin' ? Jellyfin.resolveRadioStream(auth, station.id) : null);
+
 export const createRadioStation = (
   auth: SubsonicAuth,
   name: string,
@@ -321,3 +343,40 @@ export const getOpenSubsonicExtensions = (auth: SubsonicAuth): Promise<string[]>
 export const supportsTranscodeOffset = async (auth: SubsonicAuth): Promise<boolean> =>
   auth.serverType === 'jellyfin' ||
   (await Subsonic.getOpenSubsonicExtensions(auth)).includes('transcodeOffset');
+
+/**
+ * Gives the signed-in user a new password on the server itself (#380). Only
+ * their own: no server lets one user change another's this way, and an admin
+ * changing someone else's does it in the server's own pages.
+ *
+ * The current password is asked for and checked whatever the server: Navidrome
+ * and Jellyfin check it themselves, and Subsonic's `changePassword` does not,
+ * so it is compared with what the profile holds. The errors carry words fit to
+ * show; nothing on this phone changes here (`useAuthStore.changePassword`
+ * saves the new one once this succeeds).
+ */
+export async function changeServerPassword(auth: SubsonicAuth, current: string, next: string): Promise<void> {
+  if (auth.serverType === 'jellyfin') return Jellyfin.changePassword(auth, current, next);
+  if (auth.serverType === 'navidrome') {
+    // Navidrome's Subsonic API answers 501 to `changePassword`: its own API is
+    // the way, and it asks for the current password itself.
+    try {
+      await Navidrome.updateOwnAccount(auth, current, { password: next });
+    } catch (e) {
+      throw accountError(e);
+    }
+    return;
+  }
+  if ((await Subsonic.matchesSaved(auth, current)) === false) {
+    throw new SubsonicRequestError(tg('The current password is not right'), false);
+  }
+  await Subsonic.changePassword(auth, next);
+}
+
+/** A Navidrome account error, in words a person can act on. */
+export function accountError(e: unknown): Error {
+  const kind = (e as { kind?: string } | null)?.kind;
+  if (kind === 'auth') return new Error(tg('The current password is not right'));
+  if (kind === 'forbidden') return new Error(tg("Your server doesn't let accounts be changed from apps"));
+  return e instanceof Error ? e : new Error(String(e));
+}

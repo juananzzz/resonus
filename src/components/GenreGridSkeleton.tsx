@@ -38,6 +38,6 @@ const styles = themed((colors) => ({
   card: {
     height: GENRE_CARD_HEIGHT,
     borderRadius: radius.lg,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
   },
 }));

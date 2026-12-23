@@ -41,21 +41,54 @@ import {
   normKey,
   registerCover,
   replaceCover,
+  urlExtension,
   UNKNOWN_ARTIST,
 } from '@/lib/localLibrary';
 import { serializeLrc } from '@/lib/lrc';
 import { siblingLrcUri } from '@/lib/localLyrics';
 import * as Db from '@/lib/downloadsDb';
 import type { DlAlbum } from '@/lib/downloadsDb';
-import { netTally, timed } from '@/lib/perfLog';
+import { netTally, note, timed } from '@/lib/perfLog';
 import { queryClient } from '@/lib/query';
 import { primaryUrl } from '@/lib/serverUrls';
-import { useAuthStore } from './auth';
+import { isManualOffline } from '@/api/netGate';
+import { profileScopeId, useAuthStore } from './auth';
 import { useLibraryMirror } from './libraryMirror';
 import { useSettings } from './settings';
 import { useToast } from './toast';
+import {
+  clearDownloadRecords,
+  downloadedBytes,
+  downloadedForChannel,
+  dropDownloads,
+  listAllEpisodes,
+  listDownloads,
+  saveDownload,
+} from '@/lib/podcastDb';
+
+// What a podcast download needs from an episode: its address and the show it
+// belongs to. Both a stored `PodcastEpisode` and the episode-as-song the menu
+// hands over (id, url, podcastChannelId) satisfy this shape.
+interface EpisodeSource {
+  id: string;
+  url?: string;
+  channelId: string;
+}
 
 const ROOT_DIR = FileSystem.documentDirectory + 'downloads/';
+
+// Podcast episode files: no server, so no auth-keyed directory — one folder per
+// profile, next to that profile's podcast database. The player finds them through
+// the same `files` map it uses for server downloads (see `hydrate`).
+const PODCAST_ROOT = FileSystem.documentDirectory + 'podcast-downloads/';
+
+function podcastScope(): string {
+  return hashKey(profileScopeId());
+}
+
+function podcastFileDir(): string {
+  return `${PODCAST_ROOT}${podcastScope()}/files/`;
+}
 
 // ── How much of the server we take at once ──────────────────────────────────
 // The limit used to be three per group, and a group is not the unit anybody
@@ -262,7 +295,9 @@ export async function getDownloadShelf(): Promise<Omit<DownloadsCatalog, 'songs'
       shelfReading = {
         dir,
         work: timed('offline shelf', async () => {
-          const [albums, known] = await Promise.all([Db.allAlbums(dir), Db.allArtists(dir)]);
+          const [all, known] = await Promise.all([Db.allAlbums(dir), Db.allArtists(dir)]);
+          // Not an album with nothing under it (see `Db.albumsPage`).
+          const albums = all.filter((a) => (a.songCount ?? 0) > 0);
           return { albums, artists: deriveArtists(albums, new Map(known.map((a) => [a.id, a]))) };
         }),
       };
@@ -438,6 +473,58 @@ async function sweepTrackCovers(): Promise<void> {
   }
 }
 
+/**
+ * Fetches again the covers of the active profile's downloads whose picture is
+ * no longer on disk (#386). Each goes back to the very file the catalog points
+ * at, so the songs that use it find it without their rows being touched.
+ * Returns how many came back.
+ */
+export async function fetchMissingCovers(): Promise<number> {
+  const auth = useAuthStore.getState().auth;
+  const dir = activeServerDir();
+  if (!auth || !dir || useAuthStore.getState().offline) return 0;
+  const gone = async (uri: string | undefined) =>
+    !uri || !(await FileSystem.getInfoAsync(uri).then((i) => i.exists).catch(() => false));
+  let fetched = 0;
+  /** Albums whose row still has to be told where its cover now is. */
+  const newUris = new Map<string, string>();
+  for (const album of await Db.allAlbums(dir)) {
+    if (await gone(album.coverUri)) {
+      const file = album.coverUri ?? `${dir}covers/${hashKey(album.id)}.jpg`;
+      // The row keeps the album's id where the server's cover id was, and only
+      // some servers take one for the other: the server is asked for the real
+      // one, the way the download did, before falling back to the id.
+      const coverId = (await getAlbum(auth, album.id).catch(() => null))?.album.coverArt ?? album.id;
+      const art = await downloadArt(auth, dir, file, coverId);
+      if (art) {
+        if (art.uri !== album.coverUri) newUris.set(album.id, art.uri);
+        registerCover(album.id, art.uri);
+        fetched++;
+      }
+    }
+    for (const [coverId, uri] of Object.entries(album.trackCovers ?? {})) {
+      if (!(await gone(uri))) continue;
+      const art = await downloadArt(auth, dir, uri, coverId);
+      if (art) {
+        registerCover(coverId, art.uri);
+        fetched++;
+      }
+    }
+  }
+  // Written from the rows as they are now, not as they were read before all
+  // that fetching: a download or a delete in the meantime would otherwise be
+  // undone, or a deleted album put back.
+  if (newUris.size > 0) {
+    await locked(async () => {
+      const now = await Db.albumsByIds(dir, [...newUris.keys()]);
+      const rows = now.map((a) => ({ ...a, coverUri: newUris.get(a.id) }));
+      if (rows.length > 0) await Db.addToCatalog(dir, { albums: rows });
+    });
+  }
+  if (fetched > 0) resetCatalogCache();
+  return fetched;
+}
+
 /** Has this album got anything downloaded? One row, not the whole library. */
 export async function albumHasDownloads(albumId: string): Promise<boolean> {
   const dir = activeServerDir();
@@ -518,6 +605,14 @@ function songFileUrl(
     s.downloadLosslessOnly,
   );
   return fileUrlFor(auth, song, bitRate, format);
+}
+
+/** Why a song did not download, for the Diagnostics report. No URL: it carries credentials. */
+function noteFailure(auth: SubsonicAuth, song: Song, e: unknown) {
+  const why = (e instanceof Error ? e.message : String(e)).replace(/https?:\/\/\S*/g, '<url>').slice(0, 120);
+  const { ext, bitRate } = songFileUrl(auth, song);
+  const as = bitRate ? ` as ${ext} ${bitRate}k` : '';
+  note(`download failed: ${why} (${song.suffix ?? '?'}${as})`);
 }
 
 /** Where to fetch a song's file from at this quality, and what it will be. */
@@ -867,6 +962,47 @@ interface DownloadsState {
   /** Deletes files for those songs and removes them from the catalog. */
   deleteSongs: (songIds: string[]) => Promise<void>;
   /**
+   * A "Remove download?" dialog's whole answer, in the one place: clears only
+   * what of these songs is on the device, and tells the screen how many went.
+   *
+   * `deleteSongs` is the primitive and stays silent, because it has callers that
+   * must not report (`forgetIfMissing` repairs a row whose file already went
+   * without one). The screens used to each write their own wrapper over it, and
+   * they had drifted apart: the ⋯ menu's dialog filtered the list and toasted a
+   * count, the download pill deleted the group unfiltered and said nothing at
+   * all. A partly downloaded group is where that showed: the pill
+   * handed over ids the `files` map does not hold, so `deleteSongs` walked
+   * every one of them through the catalog for nothing, and the screen was left
+   * not knowing whether anything had gone.
+   *
+   * The empty case speaks up rather than going quiet: the option is offered
+   * against a snapshot taken while rendering, so "there is something here" can
+   * be stale by the time the tap lands, and silence read as "it worked".
+   *
+   * Songs only. Episodes are a different record and a different database, so
+   * they answer through `deletePodcastDownloads` or `deletePodcastChannelDownloads`,
+   * which already ask that record for what is on disk rather than the screen's
+   * list, and already return how many went.
+   *
+   * Returns how many went.
+   */
+  deleteDownloadsOnDisk: (songIds: string[]) => Promise<number>;
+  /**
+   * Downloads episodes straight from their enclosure address. Podcasts have no
+   * server to fetch through, so this is a separate path from `downloadGroup`:
+   * same slots, same progress, same `files` map the player reads, but the bytes
+   * come from the episode's own url and land in that profile's podcast folder.
+   */
+  downloadPodcast: (channelId: string) => Promise<void>;
+  downloadPodcastEpisode: (episode: EpisodeSource) => Promise<void>;
+  /** New episodes of a favorite show: only on Wi-Fi, whatever the setting says. */
+  autoDownloadEpisodes: (channelId: string, episodes: EpisodeSource[]) => Promise<void>;
+  /** Deletes downloaded episode files and drops them from the podcast record. */
+  deletePodcastDownloads: (episodeIds: string[]) => Promise<void>;
+  /** Deletes every downloaded episode of a show, however many the screen
+   *  never loaded; returns how many went. */
+  deletePodcastChannelDownloads: (channelId: string) => Promise<number>;
+  /**
    * Forgets a download whose file is not on the disk any more, and says whether
    * it did.
    *
@@ -887,6 +1023,13 @@ interface DownloadsState {
   usageBytes: () => Promise<number>;
 }
 
+/** How many songs are downloaded. Podcast episodes share the map and are not songs. */
+export function countSongs(files: Record<string, string>): number {
+  let n = 0;
+  for (const id in files) if (!files[id].startsWith(PODCAST_ROOT)) n++;
+  return n;
+}
+
 /**
  * Is anything downloaded at all? A selector, not a count.
  *
@@ -899,6 +1042,16 @@ interface DownloadsState {
 export function anyDownloads(s: { files: Record<string, string> }): boolean {
   for (const _ in s.files) return true;
   return false;
+}
+
+/**
+ * Whether a group running in "Wi-Fi only" mode should stop before its next
+ * item: the connection it started on was Wi-Fi, but that is only true of the
+ * moment it started. Asked once per item, which is a cheap native call next
+ * to a download.
+ */
+async function lostWifi(): Promise<boolean> {
+  return useSettings.getState().downloadWifiOnly && (await onMobileData());
 }
 
 /** true only if the active connection is mobile data (for "Wi-Fi only" mode). */
@@ -920,6 +1073,22 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     string,
     Set<ReturnType<typeof FileSystem.createDownloadResumable>>
   >();
+  /**
+   * Groups a pass is inside of. This is what "already in progress" means, and
+   * it is not `active`: `active` says a pass has started and carries its
+   * progress, and it is written 18 lines below the guard that reads it, with
+   * the Wi-Fi check's `await` in between — so two calls for one group could
+   * both read an empty `active`, and both then downloaded the whole group:
+   * doubled bytes, progress re-based by the second pass, and the first pass's
+   * `finally` tearing down the second one's `active`/`cancelling`/`activeTasks`
+   * while it still ran. Here the claim is made synchronously at the guard, so
+   * the first suspension of the pass already has its group spoken for.
+   *
+   * One Set serves both families: the song side's keys are `album:`/`artist:`/
+   * `song:`/`batch:`/`playlist:`/`genre:`/`favorites`, the podcast side's
+   * `podcast:`/`episode:` — disjoint by construction, see the call sites.
+   */
+  const claimed = new Set<string>();
 
   /** Downloads a group of songs and updates catalog + progress. */
   async function downloadGroup(groupKey: string, songs: Song[], albums: Album[]): Promise<void> {
@@ -929,7 +1098,9 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     // expo-file-system rather than the API, so the gate under the API layer
     // (see `api/netGate`) cannot see it: this is that same rule, said here.
     if (offline) return;
-    if (get().active[groupKey]) return; // already in progress
+    // `claimed`, not `active`, answers "already in progress": the claim is made
+    // synchronously below, before this pass suspends.
+    if (get().active[groupKey] || claimed.has(groupKey)) return; // already in progress
     // No duplicates (a playlist may have the same song twice) nor
     // already downloaded, radio songs (url), or songs already local.
     const seen = new Set<string>();
@@ -940,8 +1111,15 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     });
     if (pending.length === 0) return;
 
+    // Claimed before the first await below, and released in its `finally`:
+    // nothing between the guard and here suspends, so a second call for the
+    // same group can no longer find the group unclaimed while the first one is
+    // waiting for the Wi-Fi answer.
+    claimed.add(groupKey);
+
     // "Wi-Fi only" mode: don't start on mobile data.
     if (useSettings.getState().downloadWifiOnly && (await onMobileData())) {
+      claimed.delete(groupKey); // nothing was started, so nothing stays claimed
       useToast.getState().show(tg('Connect to Wi-Fi to download'));
       return;
     }
@@ -1030,9 +1208,12 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       const tasks = new Set<ReturnType<typeof FileSystem.createDownloadResumable>>();
       activeTasks.set(groupKey, tasks);
 
-      /** One attempt at one song. Throws, so the caller decides about trying again. */
-      const fetchSong = async (song: Song): Promise<void> => {
-        const { url, ext, bitRate: dlBitRate } = songFileUrl(auth, song);
+      /** One attempt at one song, from one place. Throws, so the caller decides
+       *  about trying again. */
+      const fetchSongFrom = async (
+        song: Song,
+        { url, ext, bitRate: dlBitRate }: { url: string; ext: string; bitRate?: number },
+      ): Promise<void> => {
         const file = `${dir}files/${hashKey(song.id)}.${ext}`;
         const task = FileSystem.createDownloadResumable(url, file, {}, (p) => {
           if (p.totalBytesExpectedToWrite > 0) {
@@ -1087,12 +1268,51 @@ export const useDownloads = create<DownloadsState>((set, get) => {
         }
       };
 
+      /**
+       * One attempt at one song, falling back to the file as it sits on the
+       * server when a transcode is asked for and refused.
+       *
+       * A server that cannot transcode answers the same way however many times
+       * it is asked, so the retries below spent themselves on it and the song
+       * never arrived: the same few songs failing in bulk and one by one,
+       * forever, while setting the quality to Original downloaded them fine
+       * (#328, a Navidrome that could not reach its transcoding cache).
+       *
+       * Only when the server answered and what it answered was not audio: a
+       * `TransferError` carries the status it came with, while a connection
+       * that dropped mid-transfer throws something else and still deserves an
+       * ordinary retry of the very same request. The original is larger than
+       * what was asked for, which is worth it to have the song at all, and the
+       * catalog records what actually landed rather than what was wanted.
+       */
+      const fetchSong = async (song: Song): Promise<void> => {
+        const asked = songFileUrl(auth, song);
+        try {
+          await fetchSongFrom(song, asked);
+        } catch (e) {
+          if (asked.bitRate == null || !(e instanceof TransferError)) throw e;
+          if (cancelling.has(groupKey)) throw e;
+          note(
+            `transcode refused (${e.message}), taking the original: ` +
+              `${song.suffix ?? '?'} instead of ${asked.ext} ${asked.bitRate}k`,
+          );
+          await fetchSongFrom(song, fileUrlFor(auth, song, 0, ''));
+        }
+      };
+
       let failed = 0;
       let next = 0;
+      let onData = false;
       // As many workers as slots at most: more would only queue up on the way in.
       const workers = Array.from({ length: Math.min(maxSlots(), pending.length) }, async () => {
         while (next < pending.length) {
-          if (cancelling.has(groupKey)) break; // stop requested by user
+          if (cancelling.has(groupKey) || onData) break; // stop requested by user
+          // The Wi-Fi went while the group ran: what is in flight finishes,
+          // nothing new starts on mobile data.
+          if (await lostWifi()) {
+            onData = true;
+            break;
+          }
           const song = pending[next++];
           for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
             // Held across the whole song, cover and lyrics included: they are
@@ -1110,6 +1330,8 @@ export const useDownloads = create<DownloadsState>((set, get) => {
               const status = e instanceof TransferError ? e.status : undefined;
               if (attempt === ATTEMPTS || !worthRetrying(status)) {
                 failed++;
+                // The first few only: the report keeps 30 events (#328).
+                if (failed <= 3) noteFailure(auth, song, e);
                 break;
               }
             } finally {
@@ -1129,6 +1351,8 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       if (!cancelling.has(groupKey)) void mirrorAlbumTracklists(auth, pending);
       if (cancelling.has(groupKey)) {
         useToast.getState().show(tg('Download stopped'));
+      } else if (onData) {
+        useToast.getState().show(tg('Connect to Wi-Fi to download'));
       } else if (failed > 0) {
         useToast.getState().show(tg("{n} songs couldn't be downloaded", { n: failed }));
       } else {
@@ -1142,6 +1366,7 @@ export const useDownloads = create<DownloadsState>((set, get) => {
           );
       }
     } finally {
+      claimed.delete(groupKey);
       cancelling.delete(groupKey);
       activeTasks.delete(groupKey);
       set((st) => {
@@ -1150,6 +1375,182 @@ export const useDownloads = create<DownloadsState>((set, get) => {
         return { active };
       });
     }
+  }
+
+  /**
+   * Downloads a show's episodes from their enclosure urls. The same shape as
+   * `downloadGroup` (slots, progress, cancel, the `files` map) but with no
+   * server: the bytes come straight from each episode's own address, and the
+   * record of them lives in that profile's SQLite rather than a server catalog.
+   */
+  async function downloadPodcastGroup(
+    groupKey: string,
+    episodes: EpisodeSource[],
+    wifiOnly = false,
+  ): Promise<void> {
+    // A podcast download never touches the server: the bytes come from the
+    // publisher. Automatic offline (server down) may still download; only a
+    // manual "use no network" says no. The rule lives here because the
+    // transfer goes through expo-file-system, under the API gate's nose.
+    if (isManualOffline()) return;
+    // `claimed`, not `active`, answers "already in progress" — see `downloadGroup`.
+    if (get().active[groupKey] || claimed.has(groupKey)) return; // already in progress
+    // No duplicates, nothing already on disk, nothing without an address.
+    const seen = new Set<string>();
+    const pending = episodes.filter((e) => {
+      if (get().files[e.id] || !e.url || seen.has(e.id)) return false;
+      seen.add(e.id);
+      return true;
+    });
+    if (pending.length === 0) return;
+
+    // Claimed before the first await, released in the `finally` below and in
+    // the branch that starts nothing — same as in `downloadGroup`, whose
+    // comment explains why the claim cannot wait for this `await`.
+    claimed.add(groupKey);
+
+    // "Wi-Fi only" mode: don't start on mobile data.
+    if (useSettings.getState().downloadWifiOnly && (await onMobileData())) {
+      claimed.delete(groupKey); // nothing was started, so nothing stays claimed
+      useToast.getState().show(tg('Connect to Wi-Fi to download'));
+      return;
+    }
+
+    const dir = podcastFileDir();
+    set((st) => ({ active: { ...st.active, [groupKey]: { done: 0, total: pending.length, fraction: 0 } } }));
+
+    try {
+      await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => {});
+
+      const tasks = new Set<ReturnType<typeof FileSystem.createDownloadResumable>>();
+      activeTasks.set(groupKey, tasks);
+
+      /** One attempt at one episode. Throws, so the worker decides about retrying. */
+      const fetchEpisode = async (ep: EpisodeSource): Promise<void> => {
+        // The container the enclosure's address names, so a show serving .m4a
+        // stays .m4a (expo-audio reads it by content anyway); mp3 when the
+        // address says nothing.
+        const file = `${dir}${hashKey(ep.id)}.${urlExtension(ep.url, 'mp3')}`;
+        const task = FileSystem.createDownloadResumable(ep.url!, file, {}, (p) => {
+          if (p.totalBytesExpectedToWrite > 0) {
+            const fraction = p.totalBytesWritten / p.totalBytesExpectedToWrite;
+            const cur = get().active[groupKey];
+            if (cur && fraction - cur.fraction > 0.05) {
+              set((st) => ({ active: { ...st.active, [groupKey]: { ...cur, fraction } } }));
+            }
+          }
+        });
+        tasks.add(task);
+        try {
+          const res = await task.downloadAsync();
+          // An enclosure host that answers other than "here is the file" is a
+          // failure, not a half-written episode.
+          if (!res || res.status < 200 || res.status >= 300)
+            throw new TransferError(`HTTP ${res?.status}`, res?.status);
+          // A portal or paywall page answers 200 with HTML: the album path
+          // calls the same helper, and without it the page would be saved as
+          // an episode and marked downloaded.
+          if (isErrorBody(res?.headers))
+            throw new TransferError('error body, not audio', 200);
+          const bytes = Number(header(res?.headers, 'content-length')) || (await fileSize(file));
+          // Persisted on completion: if the app dies mid-show, finished episodes
+          // survive a restart.
+          await saveDownload(podcastScope(), ep, file, bytes);
+          set((st) => {
+            const cur = st.active[groupKey];
+            return {
+              files: { ...st.files, [ep.id]: file },
+              active: cur
+                ? { ...st.active, [groupKey]: { ...cur, done: cur.done + 1, fraction: 0 } }
+                : st.active,
+            };
+          });
+        } catch (e) {
+          await FileSystem.deleteAsync(file, { idempotent: true }).catch(() => {});
+          throw e;
+        } finally {
+          tasks.delete(task);
+        }
+      };
+
+      let failed = 0;
+      let next = 0;
+      let onData = false;
+      const workers = Array.from({ length: Math.min(maxSlots(), pending.length) }, async () => {
+        while (next < pending.length) {
+          if (cancelling.has(groupKey) || onData) break; // stop requested by user
+          // Same as songs: no new episode on mobile data once the Wi-Fi went.
+          if ((await lostWifi()) || (wifiOnly && (await onMobileData()))) {
+            onData = true;
+            break;
+          }
+          const ep = pending[next++];
+          for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+            await takeSlot();
+            try {
+              if (cancelling.has(groupKey)) break;
+              await fetchEpisode(ep);
+              break; // done
+            } catch (e) {
+              if (cancelling.has(groupKey)) break;
+              const status = e instanceof TransferError ? e.status : undefined;
+              if (attempt === ATTEMPTS || !worthRetrying(status)) {
+                failed++;
+                break;
+              }
+            } finally {
+              freeSlot();
+            }
+            await new Promise((r) => setTimeout(r, RETRY_PAUSE_MS * attempt));
+          }
+        }
+      });
+      await Promise.all(workers);
+
+      invalidate();
+      if (cancelling.has(groupKey)) {
+        useToast.getState().show(tg('Download stopped'));
+      } else if (onData) {
+        useToast.getState().show(tg('Connect to Wi-Fi to download'));
+      } else if (failed > 0) {
+        useToast.getState().show(tg("{n} episodes couldn't be downloaded", { n: failed }));
+      } else {
+        useToast.getState().show(
+          pending.length === 1
+            ? tg('Episode downloaded')
+            : tg('{n} episodes downloaded', { n: pending.length }),
+        );
+      }
+    } finally {
+      claimed.delete(groupKey);
+      cancelling.delete(groupKey);
+      activeTasks.delete(groupKey);
+      set((st) => {
+        const active = { ...st.active };
+        delete active[groupKey];
+        return { active };
+      });
+    }
+  }
+
+  /** Takes the given episode downloads off the phone: the files, the map and
+   *  the podcast record. The two delete actions differ only in where the ids
+   *  come from — one from a screen, one from the record itself. */
+  async function removeEpisodeDownloads(ids: string[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const paths = ids.map((id) => get().files[id]).filter(Boolean);
+    set((st) => {
+      const files = { ...st.files };
+      for (const id of ids) delete files[id];
+      return { files };
+    });
+    await locked(async () => {
+      for (const p of paths) await FileSystem.deleteAsync(p, { idempotent: true }).catch(() => {});
+      await dropDownloads(podcastScope(), ids);
+    });
+    invalidate();
+    queryClient.invalidateQueries({ queryKey: ['podcastDownloads'] });
+    return ids.length;
   }
 
   return {
@@ -1167,25 +1568,39 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       const run = ++hydrateRun;
       const files: Record<string, string> = {};
       const dlBitRates: Record<string, number> = {};
-      // The active profile's catalog, or every one of them while there isn't
-      // one yet (this runs before the session is restored, and runs again once
-      // it is). Reading them all was three files and thirty three seconds on an
-      // install that had been signed in more than once, for songs belonging to
-      // accounts that aren't playing (#50).
+      // The active profile's catalog and nobody else's. This runs once the
+      // session is restored, so no account means the local profile (or nobody
+      // signed in), and a server's downloads are not theirs: it used to read
+      // every account's then, which put them all under the local profile.
       const active = activeServerDir();
-      const dirs = active ? [active] : await serverDirs().catch(() => []);
+      const dirs = active ? [active] : [];
       for (const dir of dirs) {
-        try {
-          // Two columns out of the database, not every song parsed out of a file.
-          // Timed because offline this is on the way in: nothing is drawn until
-          // the app knows whether there is anything downloaded, and on a library
-          // of fifteen thousand that wait is the whole of the first screen.
-          Object.assign(files, await timed('downloads hydrate', () => Db.downloadedFiles(dir)));
-        } catch {
-          // A catalog that cannot be read leaves this profile without
-          // downloads, not the app without an answer: `hydrated` is what the
-          // queue waits on before restoring itself.
+        // Two columns out of the database, not every song parsed out of a file.
+        // Timed because offline this is on the way in: nothing is drawn until
+        // the app knows whether there is anything downloaded, and on a library
+        // of fifteen thousand that wait is the whole of the first screen.
+        // A failed read reads as "nothing downloaded" for the whole session,
+        // with the files still on disk (#389), so it gets a second go and is
+        // written down for the report.
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            Object.assign(files, await timed('downloads hydrate', () => Db.downloadedFiles(dir)));
+            break;
+          } catch (e) {
+            note(`downloads hydrate failed (try ${attempt}): ${e instanceof Error ? e.message : String(e)}`);
+            if (attempt === 1) await new Promise((r) => setTimeout(r, 1000));
+          }
         }
+      }
+      // Podcast episode files, for the profile that owns them. There is no
+      // server to key them by, so they live in that profile's SQLite instead of
+      // the server catalog; the player reads the same `files` map either way, so
+      // a downloaded episode plays offline with no further plumbing.
+      try {
+        Object.assign(files, await listDownloads(podcastScope()));
+      } catch {
+        // A podcast database that cannot be read leaves the show's downloads
+        // absent, not the app without its server downloads.
       }
       if (run !== hydrateRun) return;
       set({ files, hydrated: true });
@@ -1253,6 +1668,39 @@ export const useDownloads = create<DownloadsState>((set, get) => {
           playlist.comment,
         );
       }
+    },
+
+    downloadPodcast: async (channelId) => {
+      // The database, not the screen: a show only half loaded still
+      // downloads completely.
+      const episodes = await listAllEpisodes(podcastScope(), channelId);
+      await downloadPodcastGroup(`podcast:${channelId}`, episodes);
+      queryClient.invalidateQueries({ queryKey: ['podcastDownloads'] });
+    },
+
+    downloadPodcastEpisode: async (episode) => {
+      // Its own group, so a stop on one episode doesn't disturb another.
+      await downloadPodcastGroup(`episode:${episode.id}`, [episode]);
+      queryClient.invalidateQueries({ queryKey: ['podcastDownloads'] });
+    },
+
+    autoDownloadEpisodes: async (channelId, episodes) => {
+      if (await onMobileData()) return;
+      await downloadPodcastGroup(`podcast:${channelId}`, episodes, true);
+      queryClient.invalidateQueries({ queryKey: ['podcastDownloads'] });
+    },
+
+    deletePodcastDownloads: async (episodeIds) => {
+      // The ids a screen holds: one episode's undo hands its own id over.
+      await removeEpisodeDownloads(episodeIds);
+    },
+
+    deletePodcastChannelDownloads: async (channelId) => {
+      // The record answers, never the screen: whatever is on disk for this
+      // show goes, including episodes no loaded list ever showed. Returns
+      // how many went, for the toast.
+      const { ids } = await downloadedForChannel(podcastScope(), channelId);
+      return await removeEpisodeDownloads(ids);
     },
 
     downloadGenre: async (genre, songs) => {
@@ -1337,6 +1785,25 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       invalidate();
     },
 
+    /**
+     * Filters against what the app actually has, so a half-downloaded group
+     * clears the part that is on the device and the rest is left out of the
+     * catalog walk instead of being walked for nothing. The count is what every
+     * screen's toast says, and an empty result is reported rather than answered
+     * with silence — see the interface comment for why this is one place.
+     */
+    deleteDownloadsOnDisk: async (songIds) => {
+      const files = get().files;
+      const ids = songIds.filter((id) => !!files[id]);
+      if (ids.length === 0) {
+        useToast.getState().show(tg('Nothing here is downloaded'));
+        return 0;
+      }
+      await get().deleteSongs(ids);
+      useToast.getState().show(tg('{n} songs deleted', { n: ids.length }));
+      return ids.length;
+    },
+
     forgetIfMissing: async (songId) => {
       const uri = get().files[songId];
       if (!uri) return false;
@@ -1345,6 +1812,13 @@ export const useDownloads = create<DownloadsState>((set, get) => {
         if (info.exists && ((info as { size?: number }).size ?? 1) > 0) return false;
       } catch {
         return false;
+      }
+      // The file's own address says which record promises it: a podcast
+      // file lives under the podcast root, and its row is in the podcast
+      // database, not in the server catalog `deleteSongs` walks.
+      if (uri.startsWith(PODCAST_ROOT)) {
+        await get().deletePodcastDownloads([songId]);
+        return true;
       }
       await get().deleteSongs([songId]);
       return true;
@@ -1356,6 +1830,12 @@ export const useDownloads = create<DownloadsState>((set, get) => {
         // would outlive the files they are pointing at.
         await Db.closeCatalogs();
         await FileSystem.deleteAsync(ROOT_DIR, { idempotent: true }).catch(() => {});
+        // Podcast episodes: their files live under a root of their own, outside
+        // the server folders. The databases stay — the shows and the hearts are
+        // the person's own — but every row pointing at a file that is about to
+        // go goes too, with the handles closed before the folder does.
+        await clearDownloadRecords();
+        await FileSystem.deleteAsync(PODCAST_ROOT, { idempotent: true }).catch(() => {});
       });
       // Local playlists created by downloads no longer resolve songs;
       // they are removed to avoid leaving empty lists.
@@ -1363,6 +1843,10 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       await require('@/lib/localQueries').deleteLocalPlaylistsByPrefix('dl_');
       set({ files: {}, dlBitRates: {}, active: {} });
       invalidate();
+      // The sheet caches a show's download count with no expiry, and online
+      // `invalidate` leaves the lists alone: without this, „Delete downloads"
+      // is still offered for a show whose episodes just went.
+      queryClient.invalidateQueries({ queryKey: ['podcastDownloads'] });
     },
 
     usageBytes: async () => timed('storage used', async () => {
@@ -1380,6 +1864,22 @@ export const useDownloads = create<DownloadsState>((set, get) => {
         // Downloaded before sizes were recorded: measured once, written down,
         // and never measured again.
         if (missing.length > 0) total += await measureMissing(dir, missing);
+      }
+      // Podcast episodes, whose sizes the podcast database wrote down too.
+      // Every profile's folder answers for its own episodes — the signed-in
+      // one alone would drop another account's downloads out of the number,
+      // the same shape the album side had fixed for #50.
+      try {
+        for (const scope of await FileSystem.readDirectoryAsync(PODCAST_ROOT)) {
+          try {
+            total += await downloadedBytes(scope);
+          } catch {
+            // A podcast database that cannot be read leaves its episodes out
+            // of the number, not the screen without one.
+          }
+        }
+      } catch {
+        // No podcast folder at all: nothing was ever downloaded to count.
       }
       return total;
     }),

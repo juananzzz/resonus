@@ -28,6 +28,10 @@
  * That box used to be open in every section: a band of chrome under the chips
  * for something you do now and then. It is the one "Your library" has, in the
  * same place and with the same two ways out of it, Back included.
+ *
+ * The Downloaded pill among the chips, online and with something downloaded,
+ * keeps every list to what is on the phone (#310). It is a filter and not a
+ * section, and hides the sections the downloads cannot answer for.
  */
 import Icon from '@/components/Icon';
 import { useFocusEffect } from 'expo-router';
@@ -47,10 +51,11 @@ import { OfflineIndicator } from '@/components/OfflineIndicator';
 import { useAccent } from '@/hooks/useAccent';
 import { useT } from '@/i18n';
 import { useAuthStore } from '@/store/auth';
-import { useSettings, type ExploreSectionKey, type ListLayout } from '@/store/settings';
-import { colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
+import { anyDownloads, useDownloads } from '@/store/downloads';
+import { useSettings, type ExploreSectionKey } from '@/store/settings';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
 
-type Section = ExploreSectionKey;
+type Section = Exclude<ExploreSectionKey, 'downloaded'>;
 
 /** The label each goes by. The order is the saved one (Settings › Explore
  *  sections), which starts as the order they are declared in. */
@@ -60,10 +65,14 @@ const LABEL: Record<Section, string> = {
   artists: 'Artists',
   songs: 'Songs',
   genres: 'Genres',
-  radio: 'Radio',
+  // Internet stations: "Radio" is what the artist radios on Home are called.
+  radio: 'Stations',
   podcasts: 'Podcasts',
   folders: 'Folders',
 };
+
+/** What the downloads can answer for: the rest only the server knows (#310). */
+const DOWNLOADABLE: Section[] = ['playlists', 'albums', 'artists', 'songs'];
 
 export default function ExploreScreen() {
   // Repaints on a change of appearance or accent: a tab stays mounted while
@@ -74,8 +83,22 @@ export default function ExploreScreen() {
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
   const showFolderBrowser = useSettings((s) => s.showFolderBrowser);
+  const hasDownloads = useDownloads(anyDownloads);
   const order = useSettings((s) => s.exploreSections);
   const [section, setSection] = useState<Section>('albums');
+  /**
+   * Only what is on the phone, while online: offline that is all there is
+   * anyway. A filter over the sections rather than a section of its own, so
+   * each keeps its orders, its search and its view.
+   */
+  const [downloadedOnly, setDownloadedOnly] = useState(false);
+  const pillOn = order.some((s) => s.key === 'downloaded' && s.enabled);
+  const canFilter = !!auth && !offline && hasDownloads && pillOn;
+  const filtering = downloadedOnly && canFilter;
+  const toggleFilter = () => {
+    setSearchFor(null);
+    setDownloadedOnly(!filtering);
+  };
   /** Filled in by whichever section is on screen (see `BrowserProps`). */
   const sectionAction = useRef<() => void>(() => {});
   /**
@@ -84,15 +107,6 @@ export default function ExploreScreen() {
    * open on what. Changing chip puts the box away by saying so.
    */
   const [searchFor, setSearchFor] = useState<Section | null>(null);
-  // Read for all four rather than for the one showing, because hooks cannot
-  // be conditional; it is a selector each, which is what a chip press costs
-  // anyway. Only the icon needs them — what the menu writes is its own.
-  const layouts: Record<'playlists' | 'albums' | 'artists' | 'songs', ListLayout> = {
-    playlists: useSettings((s) => s.browsePlaylistsLayout),
-    albums: useSettings((s) => s.browseAlbumsLayout),
-    artists: useSettings((s) => s.browseArtistsLayout),
-    songs: useSettings((s) => s.browseSongsLayout),
-  };
 
   /**
    * Which sections this profile actually has.
@@ -110,9 +124,12 @@ export default function ExploreScreen() {
       case 'genres':
         return !!auth && !offline;
       case 'radio':
-        return subsonic && !offline;
+        // Jellyfin's are its Live TV radio channels (see `getRadioStations`).
+        return !!auth && !offline;
       case 'folders':
-        return subsonic && !offline && showFolderBrowser;
+        // The local profile's music does live in folders, so it is there
+        // without the switch, which is the server's.
+        return !auth && offline ? true : subsonic && !offline && showFolderBrowser;
       case 'playlists':
         // Jellyfin answers for them too, and offline the mirror does; it is
         // the one server-side section the local profile has nothing for.
@@ -122,7 +139,15 @@ export default function ExploreScreen() {
     }
   };
   // What the chips are: turned on, and something this profile can answer for.
-  const sections = order.filter((s) => s.enabled && available(s.key)).map((s) => s.key);
+  // The Downloaded pill sits among them, where the settings put it.
+  const chips = order
+    .filter((s) =>
+      s.key === 'downloaded'
+        ? canFilter
+        : s.enabled && available(s.key) && (!filtering || DOWNLOADABLE.includes(s.key as Section)),
+    )
+    .map((s) => s.key);
+  const sections = chips.filter((k): k is Section => k !== 'downloaded');
   /**
    * Going offline can take the section you were on with it, and so can turning
    * it off in the settings.
@@ -165,17 +190,7 @@ export default function ExploreScreen() {
       ? { icon: 'add' as const, label: t('Add station'), size: 28, color: colors.text }
       : current === 'podcasts'
         ? { icon: 'add' as const, label: t('Add podcast'), size: 28, color: colors.text }
-        : current === 'playlists' ||
-            current === 'albums' ||
-            current === 'artists' ||
-            current === 'songs'
-          ? {
-              icon: layouts[current] === 'grid' ? ('grid-outline' as const) : ('list' as const),
-              label: t('View'),
-              size: 22,
-              color: colors.textSecondary,
-            }
-          : null;
+        : null;
 
   // The inset is read here rather than left to a `SafeAreaView`: that one pads
   // itself once its native view has been measured, and a tab is only mounted
@@ -228,7 +243,24 @@ export default function ExploreScreen() {
         style={styles.segments}
         contentContainerStyle={styles.segmentsContent}
       >
-        {sections.map((key) => {
+        {chips.map((key) => {
+          if (key === 'downloaded') {
+            return (
+              <Pressable
+                key={key}
+                style={[styles.filterPill, filtering && { borderColor: accent, backgroundColor: accent }]}
+                accessibilityRole="switch"
+                accessibilityLabel={t('Only downloaded')}
+                accessibilityState={{ checked: filtering }}
+                onPress={toggleFilter}
+              >
+                {filtering ? <Icon name="checkmark" size={14} color={colors.onAccent} /> : null}
+                <Text style={[styles.segmentText, filtering && styles.segmentTextActive]}>
+                  {t('Downloaded')}
+                </Text>
+              </Pressable>
+            );
+          }
           const active = key === current;
           return (
             <Pressable
@@ -258,13 +290,37 @@ export default function ExploreScreen() {
           once, which on a big library is what the app spent #50 undoing. */}
       <View style={styles.body}>
         {current === 'playlists' ? (
-          <PlaylistsBrowser embedded actionRef={sectionAction} searchOpen={searchOpen} />
+          <PlaylistsBrowser
+            key={String(filtering)}
+            embedded
+            downloaded={filtering}
+            actionRef={sectionAction}
+            searchOpen={searchOpen}
+          />
         ) : current === 'albums' ? (
-          <AlbumsBrowser embedded actionRef={sectionAction} searchOpen={searchOpen} />
+          <AlbumsBrowser
+            key={String(filtering)}
+            embedded
+            downloaded={filtering}
+            actionRef={sectionAction}
+            searchOpen={searchOpen}
+          />
         ) : current === 'artists' ? (
-          <ArtistsBrowser embedded actionRef={sectionAction} searchOpen={searchOpen} />
+          <ArtistsBrowser
+            key={String(filtering)}
+            embedded
+            downloaded={filtering}
+            actionRef={sectionAction}
+            searchOpen={searchOpen}
+          />
         ) : current === 'songs' ? (
-          <SongsBrowser embedded actionRef={sectionAction} searchOpen={searchOpen} />
+          <SongsBrowser
+            key={String(filtering)}
+            embedded
+            downloaded={filtering}
+            actionRef={sectionAction}
+            searchOpen={searchOpen}
+          />
         ) : current === 'genres' ? (
           <GenresBrowser embedded searchOpen={searchOpen} />
         ) : current === 'radio' ? (
@@ -280,7 +336,7 @@ export default function ExploreScreen() {
 }
 
 const styles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -296,10 +352,20 @@ const styles = themed((colors) => ({
   segments: { flexGrow: 0, paddingBottom: spacing.md },
   segmentsContent: { gap: spacing.sm, paddingHorizontal: spacing.lg },
   segment: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
+    paddingVertical: CHIP_PAD_V,
+    paddingHorizontal: CHIP_PAD_H,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
+  },
+  filterPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: CHIP_PAD_V - 1,
+    paddingHorizontal: CHIP_PAD_H,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.textMuted,
   },
   segmentText: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
   segmentTextActive: { color: colors.onAccent },

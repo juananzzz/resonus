@@ -1,10 +1,21 @@
 package expo.modules.audioeq
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioTrack
 import android.media.audiofx.Equalizer
+import android.util.Log
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlin.concurrent.thread
+import kotlin.random.Random
+
+private const val WARM_UP_RATE = 44100
+private const val WARM_UP_MS = 800
+/** Out of 32767: about -78 dB, still far under hearing with a band all the way up. */
+private const val WARM_UP_PEAK = 4
 
 /**
  * The system equaliser (android.media.audiofx.Equalizer) over the app's audio.
@@ -31,6 +42,9 @@ class AudioEqModule : Module() {
   private val sessions = linkedSetOf<Int>()
   private var enabled = false
 
+  /** Sessions whose effect has already had its first sound (see `warmUp`). */
+  private val warmed = mutableSetOf<Int>()
+
   /** Gain per band in millibels; null means not set up yet, so flat. */
   private var levels: ShortArray? = null
 
@@ -53,6 +67,53 @@ class AudioEqModule : Module() {
       val eq = Equalizer(0, sessionId)
       effects[sessionId] = eq
       applyTo(eq)
+      if (enabled && warmed.add(sessionId)) warmUp(sessionId)
+    }
+  }
+
+  /**
+   * Plays a moment of noise too quiet to hear through the session.
+   *
+   * On some phones an effect lets out one loud pop on the first sound it is
+   * given after a cold start (#393), whatever volume the player is at. This
+   * makes that first sound one nobody can hear, instead of a song.
+   *
+   * Noise and not zeros: digital silence may never reach the effect. It asks
+   * for no audio focus, so whatever another app is playing goes on.
+   */
+  private fun warmUp(sessionId: Int) {
+    thread(name = "eq-warm-up", isDaemon = true) {
+      runCatching {
+        val frames = WARM_UP_RATE * WARM_UP_MS / 1000
+        val noise = ShortArray(frames * 2) {
+          Random.nextInt(-WARM_UP_PEAK, WARM_UP_PEAK + 1).toShort()
+        }
+        val track = AudioTrack.Builder()
+          .setAudioAttributes(
+            AudioAttributes.Builder()
+              .setUsage(AudioAttributes.USAGE_MEDIA)
+              .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+              .build(),
+          )
+          .setAudioFormat(
+            AudioFormat.Builder()
+              .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+              .setSampleRate(WARM_UP_RATE)
+              .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+              .build(),
+          )
+          .setTransferMode(AudioTrack.MODE_STATIC)
+          .setBufferSizeInBytes(noise.size * 2)
+          .setSessionId(sessionId)
+          .build()
+        try {
+          track.write(noise, 0, noise.size)
+          track.play()
+          Thread.sleep(WARM_UP_MS + 200L)
+        } finally {
+          track.release()
+        }
+      }.onFailure { Log.w("AudioEq", "warm-up failed", it) }
     }
   }
 
@@ -134,6 +195,7 @@ class AudioEqModule : Module() {
     /** Lets a session go, as its player is destroyed. */
     Function("detach") { sessionId: Int ->
       sessions.remove(sessionId)
+      warmed.remove(sessionId)
       effects.remove(sessionId)?.let { runCatching { it.release() } }
     }
 

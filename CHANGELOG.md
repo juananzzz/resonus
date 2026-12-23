@@ -9,6 +9,466 @@ Releases before 0.2.1 are only listed on the
 
 ## [Unreleased]
 
+### Added
+
+- Quality & playback: "Skip low-rated music" keeps what you rate low out of shuffle, mixes, radios, autoplay and Home. Rating an artist or an album is enough to leave out all of it, and it still plays if you pick it (#61).
+
+### Changed
+
+- Home: a new profile starts with Discover, Playlists and Recently added at the top, and the radios further down. A Home that is already set up stays as it is.
+
+### Fixed
+
+- Playlists: swiping a song sideways works again at any speed; the list was taking the gesture for itself.
+
+## [0.8.13] - 2026-12-22
+
+### Added
+
+- On Navidrome, Jam: people with an account on the same server hear the same song at the same time, each on their own phone, with a shared queue to add songs to and vote on. Join from Home, with a code, a link or a QR, and hand the lead to somebody else (#90).
+- The Jam goes on if the phone leading it disappears, and whoever leads can leave without ending it for the rest (#90).
+- Reactions in a Jam: an emoji that floats over everybody's cover (#90).
+- Speaker delay in a Jam, for Bluetooth speakers that sound late (#90).
+- The sheet shown after an update has a button to the Discord server.
+- Settings: the numbers of songs and downloads on the profile card open those songs.
+- Appearance: a photo of your own, blurred, or a colour behind the whole app, plain or as a gradient.
+- Appearance: the background and the accent colour have tabs of their own.
+- Pressing the tab you are already on scrolls its list back to the top: Home, Explore, Your library and Settings.
+- On Navidrome, a shared link can be sent at a lower quality: pick a bitrate and a format in the share sheet, and the choice is remembered for the next link (#276).
+
+### Changed
+
+- The twelve community languages are up to date with the new strings.
+
+### Fixed
+
+- History: a song played in the first moments after opening the app no longer replaces the whole saved history, and opening "Recently played" songs right after starting one no longer drops it.
+- Podcasts: a show whose feed failed once no longer keeps saying it could not be read when the feed has nothing new since.
+- Podcasts: a feed that comes back empty for a moment no longer deletes the show's episodes and their downloads.
+- Offline changes: a favorite, rating or playlist changed while the earlier ones were being sent is no longer lost if the connection drops halfway, and a playlist already created is not created twice.
+- Offline changes to a playlist's name or visibility are dropped once the server no longer has it, instead of being tried again on every reconnection.
+- Removing a server profile also removes its play history, recent searches, last queue, play counts and unsent offline changes.
+- Equalizer: when it is on, the app plays a moment of sound too quiet to hear as it opens, so the loud pop some phones make on the first sound does not land on the first song (#393).
+- The navigation bar no longer turns invisible after closing the player, the queue or the lyrics while the app is busy.
+- Downloads the server no longer knows, after a library is added again on Navidrome, are matched to their new ids in the background: the file is kept, or removed when the same song was already downloaded again, so albums stop showing twice offline.
+- After a server update to Navidrome 0.64 or later, downloads are moved to the new song ids again: the check never concluded the server had changed, so downloaded albums read as not downloaded. Copies downloaded twice, under the old and the new id, no longer stop the repair: the old copy is removed.
+- Player: after turning the phone on its side and back, the cover no longer stays pinned to the top.
+- Casting to a DLNA renderer, the album cover is sent with its DLNA profile, which some renderers need before they show it (#285).
+- Offline, Previous goes back to the last downloaded song in the queue instead of restarting the current one when the song just before it is not downloaded.
+- Offline, Home no longer shows what another device was playing when the server was last reached.
+- Opening the app reads the profile's downloads, settings and libraries once instead of twice.
+- On a library with too few artists to fill every radio on Home, the radios are no longer rebuilt, and replaced, every time the app opens.
+- Suggested songs under a playlist keep to the libraries turned on in the profile, instead of suggesting songs from every library on the server (#408).
+- Home: a long section title no longer cuts off "Show all" beside it.
+
+## [0.8.12] - 2026-12-21
+
+### Added
+
+- Account: the profile can change your password on the server (Navidrome, Jellyfin and other Subsonic servers), or just save one you already changed elsewhere, without deleting the profile; on Navidrome it also edits your name and email (#380).
+- Czech translation, by @johnnyy775 (#405). Wrapped also writes its numbers and percentages the way each language does.
+- Share as image: Share in a song's menu offers a link or an image for stories, with the cover and name on the cover's color, the blurred cover or a dark background, and up to four lines of its lyrics if you pick them.
+- Settings > Appearance > Album pages > Album version shows an album's edition ("Deluxe", a MusicBrainz disambiguation) after its name, on a line under it, or not at all (#406).
+- Player: holding next or previous shows the song it would go to, with its cover, until you let go.
+
+### Changed
+
+- Settings: password fields have an eye to show what you typed, and the last card of a long page no longer sits right against the mini player.
+- Language: on a first start the app takes the phone's language, if it is one of its own, until one is picked in Settings.
+- Selecting songs: the action bar takes the mini player's place while it is up, in the colours of the menus, and no longer covers the last song of the list.
+- Dialogs (download, remove, new playlist, rename and the rest) rise from the bottom like the menus, with full-width buttons: the answer in colour, Cancel under it.
+- Quality and downloads: "transcode" is now "convert" throughout, so the rows and their descriptions use the same word.
+- A font that can't be loaded is told in the app's own sheet, with a button to choose another file, instead of the system's alert.
+- Connected services: Scrobbling and Discord have their own titles, and Discord's connection state sits right under its switch, with the rest dimmed while there is no Discord app.
+- Network: the address in use is shown once, in the list, saying whether it answers.
+- Info rows (scan status, sign-in method, version) read like the other rows: the name on the left, the value on the right.
+- Sliders that can be fine-tuned show their value on a chip instead of two small arrows.
+- Library: the scan status, the date of the last scan and Scan now are in one card.
+- Language: the language in use comes first in the list.
+- Translations: German, French, Italian, Polish, Brazilian Portuguese, Romanian, Russian, Swedish, Turkish, Ukrainian and Simplified Chinese have the strings that were still in English translated.
+- Navigation bar: a language whose name for Your library or Home is too long under the icon uses a shorter one there (German, French, Polish and others were cut off), and "End of song" in the sleep timer fits on one line.
+- Android: less work in the background. Changing song no longer sends the whole queue to the Android Auto service, its state is only refreshed every second while playing, and the home screen widget no longer wakes the app every second for a button that only exists on iOS.
+
+### Fixed
+- Casting (DLNA/UPnP): the queue moves on when a renderer reaches the end of a song with its clock wobbling a second either way, or going back and forth between playing and loading, instead of sitting at the end of the song until you skip (#285).
+- Queue: with exactly one song before the current one, the list no longer jumps back to the current song after you scroll, when something redraws its first rows.
+- Artist page: when the theme switches to dark on its schedule while the page is open, the clock and status icons turn light instead of staying dark on the dark page.
+- Home: after switching profile, Recently played songs no longer shows the previous profile's songs while the new ones load.
+- Radio: in a library where most songs have no genre, a radio no longer comes up with only a handful of songs; untagged songs fill it, still never songs of another style.
+- Discord: on servers other than Navidrome the cover is the largest one the server offers again, not a tiny blurred thumbnail.
+- Wrapped poster: with a bigger text size, in the app or on the phone, its numbers and lists no longer overflow and run into each other.
+- Album pages and player: a cover with no vivid colour no longer gets a flat grey or black tint when its brightness happened to be read first.
+- Fetch missing covers asks the server for each album's real cover, which some servers other than Navidrome need, and no longer undoes a download or brings back an album deleted while it ran.
+- Suggestions: tapping a suggested song no longer skips the songs you had added with Play next; they play right after it.
+- Offline: a downloaded album with no songs left under it, from a download cancelled before its first song or songs saved again under the album's new id, no longer shows as an album that opens onto nothing and cannot be deleted.
+
+- Playlists: holding a song at the edge while reordering scrolls the list smoothly instead of in jolts, and the song lands where it was let go (#336).
+- Diagnostics: the section titles line up with the lines under them.
+- Discord: album covers show for most songs again; their links were cut short and most never loaded.
+- Downloads: if the list of downloads can't be read at start, the app tries again instead of showing none for the whole session, and the diagnostic report says so (#389).
+- Equalizer: the first song after opening the app fades in over a fifth of a second, to keep out the loud pop some phones make when the equalizer is on (#393).
+- Local music: scanning a folder is about thirty times faster, most of all with M4A and FLAC files (#402).
+- Player: with gesture navigation the controls no longer leave the gesture bar's height empty above the lyrics card, and with three-button navigation the card shows above the buttons instead of under them (#379).
+
+## [0.8.11] - 2026-12-11
+
+### Added
+
+- Queue: swipe a song you already heard to the right to play it next again (#399).
+- Discord: the cover comes from the Cover Art Archive when the server's own link can't be reached and the album is tagged with MusicBrainz.
+- Downloads & offline: "Fetch missing covers" downloads again the covers of downloaded music that are no longer on the phone (#386).
+- Appearance › Font: "Text size" makes the app's text smaller or bigger (up to Extra large), on top of the phone's own text size.
+- Appearance › Lists: a "Spacious" density, with taller rows and bigger covers.
+
+### Changed
+
+- Settings: shorter descriptions on fifteen rows (Discord, downloads, playback, scrobbling, lyrics, addresses), saying what the setting does without how it works inside.
+- Wrapped: the poster is drawn on the phone, in the Hologram design only, so nothing is sent to make a wrapped any more.
+
+### Fixed
+
+- Wrapped: play, artist, album and day counts take the right plural form in every language, as Romanian needs.
+- Discord: what shows beside your name, the card title and the wait before showing are kept after closing the app.
+- Discord: covers from Navidrome show up instead of an empty square, and a cover from iTunes is only used when it is the same album.
+- Switching to the local profile no longer opens the last server account offline, with its downloads; the local profile only shows music on the phone.
+- Home: "Recently played songs" no longer blinks out and back when a song starts, which made everything under it jump (#398).
+- Tapping a suggested track plays it in the player, right after the current song, instead of a short preview the player knew nothing about (#381).
+- Suggested tracks only offer songs by the list's artists or in its genres, and a radio short of songs fills up with its own genre, instead of songs from anywhere in the library.
+- Album pages, player and lyrics: with the blurred cover background, a cover far from the theme's own side gets a stronger wash, so the text keeps its contrast: a light cover under the dark theme, a dark one under the light theme.
+- Lyrics: "No lyrics available" and the artist read clearly over the cover, and the message is no longer half faded under the top edge.
+- Wrapped: while it loads, the old and new lines no longer stack up and push the song count down.
+- Settings: the Cached songs title is centred like on the other screens.
+- Playback speed: the seven presets fit on one line instead of leaving 2× alone on a second one.
+- Queue: "Delete queue" in the menu is now "Remove from saved queues", with its own icon: it only takes the queue off Home, and next to the bin that clears the queue the two read as the same thing.
+- Equalizer: with it off, the preset, the bands and "Reset bands" are greyed out, since moving them changed nothing you could hear.
+- Queue: the navigation bar no longer shows over the bottom of the list when the queue is opened from the player with "Always show the navigation bar" on.
+- Queue: with only a few songs after the current one, it opens on a whole row instead of one cut in half at the top.
+- Song menu: "Go to album" and "Go to artist" are left out on that album's or artist's own page, where they only reopened the same page.
+- Light theme: the artist photo no longer fades into a milky grey; its foot darkens under a white name, and the status bar icons turn white over it. Once the bar is up, the back arrow drops its dark circle, as on album and playlist pages.
+- Light theme: covers get a thin edge, so a white cover no longer runs into the page.
+- Light theme: "Pure black" is greyed out, since it only changes the dark theme.
+
+## [0.8.10] - 2026-12-08
+
+### Added
+
+- Discord: options to keep podcasts and radio off your profile, hide the cover, wait a few seconds before a new song shows, and pick what comes after "Listening to".
+- Home: a Recently played songs row, from this phone's own history, so it asks the server nothing ([#394](https://github.com/juananzzz/resonus/issues/394)).
+
+### Changed
+
+- Screens open with Android's own transition, a short slide in from the right, instead of a fade.
+- Wrapped: the top artist story ranks the next four too, as the top songs story does.
+- Chips are a little taller and wider across the app, so they are easier to tap.
+- Queue: with previous tracks shown, it opens on the song playing, the earlier ones a scroll up away ([#391](https://github.com/juananzzz/resonus/issues/391)).
+- Wrapped: the poster is shared as make a wrapped draws it, which now signs it with Resonus itself.
+- Wrapped: the stories carry the Resonus icon at the bottom instead of the year tile.
+- Settings: the Wrapped row is just its title, without the line under it.
+
+### Fixed
+
+- Playback: a notification sound lowers the music for a moment instead of pausing it for a few seconds ([#329](https://github.com/juananzzz/resonus/pull/329)).
+- Casting: a renderer that refuses to jump to a position, like Yamaha MusicCast speakers, plays the song from the start instead of nothing at all ([#385](https://github.com/juananzzz/resonus/issues/385)).
+- Discord: a paused song's time stands still at where it stopped, instead of Discord counting on from zero ([#395](https://github.com/juananzzz/resonus/issues/395)).
+- Offline: an album opened from a song finds its downloads even when the server has since given the album a new id ([#388](https://github.com/juananzzz/resonus/issues/388)).
+- Settings › Player › Buttons: the preview shows the title row, so swapping the heart and the menu shows there ([#392](https://github.com/juananzzz/resonus/issues/392)).
+- Wrapped: big lines like the top genre no longer jump in size as the lines around them come in.
+- Wrapped: a new story's bar no longer shows full for a moment before starting from empty.
+
+## [0.8.9] - 2026-12-08
+
+### Added
+
+- What's new: an update now shows its highlights as cards to swipe through, each with a screenshot and a short explanation, above the full list of changes.
+- Settings › About › What's new shows the installed version's news again, with a link to its release on GitHub.
+- The update downloads from the What's new screen itself, its button filling as it goes.
+- After an update, a sheet says which version is now installed, with a button to support Resonus on Ko-fi.
+- Your year's Wrapped: stories of your top artists, songs, genre, albums and more, each over a song from your library, ending on a poster to share drawn by [make a wrapped](https://github.com/DevMatei/make-a-wrapped), by DevMatei. A card on Home opens it until closed; Settings keeps a way in.
+- Album pages can show the cover, blurred, behind the whole page, as the player does.
+- Settings: a new profile card with the server version, a few numbers, and quick buttons to switch profile or go offline.
+- Settings: tapping the profile card opens its page, with its addresses, library and sign-in.
+- Settings: the categories are grouped under Listening, Look and App, each icon in a small tile.
+- Profiles can have a photo, kept on the phone and, on Jellyfin, on the server too.
+- Tapping a profile photo offers to change it or remove it.
+- Albums, Artists, Songs, Genres, Podcasts and Stations can be added to the navigation bar as tabs.
+- Sign in with an API key instead of a password, on Navidrome 0.65 or newer.
+- Home: a Next episode row with the newest unfinished episodes of your hearted podcasts, reorderable and hideable in Settings › Home sections.
+- Home: a Saved queues shelf of recent queues, each carrying on where it stopped; hold a card to start it over or forget it.
+- The queue's ⋯ menu: Save queue keeps the queue that is playing out of the reach of the cap, and Delete queue forgets it (both undo with one tap).
+- Lyrics: hold a line to pick it, then share the picked lines (#315).
+- Sleep timer: pause after 3, 5 or 10 songs, or any number of minutes or songs you set (#383).
+- Discord: keep the song showing while paused, and choose what shows beside your name (#369).
+- Settings: Player, Appearance and Home & tabs each have a live preview above their options.
+- Settings: Connected services (scrobbling, Discord) and General have their own screens.
+- Settings: incognito mode, which stops scrobbling, Discord and history until turned off.
+- Settings: turn off or clear the search history.
+- Settings: compact list rows.
+- Settings: choose how long the fade on pause and resume takes.
+- Home: a button next to Radios builds a new set.
+- The song menu opens with its four main actions as buttons.
+- The queue removes a song with a swipe.
+
+### Changed
+
+- Turning off Save search history asks before it deletes the searches already saved.
+- A profile without a photo shows its initial on grey again instead of the accent colour.
+- The Settings previews show a random song from your library, a new one each time you open the screen, instead of sample art.
+- The Home & tabs and mini player previews use random albums from your library on each visit, with their real names instead of grey lines.
+- The Settings previews drop the phone frame and zoom in on the part each chip changes, as a card.
+- Home & tabs splits Home into Home, Home chips and Quick grid, and Player splits Animated covers from Cover art.
+- Artist radios lose their own switch and count: Home's Radios row shows or hides them, and there are nine.
+- The Settings previews zoom into the part each chip changes without cutting the card, sitting just above the chips.
+- The Settings screens show their name between the back and restore buttons, and the main Settings page has no title.
+- The Appearance preview shows the album's real description and genres, and nothing when it has none.
+- An album's page takes the same colour as the player when its songs play.
+- The list or grid button sits in the sort row in Explore too, as in Your library.
+- The profile sheet shows which servers answer, removes a profile with a long press, and Add profile goes straight to the server list.
+- The sleep timer offers its times and song counts as two rows of buttons.
+- With more than five tabs, the navigation bar shows only icons so no name is cut.
+- The player's ⋯ menu no longer lists Lyrics while the Lyrics button is on screen.
+- The OpenSubsonic logo is round like the others.
+- The sign-in screen shows each saved profile with its photo.
+- Radios have a new card and screen design, each with its own colourful background.
+- Internet radio is called Stations.
+- Artists are separated by commas everywhere.
+- A playlist's header shows who made it.
+- Clearing the history or the queue happens at once, with Undo.
+- First run and sign in explain what went wrong when a login fails.
+- About is grouped into sections, with Restore default settings set apart.
+- Streaming quality has one card with Wi-Fi and mobile data tabs.
+- Every song on an album page names its artist again.
+- The Player, Appearance and Home & tabs settings drop descriptions that only repeated their label.
+
+### Fixed
+
+- Settings previews match the real screens: the Home title without a greeting, Favorites pinned in the quick grid, and playlists first in Your library.
+- Settings previews come up close to the queue, Explore and Your library, and fade where they cut through the page.
+- The Appearance preview picks an album with several songs, and the Queue preview shows a full queue.
+- The settings search finds the blurred cover background option.
+- On the album, playlist or Favorites page that is playing, the big button pauses and resumes instead of starting over.
+- Home opens on its own layout instead of the default one for a moment, so its buttons, tabs and quick grid no longer pop in.
+- The player opens on the cover's colour instead of grey before its blurred background appears.
+- Radio cards no longer show a grey silhouette when the server has no photo of the artist.
+- The Settings previews open on their song instead of a stand-in replaced a moment later.
+- Switching profile while radios are being made no longer gives them to the other profile.
+- The Lists preview shows a playlist description when that switch is on.
+- Artist radios belong to their profile: switching no longer shows the other profile's radios, and switching back keeps yours.
+- Saved queues no longer show the same album twice when it was started from another song.
+- The Home preview in Settings greets you the way Home does.
+- Genre cards drop a cover that fails to load instead of showing a grey square.
+- Play next keeps the order songs were added in (#184).
+- Reorderable lists keep scrolling when the finger leaves them.
+
+## [0.8.8] - 2026-11-16
+
+### Added
+
+- Podcasts: favorited shows check for new episodes once a day, without opening them.
+- Local profile: music added to or removed from the phone shows up when the app opens or comes back, without a rescan.
+- Local profile: an album with no embedded cover uses the `cover.jpg` or `folder.jpg` in its folder.
+- Local profile: an `artist.jpg` in an artist's folder is used as their picture (#337).
+- Local profile: Explore has a Folders section that browses the music folders.
+- Local profile: `.m3u` and `.m3u8` files in the music folders become playlists, and a playlist can be exported as M3U (#335).
+- Local profile: Settings › Local music shows the number of songs and the last scan.
+- Settings: pulling down at the top shows a search box that finds a setting by name, scrolls to it and highlights it.
+- Your library: its chips can be reordered and hidden, in Settings › Navigation.
+- Podcasts: a show's episodes can be sorted newest first, oldest first or A to Z, and play in that order.
+- Explore: albums can be sorted by album artist.
+
+### Changed
+
+- Settings: each category says what is inside it, and Navigation is now Home & tabs.
+- Settings: lyrics have their own screen inside Player, and the equalizer is the first row under Sound.
+- Podcasts: shows you add stay in Explore, and the ones you favorite also appear in Your library.
+- Podcasts: Download new episodes is now chosen per show, in its ⋯ menu.
+- Your library: fully downloaded playlists show ↓, as albums do.
+- Settings: Home & navigation is now called Navigation.
+- Explore: the Downloads chip is now a Downloaded filter that keeps Playlists, Albums, Artists and Songs to what is on your phone.
+- Player: the playback speed and Preserve pitch are kept when the app is closed.
+- Android: Resonus is declared as a music app, for widgets and launchers that look for one (#309).
+- Local profile: Rescan reads again only the files that changed, so a large library no longer takes minutes (#338).
+- Search boxes look and behave the same on every screen.
+
+### Fixed
+
+- Player: Previous back to the queue before a radio no longer leaves the radio switched on (#345).
+- Podcasts: a feed that stops answering halfway now fails after 20 seconds instead of loading forever.
+- Genres show as empty offline instead of failing to load.
+- Downloads: pressing download twice on the same playlist or favorites no longer downloads it twice.
+- Jellyfin: editing a playlist no longer offers a description the server cannot save.
+- Downloads: every Remove download says how many songs or episodes it deleted, or that there was nothing to delete.
+- Local profile: playlists and selections no longer offer Export and Delete downloads.
+- Your library: with favorite songs and nothing else, it no longer says there is nothing there.
+- The screen could stop answering taps after letting go of the mini player halfway up.
+- Jellyfin: Recently played and Most played albums follow your plays instead of the alphabet.
+- Lyrics: a word synced by syllables no longer splits across two lines.
+- Spanish and Catalan: one selected song no longer reads as plural.
+- Podcasts: downloading a whole show asks first, with how many episodes and how long they run.
+- Home widget: no longer rewritten every few seconds while music plays in the background.
+- Casting: a song no longer starts halfway through when you start a new list.
+- Casting: more renderers move on to the next song when one ends.
+- Jukebox: the whole queue plays, also with the screen off (#333).
+- Garmin watches and other devices: Next works every time (#307).
+- Turning shuffle off keeps the songs added to the queue while it was on, and the ones removed stay removed.
+- UPnP and jukebox: every song the speaker moves on to by itself is scrobbled, not only the first.
+- A playlist created offline is no longer created twice when part of its upload fails.
+- Favorites and ratings of songs deleted from the server are no longer retried forever.
+- A listen recorded right after opening the app no longer replaces the ones waiting to be sent.
+- Settings: the downloads count is translated in Spanish and Catalan, and the scan count groups its thousands.
+
+## [0.8.7] - 2026-11-01
+
+### Added
+
+- Holding an artist opens a menu with Play, radio and favorite.
+- Your library: albums and playlists with nothing to play are dimmed or hidden offline, and downloaded albums show ↓.
+- Your library: the empty Podcasts list has a button to find one.
+
+### Changed
+
+- Moving a song in a playlist saves the new order right away, and the selection bar has Add to playlist and Remove again (#279).
+- Holding a song to start a selection marks that song again (#279).
+- Lyrics settings are back in the Settings > Player page.
+- Explore > Podcasts lists only the shows you added, and its + finds a show or takes a feed address.
+- Your library: a new playlist opens as soon as it is created.
+- Your library: the search stays when you open a result and come back.
+- Your library: podcasts sort by when you favorited or last listened to them.
+
+### Fixed
+
+- Your library: Favorites no longer shows up in search results or under the playlist filters.
+- Your library: a failed refresh no longer replaces the list with an error.
+- Your library: podcast search ignores accents and forgives typos, like the rest.
+- Your library: artists sort by their sort name, and "+" playlists stay on top in the mixed list.
+- Your library: every row and card responds to a press, and albums keep the explicit badge in the mixed list.
+- Casting: more cases where the queue stayed on a song after it ended are handled (#285).
+
+## [0.8.6] - 2026-10-31
+
+### Added
+
+- Explore has a Downloads chip with your downloaded albums (#310).
+- Podcasts: mark episodes as played or unplayed.
+- Podcasts: new episodes of favorite shows can download by themselves over Wi-Fi.
+- Option to show album artwork across the full width (#289).
+- Option to show the player artwork across the full width (#290).
+- Option to keep motion artwork off mobile data, on by default (#294).
+
+### Changed
+
+- Settings: list, album and swipe options are now in Appearance, and keeping a radio playing in Quality & playback.
+- Animated covers on Android stay in a 150 MB cache instead of downloading again (#293).
+- To reorder a playlist, choose Reorder in its ⋯ menu or hold a song, drag the rows, and press Save order (#279).
+- Holding a song to start a selection no longer marks that song (#279).
+- Add to a playlist marks the playlists a song is already in, and a tap adds or removes it without closing the sheet.
+- Settings has a new Home & navigation category, with what used to fill Appearance: Home, Explore, the navigation bar, swipes and haptics.
+- Lyrics settings have their own screen, inside Settings > Player.
+- Clear cache is now Clear temporary data, in Settings > Downloads & offline.
+- Song lists settings are now Lists & albums, and options that did nothing on Jellyfin or the local profile are gone.
+
+### Fixed
+
+- With on-screen navigation buttons, the mini player no longer covers the last option in Settings.
+- A playlist's page no longer freezes while songs are selected, and leaving the selection no longer jumps to the top (#279).
+- The progress bar looks the same on every Android phone.
+- Next and previous from other apps and devices, like Garmin watches, should now work (#307).
+- Podcast episodes pick up where you left them, even after playing music or restarting the app.
+- The podcasts screen says how to find a show when it is empty, and the feed address field is ready to type in.
+
+## [0.8.5] - 2026-10-30
+
+### Added
+
+- Playback speed: a slider and −/+ buttons in steps of 0.01, a Preserve pitch switch that, turned off, lets the pitch follow the speed like a record, and the resulting BPM when the song has one (#277).
+- Podcasts: download episodes to play offline, favorite them, queue them, and find them in Library, search and Home. Thanks to Garrit Schröder.
+- Optional pill shapes for the navigation bar and the Mini Player.
+- Holding the heart in the player or the Mini Player opens the sheet to add the song to a playlist (#286). Thanks to @Lennardsmw.
+
+### Changed
+
+- Search: filtering by Artists or Albums shows the results as a grid instead of a single sideways row (#280).
+
+### Fixed
+
+- Casting (#285):
+  - If the speaker or TV stops responding for 30 seconds, playback returns to the phone, paused. The same happens if another app takes it over.
+  - The queue no longer gets stuck at the end of a song.
+  - The player no longer shows the wrong song after waking the phone.
+  - A song stopped from the TV's remote shows as paused and resumes where it was.
+- Lyrics no longer flash black when closed over the blurred cover (Android).
+- Opening the app no longer counts a listen of the song it was left on, and skipping ahead in a song no longer counts as listening to it.
+- When the connection drops and a song can't load, Play no longer pretends to play it, and the song picks up where it stopped once the connection is back.
+- A server that stops answering halfway no longer leaves a screen loading forever: it gives up after 15 seconds.
+- Connection errors from Navidrome and Subsonic servers are shown in your language.
+- A mix keeps growing after a moment without connection instead of stopping for good, and starting one on a song that can't load no longer turns the previous queue into a mix.
+- The sleep timer now stops playback on any speaker or TV you cast to, also with the screen off.
+- Offline, Next says when nothing ahead is downloaded instead of doing nothing.
+- A cover on screen no longer turns into the placeholder when the app goes offline.
+- "Download over Wi-Fi only" now stops a download that is running when the Wi-Fi drops, instead of carrying on over mobile data.
+- Cover art no longer passes your server login to other apps that read what is playing (lock screen widgets, watches, the car). On Android Automotive the covers in the browse lists show up again.
+- A tapped song no longer waits behind preloading and cover downloads on servers that fetch each track first (#269).
+- Dates on the History screen now follow the app language.
+- Pulling to refresh on the Library's All tab now also updates podcasts.
+- Android Auto now updates a list that is already open when the library finishes loading.
+- Albums in Android Auto no longer open empty when they are beyond the first 40 loaded.
+- Android Auto no longer crashes on a queue with the same song twice, and shows what is playing when it connects after playback started.
+- On iOS, tapping the song on the lock screen now opens the app.
+- The screen shown when something crashes is now in your language instead of always in Spanish.
+
+## [0.8.4] - 2026-10-20
+
+### Added
+
+- Lyrics from [lrc.red](https://lrc.red), found by the song's ISRC and often timed word by word. Off by default: Settings > Player > Lyrics > Providers turns each service on or off and sorts them, the one on top asked first. Thanks to ricce on Discord for the suggestion.
+- Jellyfin: radio. Jellyfin keeps internet radio as an M3U tuner under Live TV, and its radio channels now show up in Radio, search and Explore, ready to play; they are added and edited on the server.
+
+### Changed
+
+- Pulling Home to get new radios dims the ones on screen and shows a spinner beside the title until the new set is ready, instead of looking like nothing happened.
+- A phone on its side gets a shorter navigation bar, each name beside its icon, so the screens keep more room for the list (#131).
+- The devices button only names the headphones or Bluetooth speaker the phone plays through if Settings > Player > Bottom row > Name the headphones or speaker is on. It is off by default, so the row stays evenly spread; a cast target is still always named (#274).
+
+### Fixed
+
+- A song the server converts while it plays no longer shows 0:00 as its length with the bar full, and seeking in it no longer jumps back to the start: when the player's own length is far below the song's, the song's is used.
+- Spread across the width and Devices on the left line the bottom row up with the controls above it: the outer buttons sit right under the shuffle and the repeat (#259).
+- With every bottom-row button on, a long device name (a DLNA renderer, Bluetooth headphones) is cut short instead of pushing the row past the edges of the screen.
+- Synced lyrics from the server follow the song again when the server sends their lines out of order, such as a chorus written once with several timestamps, instead of staying on the first line.
+- Artists A-Z follows the server's sort names, so "The Knife" is under K and an artist tagged with a sort name is filed by it (#275).
+- Navidrome: with only some libraries turned on in Settings > Libraries, a playlist leaves out the songs from the others (#275).
+
+## [0.8.3] - 2026-10-19
+
+### Added
+
+- Animated album covers from an animated-artwork server you set in Settings > Player, in the player and, on iOS, on the lock screen; an album's ⋯ menu can pin it to an Apple Music album (#263).
+- Appearance > Border radius: the round corners as before, or flatter ones (#262).
+- French, thanks to @Willyflam (#257).
+- Rate an album from its ⋯ menu, as songs and artists already could (#261).
+- The library's search forgives typos and takes the words in any order (#268).
+- Lyrics: three dots hop through the instrumental gaps, verses get a little air between them, and the karaoke sweep moves more calmly, with the line changing exactly when it starts (#265).
+- Android 12 and up: Appearance > Theme > Use the system colors takes the accent from the wallpaper (Material You), for the stars, the heart and everything else in the accent (#259).
+- Player > Bottom row > Arrangement > Devices on the left: the devices button, with the name of what it casts to, on the left and the rest of the row together on the right (#259).
+- The player's devices button shows where the phone itself is playing: headphones, a Bluetooth speaker or the car get their own icon and their name beside it, the way a cast target does. No new permission is asked for (#264).
+
+### Changed
+
+- Player settings: the animated covers get a section of their own, with the server first and a choice of where the animated cover plays, in the cover or as the background. The in-app clips switch is only on iOS, where the lock screen has a clip of its own; on Android an empty server already turns them off (#263).
+- Player settings > Show animated covers turns every animated cover off at once, the server's clips and GIF or WebP covers alike, and keeps the server's address for when it goes back on.
+- The player's rating sits halfway between the cover and the title, with the same room above the cover, and the stars are a little bigger (#259).
+- With the lyrics or artist card on, the player's bottom row sits a little lower, closer to the card, and stays put for a song with no artist (#259).
+- With the lyrics or artist card on, a radio station gets the same player layout as a song, instead of the controls sitting lower (#258).
+- The player's plain background is the app's own background colour, so it follows the background shade and pure black instead of staying a bluish grey (#259).
+
+### Fixed
+
+- Android: in jukebox mode the volume buttons change the jukebox volume, and the notification and lock screen controls show what it plays (#270).
+- Android: casting to a DLNA/UPnP renderer moves on to the next track with the screen off, instead of stopping at the end of a track when loading the next one fails (#271).
+- Android: connecting to Android Auto brings playback from a DLNA/UPnP renderer or the jukebox back to the phone, still playing (#272).
+- Android: coming back to the app after a long while in the background shows the song playing at once, instead of freezing on an earlier one and walking through every song played since.
+- Android Auto: a very long queue, such as a big favourites list played shuffled, no longer closes the app; the car's queue shows the songs around the one playing.
+- The play button in Explore, on an artist's songs and on a genre sits in the middle of its circle.
+
 ## [0.8.2] - 2026-10-10
 
 ### Added

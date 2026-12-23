@@ -3,14 +3,12 @@
  * (no hero header) and songs grouped by day.
  */
 import Icon from '@/components/Icon';
-import { useState } from 'react';
 import { Pressable, SectionList, Text, View } from 'react-native';
 // gesture-handler doesn't export SectionList; its ScrollView as inner scroll
 // makes the row swipe-to-queue coexist with scrolling (see TrackRow).
 import { ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
 import { TrackRow } from '@/components/TrackRow';
 import { useT } from '@/i18n';
@@ -40,7 +38,7 @@ function dayLabel(playedAt: number, t: (k: string) => string, lang: string): str
   const diffDays = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
   if (diffDays === 0) return t('Today');
   if (diffDays === 1) return t('Yesterday');
-  const label = d.toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', {
+  const label = d.toLocaleDateString(lang, {
     day: 'numeric',
     month: 'long',
     ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' as const } : {}),
@@ -63,7 +61,6 @@ export default function HistoryScreen() {
   const playing = usePlayerStore(currentSong);
   const playQueue = usePlayerStore((s) => s.playQueue);
   const toast = useToast((s) => s.show);
-  const [confirmClear, setConfirmClear] = useState(false);
 
   // Offline, what is not on the phone is marked so the row dims and says so
   // when tapped, the way every other list does. Not filtered out: a history is
@@ -84,18 +81,29 @@ export default function HistoryScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.bar}>
+        {/* Centred between the way back and the bin, like the header of every
+            other screen opened from a list (Settings, the queue): a slot of
+            the chevron's width on each side keeps it in the middle whether
+            the bin is there or not. */}
         <BackChevron size={28} label={t('Close')} />
-        <Text style={styles.barTitle}>{t('History')}</Text>
-        {songs.length > 0 ? (
-          <Pressable
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={t('Clear history')}
-            onPress={() => setConfirmClear(true)}
-          >
-            <Icon name="trash-outline" size={22} color={colors.textSecondary} />
-          </Pressable>
-        ) : null}
+        <Text style={styles.barTitle} numberOfLines={1}>{t('History')}</Text>
+        <View style={styles.barSide}>
+          {songs.length > 0 ? (
+            <Pressable
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('Clear history')}
+              onPress={() => {
+                // At once, with Undo in the toast rather than a question first:
+                // the toast offers the same way back after the fact.
+                const undo = clear();
+                if (undo) toast(t('History cleared'), { label: t('Undo'), run: undo });
+              }}
+            >
+              <Icon name="trash-outline" size={22} color={colors.textSecondary} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {songs.length === 0 ? (
@@ -133,24 +141,12 @@ export default function HistoryScreen() {
         />
       )}
 
-      <Dialog
-        visible={confirmClear}
-        title={t('Clear history')}
-        confirmLabel={t('Clear all')}
-        destructive
-        onCancel={() => setConfirmClear(false)}
-        onConfirm={() => {
-          setConfirmClear(false);
-          const undo = clear();
-          if (undo) toast(t('History cleared'), { label: t('Undo'), run: undo });
-        }}
-      />
     </SafeAreaView>
   );
 }
 
 const styles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -158,7 +154,15 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  barTitle: { flex: 1, color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
+  barTitle: {
+    flex: 1,
+    textAlign: 'center',
+    color: colors.text,
+    fontSize: fontSize.lg,
+    letterSpacing: tracking.heading,
+    fontWeight: '500',
+  },
+  barSide: { width: 28, alignItems: 'flex-end' },
   center: { flex: 1, justifyContent: 'center' },
   list: { paddingHorizontal: spacing.lg, paddingBottom: SCREEN_BOTTOM_PADDING },
   sectionTitle: {

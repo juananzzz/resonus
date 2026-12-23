@@ -4,34 +4,34 @@
  * in gray inside the row, a switch on the right, and selectors that open a
  * compact floating menu.
  */
+import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
+import type { TabSegment } from '@/lib/tabOrigin';
 import Icon from '@/components/Icon';
 import Slider from '@react-native-community/slider';
-import { Children, createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   Modal,
   Pressable,
   ScrollView,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollViewProps,
   StyleSheet,
   Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { Gesture, GestureDetector, ScrollView as GestureScrollView, type GestureType } from 'react-native-gesture-handler';
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccent } from '@/hooks/useAccent';
+import { useT } from '@/i18n';
+import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { CONTENT_MAX_WIDTH } from '@/hooks/useScreenSize';
-import {
-  colors,
-  fontSize,
-  radius,
-  SCREEN_BOTTOM_PADDING,
-  skinBevel,
-  skinHeading,
-  spacing,
-  themed,
-  tracking,
-} from '@/theme';
+import { colors, fontSize, radius, spacing, themed, tracking } from '@/theme';
 import { BackChevron } from './BackChevron';
 
 /**
@@ -80,6 +80,125 @@ export function SettingsPage({ title, children }: { title: string; children: Rea
   );
 }
 
+/**
+ * The setting a search result led here for (`?focus=` carries its label, as it
+ * reads on screen): the scroll brings it into view and the row lights up.
+ */
+const FocusContext = createContext<{ label: string; reveal: (row: View) => void } | null>(null);
+
+/** How far below the top of the scroll the row is left, so it has context above it. */
+const FOCUS_OFFSET = 140;
+/** After the screen has slid in: scrolling under the transition is not seen. */
+const FOCUS_DELAY_MS = 380;
+
+/** A settings screen's scroll: its last row clears the mini player, whatever the phone's own bar adds. */
+export function SettingsScroll({
+  children,
+  onPullDown,
+  tab,
+  ...props
+}: ScrollViewProps & {
+  /** A pull down with the page at its top: what uncovers the Settings search. */
+  onPullDown?: () => void;
+  /** Shown as this tab: pressing it again scrolls back up. */
+  tab?: TabSegment;
+}) {
+  const bottomPad = useScreenBottomPadding();
+  const offsetY = useRef(0);
+  // Android clamps the scroll at 0 and reports no overscroll, so the pull is a
+  // pan that watches beside the scroll, as in `TrackListView`.
+  const pullRef = useRef<GestureType | undefined>(undefined);
+  const pull = Gesture.Pan()
+    .withRef(pullRef)
+    .runOnJS(true)
+    .activeOffsetY(10)
+    .failOffsetY(-10)
+    .onChange((e) => {
+      if (offsetY.current <= 1 && e.translationY > 60) onPullDown?.();
+    });
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    offsetY.current = e.nativeEvent.contentOffset.y;
+    props.onScroll?.(e);
+  };
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const scroll = useRef<ScrollView>(null);
+  useScrollTopOnReselect(tab, scroll);
+  // The first row with that label is the one: a second (the same switch under
+  // two conditions) must not pull the scroll away from it.
+  const revealed = useRef(false);
+  const reveal = useCallback((row: View) => {
+    if (revealed.current || !scroll.current) return;
+    revealed.current = true;
+    // The content view, which the types leave out: a row's place in it is
+    // where to scroll to.
+    const content = (scroll.current as unknown as { getInnerViewRef(): View }).getInnerViewRef();
+    row.measureLayout(
+      content,
+      (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - FOCUS_OFFSET), animated: true }),
+      () => {},
+    );
+  }, []);
+  const target = useMemo(() => (focus ? { label: focus, reveal } : null), [focus, reveal]);
+  // A settings page ends on a card, often a red one (Remove profile): left a
+  // list's 12 px above the MiniPlayer it read as stuck to it. A card's gap
+  // more keeps the last one clear of it, like the gaps between the cards.
+  const contentStyle = [settingsStyles.content, { paddingBottom: bottomPad + spacing.xl }];
+  return (
+    <FocusContext.Provider value={target}>
+      {onPullDown ? (
+        <GestureDetector gesture={pull}>
+          <GestureScrollView
+            {...props}
+            ref={scroll as never}
+            simultaneousHandlers={pullRef}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+            contentContainerStyle={contentStyle}
+          >
+            {children}
+          </GestureScrollView>
+        </GestureDetector>
+      ) : (
+        <ScrollView {...props} ref={scroll} contentContainerStyle={contentStyle}>
+          {children}
+        </ScrollView>
+      )}
+    </FocusContext.Provider>
+  );
+}
+
+/**
+ * Lights a row up when it is the one a search result pointed at, in a wash of
+ * the text colour and not the accent: a hint of where to look, not a state.
+ * Drawn first inside the row, so it sits behind what the row holds.
+ */
+function FocusFlash({ label }: { label?: string }) {
+  const target = useContext(FocusContext);
+  const match = !!target && !!label && target.label === label;
+  const ref = useRef<View>(null);
+  const [opacity] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!match) return;
+    const timer = setTimeout(() => {
+      if (ref.current) target.reveal(ref.current);
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.1, duration: 220, useNativeDriver: true }),
+        Animated.delay(1100),
+        Animated.timing(opacity, { toValue: 0, duration: 700, useNativeDriver: true }),
+      ]).start();
+    }, FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [match, target, opacity]);
+  if (!match) return null;
+  return (
+    <Animated.View
+      ref={ref}
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { backgroundColor: colors.text, opacity }]}
+    />
+  );
+}
+
 /** Inside a `SettingsGroup`, a row leaves the box to the group. */
 const GroupContext = createContext(false);
 
@@ -122,6 +241,7 @@ export function SettingRow({
   right,
   chevron,
   destructive,
+  disabled,
   onPress,
 }: {
   label: string;
@@ -136,11 +256,13 @@ export function SettingRow({
   /** Right arrow: only for rows that navigate to another screen. */
   chevron?: boolean;
   destructive?: boolean;
+  disabled?: boolean;
   onPress?: () => void;
 }) {
   const box = useCardBox();
   const body = (
     <>
+      <FocusFlash label={label} />
       {icon ? (
         <Icon name={icon} size={20} color={destructive ? colors.danger : colors.text} />
       ) : null}
@@ -159,9 +281,12 @@ export function SettingRow({
   }
   return (
     <Pressable
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       style={({ pressed }) => [
         box,
         settingsStyles.row,
+        disabled && { opacity: 0.5 },
         pressed && { opacity: 0.6 },
       ]}
       onPress={onPress}
@@ -302,6 +427,7 @@ export function SelectList<T extends string | number | boolean>({
         ]}
         onPress={openMenu}
       >
+        <FocusFlash label={label} />
         <View style={settingsStyles.rowLabelBox}>
           <Text style={settingsStyles.rowLabel}>{label ?? active?.label}</Text>
           {description ? <Text style={settingsStyles.rowDescription}>{description}</Text> : null}
@@ -429,34 +555,23 @@ export function SliderRow({
 
   return (
     <View style={[box, disabled && { opacity: 0.5 }]}>
+      <FocusFlash label={label} />
       <View style={[settingsStyles.row, { paddingBottom: 0 }]}>
         <View style={settingsStyles.rowLabelBox}>
           <Text style={settingsStyles.rowLabel}>{label}</Text>
           {description ? <Text style={settingsStyles.rowDescription}>{description}</Text> : null}
         </View>
         {fineTune && !disabled ? (
-          // The double chevron is the whole hint that the number opens
-          // something: same grey as the value, and the same idea as the arrow
-          // a SelectList row carries, which is where anyone reading this
-          // screen has already learnt what it means.
+          // A pill is the whole hint that the number opens something: the
+          // value sits on a filled chip, like the chips everywhere else that
+          // can be pressed, instead of next to a pair of tiny arrows.
           <Pressable
             accessibilityRole="button"
-            hitSlop={12}
+            hitSlop={8}
             style={({ pressed }) => [settingsStyles.tunableValue, pressed && { opacity: 0.6 }]}
             onPress={() => setTuning(true)}
           >
-            <Text style={settingsStyles.rowValue}>{formatValue(shown)}</Text>
-            {/* Two separate icons rather than `chevron-expand`, whose pair sits
-                too tight to read as two directions at a glance. */}
-            <View style={settingsStyles.tunableArrows}>
-              <Icon name="chevron-up" size={12} color={colors.textMuted} />
-              <Icon
-                name="chevron-down"
-                size={12}
-                color={colors.textMuted}
-                style={{ marginTop: -1 }}
-              />
-            </View>
+            <Text style={[settingsStyles.rowValue, { color: colors.text }]}>{formatValue(shown)}</Text>
           </Pressable>
         ) : (
           <Text style={settingsStyles.rowValue}>{formatValue(shown)}</Text>
@@ -689,6 +804,7 @@ export function SwitchList({
             pressed && { opacity: 0.6 },
           ]}
         >
+          <FocusFlash label={opt.label} />
           <View style={settingsStyles.rowLabelBox}>
             <Text style={settingsStyles.rowLabel}>{opt.label}</Text>
             {opt.description ? (
@@ -722,6 +838,9 @@ export function TextRow({
   placeholder,
   maxLength,
   onChange,
+  keyboardType,
+  autoCapitalize,
+  secure,
 }: {
   label: string;
   description?: string;
@@ -729,12 +848,19 @@ export function TextRow({
   placeholder?: string;
   maxLength: number;
   onChange: (v: string) => void;
+  keyboardType?: 'default' | 'url' | 'email-address' | 'numeric';
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  /** A password: drawn as dots, and offered to the password manager. */
+  secure?: boolean;
 }) {
   const accent = useAccent();
+  const t = useT();
+  const [shown, setShown] = useState(false);
   const near = value.length >= maxLength - 3;
   const box = useCardBox();
   return (
     <View style={[box, settingsStyles.textRow]}>
+      <FocusFlash label={label} />
       <View style={settingsStyles.textRowTop}>
         <View style={settingsStyles.rowLabelBox}>
           <Text style={settingsStyles.rowLabel}>{label}</Text>
@@ -746,34 +872,108 @@ export function TextRow({
           </Text>
         ) : null}
       </View>
-      <TextInput
-        style={settingsStyles.textInput}
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
-        maxLength={maxLength}
-        autoCorrect={false}
-        returnKeyType="done"
-      />
+      <View style={settingsStyles.textInputBox}>
+        <TextInput
+          style={[settingsStyles.textInput, settingsStyles.textInputGrow, secure && { paddingRight: 44 }]}
+          value={value}
+          onChangeText={onChange}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textMuted}
+          maxLength={maxLength}
+          autoCorrect={false}
+          autoCapitalize={secure ? 'none' : (autoCapitalize ?? 'sentences')}
+          keyboardType={keyboardType ?? 'default'}
+          secureTextEntry={secure && !shown}
+          textContentType={secure ? 'password' : undefined}
+          returnKeyType="done"
+        />
+        {/* A password typed blind on a phone keyboard is one typo away from
+            locking the account out: the eye shows what was typed. */}
+        {secure ? (
+          <Pressable
+            onPress={() => setShown((v) => !v)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={shown ? t('Hide password') : t('Show password')}
+            style={settingsStyles.eye}
+          >
+            <Icon name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.textSecondary} />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
 
+/**
+ * A fact, not a setting: the name on the left and the value in grey on the
+ * right, like any other row. It used to be a small label over a large value,
+ * the other way round from every row around it, and it looked like something
+ * to press.
+ */
 export function Field({ label, value }: { label: string; value: string }) {
   const box = useCardBox();
   return (
-    <View style={[box, settingsStyles.field]}>
-      <Text style={settingsStyles.fieldLabel}>{label}</Text>
-      <Text style={settingsStyles.fieldValue} numberOfLines={1}>
+    <View style={[box, settingsStyles.row]}>
+      <FocusFlash label={label} />
+      <Text style={settingsStyles.rowLabel}>{label}</Text>
+      <Text style={[settingsStyles.rowValue, settingsStyles.fieldValue]} numberOfLines={2}>
         {value}
       </Text>
     </View>
   );
 }
 
+/**
+ * Two or three tabs over a card, for settings that come in the same shape
+ * per case (the streaming quality on Wi-Fi and on mobile data): one card that
+ * changes with the tab instead of the same rows twice in a row.
+ */
+export function SegmentedTabs<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const accent = useAccent();
+  return (
+    <View style={segmentStyles.box} accessibilityRole="tablist">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.value)}
+            style={[segmentStyles.tab, on && { backgroundColor: accent }]}
+          >
+            <Text style={[segmentStyles.text, on && segmentStyles.textOn]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const segmentStyles = themed((colors) => ({
+  box: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.card,
+  },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.pill },
+  text: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
+  textOn: { color: colors.onAccent },
+}));
+
 export const settingsStyles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -782,7 +982,7 @@ export const settingsStyles = themed((colors) => ({
     paddingVertical: spacing.md,
   },
   headerTitle: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
-  content: { padding: spacing.lg, gap: spacing.sm, paddingBottom: SCREEN_BOTTOM_PADDING },
+  content: { padding: spacing.lg, gap: spacing.sm },
   /** Where the settings themselves live, centred once there is room to spare. */
   pane: { flex: 1, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
   // Small and grey, over the card it names: at the size of the screen's own
@@ -795,8 +995,6 @@ export const settingsStyles = themed((colors) => ({
     marginTop: spacing.lg,
     marginBottom: spacing.xs,
     marginLeft: spacing.xs,
-
-    ...skinHeading(),
   },
   sectionDescription: {
     color: colors.textMuted,
@@ -821,7 +1019,7 @@ export const settingsStyles = themed((colors) => ({
     marginBottom: spacing.xs,
   },
   // Rounded box on the background (rows live inside, more readable).
-  cardBox: { backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden', ...skinBevel() },
+  cardBox: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -863,10 +1061,13 @@ export const settingsStyles = themed((colors) => ({
   },
   textRow: { paddingVertical: spacing.md, paddingHorizontal: spacing.lg, gap: spacing.sm },
   textRowTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  textInputBox: { flexDirection: 'row', alignItems: 'center' },
+  textInputGrow: { flex: 1 },
+  eye: { position: 'absolute', right: spacing.sm, padding: spacing.xs },
   textInput: {
     color: colors.text,
     fontSize: fontSize.md,
-    backgroundColor: colors.surfaceHighlight,
+    backgroundColor: colors.cardHighlight,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -879,8 +1080,13 @@ export const settingsStyles = themed((colors) => ({
   },
   // A slider value that opens the pad: the number keeps its own style and the
   // chevron sits next to it, shrinking last so the number never gets clipped.
-  tunableValue: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
-  tunableArrows: { alignItems: 'center' },
+  tunableValue: {
+    flexShrink: 1,
+    backgroundColor: colors.cardHighlight,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
   // Pad that nudges a slider's value one step at a time.
   padBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.backdropStrong },
   padCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -941,9 +1147,7 @@ export const settingsStyles = themed((colors) => ({
   // flexShrink (not flex: 1, whose flex-basis:0 collapses the text and wraps it
   // aggressively): the menu hugs the widest label instead of squeezing it.
   menuItemText: { color: colors.text, fontSize: fontSize.sm, flexShrink: 1 },
-  field: { paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
-  fieldLabel: { color: colors.textMuted, fontSize: fontSize.xs, marginBottom: 2 },
-  fieldValue: { color: colors.text, fontSize: fontSize.md },
+  fieldValue: { flex: 1, textAlign: 'right' },
   // Centered white pill button (Spotify's "Log out").
   pillButton: {
     alignSelf: 'center',

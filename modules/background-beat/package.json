@@ -1,0 +1,7 @@
+{
+  "name": "background-beat",
+  "version": "0.0.1",
+  "description": "A beat that reaches JS while the app is in the background with nothing playing, for Resonus (local Expo module)",
+  "main": "index.ts",
+  "private": true
+}

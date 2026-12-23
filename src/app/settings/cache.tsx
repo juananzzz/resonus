@@ -4,6 +4,7 @@
  * there; the bin on a row drops that song, the one in the bar drops them all.
  */
 import { useEffect, useState } from 'react';
+import * as FileSystem from 'expo-file-system/legacy';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -84,10 +85,15 @@ export default function CachedSongsScreen() {
             accessibilityRole="button"
             accessibilityLabel={t('Clear song cache')}
             onPress={() => setConfirmClear(true)}
+            style={styles.barSlot}
           >
             <Icon name="trash-outline" size={22} color={colors.textSecondary} />
           </Pressable>
-        ) : null}
+        ) : (
+          // The bin's room, kept: the title stays in the middle, as on every
+          // other settings screen.
+          <View style={styles.barSlot} />
+        )}
       </View>
 
       {rows && list.length === 0 ? (
@@ -162,6 +168,14 @@ export default function CachedSongsScreen() {
         onConfirm={async () => {
           setConfirmClear(false);
           await useSongCache.getState().clear();
+          // The animated lock screen clips live beside the songs, in the
+          // system caches directory the native artwork encoder writes to
+          // (`animated-artwork/`): leaving them would keep every clip playable
+          // from Now Playing. They rebuild on demand from the covers.
+          const clips = FileSystem.cacheDirectory
+            ? `${FileSystem.cacheDirectory}animated-artwork`
+            : null;
+          if (clips) await FileSystem.deleteAsync(clips, { idempotent: true }).catch(() => {});
           toast(t('Song cache cleared'));
         }}
       />
@@ -170,7 +184,7 @@ export default function CachedSongsScreen() {
 }
 
 const styles = themed((colors) => ({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.page },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -178,8 +192,10 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
+  barSlot: { width: 28, alignItems: 'flex-end' },
   barTitle: {
     flex: 1,
+    textAlign: 'center',
     color: colors.text,
     fontSize: fontSize.lg,
     letterSpacing: tracking.heading,

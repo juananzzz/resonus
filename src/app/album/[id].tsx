@@ -5,8 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
-import { COVER, coverArtUrl, getAlbum } from '@/api/data';
-import { type Album, type Song } from '@/api/subsonic';
+import { COVER, coverArtUrl, getAlbum, songCoverUrl } from '@/api/data';
+import { type Song } from '@/api/subsonic';
+import { useAnimatedArtwork } from '@/hooks/useAnimatedArtwork';
+import { BleedArtwork } from '@/components/BleedArtwork';
+import { useScreenSize } from '@/hooks/useScreenSize';
+import { useArtworkEdgeColor } from '@/hooks/useArtworkEdgeColor';
 import { BackButton } from '@/components/BackButton';
 import { CoverViewer } from '@/components/CoverViewer';
 import { Dialog } from '@/components/Dialog';
@@ -18,121 +22,35 @@ import { TrackListView } from '@/components/TrackListView';
 import { useDownloadMessage } from '@/hooks/useDownloadMessage';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { songsLabel, useT } from '@/i18n';
+import { albumTitle, splitAlbumVersion } from '@/lib/albumVersion';
 import { formatTotalDuration } from '@/lib/format';
 import { useAuthStore } from '@/store/auth';
 import { groupDownloadState, useDownloads } from '@/store/downloads';
 import { useMediaMenu } from '@/store/mediaMenu';
+import { albumGenres, discHeadersFor } from '@/lib/albumHeader';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, spacing, useTheme } from '@/theme';
 
-/**
- * Disc headers by song index (multi-disc albums). Labels each disc with its
- * title (`discTitles`) or "Disc N" as fallback, on the first track of each
- * disc. Only if 2+ discs, or a single one with an explicit title (mimics
- * Navidrome).
- *
- * `discNumber` is optional in Subsonic and many albums don't include it (track
- * numbers reset by the `track` tag, not `discnumber`). Hence: if `discNumber`
- * distinguishes discs, it's used; otherwise cuts are inferred by the track
- * number reset (a track with a lower `track` than the previous one opens a new
- * disc). Inferred discs are numbered 1, 2, 3… which usually matches
- * `discTitles` if the album has them.
- */
-function discHeadersFor(
-  songs: Song[],
-  discTitles: { disc: number; title: string }[] | undefined,
-  enabled: boolean,
-  fallbackLabel: (disc: number) => string,
-): Record<number, string> | undefined {
-  if (!enabled || songs.length === 0) return undefined;
-  // Navidrome sends `discTitles` with `title: ""` when the disc has no real
-  // subtitle; treat empty as absent to fall through to "Disc N".
-  const titleOf = (disc: number) => {
-    const title = discTitles?.find((d) => d.disc === disc)?.title?.trim();
-    return title ? title : undefined;
-  };
-
-  const firstIndex = new Map<number, number>();
-  const variedDisc = new Set(songs.map((s) => s.discNumber ?? 1)).size >= 2;
-  if (variedDisc) {
-    songs.forEach((s, i) => {
-      const disc = s.discNumber ?? 1;
-      if (!firstIndex.has(disc)) firstIndex.set(disc, i);
-    });
-  } else {
-    // Without useful discNumber: each track number reset opens a new disc.
-    let disc = 1;
-    let prevTrack = -Infinity;
-    songs.forEach((s, i) => {
-      const track = s.track;
-      if (i > 0 && track != null && track > 0 && track < prevTrack) disc += 1;
-      if (!firstIndex.has(disc)) firstIndex.set(disc, i);
-      if (track != null && track > 0) prevTrack = track;
-    });
-  }
-
-  const discs = [...firstIndex.keys()];
-  const singleTitled = discs.length === 1 && titleOf(discs[0]) != null;
-  if (discs.length < 2 && !singleTitled) return undefined;
-  const headers: Record<number, string> = {};
-  for (const disc of discs) headers[firstIndex.get(disc)!] = titleOf(disc) ?? fallbackLabel(disc);
-  return headers;
-}
-
-/**
- * Genres of the album: the server's list when it sends one (OpenSubsonic
- * `genres`, or the single Subsonic `genre`), and otherwise gathered from the
- * songs, which is where the tags really live — an album can perfectly well
- * carry two genres across its tracks.
- *
- * Deduped ignoring case and trimmed, so "Rock" on one track and "rock " on
- * another are one chip.
- *
- * The cap is only there so a library with a tag per track can't put a
- * thousand chips in a header that doesn't virtualize them: the row scrolls
- * sideways, so nothing below it moves however many there are, and whoever
- * tagged a record with a dozen genres meant all twelve (#104). Six of them,
- * which is what this used to show, is a number small enough to be reached by
- * accident.
- */
-const MAX_GENRES = 50;
-
-function albumGenres(album: Album, songs: Song[]): string[] {
-  const raw = [
-    ...(album.genres ?? []).map((g) => g.name),
-    ...(album.genre ? [album.genre] : []),
-    // Every genre of each track, not just the first: `genre` is the single one
-    // plain Subsonic has room for, and a track tagged "Rock; Pop" only ever
-    // handed over "Rock" through it.
-    ...songs.flatMap((s) => [...(s.genres ?? []).map((g) => g.name), s.genre ?? '']),
-  ];
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const name of raw) {
-    const clean = name.trim();
-    if (!clean || seen.has(clean.toLowerCase())) continue;
-    seen.add(clean.toLowerCase());
-    out.push(clean);
-    if (out.length === MAX_GENRES) break;
-  }
-  return out;
-}
 
 export default function AlbumScreen() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, song: viaSong } = useLocalSearchParams<{ id: string; song?: string }>();
   const router = useRouter();
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const offline = useAuthStore((s) => s.offline);
   const t = useT();
+  const { width: artworkWidth } = useScreenSize();
+  const albumFullBleed = useSettings((s) => s.albumFullBleed);
+  const albumBlurredCover = useSettings((s) => s.albumBlurredCover);
   const lang = useSettings((s) => s.language);
   const showArtistPhoto = useSettings((s) => s.showArtistPhoto);
   const showDiscHeaders = useSettings((s) => s.showDiscHeaders);
   const showGenreChips = useSettings((s) => s.showGenreChips);
+  const versionDisplay = useSettings((s) => s.albumVersion);
   const showDescription = useSettings((s) => s.showPlaylistDescription);
   const playing = usePlayerStore(currentSong);
   const playQueue = usePlayerStore((s) => s.playQueue);
@@ -150,7 +68,7 @@ export default function AlbumScreen() {
 
   const { data: fresh, isLoading, isError, refetch } = useQuery({
     queryKey: ['album', id],
-    queryFn: () => getAlbum(id),
+    queryFn: () => getAlbum(id, viaSong),
     enabled: canFetch && !!id,
   });
 
@@ -174,6 +92,11 @@ export default function AlbumScreen() {
   const lastGood = useRef(fresh);
   if (fresh && fresh.songs.length > 0) lastGood.current = fresh;
   const data = vanished ? (lastGood.current ?? fresh) : fresh;
+  const artworkUri = data ? coverArtUrl(data.album.coverArt ?? data.album.id, albumFullBleed ? COVER.full : COVER.card) : undefined;
+  // Off, the album costs what it always did: no sampling, no artwork server.
+  const artworkEdge = useArtworkEdgeColor(albumFullBleed ? artworkUri : undefined);
+  const animatedArtwork = useAnimatedArtwork(albumFullBleed && fresh ? { artist: fresh.album.artist, album: fresh.album.name } : undefined);
+  const animatedCovers = useSettings((s) => s.animatedCovers);
 
   const discHeaders = useMemo(
     () =>
@@ -188,7 +111,7 @@ export default function AlbumScreen() {
   const download = useDownloads(useShallow((s) => groupDownloadState(s, `album:${id}`, songIds)));
   const downloadAlbum = useDownloads((s) => s.downloadAlbum);
   const cancelDownload = useDownloads((s) => s.cancelDownload);
-  const deleteSongs = useDownloads((s) => s.deleteSongs);
+  const deleteDownloadsOnDisk = useDownloads((s) => s.deleteDownloadsOnDisk);
   const downloadSongs = useDownloads((s) => s.downloadSongs);
   // Stable between progress ticks (only changes with status): if its identity
   // changed on every % update, the Pressable would lose its touch and you'd
@@ -205,7 +128,7 @@ export default function AlbumScreen() {
 
   if (isError || !data) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: colors.page, justifyContent: 'center' }}>
         <BackButton />
         <Message text={t("Couldn't load the album.")} onRetry={() => refetch()} />
       </View>
@@ -264,7 +187,8 @@ export default function AlbumScreen() {
   return (
     <>
       <TrackListView
-        title={data.album.name}
+        title={albumTitle(data.album, versionDisplay)}
+        titleNote={versionDisplay === 'below' ? splitAlbumVersion(data.album.name, data.album.version).version : undefined}
         subtitle={data.album.artist}
         description={showDescription ? description : undefined}
         artistId={data.album.artistId}
@@ -277,7 +201,18 @@ export default function AlbumScreen() {
         meta={metaParts.join(' · ')}
         explicit={explicit}
         genres={genres}
-        coverUri={coverArtUrl(data.album.coverArt ?? data.album.id, COVER.card)}
+        coverUri={artworkUri}
+        // The colour the player will wear for these songs, so opening it from
+        // here does not change the disc's colour.
+        tintUri={data?.songs[0] ? songCoverUrl(data.songs[0], COVER.card) : undefined}
+        accentColor={albumFullBleed && artworkUri ? artworkEdge : undefined}
+        blurredBackdrop={albumBlurredCover && !albumFullBleed ? artworkUri : undefined}
+        wideCover={albumFullBleed && artworkUri ? {
+          height: artworkWidth,
+          preserveHeight: true,
+          render: (width, height, visible) => <BleedArtwork uri={artworkUri} width={width} height={height} color={artworkEdge}
+            video={visible ? animatedArtwork?.square : null} autoplay={animatedCovers && visible} />,
+        } : undefined}
         onCoverPress={() => setCoverOpen(true)}
         // Same sheet as the long-press on cards: play, queue, download,
         // favorite and pin, without duplicating the menu.
@@ -354,7 +289,7 @@ export default function AlbumScreen() {
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => {
           setConfirmDelete(false);
-          void deleteSongs(songIds);
+          void deleteDownloadsOnDisk(songIds);
         }}
       />
       <Dialog

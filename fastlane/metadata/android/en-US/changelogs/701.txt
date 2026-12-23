@@ -1,0 +1,6 @@
+Added
+
+- On Navidrome, Jam: people with an account on the same server hear the same song at the same time, each on their own phone, with a shared queue to add songs to and vote on. Join from Home, with a code, a link or a QR, and hand the lead to somebody else (#90).
+- The Jam goes on if the phone leading it disappears, and whoever leads can leave without ending it for the rest (#90).
+…
+https://github.com/juananzzz/resonus/releases/tag/v0.8.13
