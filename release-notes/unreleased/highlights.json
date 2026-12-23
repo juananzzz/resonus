@@ -1,0 +1,24 @@
+{
+  "highlights": [
+    {
+      "image": "chromecast.webp",
+      "title": "Chromecast",
+      "body": "Play on Chromecasts, TVs with Google Cast, Nest speakers and speaker groups. They are in the same list as your other speakers. Android only."
+    },
+    {
+      "image": "skip-low-rated.webp",
+      "title": "Skip low-rated music",
+      "body": "Keep the songs, albums and artists you rate low out of shuffle, mixes, radios, autoplay and Home. You can still play them yourself. In Settings › Quality & playback."
+    },
+    {
+      "image": "wrapped-posters.webp",
+      "title": "New Wrapped posters",
+      "body": "Four new designs at the end of your Wrapped. Swipe between them and share the one you like."
+    },
+    {
+      "image": "recent-songs.webp",
+      "title": "Recently played songs",
+      "body": "This row on Home now shows large covers, so it no longer looks like the other song rows."
+    }
+  ]
+}
