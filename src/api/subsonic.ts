@@ -751,7 +751,8 @@ export type AlbumListType =
   | 'byYear'
   | 'alphabeticalByName'
   | 'alphabeticalByArtist'
-  | 'starred';
+  | 'starred'
+  | 'highest';
 
 /**
  * Ordering for the Songs screen. Not every server can do all of them, which is

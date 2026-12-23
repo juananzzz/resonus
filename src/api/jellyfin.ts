@@ -461,6 +461,8 @@ const ALBUM_SORT: Record<AlbumListType, { SortBy: string; SortOrder?: string; Fi
     byYear: { SortBy: 'PremiereDate,ProductionYear,SortName', SortOrder: 'Descending' },
     alphabeticalByName: { SortBy: 'SortName' },
     alphabeticalByArtist: { SortBy: 'AlbumArtist,SortName' },
+    // Never asked for: Jellyfin has no ratings of one's own.
+    highest: { SortBy: 'CommunityRating', SortOrder: 'Descending' },
     starred: { SortBy: 'SortName', Filters: 'IsFavorite' },
   };
 

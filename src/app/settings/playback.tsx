@@ -36,6 +36,7 @@ import { useTheme } from '@/theme';
 import {
   BITRATE_OPTIONS,
   clampReplayGainPreamp,
+  HIDE_RATED_OPTIONS,
   PAUSE_FADE_OPTIONS,
   REPLAY_GAIN_PREAMP_LIMIT,
   TRANSCODE_FORMATS,
@@ -65,6 +66,8 @@ export default function PlaybackSettings() {
   const radioEndless = useSettings((s) => s.radioEndless);
   const setRadioEndless = useSettings((s) => s.setRadioEndless);
   const autoplaySimilar = useSettings((s) => s.autoplaySimilar);
+  const hideRatedUpTo = useSettings((s) => s.hideRatedUpTo);
+  const setHideRatedUpTo = useSettings((s) => s.setHideRatedUpTo);
   const syncQueueFromServer = useSettings((s) => s.syncQueueFromServer);
   const setSyncQueueFromServer = useSettings((s) => s.setSyncQueueFromServer);
   const setAutoplaySimilar = useSettings((s) => s.setAutoplaySimilar);
@@ -343,6 +346,22 @@ export default function PlaybackSettings() {
               ]}
             />
           ) : null}
+          {/* Ratings are the server's, and Jellyfin has none of one's own. */}
+          {local || serverType === 'jellyfin' ? null : (
+            <SelectList
+              label={t('Skip low-rated music')}
+              description={t(
+                'Artists, albums and songs with this rating or lower stay out of shuffle, mixes, radios and Home. You can still play them yourself.',
+              )}
+              options={HIDE_RATED_OPTIONS.map((n) => ({
+                value: n,
+                label:
+                  n === 0 ? t('Off') : n === 1 ? t('1 star') : t('{n} stars or fewer', { n }),
+              }))}
+              value={hideRatedUpTo}
+              onChange={setHideRatedUpTo}
+            />
+          )}
         </SettingsGroup>
       </SettingsScroll>
     </SettingsPage>

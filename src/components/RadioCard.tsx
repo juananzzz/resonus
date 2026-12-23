@@ -18,6 +18,8 @@ import { PlayingBars } from './PlayingBars';
 import { openRadioMenu } from './RadioMenuSheet';
 import { useSettings } from '@/store/settings';
 import { type RadioDef } from '@/store/radios';
+import { artistWanted, useUnwantedKey } from '@/store/ratings';
+import { radioWanted } from '@/lib/radioBuild';
 import { tintForMode } from '@/hooks/useDominantColor';
 import { fontSize, lineHeight, radius, spacing, themed, useTheme, useThemeMode } from '@/theme';
 
@@ -261,7 +263,8 @@ export const RadioCard = memo(function RadioCard({
   const lang = useSettings((s) => s.language);
   const playingHere = usePlayerStore((s) => s.sourceHref === `/artist-radio/${def.seed.id}`);
   const accent = useAccent();
-  const similar = def.similar.slice(0, 3).map((a) => a.name);
+  useUnwantedKey();
+  const similar = def.similar.filter(artistWanted).slice(0, 3).map((a) => a.name);
   // Who else plays; with nobody beside the seed, how much is in it.
   const artists =
     similar.length > 0
@@ -278,7 +281,7 @@ export const RadioCard = memo(function RadioCard({
         accessibilityLabel={def.seed.name}
         onLongPress={() => {
           haptic('light');
-          openRadioMenu(def, def.tracks ?? []);
+          openRadioMenu(def, radioWanted(def, def.tracks ?? []));
         }}
       >
         <RadioArt def={def} width={width} />

@@ -894,6 +894,7 @@ export default function ArtistScreen() {
               </Pressable>
               <View style={styles.ratingRow}>
                 <StarRating
+                  kind="artist"
                   id={data.artist.id}
                   rating={data.artist.userRating}
                   size={34}

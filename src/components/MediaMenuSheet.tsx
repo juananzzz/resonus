@@ -353,6 +353,7 @@ export function MediaMenuSheet() {
               </Pressable>
               <View style={styles.ratingRow}>
                 <StarRating
+                  kind="album"
                   id={album.id}
                   rating={
                     queryClient.getQueryData<{ album: { userRating?: number } }>(['album', album.id])

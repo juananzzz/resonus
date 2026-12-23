@@ -453,6 +453,40 @@ export async function listSongs(
   return Array.isArray(rows) ? rows.map(toSong) : [];
 }
 
+/** Rows per page of the rated ones, and pages read at most. */
+const RATED_PAGE = 200;
+const RATED_PAGES = 40;
+
+/**
+ * This user's ratings of artists or albums, by id. The rated ones come first
+ * and `has_rating` leaves the rest out; a server that does not know the filter
+ * either fails, and the caller has another way, or sends the rest behind them,
+ * where the first one without a rating is the end.
+ */
+export async function listRated(
+  auth: SubsonicAuth,
+  kind: 'artist' | 'album',
+): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  for (let page = 0; page < RATED_PAGES; page++) {
+    const q = new URLSearchParams({
+      _sort: 'rating',
+      _order: 'DESC',
+      _start: String(page * RATED_PAGE),
+      _end: String((page + 1) * RATED_PAGE),
+      has_rating: 'true',
+    });
+    const rows = await ndJson<{ id: string; rating?: number }[]>(auth, `/api/${kind}?${q.toString()}`);
+    if (!Array.isArray(rows)) throw new NavidromeError('Unexpected answer', 'other');
+    for (const r of rows) {
+      if (!r.rating) return out;
+      out[r.id] = r.rating;
+    }
+    if (rows.length < RATED_PAGE) break;
+  }
+  return out;
+}
+
 /**
  * What Navidrome's REST layer accepts for ordering albums.
  *

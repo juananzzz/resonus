@@ -589,6 +589,7 @@ export function SongMenuSheet() {
                     </Pressable>
                     <View style={styles.ratingRow}>
                       <StarRating
+                        kind="song"
                         id={song.id}
                         rating={song.userRating}
                         size={34}

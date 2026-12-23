@@ -1,14 +1,17 @@
-/** 5-star bar to rate a song (Subsonic setRating). */
+/** 5-star bar to rate a song, an album or an artist (Subsonic setRating). */
 import Icon from '@/components/Icon';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { setRating } from '@/api/data';
 import { useT } from '@/i18n';
+import { useRatings, type RatedKind } from '@/store/ratings';
 import { colors, spacing } from '@/theme';
 
 interface Props {
   id: string;
+  /** What the id is of. */
+  kind: RatedKind;
   /** Current rating (1-5); 0 or absent if not rated. */
   rating?: number;
   size?: number;
@@ -16,7 +19,7 @@ interface Props {
   onRated?: (rating: number) => void;
 }
 
-export function StarRating({ id, rating, size = 22, onRated }: Props) {
+export function StarRating({ id, kind, rating, size = 22, onRated }: Props) {
   const t = useT();
   const [value, setValue] = useState(rating ?? 0);
   const [busy, setBusy] = useState(false);
@@ -36,6 +39,7 @@ export function StarRating({ id, rating, size = 22, onRated }: Props) {
     setBusy(true);
     try {
       await setRating(id, next);
+      useRatings.getState().note(kind, id, next);
       onRated?.(next);
     } catch {
       setValue(prev); // revert on failure

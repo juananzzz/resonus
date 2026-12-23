@@ -25,6 +25,8 @@ import { queryClient } from '@/lib/query';
 import { getItem, setItem } from '@/lib/storage';
 import { useLastPlayed } from '@/store/lastPlayed';
 import { useLibraryMirror } from '@/store/libraryMirror';
+import { ratingsReady, songWanted } from '@/store/ratings';
+import { fillWanted } from '@/lib/unwanted';
 import { outboxFileFor, useOfflineQueue, type PlayOp } from '@/store/offlineQueue';
 import { usePlayHistory } from '@/store/playHistory';
 import { isManualOffline } from './netGate';
@@ -988,9 +990,15 @@ export function getTopSongs(
   return Subsonic.getTopSongs(auth(), artist, count, artistId);
 }
 
-/** Songs similar to a given one (suggestions). Online only. */
+/** Songs similar to a given one (suggestions), without what is rated low
+ *  (`songWanted`). Online only. */
 export async function getSimilarSongs(id: string, count?: number): Promise<Subsonic.Song[]> {
   if (isOffline()) return [];
+  await ratingsReady();
+  return (await similarSongs(id, count)).filter((s) => songWanted(s));
+}
+
+async function similarSongs(id: string, count?: number): Promise<Subsonic.Song[]> {
   const a = auth();
   const songs = await Subsonic.getSimilarSongs(a, id, count);
   // The server answers from every library; keep to the ones turned on (#408).
@@ -1034,8 +1042,16 @@ export function getMostPlayedSongs(size = 50): Promise<Subsonic.Song[]> {
  * A genre is left alone: those weights say how much music a library holds, not
  * how much of a given genre, and a library that happens to own most of it would
  * be asked for a fraction of what it could give.
+ *
+ * What is rated low is left out, and made up for with more.
  */
 export async function getRandomSongs(size = 200, genre?: string): Promise<Subsonic.Song[]> {
+  if (useSettings.getState().hideRatedUpTo === 0) return randomSongs(size, genre);
+  await ratingsReady();
+  return fillWanted(size, (n) => randomSongs(n, genre), (s) => songWanted(s));
+}
+
+async function randomSongs(size: number, genre?: string): Promise<Subsonic.Song[]> {
   if (isOffline()) return Local.getRandomSongs(size);
   const a = auth();
   const ids = enabledFolderIds(a);

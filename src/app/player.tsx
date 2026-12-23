@@ -1570,6 +1570,7 @@ export default function PlayerScreen() {
               onLayout={(e) => setStarsH(e.nativeEvent.layout.height)}
             >
               <StarRating
+                kind="song"
                 id={song.id}
                 rating={song.userRating}
                 size={24}

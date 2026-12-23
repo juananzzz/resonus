@@ -122,6 +122,7 @@ import { usePlayCounts } from './playCounts';
 import { usePlayHistory } from './playHistory';
 import { useSavedQueues } from './savedQueues';
 import { isIncognito } from './incognito';
+import { ratingsReady, songsToShuffle, songWanted } from './ratings';
 import { activeArtworkEndpoint, scrobbleThresholdSec, useSettings, type TranscodeFormat } from './settings';
 import { cachedUri, useSongCache } from './songCache';
 import { useToast } from './toast';
@@ -1859,7 +1860,7 @@ async function radioCandidates(auth: SubsonicAuth, seed: Song, have: Set<string>
   const take = (songs: Song[]) => {
     for (const s of dealt(songs)) {
       if (picked.length >= BATCH_SIZE) return;
-      if (s.url || seen.has(s.id)) continue;
+      if (s.url || seen.has(s.id) || !songWanted(s, seed.artistId)) continue;
       const artist = s.artistId ?? s.artist ?? '';
       const n = perArtist.get(artist) ?? 0;
       if (n >= MAX_PER_ARTIST) continue;
@@ -1942,7 +1943,8 @@ async function extendWithArtistCatalog(auth: SubsonicAuth, artistId: string, hre
     // The queue may have moved on while the server answered.
     if (st.sourceHref !== href) return false;
     const have = new Set(st.queue.map((s) => s.id));
-    const fresh = songs.filter((s) => !have.has(s.id) && !s.url);
+    // Rated low is skipped, though not for who it is by: that was asked for.
+    const fresh = songs.filter((s) => !have.has(s.id) && !s.url && songWanted(s, artistId));
     // Nothing new: the album was already in the queue (it came from "Play
     // discography", or its songs are the popular ones). On to the next.
     if (fresh.length === 0) continue;
@@ -1989,6 +1991,17 @@ function extendWithRadio(radioId: string, href: string, tail: string): Promise<b
   })();
   radioRound = { tail, done };
   return done;
+}
+
+/**
+ * `songsToShuffle`, unless it leaves nothing that can play with no connection.
+ * A Home radio is left as it is: its songs were chosen already, and its artist
+ * belongs in it however they are rated.
+ */
+function toShuffle(songs: Song[], href?: string): Song[] {
+  if (radioOfQueue(href ?? null)) return songs;
+  const kept = songsToShuffle(songs);
+  return useAuthStore.getState().offline && !kept.some(playableOffline) ? songs : kept;
 }
 
 async function maybeQueueAutoplay() {
@@ -2077,11 +2090,12 @@ async function fetchAutoplay(
   const seed = radioMode ? (radioSeed ?? last) : last;
   let similar: Song[];
   try {
+    await ratingsReady();
     // The backup tiers (artist, genre) only in radio: normal autoplay
     // behaves as before.
     similar = radioMode
       ? await radioCandidates(auth, seed, new Set([seed.id, ...queue.map((s) => s.id)]))
-      : await getSimilarSongs(auth, last.id, 20);
+      : (await getSimilarSongs(auth, last.id, 20)).filter((s) => songWanted(s));
   } catch {
     return false; // without autoplay: playback will stop at the end, as before
   }
@@ -4682,11 +4696,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     const dealAll = opts?.shuffled && songs.length > 1;
     const deal = !dealAll && get().shuffle && songs.length > 1;
     const first = songs[startIndex];
-    const queued = dealAll
-      ? dealt(songs)
-      : deal
-        ? [first, ...dealt(songs.filter((_, i) => i !== startIndex))]
-        : songs;
+    // Shuffling is the app choosing, so what is rated low stays out of it.
+    // The song that was tapped is not chosen by the app and always stays.
+    const others =
+      dealAll || deal
+        ? toShuffle(dealAll ? songs : songs.filter((_, i) => i !== startIndex), sourceHref)
+        : [];
+    const queued = dealAll ? dealt(others) : deal ? [first, ...dealt(others)] : songs;
     const at = dealAll || deal ? 0 : startIndex;
     // What is on screen right now, kept in case the new queue never manages to
     // play. The list goes in before it is loaded on purpose, since that is what

@@ -18,6 +18,7 @@ import { queryClient } from '@/lib/query';
 import { profileScopeId } from '@/store/auth';
 import { useLastPlayed } from '@/store/lastPlayed';
 import { usePlayerStore } from '@/store/player';
+import { albumWanted, ratingsReady } from '@/store/ratings';
 import { useSettings } from '@/store/settings';
 import { type CarNode, type CarTree } from './carAuto';
 
@@ -284,6 +285,7 @@ export async function buildBrowseTree(deep = true): Promise<CarTree> {
   // Home's shelves. Through the query cache, with the keys the screens use:
   // Home asks for these very lists, and the car was asking again for its own
   // copy on every launch. Whoever gets there first pays; the other reads it.
+  await ratingsReady();
   const shelves = await Promise.all(
     HOME_SHELVES.map(async (s) => {
       const albums = await queryClient
@@ -292,7 +294,7 @@ export async function buildBrowseTree(deep = true): Promise<CarTree> {
           queryFn: () => data.getAlbumList(s.type, HOME_SIZE),
         })
         .catch(() => [] as Album[]);
-      return { title: tg(s.titleKey), albums: albums.slice(0, HOME_SHELF_SIZE) };
+      return { title: tg(s.titleKey), albums: albums.filter(albumWanted).slice(0, HOME_SHELF_SIZE) };
     }),
   );
   if (profile !== profileScopeId()) return { nodes: {}, profile };

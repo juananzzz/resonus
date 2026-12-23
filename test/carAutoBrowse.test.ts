@@ -38,6 +38,7 @@ const hooks = registerHooks({ resolve(name, context, next) {
       times:Object.fromEntries(Array.from({length:15},(_,i)=>['/album/recent-'+i,100-i])),
       names:Object.fromEntries(Array.from({length:15},(_,i)=>['/album/recent-'+i,'Recent '+i]))
     })};`,
+    '@/store/ratings': 'export const albumWanted=()=>true;export const ratingsReady=async()=>{};',
     '@/store/player': prelude + 'export const usePlayerStore={getState:()=>({playQueue:async(songs,index)=>s.queues.push({songs,index})})};',
     '@/store/settings': 'export const useSettings={getState:()=>({language:"en"})};',
   };

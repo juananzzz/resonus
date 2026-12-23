@@ -1004,6 +1004,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Skip low-rated music",
+    "screen": "playback",
+    "root": "playback",
+    "path": [
+      "Quality & playback"
+    ]
+  },
+  {
     "label": "Player",
     "screen": "player",
     "root": "player",

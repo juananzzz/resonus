@@ -74,6 +74,7 @@ import { usePlayHistory } from '@/store/playHistory';
 import { usePlayerStore } from '@/store/player';
 import { useDownloads } from '@/store/downloads';
 import { useRadios } from '@/store/radios';
+import { albumWanted, artistWanted, songWanted, useUnwantedKey } from '@/store/ratings';
 import { useSavedQueues } from '@/store/savedQueues';
 import { useScanProgress } from '@/store/scanProgress';
 import {
@@ -313,6 +314,11 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
   );
 }
 
+/** Albums on a shelf, and how many are asked for when some may be left out
+ *  for their rating (`albumWanted`). */
+const SHELF_SIZE = 20;
+const SHELF_POOL = 60;
+
 /**
  * A shelf of albums, and the way through to the rest of them.
  *
@@ -329,11 +335,21 @@ function AlbumSection({
 }) {
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const card = useShelfCard();
-  const { data, isLoading } = useQuery({
-    queryKey: ['albumList', type],
-    queryFn: () => getAlbumList(type),
+  const unwanted = useUnwantedKey();
+  // What was played is history and not a suggestion: it stays whole.
+  const filtered = !!unwanted && type !== 'recent';
+  const { data: all, isLoading } = useQuery({
+    // More of them when some may be left out, so the shelf stays full.
+    queryKey: filtered ? ['albumList', type, SHELF_POOL] : ['albumList', type],
+    queryFn: () => getAlbumList(type, filtered ? SHELF_POOL : undefined),
     enabled: canFetch,
   });
+  const data = useMemo(
+    () => (filtered ? all?.filter(albumWanted).slice(0, SHELF_SIZE) : all),
+    // `unwanted` changes with the ratings `albumWanted` reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, filtered, unwanted],
+  );
 
   if (isLoading) {
     return (
@@ -459,11 +475,18 @@ function SongListCarousel({
 function MostPlayedSongsSection({ title }: { title: string }) {
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const currentId = usePlayerStore((s) => s.queue[s.index]?.id);
-  const { data, isLoading } = useQuery({
-    queryKey: ['browseSongs', 'frequent', MOST_PLAYED_SONGS],
-    queryFn: () => getSongList('frequent', MOST_PLAYED_SONGS),
+  const unwanted = useUnwantedKey();
+  const count = unwanted ? MOST_PLAYED_SONGS * 2 : MOST_PLAYED_SONGS;
+  const { data: all, isLoading } = useQuery({
+    queryKey: ['browseSongs', 'frequent', count],
+    queryFn: () => getSongList('frequent', count),
     enabled: canFetch,
   });
+  const data = useMemo(
+    () => all?.filter((s) => songWanted(s)).slice(0, MOST_PLAYED_SONGS),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, unwanted],
+  );
 
   if (isLoading) {
     return (
@@ -525,11 +548,18 @@ const RANDOM_SONGS_COUNT = 30;
 function RandomSongsSection({ title }: { title: string }) {
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const currentId = usePlayerStore((s) => s.queue[s.index]?.id);
-  const { data, isLoading } = useQuery({
+  const unwanted = useUnwantedKey();
+  const { data: all, isLoading } = useQuery({
     queryKey: ['randomSongs', RANDOM_SONGS_COUNT],
     queryFn: () => getRandomSongs(RANDOM_SONGS_COUNT),
     enabled: canFetch,
   });
+  // They came filtered; this is for what has been rated since.
+  const data = useMemo(
+    () => all?.filter((s) => songWanted(s)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, unwanted],
+  );
 
   if (isLoading) {
     return (
@@ -778,9 +808,14 @@ function ArtistSection({ title, reshuffleKey }: { title: string; reshuffleKey: n
   // Without that key, when the list doesn't change react-query keeps the same
   // reference (structural sharing) and the memo would always return the same
   // 10 artists.
+  const unwanted = useUnwantedKey();
+  // Dealt first and filtered after: rating one takes it off the shelf and
+  // leaves the others where they were.
+  const dealt = useMemo(() => (data ? shuffled(data) : []), [data, reshuffleKey]);
   const artists = useMemo(
-    () => (data ? shuffled(data).slice(0, 10) : []),
-    [data, reshuffleKey],
+    () => dealt.filter(artistWanted).slice(0, 10),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dealt, unwanted],
   );
 
   // The skeleton covers the wait as well as the request, so the shelf holds
@@ -827,9 +862,14 @@ function DiscoverSection({ title, reshuffleKey }: { title: string; reshuffleKey:
   });
   // Reshuffles when changing the list or on pull-to-refresh (`reshuffleKey`);
   // see the note in ArtistSection about react-query's structural sharing.
+  const unwanted = useUnwantedKey();
+  // Dealt first and filtered after: rating one takes it off the shelf and
+  // leaves the others where they were.
+  const dealt = useMemo(() => (data ? shuffled(data) : []), [data, reshuffleKey]);
   const albums = useMemo(
-    () => (data ? shuffled(data).slice(0, 10) : []),
-    [data, reshuffleKey],
+    () => dealt.filter(albumWanted).slice(0, 10),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dealt, unwanted],
   );
 
   if (isLoading) {
@@ -875,7 +915,10 @@ function RadiosSection({ title, reshuffleKey }: { title: string; reshuffleKey: n
   const count = useSettings((s) => s.radioCount);
   // Fewer asked for than are saved: the shelf shortens at once, without
   // waiting on the rebuild Settings starts.
-  const defs = useRadios((s) => s.defs).slice(0, count);
+  useUnwantedKey();
+  const defs = useRadios((s) => s.defs)
+    .filter((d) => artistWanted(d.seed))
+    .slice(0, count);
   // A new set on its way over the old one: the old one dims and the title
   // says so, until the new one swaps in whole.
   const building = useRadios((s) => s.building);

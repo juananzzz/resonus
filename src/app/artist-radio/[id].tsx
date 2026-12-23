@@ -12,6 +12,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { getArtist } from '@/api/data';
@@ -26,9 +27,10 @@ import { useInsets } from '@/hooks/useInsets';
 import { useScreenSize } from '@/hooks/useScreenSize';
 import { songsLabel, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { buildRadioDef, radioTracks } from '@/lib/radioBuild';
+import { buildRadioDef, radioTracks, radioWanted } from '@/lib/radioBuild';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useRadios, type RadioDef } from '@/store/radios';
+import { artistWanted, useUnwantedKey } from '@/store/ratings';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { themed, useTheme, useThemeMode } from '@/theme';
@@ -105,11 +107,19 @@ export default function ArtistRadioScreen() {
     staleTime: Number.POSITIVE_INFINITY,
     retry: 1,
   });
-  const tracks = def?.tracks?.length ? def.tracks : (tracksQuery.data ?? []);
+  const unwanted = useUnwantedKey();
+  const list = def?.tracks?.length ? def.tracks : tracksQuery.data;
+  // Its list is kept, and something in it may have been rated low since.
+  const tracks = useMemo(
+    () => (def && list ? radioWanted(def, list) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [def, list, unwanted],
+  );
 
   const title = def ? t('{artist} Radio', { artist: def.seed.name }) : '';
   const href = `/artist-radio/${radioId}`;
   const similarNames = def?.similar
+    .filter(artistWanted)
     .slice(0, 3)
     .map((a) => a.name)
     .join(', ');

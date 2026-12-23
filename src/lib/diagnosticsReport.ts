@@ -19,6 +19,7 @@ import { anyDownloads, useDownloads } from '@/store/downloads';
 import { useJukebox } from '@/store/jukebox';
 import { enabledFolderIds } from '@/store/libraries';
 import { currentSong, usePlayerStore } from '@/store/player';
+import { ratingsStatus } from '@/store/ratings';
 import { useSettings } from '@/store/settings';
 import { useUpnp } from '@/store/upnp';
 
@@ -60,6 +61,7 @@ export function profileLines(): string[] {
     // everywhere else, so this line is the only way to tell what it did.
     `id repair: ${repairStatus()}`,
     `stale downloads: ${staleStatus()}`,
+    `skip low ratings: ${ratingsStatus()}`,
     `song sorts: ${(auth || offline ? songListSorts() : []).join(', ') || '—'}`,
     `costly settings: ${costly || 'none'}`,
   ];

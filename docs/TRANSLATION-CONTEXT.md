@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1129 of them.
+Every string the app can show, under the screen it shows up on. 1133 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1211,7 +1211,10 @@ you are actually typing into, which is easier than reading it here.
 
 | String | What it is |
 | --- | --- |
+| `{n} stars or fewer` | Option of “Skip low-rated music”. `{n}` is 2, 3 or 4 |
+| `1 star` | Option of “Skip low-rated music”: only what has one star |
 | `Always` | A value of when a downloaded song is played from the file instead of streamed |
+| `Artists, albums and songs with this rating or lower stay out of shuffle, mixes, radios and Home. You can still play them yourself.` | Under “Skip low-rated music”. “Mixes” are the ones made from a song, “radios” the ones made around an artist, “Home” the first tab |
 | `At “Original” quality nothing is converted.` |  |
 | `Automatic` | A value of `Normalize volume`: let the app decide between per track and per album |
 | `Autoplay` | When the queue runs out, keep playing with similar songs instead of stopping |
@@ -1243,6 +1246,7 @@ you are actually typing into, which is easier than reading it here.
 | `Precise timing` | Switch: moving to a point of the song lands exactly there |
 | `Preload upcoming tracks` | Switch: starts loading the next songs before their turn |
 | `Quality & playback` |  |
+| `Skip low-rated music` | Setting in Quality & playback: what the listener gave few stars is not picked by the app |
 | `Sound` | Section header: normalization and the pre-amp |
 | `Streaming` | Section header: everything about music coming from the server as it plays |
 | `Streaming codec (mobile data)` |  |

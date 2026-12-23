@@ -1090,6 +1090,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   radioCount: number;
   /** A radio draws another round when its songs run out. */
   radioEndless: boolean;
+  /** What is rated this many stars or fewer is not offered: 0 (off) to 4. */
+  hideRatedUpTo: number;
   /**
    * Whether the app measures itself (Settings › About → Diagnostics). On for
    * everybody, since a report from the phone with the problem is worth more
@@ -1534,6 +1536,9 @@ function snapshot(get: () => SettingsState): Persisted {
   return out as Persisted;
 }
 
+/** Up to how many stars can be left out of what the app picks; 0 is off. */
+export const HIDE_RATED_OPTIONS = [0, 1, 2, 3, 4];
+
 /** Factory default values for all preferences. */
 /** Lengths offered for the pause and resume fade, in ms. 0 is off. */
 export const PAUSE_FADE_OPTIONS = [0, 150, 300, 600] as const;
@@ -1593,6 +1598,7 @@ const DEFAULTS = {
   radiosEnabled: true,
   radioCount: 9,
   radioEndless: true,
+  hideRatedUpTo: 0,
   // Off: measuring is for somebody who is being asked to measure. Everyone
   // else was paying for a report they will never send.
   diagnostics: false,
@@ -1903,6 +1909,9 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   // Radios row is what hides them, and there are always nine. A switch turned
   // off before, with no way left to turn it back on, would hide them for good.
   set({ radiosEnabled: true, radioCount: DEFAULTS.radioCount });
+  if (HIDE_RATED_OPTIONS.includes(parsed.hideRatedUpTo as number)) {
+    set({ hideRatedUpTo: parsed.hideRatedUpTo as number });
+  }
   if (TRANSCODE_FORMATS.includes(parsed.streamFormat as TranscodeFormat)) {
     set({ streamFormat: parsed.streamFormat as TranscodeFormat });
   }
