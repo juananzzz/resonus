@@ -6,6 +6,16 @@
       "body": "Play on Chromecasts, TVs with Google Cast, Nest speakers and speaker groups. They are in the same list as your other speakers. Android only."
     },
     {
+      "image": "cover-styles.webp",
+      "title": "Cover styles in the player",
+      "body": "Show the cover as a vinyl, a CD, a CD case or a cassette. They move while the music plays, except the CD case. In Settings › Player › Cover art."
+    },
+    {
+      "image": "artist-radios.webp",
+      "title": "New artist radio covers",
+      "body": "The radios on Home now look like two-color gig posters, each artist in its own colors."
+    },
+    {
       "image": "skip-low-rated.webp",
       "title": "Skip low-rated music",
       "body": "Keep the songs, albums and artists you rate low out of shuffle, mixes, radios, autoplay and Home. You can still play them yourself. In Settings › Quality & playback."
