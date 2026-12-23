@@ -1131,5 +1131,17 @@
   "Jams need a Navidrome server and a connection": "Jams need a Navidrome server and a connection",
   "There is no Jam with that code on this server": "There is no Jam with that code on this server",
   "Couldn't join the Jam": "Couldn't join the Jam",
-  "Couldn't hand over the Jam": "Couldn't hand over the Jam"
+  "Couldn't hand over the Jam": "Couldn't hand over the Jam",
+  "Custom themes": "Custom themes",
+  "Import theme": "Import theme",
+  "From a .json file": "From a .json file",
+  "Share theme": "Share theme",
+  "As a file you can also edit and import back": "As a file you can also edit and import back",
+  "Remove theme": "Remove theme",
+  "Theme removed": "Theme removed",
+  "Some of this theme may be hard to read": "Some of this theme may be hard to read",
+  "That file is not a Resonus theme": "That file is not a Resonus theme",
+  "Couldn't share the theme": "Couldn't share the theme",
+  "Turn off the theme “{name}”": "Turn off the theme “{name}”",
+  "It decides these settings while it is on": "It decides these settings while it is on"
 }

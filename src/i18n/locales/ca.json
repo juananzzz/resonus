@@ -1135,5 +1135,17 @@
   "Jams need a Navidrome server and a connection": "Els Jams necessiten un servidor Navidrome i connexió",
   "There is no Jam with that code on this server": "No hi ha cap Jam amb aquest codi en aquest servidor",
   "Couldn't join the Jam": "No s'ha pogut entrar al Jam",
-  "Couldn't hand over the Jam": "No s'ha pogut cedir el comandament del Jam"
+  "Couldn't hand over the Jam": "No s'ha pogut cedir el comandament del Jam",
+  "Custom themes": "Temes personalitzats",
+  "Import theme": "Importar tema",
+  "From a .json file": "Des d'un fitxer .json",
+  "Share theme": "Compartir tema",
+  "As a file you can also edit and import back": "Com un fitxer que també pots editar i tornar a importar",
+  "Remove theme": "Treure el tema",
+  "Theme removed": "Tema tret",
+  "Some of this theme may be hard to read": "Pot ser que alguna cosa d'aquest tema costi de llegir",
+  "That file is not a Resonus theme": "Aquest fitxer no és un tema de Resonus",
+  "Couldn't share the theme": "No s'ha pogut compartir el tema",
+  "Turn off the theme “{name}”": "Desactivar el tema «{name}»",
+  "It decides these settings while it is on": "Mentre està actiu decideix aquests ajustos"
 }

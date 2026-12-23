@@ -84,7 +84,7 @@ import {
   type HomeSectionKey,
 } from '@/store/settings';
 import { useSongMenu } from '@/store/songMenu';
-import { colors, fontSize, radius, restyled, spacing, themed, useTheme, tracking } from '@/theme';
+import { colors, fontSize, radius, restyled, spacing, themed, useTheme, tracking, look, shadowRoom } from '@/theme';
 
 /**
  * How wide a quick tile wants to be, in dp.
@@ -108,7 +108,7 @@ const SHELF_CARD_WIDE = 190;
 /** How big this screen's shelf cards are. */
 function useShelfCard(): number {
   const { wide } = useScreenSize();
-  return wide ? SHELF_CARD_WIDE : SHELF_CARD;
+  return Math.round(((wide ? SHELF_CARD_WIDE : SHELF_CARD) * look().cardSize) / 100);
 }
 
 function QuickTile({
@@ -1503,7 +1503,7 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.md,
   },
-  rowContent: { paddingHorizontal: spacing.lg, gap: spacing.md },
+  rowContent: { paddingHorizontal: spacing.lg, gap: spacing.md, paddingVertical: shadowRoom(), marginVertical: -shadowRoom() },
   scanPanel: {
     alignItems: 'center',
     gap: spacing.sm,

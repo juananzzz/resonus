@@ -23,7 +23,8 @@ import { useSyncExternalStore } from 'react';
 import { Appearance, AppState, Platform } from 'react-native';
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
-import { setTextScale } from '@/lib/appFont';
+import { setTextScale, setThemeFont } from '@/lib/appFont';
+import { BASE_THEME, alpha, cornersOf, isLight, lineOf, themeGreys, type CustomTheme } from './custom';
 
 /** Default accent (Spotify green). */
 export const DEFAULT_ACCENT = '#1DB954';
@@ -589,6 +590,8 @@ export const colors: Palette = {
 };
 
 let currentMode: ThemeMode = 'dark';
+/** The one the settings ask for; a theme somebody made brings its own. */
+let askedMode: ThemeMode = 'dark';
 // One accent per appearance. They are two choices and not one: a colour that
 // sings on near-black can be the one that dies on white, and the picker in
 // Settings is where each is made.
@@ -621,8 +624,112 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+/**
+ * The theme somebody made that is on (Settings › Appearance › My themes), null
+ * when the app wears its own look. While it is on, the settings it covers wait.
+ */
+let custom: CustomTheme | null = null;
+
+/** The shapes in force: the ones of the theme that is on, or the app's own. */
+export function look(): CustomTheme {
+  return custom ?? BASE_THEME;
+}
+
+/** Whether a theme somebody made is on. */
+export function hasCustomTheme(): boolean {
+  return custom !== null;
+}
+
+/** Android's own families; iOS has others by other names. */
+const FAMILIES: Record<CustomTheme['font'], string | undefined> = {
+  app: undefined,
+  serif: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+  mono: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  condensed: Platform.OS === 'ios' ? 'AvenirNextCondensed-Regular' : 'sans-serif-condensed',
+  casual: Platform.OS === 'ios' ? 'ChalkboardSE-Regular' : 'casual',
+  script: Platform.OS === 'ios' ? 'SnellRoundhand' : 'cursive',
+};
+
+/** The system family a theme's font is. */
+export function familyOf(font: CustomTheme['font']): string | undefined {
+  return FAMILIES[font];
+}
+
+/** Puts a theme on, or takes it off (null), and repaints the app. */
+export function applyCustomTheme(theme: CustomTheme | null): void {
+  custom = theme;
+  Object.assign(radius, theme ? cornersOf(theme.corners) : borderStyle === 'round' ? RADIUS_ROUND : RADIUS_POINTIER);
+  setThemeFont(theme ? FAMILIES[theme.font] : undefined);
+  currentMode = theme ? (isLight(theme) ? 'light' : 'dark') : askedMode;
+  rebuild();
+}
+
+/** The palette of the theme that is on. */
+function rebuildCustom(theme: CustomTheme): void {
+  const light = isLight(theme);
+  const greys = themeGreys(theme);
+  const clear = theme.ground !== 'flat';
+  Object.assign(colors, light ? LIGHT : DARK, greys, {
+    page: clear ? 'transparent' : greys.background,
+    card: greys.surface,
+    cardHighlight: greys.surfaceHighlight,
+    accent: theme.accent,
+    accentPressed: darken(theme.accent),
+    accentVivid: theme.accent,
+    brand: light ? readableOn(DEFAULT_ACCENT, LIGHT.background) : DEFAULT_ACCENT,
+  });
+}
+
+/** The line and the shadow of a card in the theme that is on. */
+export function cardEdge(): ViewStyle {
+  if (!custom) return {};
+  const line = lineOf(custom);
+  const out: ViewStyle = custom.border > 0 ? { borderWidth: custom.border, borderColor: line } : {};
+  if (custom.shadow === 'soft') out.boxShadow = `0px 4px 14px ${alpha(custom.text, 0.16)}`;
+  if (custom.shadow === 'hard') out.boxShadow = `4px 4px 0px ${custom.text}`;
+  if (custom.shadow === 'glow') out.boxShadow = `0px 0px 14px ${alpha(custom.accent, 0.45)}`;
+  return out;
+}
+
+/** What a row of cards leaves round them, so the list does not cut what they cast. */
+export function shadowRoom(): number {
+  return custom && custom.shadow !== 'none' && custom.cards === 'boxed' ? 16 : 0;
+}
+
+/**
+ * The part of a theme no palette carries: the line round the cards, what they
+ * cast and how headings are set. Every sheet of the app goes through `themed`,
+ * so it is put on here, by what a style is for, instead of in each screen.
+ */
+function dressed<T extends NamedStyles<T> | NamedStyles<any>>(sheet: T, theme: CustomTheme): T {
+  const edge = cardEdge();
+  const headFamily = theme.headingFont === 'same' ? undefined : FAMILIES[theme.headingFont];
+  const out: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(sheet)) {
+    const s = value as ViewStyle & TextStyle;
+    if (s.backgroundColor === colors.surface && !!s.borderRadius && s.borderWidth === undefined) {
+      out[name] = { ...s, ...edge };
+    } else if (typeof s.fontSize === 'number' && s.fontSize >= fontSize.lg && s.color === colors.text) {
+      out[name] = {
+        ...s,
+        ...(headFamily ? { fontFamily: headFamily } : null),
+        ...(theme.headings === 'upper'
+          ? { textTransform: 'uppercase', letterSpacing: 1.5, fontSize: s.fontSize * 0.86 }
+          : null),
+      };
+    } else out[name] = value;
+  }
+  return out as T;
+}
+
 /** Rebuilds `colors` from the current mode + accent and wakes everyone up. */
 function rebuild(): void {
+  if (custom) {
+    rebuildCustom(custom);
+    version += 1;
+    for (const listener of listeners) listener();
+    return;
+  }
   const light = currentMode === 'light';
   const base = light
     ? { ...LIGHT, ...BACKGROUND_TINTS[tint].light }
@@ -697,6 +804,8 @@ export function applyBackdrop(on: boolean): void {
 
 /** Hot-swaps the whole appearance. */
 function applyThemeMode(mode: ThemeMode): void {
+  askedMode = mode;
+  if (custom) return;
   currentMode = mode;
   // iOS styles the keyboard, alerts and sheets from the window, which follows
   // the device unless pinned to the app's appearance.
@@ -743,7 +852,7 @@ function followSchedule(): void {
   if (scheduleTimer) clearTimeout(scheduleTimer);
   const now = new Date();
   const next = scheduledMode(now);
-  if (next !== currentMode) applyThemeMode(next);
+  if (next !== askedMode) applyThemeMode(next);
   // A second late, so the timer never lands just before the hour.
   scheduleTimer = setTimeout(followSchedule, untilNextSwitch(now) + 1000);
 }
@@ -780,7 +889,7 @@ export function applyThemePreference(pref: ThemePreference): void {
       // Only on a real change: every rebuild hands out new style objects, and
       // Android repeats this event for things that are not the appearance.
       const next = systemMode();
-      if (next !== currentMode) applyThemeMode(next);
+      if (next !== askedMode) applyThemeMode(next);
     });
     applyThemeMode(systemMode());
   } else if (pref === 'schedule') {
@@ -825,11 +934,12 @@ type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
 export function themed<T extends NamedStyles<T> | NamedStyles<any>>(
   factory: (palette: Palette) => T & NamedStyles<any>,
 ): T {
-  let built = factory(colors);
+  const make = (): T => (custom ? dressed(factory(colors) as T, custom) : factory(colors));
+  let built = make();
   let builtVersion = version;
   const current = (): T => {
     if (builtVersion !== version) {
-      built = factory(colors);
+      built = make();
       builtVersion = version;
     }
     return built;
@@ -938,7 +1048,7 @@ let borderStyle: BorderStyle = 'round';
  */
 export function applyBorderStyle(style: BorderStyle): void {
   borderStyle = style;
-  Object.assign(radius, style === 'round' ? RADIUS_ROUND : RADIUS_POINTIER);
+  if (!custom) Object.assign(radius, style === 'round' ? RADIUS_ROUND : RADIUS_POINTIER);
   rebuild();
 }
 

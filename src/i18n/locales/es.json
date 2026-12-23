@@ -1134,5 +1134,17 @@
   "Jams need a Navidrome server and a connection": "Los Jams necesitan un servidor Navidrome y conexión",
   "There is no Jam with that code on this server": "No hay ningún Jam con ese código en este servidor",
   "Couldn't join the Jam": "No se pudo entrar en el Jam",
-  "Couldn't hand over the Jam": "No se pudo ceder el mando del Jam"
+  "Couldn't hand over the Jam": "No se pudo ceder el mando del Jam",
+  "Custom themes": "Temas personalizados",
+  "Import theme": "Importar tema",
+  "From a .json file": "Desde un archivo .json",
+  "Share theme": "Compartir tema",
+  "As a file you can also edit and import back": "Como un archivo que también puedes editar y volver a importar",
+  "Remove theme": "Quitar tema",
+  "Theme removed": "Tema quitado",
+  "Some of this theme may be hard to read": "Puede que algo de este tema se lea mal",
+  "That file is not a Resonus theme": "Ese archivo no es un tema de Resonus",
+  "Couldn't share the theme": "No se ha podido compartir el tema",
+  "Turn off the theme “{name}”": "Desactivar el tema «{name}»",
+  "It decides these settings while it is on": "Mientras está activo decide estos ajustes"
 }

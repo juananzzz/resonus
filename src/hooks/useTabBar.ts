@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
-import { PILL_MARGIN, TAB_BAR_HEIGHT, TAB_BAR_HEIGHT_COMPACT } from '@/theme';
+import { look, PILL_MARGIN, TAB_BAR_HEIGHT, TAB_BAR_HEIGHT_COMPACT, useTheme } from '@/theme';
 
 /** Screens that never take the bar, whatever the setting says. */
 const NO_BAR = ['player', 'queue', 'lyrics', 'share-card', 'favorites-add', 'login'];
@@ -86,6 +86,9 @@ export function useTabBarHeight(): number {
 /** What is below the bar: the safe area, and at least the margin of a pill. */
 export function useTabBarBottom(): number {
   const insets = useSafeAreaInsets();
-  const pills = useSettings((s) => s.navbarPills);
+  useTheme();
+  const pillsSet = useSettings((s) => s.navbarPills);
+  const { nav } = look();
+  const pills = nav === 'app' ? pillsSet : nav === 'floating';
   return pills ? Math.max(insets.bottom, PILL_MARGIN) : insets.bottom;
 }

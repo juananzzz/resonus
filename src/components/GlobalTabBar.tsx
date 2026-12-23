@@ -35,7 +35,7 @@ import { motion } from '@/theme/motion';
 import { useT } from '@/i18n';
 import { rememberTab, reselectTab, tabOrigin, TABS } from '@/lib/tabOrigin';
 import { useSettings } from '@/store/settings';
-import { colors, MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, themed, useThemeMode } from '@/theme';
+import { cardEdge, colors, look, MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, radius, themed, useThemeMode } from '@/theme';
 
 
 /**
@@ -83,11 +83,16 @@ export function GlobalTabBar() {
   // It is also the bar of the tab screens (the tabs navigator draws none):
   // the blur only works from out here (`BarBlur`). The setting only decides
   // where else it shows.
-  const blur = useBarBlur('tabs');
-  const pills = useSettings((s) => s.navbarPills);
+  const theme = look();
+  const own = theme.nav === 'app';
+  const blurSet = useBarBlur('tabs');
+  const blur = blurSet && own;
+  const pillsSet = useSettings((s) => s.navbarPills);
+  const pills = own ? pillsSet : theme.nav === 'floating';
   // The style that is on wins over the blur, and over the solid colour too:
   // they fill the same pixels and only one of them is ever drawn.
-  const navStyle = useSettings((s) => s.navBarStyle);
+  const navSet = useSettings((s) => s.navBarStyle);
+  const navStyle = own ? navSet : 'solid';
   // Which ink the gradient fill is drawn in: black on the dark theme, white
   // on the light one. Also what makes this bar repaint when the appearance
   // changes underneath it.
@@ -95,7 +100,7 @@ export function GlobalTabBar() {
   const bottomTabs = useSettings((s) => s.bottomTabs);
   // Past five tabs a name no longer fits under its icon and gets cut in two:
   // icons alone read better than half-words.
-  const showLabels = useSettings((s) => s.showTabLabels) && bottomTabs.filter((t) => t.enabled).length <= 5;
+  const showLabels = useSettings((s) => s.showTabLabels) && theme.navLabels && bottomTabs.filter((t) => t.enabled).length <= 5;
   const compact = useCompactTabBar();
   const barHeight = useTabBarHeight();
   const root = segments[0];
@@ -170,7 +175,8 @@ export function GlobalTabBar() {
         compact && styles.barCompact,
         navStyle === 'gradient' ? null : blur ? null : styles.solid,
         fadeStyle,
-        pills && { left: insets.left + PILL_MARGIN, right: insets.right + PILL_MARGIN, bottom: Math.max(insets.bottom, PILL_MARGIN), height: barHeight, paddingBottom: 0, borderRadius: PILL_RADIUS, overflow: 'hidden' },
+        pills && { left: insets.left + PILL_MARGIN, right: insets.right + PILL_MARGIN, bottom: Math.max(insets.bottom, PILL_MARGIN), height: barHeight, paddingBottom: 0, borderRadius: own ? PILL_RADIUS : Math.min(PILL_RADIUS, radius.xxl), overflow: 'hidden' },
+        !own && [styles.themed, pills ? [cardEdge(), styles.themedFloating] : styles.themedEdge],
       ]}
     >
       {blur && blurOn ? <BarBlur /> : null}
@@ -198,7 +204,11 @@ export function GlobalTabBar() {
         // enough to keep the bar from looking dead.
         const here = current === tab.segment;
         const from = !inTabs && origin === tab.segment;
-        const color = here || from ? colors.text : colors.textSecondary;
+        const on = here || from;
+        const mark = on ? theme.navMark : null;
+        const rest = theme.colors.navText ?? colors.textSecondary;
+        const color = !on ? rest : mark === 'accent' ? colors.accent : mark === 'pill' ? colors.onAccent : colors.text;
+        const labelColor = mark === 'pill' ? colors.text : color;
         return (
           <Pressable
             key={tab.href}
@@ -219,22 +229,23 @@ export function GlobalTabBar() {
               go(tab.href);
             }}
           >
-            <View style={styles.iconBox}>
+            <View style={[styles.iconBox, mark === 'pill' && styles.markPill]}>
               <Icon
                 name={here || from ? tab.icon : `${tab.icon}-outline`}
                 size={25}
                 color={color}
               />
+              {mark === 'dot' ? <View style={styles.markDot} /> : null}
             </View>
             {showLabels ? (
-              <Text style={[styles.label, compact && styles.labelCompact, { color }]} numberOfLines={1}>
+              <Text style={[styles.label, compact && styles.labelCompact, { color: labelColor }]} numberOfLines={1}>
                 {t(tab.bar ?? tab.label)}
               </Text>
             ) : null}
           </Pressable>
           );
         })}
-      {pills ? <View pointerEvents="none" style={styles.pillOutline} /> : null}
+      {pills && own ? <View pointerEvents="none" style={styles.pillOutline} /> : null}
     </Animated.View>
   );
 }
@@ -250,6 +261,15 @@ const styles = themed((colors) => ({
     paddingTop: 6,
   },
   solid: { backgroundColor: colors.background },
+  // The bar of a theme somebody made.
+  themed: { backgroundColor: look().colors.nav ?? colors.surface },
+  themedFloating: { overflow: 'hidden' },
+  themedEdge: {
+    borderTopWidth: Math.max(look().border, StyleSheet.hairlineWidth),
+    borderTopColor: look().border > 0 ? cardEdge().borderColor : colors.border,
+  },
+  markPill: { backgroundColor: colors.accent, borderRadius: Math.min(radius.pill, 14), width: 48 },
+  markDot: { position: 'absolute', bottom: -3, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.accent },
   pillOutline: {
     ...StyleSheet.absoluteFill,
     borderRadius: PILL_RADIUS,

@@ -14,6 +14,8 @@ import { useT } from '@/i18n';
 import { colors } from '@/theme';
 
 interface Props {
+  /** On a ground the accent does not show on: one colour, full or not. */
+  ink?: string;
   id: string;
   type?: StarType;
   starred?: boolean;
@@ -41,7 +43,7 @@ interface Props {
   podcast?: { kind: 'channel' | 'episode'; channelId: string };
 }
 
-export function FavoriteButton({ id, type = 'song', starred, size = 22, undo, podcast, hold: onHold }: Props) {
+export function FavoriteButton({ id, type = 'song', starred, size = 22, undo, podcast, ink, hold: onHold }: Props) {
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
   const t = useT();
@@ -136,7 +138,7 @@ export function FavoriteButton({ id, type = 'song', starred, size = 22, undo, po
       <Icon
         name={fav ? 'heart' : 'heart-outline'}
         size={size}
-        color={fav ? colors.accent : colors.textSecondary}
+        color={ink ?? (fav ? colors.accent : colors.textSecondary)}
       />
     </Pressable>
   );

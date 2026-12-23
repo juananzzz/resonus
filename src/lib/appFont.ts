@@ -50,6 +50,8 @@ import { Platform, StyleSheet, Text, TextInput, type TextStyle } from 'react-nat
 const NEUTRALIZE_BOLD_TEXT = Platform.OS === 'android';
 
 let currentFamily: string | undefined;
+/** The one of the theme that is on, over the setting. */
+let themeFamily: string | undefined;
 /** Settings › Appearance › Text size, on top of the system's own scale. */
 let textScale = 1;
 let injected: TextStyle | null = null;
@@ -58,7 +60,8 @@ let installed = false;
 /** Rebuilds the base style. Null when there is nothing to inject. */
 function rebuildInjected(): void {
   const base: TextStyle = {};
-  if (currentFamily) base.fontFamily = currentFamily;
+  const family = themeFamily ?? currentFamily;
+  if (family) base.fontFamily = family;
   if (NEUTRALIZE_BOLD_TEXT) base.fontWeight = 'normal';
   injected = Object.keys(base).length > 0 ? base : null;
 }
@@ -76,6 +79,13 @@ export function setAppFont(family: string | undefined): void {
   const next = family || undefined;
   if (next === currentFamily) return;
   currentFamily = next;
+  rebuildInjected();
+}
+
+/** The font of a theme somebody made, which wins while it is on. */
+export function setThemeFont(family: string | undefined): void {
+  if (family === themeFamily) return;
+  themeFamily = family;
   rebuildInjected();
 }
 

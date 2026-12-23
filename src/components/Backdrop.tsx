@@ -11,7 +11,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { backdropUri } from '@/lib/backdrop';
 import { useSettings } from '@/store/settings';
-import { groundOf, useTheme, useThemeMode } from '@/theme';
+import { groundOf, hasCustomTheme, look, useTheme, useThemeMode } from '@/theme';
+import { alpha, mix } from '@/theme/custom';
 
 /** Dark text on a pale page has less to spare: a photo's shadows eat it. */
 const LIGHT_SHARE = 0.7;
@@ -25,6 +26,7 @@ export function Backdrop() {
   const flat = useSettings((s) => s.backdropColorStyle) === 'plain';
   const blur = useSettings((s) => s.backdropBlur);
   const intensity = useSettings((s) => s.backdropIntensity);
+  if (hasCustomTheme()) return <ThemeGround />;
   if (kind === 'none') return null;
   // Just the colour, with nothing over it.
   if (kind === 'color' && flat) {
@@ -63,4 +65,33 @@ function Wash({ color }: { color: string }) {
       ]}
     />
   );
+}
+
+/** What a theme somebody made puts behind the screens. */
+export function ThemeGround() {
+  const { ground, background, background2 } = look();
+  if (ground === 'flat') return null;
+  // Every pattern is a tile, drawn over and over by the system.
+  const tile = (image: string, size: number) => ({
+    experimental_backgroundImage: image,
+    experimental_backgroundSize: `${size}px ${size}px`,
+    experimental_backgroundRepeat: 'repeat',
+  });
+  const mark = mix(background, background2, 0.55);
+  const drawn = {
+    gradient: { experimental_backgroundImage: `linear-gradient(160deg, ${background} 20%, ${background2} 130%)` },
+    glow: {
+      experimental_backgroundImage:
+        `radial-gradient(ellipse 100% 50% at 0% 0%, ${alpha(background2, 0.55)} 0%, ${alpha(background2, 0)} 100%), ` +
+        `radial-gradient(ellipse 100% 50% at 100% 100%, ${alpha(background2, 0.45)} 0%, ${alpha(background2, 0)} 100%)`,
+    },
+    // Of the way to the tile's corner: a dot of a point and a half.
+    dots: tile(`radial-gradient(circle at 50% 50%, ${mark} 0%, ${mark} 11%, ${alpha(mark, 0)} 16%)`, 18),
+    grid: tile(
+      `linear-gradient(${mark} 1px, ${alpha(mark, 0)} 1px), linear-gradient(90deg, ${mark} 1px, ${alpha(mark, 0)} 1px)`,
+      26,
+    ),
+    lines: tile(`linear-gradient(${mark} 1px, ${alpha(mark, 0)} 1px)`, 5),
+  }[ground];
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: background }, drawn as object]} />;
 }

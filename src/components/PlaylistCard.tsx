@@ -10,7 +10,7 @@ import { useMediaMenu } from '@/store/mediaMenu';
 import { useSettings } from '@/store/settings';
 import { fontSize, lineHeight, spacing, themed, useTheme } from '@/theme';
 import { bump } from '@/lib/perfLog';
-import { Cover } from './Cover';
+import { cardBox, coverInCard, Cover } from './Cover';
 
 interface Props {
   playlist: Playlist;
@@ -30,13 +30,13 @@ export const PlaylistCard = memo(function PlaylistCard({ playlist, width = 150 }
       {/* expo-router merges the Link style into this child; it must be a
           single object, not an array, so we flatten it. */}
       <Pressable
-        style={StyleSheet.flatten([styles.container, { width }])}
+        style={StyleSheet.flatten([styles.container, { width }, cardBox()])}
         onLongPress={() => {
           haptic('light');
           openMenu({ kind: 'playlist', playlist });
         }}
       >
-        <Cover uri={cover} size={width} />
+        <Cover uri={cover} size={coverInCard(width)} />
         <Text style={styles.title} numberOfLines={1}>
           {playlist.name}
         </Text>

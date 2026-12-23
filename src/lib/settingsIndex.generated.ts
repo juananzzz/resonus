@@ -814,6 +814,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Custom themes",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
     "label": "Background",
     "screen": "personalization",
     "root": "personalization",

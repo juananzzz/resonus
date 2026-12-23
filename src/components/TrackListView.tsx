@@ -51,7 +51,7 @@ import { listPerf, reorderListPerf } from '@/lib/listPerf';
 import { applyDrag } from '@/lib/listOrder';
 import { useArtistPicker } from '@/store/artistPicker';
 import { usePlayerStore } from '@/store/player';
-import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, tracking } from '@/theme';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, look, radius, spacing, themed, tracking } from '@/theme';
 import { motion } from '@/theme/motion';
 import { BackChevron } from './BackChevron';
 import { TopBarBackground, TopBarPaint } from './BarBlur';
@@ -325,8 +325,9 @@ export function TrackListView({
   // middle of the screen rather than a button's width to the left of it.
   const titleInset = centredPadding(screenW, spacing.lg) + PLAY_SIZE + spacing.md;
   const bottomPad = useScreenBottomPadding();
-  const tint = useCoverTint(tintUri ?? coverUri);
-  const dominant = tint.color;
+  const themedPage = look().pages === 'theme';
+  const tint = useCoverTint(themedPage ? undefined : (tintUri ?? coverUri));
+  const dominant = themedPage ? colors.background : tint.color;
   // A cover read for the first time fades its tint in over the page, instead
   // of the header being painted the plain grey and jumping to the colour a
   // moment later. One already read is there from the first frame.

@@ -15,18 +15,25 @@ import type { ComponentProps } from 'react';
 
 import MAP from './icon-map.json';
 import { FILL, REGULAR } from './iconGlyphs';
+import { look } from '@/theme';
 
 const Regular = createIconSet(REGULAR, 'phosphor', require('../../assets/fonts/Phosphor.ttf'));
 const Fill = createIconSet(FILL, 'phosphor-fill', require('../../assets/fonts/Phosphor-Fill.ttf'));
 
 const map = MAP as unknown as Record<string, [string, 'r' | 'f']>;
 
+/** Filled or not is what these say (a favourite, a rating), so no theme changes them. */
+const SAYS_IT_FILLED = /^(heart|star|pin|arrow-down-circle|cloud-done)/;
+
 type Props = ComponentProps<typeof Ionicons>;
 
 export default function Icon({ name, ...props }: Props) {
   const to = map[name as string];
   if (!to) return <Ionicons name={name} {...props} />;
-  const [glyph, weight] = to;
+  const { icons } = look();
+  const [glyph, own] = to;
+  // A theme can ask for one weight throughout, where the glyph has it.
+  const weight = SAYS_IT_FILLED.test(name as string) ? own : icons === 'filled' && glyph in FILL ? 'f' : icons === 'outline' && glyph in REGULAR ? 'r' : own;
   return weight === 'f' ? <Fill name={glyph} {...props} /> : <Regular name={glyph} {...props} />;
 }
 

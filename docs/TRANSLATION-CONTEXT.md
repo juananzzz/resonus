@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1133 of them.
+Every string the app can show, under the screen it shows up on. 1145 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -794,6 +794,7 @@ you are actually typing into, which is easier than reading it here.
 | `Corners` | Chip: how rounded the corners of covers and boxes are |
 | `Couldn't sign in; check the account` | Error when the server answered and refused the credentials |
 | `Crossfade, volume, equalizer` |  |
+| `Custom themes` |  |
 | `Download quality, song cache, storage used` |  |
 | `downloaded` | Profile card stat under a number: songs downloaded on this phone. Lower case. |
 | `Elements` | Which player elements to show |
@@ -825,7 +826,6 @@ you are actually typing into, which is easier than reading it here.
 | `Streaming, equalizer, autoplay` |  |
 | `Switch profile` | Profile card button that opens the list of saved profiles. |
 | `The music on your device is not touched.` | The rest of that warning: only the account's own downloads go |
-| `Theme` | Settings › Appearance: the chip for the mode, dark or light |
 | `Theme, font, lists, album pages, gestures` |  |
 | `Version, help, updates, settings backup` |  |
 | `Your {year} Wrapped` | Card on Home and screen title: a poster of the year's top artists and songs. Keep 'Wrapped' as is, it is the name people know these recaps by |
@@ -1138,6 +1138,7 @@ you are actually typing into, which is easier than reading it here.
 | `Album pages` | Chip: how the screen of an album looks |
 | `Album version` | Album page setting: where an album's edition shows, such as "Deluxe" or "2011 remaster". Options: After the name / Under the name / Hide |
 | `Appearance` |  |
+| `As a file you can also edit and import back` | The line under “Share theme”, explaining it |
 | `Background` | What is drawn behind the player (`Plain` or `Blurred cover`), and behind the whole app: there it is a chip in Settings › Appearance, with `None`, `Photo` and `Color` |
 | `Blur` | How blurred the photo behind the app is, and a value of `Navigation bar style` |
 | `Blurred cover background` | Album page switch: the album cover, blurred, fills the page behind the songs, as on the player. |
@@ -1149,9 +1150,11 @@ you are actually typing into, which is easier than reading it here.
 | `Corners` | Chip: how rounded the corners of covers and boxes are |
 | `Couldn't load the font` | Title of the sheet shown when the chosen file could not be loaded as a font |
 | `Couldn't open the photo` | Error after picking a photo for the background |
+| `Couldn't share the theme` |  |
 | `Covers` | Under the Corners tab of Settings › Appearance: the corners of every cover art picture in the app, whose choices are Square, Rounded and More rounded |
 | `Create custom color` |  |
 | `Custom color` |  |
+| `Custom themes` |  |
 | `Dark` | The appearance the app has always had, and what it uses unless the other is chosen. |
 | `Dark from` | With the scheduled theme, the hour dark starts. Followed by a time such as 21:00 |
 | `default` | Lower case on purpose: it goes in brackets after the system font's name, `Roboto (default)` |
@@ -1160,12 +1163,15 @@ you are actually typing into, which is easier than reading it here.
 | `Edit custom color` |  |
 | `Extra large` | Text size option, the biggest one. |
 | `Font` |  |
+| `From a .json file` | The line under “Import theme”, explaining it |
 | `Full-bleed album artwork` | Album detail layout: cover spans the screen width and fades into the background; not an audio effect. |
 | `Gestures` | Chip: what swiping a song left or right does |
 | `Gradient` | One of the values of “Navigation bar style” |
 | `Hex code` | A colour written as #RRGGBB |
 | `Hide` | Closes the Wrapped card on Home until next year |
+| `Import theme` |  |
 | `Intensity` | How strongly the photo or colour behind the app shows |
+| `It decides these settings while it is on` |  |
 | `Light` | The light appearance, in Settings › Theme |
 | `Light from` | With the scheduled theme, the hour light starts. Followed by a time such as 07:00 |
 | `Lists` | Chip: how lists of songs look. Not playlists |
@@ -1183,10 +1189,12 @@ you are actually typing into, which is easier than reading it here.
 | `Pointier` | One of the values of “Rest of the app” |
 | `Pure black` | Switch: the dark theme's background goes fully black instead of dark grey |
 | `Remove custom font` | Button to remove the custom font and fall back to the system one |
+| `Remove theme` |  |
 | `Rest of the app` | Under the Corners tab, beside Covers: the corners of everything that is not a cover (cards, buttons, sheets) |
 | `Round` | One of the values of “Rest of the app” |
 | `Rounded` | Corners of the cover art: slightly rounded, the usual look |
 | `Scheduled` | A theme mode: light from one hour of the day, dark from another |
+| `Share theme` |  |
 | `Show artist photo` | Whether the artist's photo shows at the top of their screen |
 | `Show artwork` | Whether song rows carry the album's little picture |
 | `Show description` | A setting: whether playlist and album descriptions are drawn under their names on their screens |
@@ -1195,15 +1203,18 @@ you are actually typing into, which is easier than reading it here.
 | `Show genres` | Whether a song row says its genre |
 | `Show rating` |  |
 | `Show song duration` | Whether a song row says how long the song is |
+| `Some of this theme may be hard to read` |  |
 | `Spacious` | List density option: roomier rows with bigger covers. |
 | `Square` | Corners of the cover art: sharp, not rounded at all |
 | `Swipe left` | What dragging a song to the left in a list does |
 | `Swipe right` | What dragging a song to the right in a list does. Its values are the actions listed under it |
 | `System` | Two places: a theme setting (use whichever appearance the phone itself is set to, light or dark), and `System::section`, the heading in Settings › Quality & playback over Keep screen on and the battery warning. Add `System::section` to your file if one word cannot do both |
 | `Text size` | Settings > Appearance > Font: picker that scales the app's text. |
+| `That file is not a Resonus theme` |  |
 | `The accent Android takes from the wallpaper` | The line under “Use the system colors”, explaining it |
-| `Theme` | Settings › Appearance: the chip for the mode, dark or light |
+| `Theme removed` |  |
 | `Tone` | Heading over the shades of grey the app's background can take when it has no photo or colour |
+| `Turn off the theme “{name}”` |  |
 | `Under the name` | Option of Album version: on its own line under the album's name |
 | `Use the system colors` | Switch: the accent colour is the one Android takes from the wallpaper |
 
@@ -1618,6 +1629,7 @@ you are actually typing into, which is easier than reading it here.
 | `Stop download?` | Dialog title: stop a download that is running |
 | `The current password is not right` | Change password: the server says the current password typed is wrong; nothing was changed |
 | `The line being sung is the lit one` |  |
+| `Theme` | Settings › Appearance: the chip for the mode, dark or light |
 | `These lines stand in for the lyrics` | First of six lines that read as one text in the preview. Each one is a line of its own, so keep them short |
 | `This song can't be cast` | Toast: the speaker or TV will not take this file |
 | `Undo` | The button in a toast that takes back what just happened. It is there for a few seconds |

@@ -17,6 +17,7 @@ import {
   GestureSettings,
   ListSettings,
 } from '@/components/AppearanceSettingsSections';
+import { CustomThemeNotice, CustomThemeSettings } from '@/components/CustomThemeSettings';
 import { CustomizePanel, CustomizeScreen } from '@/components/CustomizeScreen';
 import { PHONE_H, PHONE_W } from '@/components/PlayerPreview';
 import { useT } from '@/i18n';
@@ -46,7 +47,11 @@ const SECTION: Record<Chip, () => React.ReactElement> = {
   album: () => <AlbumPageSettings />,
   corners: () => <CornersSettings />,
   gestures: () => <GestureSettings />,
+  custom: () => <CustomThemeSettings />,
 };
+
+/** The chips a custom theme has the say in while one is on. */
+const THEMED: Chip[] = ['theme', 'background', 'accent', 'font', 'corners'];
 
 export default function AppearanceSettings() {
   const t = useT();
@@ -91,6 +96,7 @@ export default function AppearanceSettings() {
       )}
       renderPanel={({ side, bottomPad }) => (
         <CustomizePanel side={side} bottomPad={bottomPad}>
+          {THEMED.includes(chip) ? <CustomThemeNotice /> : null}
           {SECTION[chip]()}
         </CustomizePanel>
       )}

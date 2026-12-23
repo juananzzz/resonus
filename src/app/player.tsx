@@ -7,7 +7,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -38,6 +38,8 @@ import { episodeHeart, heartedSong, togglePodcastHeart } from '@/api/podcasts';
 import { ArtistPlayerCard } from '@/components/ArtistPlayerCard';
 import { AudioQualityBadge } from '@/components/AudioQualityBadge';
 import { SeekBar } from '@/components/SeekBar';
+import { ThemeGround } from '@/components/Backdrop';
+import { VinylCover } from '@/components/VinylCover';
 import { Cover, coverRadius, useRedrawOnReturn, useSettledSource } from '@/components/Cover';
 import {
   AnimatedArtworkBackground,
@@ -99,8 +101,11 @@ import { useToast } from '@/store/toast';
 import { useUpnp } from '@/store/upnp';
 import {
   BACKGROUND_TINTS,
+  cardEdge,
   colors,
   fontSize,
+  hasCustomTheme,
+  look,
   radius,
   spacing,
   themed,
@@ -472,7 +477,10 @@ export default function PlayerScreen() {
   // change: a flat color is animated and the gradient toward the background is
   // a fixed overlay (same look as animating the gradient, which can't be done).
   const { width: screenW, height: screenH, landscape } = useScreenSize();
-  const background = useSettings((s) => s.playerBackground);
+  // The shapes of the theme that is on; the app's own when none is.
+  const theme = look();
+  const playerBackground = useSettings((s) => s.playerBackground);
+  const background = theme.playerBack === 'theme' ? 'none' : playerBackground;
   const colorBackground = background === 'color';
   const [headerHeight, setHeaderHeight] = useState(64);
   const bottomEdge = useArtworkEdgeColor(mayBleed ? cover : undefined);
@@ -501,7 +509,7 @@ export default function PlayerScreen() {
   const animatedClips = animatedCoverVideo && canPlayAnimatedCovers() ? fetchedClips : null;
   const artworkLayout = playerArtworkLayout({
     motionMode, hasMotion: animatedImage || !!animatedClips?.square,
-    staticFullBleed: playerFullBleed, hasCover: !!cover, landscape,
+    staticFullBleed: playerFullBleed && look().playerBack === 'app', hasCover: !!cover, landscape,
   });
   const fullBleed = artworkLayout === 'fullBleed';
   const isAnimatedCover = artworkLayout === 'background' && animatedImage;
@@ -540,12 +548,28 @@ export default function PlayerScreen() {
   // deep icon on dark, deep with a pale icon on light. Neutral whatever
   // background shade is picked, so they never pick up its hue.
   const tintBase = BACKGROUND_TINTS.neutral.dark.surfaceHighlight;
-  const playFill = lightMode ? toneOf(tintBase, 0.22, 0.2) : toneOf(tintBase, 0.9, 0.3);
-  const playInk = lightMode ? toneOf(tintBase, 0.97, 0.2) : toneOf(tintBase, 0.14, 0.3);
-  const ink = lightMode ? toneOf(tintBase, 0.2, 0.2) : colors.text;
+  const neutralFill = lightMode ? toneOf(tintBase, 0.22, 0.2) : toneOf(tintBase, 0.9, 0.3);
+  const neutralInk = lightMode ? toneOf(tintBase, 0.97, 0.2) : toneOf(tintBase, 0.14, 0.3);
+  const playFill =
+    theme.colors.playButton ??
+    (theme.playColor === 'accent' ? colors.accent : theme.playColor === 'text' ? colors.text : neutralFill);
+  // An outline and a bare one have nothing behind the icon but the page.
+  const hollow = theme.play === 'outline' || theme.play === 'bare';
+  const playInk =
+    theme.colors.playIcon ??
+    (hollow
+      ? playFill
+      : theme.playColor === 'accent'
+        ? colors.onAccent
+        : theme.playColor === 'text'
+          ? colors.onInverse
+          : neutralInk);
+  const ink = hasCustomTheme() || !lightMode ? colors.text : toneOf(tintBase, 0.2, 0.2);
   // Under the blurred artwork the flat colour is only seen until the image
   // decodes: the cover's own colour, so the blur fades in over its own hue.
   const targetBg = fullBleed ? bottomEdge : colorBackground || background === 'cover' ? dominant : colors.playerPlain;
+  const centred = theme.align === 'center';
+  const vinyl = theme.cover === 'vinyl' && !fullBleed;
   const bgColor = useSharedValue(targetBg);
   useEffect(() => {
     // reduceMotion Never: the color fade is part of the look and some devices
@@ -1095,8 +1119,8 @@ export default function PlayerScreen() {
   const coverMax = (landscape ? screenW / 2 : screenW) - spacing.xl * 2;
   const starsBlock = canRate ? starsH + STARS_GAP_MIN : 0;
   const coverSize = coverBoxH
-    ? Math.max(COVER_MIN, Math.min(coverBoxW || coverMax, coverBoxH - starsBlock))
-    : coverMax;
+    ? Math.max(COVER_MIN, Math.round((Math.min(coverBoxW || coverMax, coverBoxH - starsBlock) * theme.coverSize) / 100))
+    : Math.round((coverMax * theme.coverSize) / 100);
   const coverCorner = coverRadius(coverCorners, coverSize);
   // Left-over height once the cover and the stars have taken their share, split
   // between the two sides. Padding doesn't feed back into the measurement: the
@@ -1250,6 +1274,331 @@ export default function PlayerScreen() {
   const devicesShown = buttonOn('devices') && canDevices ? true : !!remoteDevice;
   const splitRow = buttonsLayout === 'split' && devicesShown;
 
+  // The page's pieces but the cover, which has a slot of its own. A theme can
+  // move them, and what it puts before the cover goes over it.
+  const piece = {
+    title: (
+      <Fragment key="title">
+          <View style={styles.meta}>
+            {/* With the cover on the wall behind, a still copy of it sits by
+                the title, the height of the two lines of text. */}
+            {artworkLayout === 'background' && (isAnimatedCover || animatedVideoBackground) && cover ? (
+              <Cover
+                uri={cover}
+                size={MINI_COVER}
+                contentFit={fitCoverArt ? 'contain' : 'cover'}
+                transition={0}
+                autoplay={false}
+                placeholderIcon={song?.url ? 'radio' : 'musical-notes'}
+              />
+            ) : null}
+            {/* As wide as the heart on the other side, or the middle is not. */}
+            {centred ? <View style={styles.balance} /> : null}
+            <View style={[{ flex: 1 }, centred && styles.centred]}>
+              {song.albumId ? (
+                <Pressable
+                  style={[styles.tapText, centred && styles.tapCentred]}
+                  hitSlop={6}
+                  onPress={() => pushOrReplace(albumHref(song), 'player')}
+                >
+                  <MarqueeText text={title} style={styles.title} enabled={marqueeTitles} />
+                </Pressable>
+              ) : (
+                <MarqueeText text={title} style={styles.title} enabled={marqueeTitles} />
+              )}
+              {(() => {
+                const targets = artistTargets(song);
+                const goArtist =
+                  targets.length === 0
+                    ? undefined
+                    : () =>
+                        targets.length > 1
+                          ? openArtistPicker(targets)
+                          : pushOrReplace(`/artist/${targets[0].id}`, 'player');
+                const goAlbum = song.albumId
+                  ? () => pushOrReplace(albumHref(song), 'player')
+                  : undefined;
+                return (
+                  <>
+                    {/* The badge sits beside the artist and not the title: the
+                        title is a marquee, and anything sharing a row with it
+                        would be dragged along by the scroll. */}
+                    <View style={styles.artistRow}>
+                      <ExplicitBadge status={song.explicitStatus} />
+                      <Text
+                        style={styles.artist}
+                        numberOfLines={1}
+                        onPress={goArtist}
+                        suppressHighlighting
+                      >
+                        {artistName}
+                      </Text>
+                    </View>
+                    {/* Its own line: next to the artist the two ran together and
+                        the album was hard to pick out. It scrolls like the
+                        title does, since the year sits at the end of it and a
+                        long album name was all anyone ever saw (#183). */}
+                    {/* Kept, empty, for a song with neither album nor year: the
+                        cover takes what the block leaves, and a line that came
+                        and went per song resized it on the skip. */}
+                    {albumInfo ? (
+                      goAlbum ? (
+                        <Pressable style={[styles.albumLine, centred && styles.tapCentred]} hitSlop={6} onPress={goAlbum}>
+                          <MarqueeText
+                            text={albumInfo}
+                            style={styles.album}
+                            enabled={marqueeTitles}
+                          />
+                        </Pressable>
+                      ) : (
+                        <View style={[styles.albumLine, centred && styles.tapCentred]}>
+                          <MarqueeText
+                            text={albumInfo}
+                            style={styles.album}
+                            enabled={marqueeTitles}
+                          />
+                        </View>
+                      )
+                    ) : showAlbumInfo ? (
+                      <View style={[styles.albumLine, centred && styles.tapCentred]}>
+                        <Text style={styles.album}>{'\u00A0'}</Text>
+                      </View>
+                    ) : null}
+                  </>
+                );
+              })()}
+            </View>
+            {swapButtons ? (
+              <CircleButton
+                name="ellipsis-horizontal"
+                label={t('More options')}
+                onPress={() => openMenu(song, undefined, menuOptions())}
+              />
+            ) : (
+              <FavoriteButton
+                id={song.id}
+                starred={favorited}
+                podcast={podcastHeart}
+                size={26}
+                hold={openPlaylistSheet}
+              />
+            )}
+          </View>
+          {showQualityBadge ? (
+            <View style={styles.subInfo}>
+              <AudioQualityBadge song={song} />
+            </View>
+          ) : null}
+      </Fragment>
+    ),
+    // Its own component so a position tick does not repaint this one, which is
+    // large: cover, gradient, quality badge, controls, queue sheet (#50). The
+    // seek buttons read the position when they are pressed instead of
+    // subscribing to it.
+    progress: (
+      <Fragment key="progress">
+          <SeekBar duration={duration} style={styles.progress} tint={playFill} />
+      </Fragment>
+    ),
+    // Lifted while the card is up, which sits over the seek bar.
+    controls: (
+      <Fragment key="controls">
+          <View style={[styles.controls, peek && styles.controlsOver]}>
+            {peek ? <SkipPeek key={`${peek.dir}:${peek.song.id}`} song={peek.song} dir={peek.dir} /> : null}
+            {jamHeld ? (
+              <JamControl icon="heart" label={t('Vote')} color={ink} onPress={() => pushOnce('/queue')} />
+            ) : (
+              <>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Shuffle')}
+                  onPress={toggleShuffle}
+                  disabled={inOthersJam}
+                  style={inOthersJam && { opacity: 0.35 }}
+                >
+                  <Icon
+                    name="shuffle"
+                    size={26}
+                    color={shuffle ? colors.accent : ink}
+                  />
+                </Pressable>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Previous')}
+                  onPress={previous}
+                  onLongPress={() => holdPeek('previous')}
+                  delayLongPress={300}
+                  onPressOut={() => setPeek(null)}
+                >
+                  <Icon name="play-skip-back" size={34} color={ink} />
+                </Pressable>
+              </>
+            )}
+            {seekButtonsSec > 0 && !jamHeld ? (
+              <Pressable
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('Back {count}', { count: secondsLabel(seekButtonsSec, lang) })}
+                onPress={() =>
+                  seekTo(
+                    Math.max(0, usePlayerStore.getState().positionSec - seekButtonsSec),
+                  )
+                }
+              >
+                <MaterialIcons
+                  name={`replay-${seekButtonsSec}` as 'replay-10'}
+                  size={28}
+                  color={ink}
+                />
+              </Pressable>
+            ) : null}
+            <Pressable
+              style={[
+                styles.playButton,
+                { backgroundColor: hollow ? 'transparent' : playFill },
+                theme.play === 'square' && { borderRadius: radius.md },
+                theme.play === 'pill' && { width: 104 },
+                theme.play === 'outline' && { borderRadius: radius.lg, borderWidth: Math.max(2, theme.border), borderColor: playFill },
+                hasCustomTheme() && theme.play !== 'bare' && theme.border >= 2 && { borderWidth: theme.border, borderColor: cardEdge().borderColor },
+                hasCustomTheme() && !hollow && { boxShadow: cardEdge().boxShadow },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={isPlaying ? t('Pause') : t('Play')}
+              onPress={toggle}
+               // Real stop: stops and clears queue, mini player and
+               // notification. No need to close the player manually: the
+               // "no song" effect already closes it, and the Undo toast stays
+               // on the screen underneath.
+              onLongPress={() => {
+                haptic('medium');
+                void usePlayerStore
+                  .getState()
+                  .stopAndClear()
+                  .then((undo) => {
+                    if (!undo) return;
+                    useToast.getState().show(t('Playback stopped'), { label: t('Undo'), run: undo });
+                  });
+              }}
+            >
+              {/* Phosphor's play triangle is not centred in its own box: it is
+                  drawn from 256 to 960 of a 1024-unit em, so the tip almost
+                  touches the right edge while the base sits a quarter of the
+                  way in. Centred as it comes, the icon still reads as pushed
+                  right, so the box itself moves left - padding on the right,
+                  the only side with room to take it. */}
+              {isBuffering || jamWaiting ? (
+                <ActivityIndicator size="small" color={playInk} />
+              ) : (
+                <Icon
+                  name={isPlaying ? 'pause' : 'play'}
+                  size={theme.play === 'bare' ? 52 : 34}
+                  color={playInk}
+                  style={!isPlaying && { paddingRight: 4.5 }}
+                />
+              )}
+            </Pressable>
+            {seekButtonsSec > 0 && !jamHeld ? (
+              <Pressable
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('Forward {count}', { count: secondsLabel(seekButtonsSec, lang) })}
+                onPress={() =>
+                  // Cap before the end: skipping past didJustFinish manually
+                  // would leave auto-advance without triggering.
+                  seekTo(
+                    duration > 0
+                      ? Math.min(duration - 1, usePlayerStore.getState().positionSec + seekButtonsSec)
+                      : usePlayerStore.getState().positionSec + seekButtonsSec,
+                  )
+                }
+              >
+                <MaterialIcons
+                  name={`forward-${seekButtonsSec}` as 'forward-10'}
+                  size={28}
+                  color={ink}
+                />
+              </Pressable>
+            ) : null}
+            {jamHeld ? (
+              <JamControl
+                icon="add"
+                label={t('Add song')}
+                color={ink}
+                onPress={() => {
+                  requestSearchFocus();
+                  router.back();
+                  router.navigate('/search');
+                }}
+              />
+            ) : (
+              <>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Next')}
+                  onPress={next}
+                  onLongPress={() => holdPeek('next')}
+                  delayLongPress={300}
+                  onPressOut={() => setPeek(null)}
+                >
+                  <Icon name="play-skip-forward" size={34} color={ink} />
+                </Pressable>
+                <Pressable
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Repeat')}
+                  onPress={cycleRepeat}
+                  disabled={inOthersJam}
+                  style={inOthersJam && { opacity: 0.35 }}
+                >
+                  <Icon
+                    name={repeat === 'one' ? 'repeat-outline' : 'repeat'}
+                    size={26}
+                    color={repeatActive ? colors.accent : ink}
+                  />
+                </Pressable>
+              </>
+            )}
+          </View>
+      </Fragment>
+    ),
+    // Grouped in the middle, each one where it always is: one that cannot do
+    // anything for this song is dimmed rather than taken out, so the others do
+    // not move from song to song.
+    buttons: (
+      <Fragment key="buttons">
+          <View
+            style={[
+              styles.bottomRow,
+              (spreadButtons || splitRow) && styles.bottomRowSpread,
+              // Set a little apart from the controls, in the room the padding
+              // below gave up.
+              { marginTop: cardRoom ? spacing.lg : spacing.xl },
+            ]}
+          >
+            {splitRow ? (
+              <>
+                {bottomButton({ key: 'devices', enabled: true })}
+                <View style={styles.bottomRight}>
+                  {playerButtons.filter((b) => b.key !== 'devices').map(bottomButton)}
+                </View>
+              </>
+            ) : (
+              playerButtons.map(bottomButton)
+            )}
+          </View>
+      </Fragment>
+    ),
+  };
+  const shownPieces = theme.order.filter((p) => p === 'cover' || !theme.hidden.includes(p));
+  const coverAt = shownPieces.indexOf('cover');
+  const draw = (list: typeof shownPieces) => list.map((p) => (p === 'cover' ? null : piece[p]));
+  // On its side the cover has its own column and the rest are all in the other.
+  const above = landscape ? [] : shownPieces.slice(0, coverAt);
+  const below = landscape ? shownPieces : shownPieces.slice(coverAt + 1);
+
   return (
     <GestureDetector gesture={dismissPan}>
       <Animated.View style={[styles.root, rootStyle]}>
@@ -1262,6 +1611,7 @@ export default function PlayerScreen() {
         ) : (
           <Animated.View style={[StyleSheet.absoluteFill, bgStyle]} />
         )}
+        {theme.playerBack === 'theme' && !theme.colors.player && !fullBleed ? <ThemeGround /> : null}
         {fullBleed && !inlineLyrics ? (
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, animatedBgStyle]}>
             <View style={{ height: insets.top + headerHeight, backgroundColor: topEdge }} />
@@ -1474,6 +1824,7 @@ export default function PlayerScreen() {
             of a page that cannot scroll. In portrait this is one more box
             around what was already a column, and nothing moves (#131). */}
         <View style={landscape ? styles.pageColumns : styles.pageStack}>
+        {above.length > 0 ? <View style={styles.above}>{draw(above)}</View> : null}
         <View
           style={[
             styles.coverWrap,
@@ -1512,8 +1863,11 @@ export default function PlayerScreen() {
                     <Animated.View key={k} style={[styles.coverPane, paneStyle]}>
                       {/* With lyrics in place the cover is hidden: the lyrics
                           (transparent background) sit on top of the player background. */}
-                      {paneSong && !inlineLyrics ? (
+                      {paneSong && !inlineLyrics && !theme.hidden.includes('cover') ? (
                         <>
+                        {vinyl ? (
+                          <VinylCover uri={paneCover} size={coverSize} turning={theme.spin && rel === 0 && isPlaying} />
+                        ) : (
                         <Cover
                           uri={paneCover}
                           size={coverSize}
@@ -1526,7 +1880,8 @@ export default function PlayerScreen() {
                           onAnimatedDetected={rel === 0 ? onCoverLoad : undefined}
                           placeholderIcon={paneSong.url ? 'radio' : 'musical-notes'}
                         />
-                        {rel === 0 && animatedClips?.square ? (
+                        )}
+                        {rel === 0 && !vinyl && animatedClips?.square ? (
                           <AnimatedArtworkView
                             square={animatedClips.square}
                             size={coverSize}
@@ -1599,298 +1954,7 @@ export default function PlayerScreen() {
             },
           ]}
         >
-          <View style={styles.meta}>
-            {/* With the cover on the wall behind, a still copy of it sits by
-                the title, the height of the two lines of text. */}
-            {artworkLayout === 'background' && (isAnimatedCover || animatedVideoBackground) && cover ? (
-              <Cover
-                uri={cover}
-                size={MINI_COVER}
-                contentFit={fitCoverArt ? 'contain' : 'cover'}
-                transition={0}
-                autoplay={false}
-                placeholderIcon={song?.url ? 'radio' : 'musical-notes'}
-              />
-            ) : null}
-            <View style={{ flex: 1 }}>
-              {song.albumId ? (
-                <Pressable
-                  style={styles.tapText}
-                  hitSlop={6}
-                  onPress={() => pushOrReplace(albumHref(song), 'player')}
-                >
-                  <MarqueeText text={title} style={styles.title} enabled={marqueeTitles} />
-                </Pressable>
-              ) : (
-                <MarqueeText text={title} style={styles.title} enabled={marqueeTitles} />
-              )}
-              {(() => {
-                const targets = artistTargets(song);
-                const goArtist =
-                  targets.length === 0
-                    ? undefined
-                    : () =>
-                        targets.length > 1
-                          ? openArtistPicker(targets)
-                          : pushOrReplace(`/artist/${targets[0].id}`, 'player');
-                const goAlbum = song.albumId
-                  ? () => pushOrReplace(albumHref(song), 'player')
-                  : undefined;
-                return (
-                  <>
-                    {/* The badge sits beside the artist and not the title: the
-                        title is a marquee, and anything sharing a row with it
-                        would be dragged along by the scroll. */}
-                    <View style={styles.artistRow}>
-                      <ExplicitBadge status={song.explicitStatus} />
-                      <Text
-                        style={styles.artist}
-                        numberOfLines={1}
-                        onPress={goArtist}
-                        suppressHighlighting
-                      >
-                        {artistName}
-                      </Text>
-                    </View>
-                    {/* Its own line: next to the artist the two ran together and
-                        the album was hard to pick out. It scrolls like the
-                        title does, since the year sits at the end of it and a
-                        long album name was all anyone ever saw (#183). */}
-                    {/* Kept, empty, for a song with neither album nor year: the
-                        cover takes what the block leaves, and a line that came
-                        and went per song resized it on the skip. */}
-                    {albumInfo ? (
-                      goAlbum ? (
-                        <Pressable style={styles.albumLine} hitSlop={6} onPress={goAlbum}>
-                          <MarqueeText
-                            text={albumInfo}
-                            style={styles.album}
-                            enabled={marqueeTitles}
-                          />
-                        </Pressable>
-                      ) : (
-                        <View style={styles.albumLine}>
-                          <MarqueeText
-                            text={albumInfo}
-                            style={styles.album}
-                            enabled={marqueeTitles}
-                          />
-                        </View>
-                      )
-                    ) : showAlbumInfo ? (
-                      <View style={styles.albumLine}>
-                        <Text style={styles.album}>{'\u00A0'}</Text>
-                      </View>
-                    ) : null}
-                  </>
-                );
-              })()}
-            </View>
-            {swapButtons ? (
-              <CircleButton
-                name="ellipsis-horizontal"
-                label={t('More options')}
-                onPress={() => openMenu(song, undefined, menuOptions())}
-              />
-            ) : (
-              <FavoriteButton
-                id={song.id}
-                starred={favorited}
-                podcast={podcastHeart}
-                size={26}
-                hold={openPlaylistSheet}
-              />
-            )}
-          </View>
-
-          {showQualityBadge ? (
-            <View style={styles.subInfo}>
-              <AudioQualityBadge song={song} />
-            </View>
-          ) : null}
-
-          {/* Its own component so a position tick does not repaint this one,
-              which is large: cover, gradient, quality badge, controls, queue
-              sheet (#50). The seek buttons read the position when they are
-              pressed instead of subscribing to it. */}
-          <SeekBar duration={duration} style={styles.progress} tint={playFill} />
-
-          {/* Lifted while the card is up, which sits over the seek bar. */}
-          <View style={[styles.controls, peek && styles.controlsOver]}>
-            {peek ? <SkipPeek key={`${peek.dir}:${peek.song.id}`} song={peek.song} dir={peek.dir} /> : null}
-            {jamHeld ? (
-              <JamControl icon="heart" label={t('Vote')} color={ink} onPress={() => pushOnce('/queue')} />
-            ) : (
-              <>
-                <Pressable
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Shuffle')}
-                  onPress={toggleShuffle}
-                  disabled={inOthersJam}
-                  style={inOthersJam && { opacity: 0.35 }}
-                >
-                  <Icon
-                    name="shuffle"
-                    size={26}
-                    color={shuffle ? colors.accent : ink}
-                  />
-                </Pressable>
-                <Pressable
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Previous')}
-                  onPress={previous}
-                  onLongPress={() => holdPeek('previous')}
-                  delayLongPress={300}
-                  onPressOut={() => setPeek(null)}
-                >
-                  <Icon name="play-skip-back" size={34} color={ink} />
-                </Pressable>
-              </>
-            )}
-            {seekButtonsSec > 0 && !jamHeld ? (
-              <Pressable
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={t('Back {count}', { count: secondsLabel(seekButtonsSec, lang) })}
-                onPress={() =>
-                  seekTo(
-                    Math.max(0, usePlayerStore.getState().positionSec - seekButtonsSec),
-                  )
-                }
-              >
-                <MaterialIcons
-                  name={`replay-${seekButtonsSec}` as 'replay-10'}
-                  size={28}
-                  color={ink}
-                />
-              </Pressable>
-            ) : null}
-            <Pressable
-              style={[styles.playButton, { backgroundColor: playFill }]}
-              accessibilityRole="button"
-              accessibilityLabel={isPlaying ? t('Pause') : t('Play')}
-              onPress={toggle}
-               // Real stop: stops and clears queue, mini player and
-               // notification. No need to close the player manually: the
-               // "no song" effect already closes it, and the Undo toast stays
-               // on the screen underneath.
-              onLongPress={() => {
-                haptic('medium');
-                void usePlayerStore
-                  .getState()
-                  .stopAndClear()
-                  .then((undo) => {
-                    if (!undo) return;
-                    useToast.getState().show(t('Playback stopped'), { label: t('Undo'), run: undo });
-                  });
-              }}
-            >
-              {/* Phosphor's play triangle is not centred in its own box: it is
-                  drawn from 256 to 960 of a 1024-unit em, so the tip almost
-                  touches the right edge while the base sits a quarter of the
-                  way in. Centred as it comes, the icon still reads as pushed
-                  right, so the box itself moves left - padding on the right,
-                  the only side with room to take it. */}
-              {isBuffering || jamWaiting ? (
-                <ActivityIndicator size="small" color={playInk} />
-              ) : (
-                <Icon
-                  name={isPlaying ? 'pause' : 'play'}
-                  size={34}
-                  color={playInk}
-                  style={!isPlaying && { paddingRight: 4.5 }}
-                />
-              )}
-            </Pressable>
-            {seekButtonsSec > 0 && !jamHeld ? (
-              <Pressable
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={t('Forward {count}', { count: secondsLabel(seekButtonsSec, lang) })}
-                onPress={() =>
-                  // Cap before the end: skipping past didJustFinish manually
-                  // would leave auto-advance without triggering.
-                  seekTo(
-                    duration > 0
-                      ? Math.min(duration - 1, usePlayerStore.getState().positionSec + seekButtonsSec)
-                      : usePlayerStore.getState().positionSec + seekButtonsSec,
-                  )
-                }
-              >
-                <MaterialIcons
-                  name={`forward-${seekButtonsSec}` as 'forward-10'}
-                  size={28}
-                  color={ink}
-                />
-              </Pressable>
-            ) : null}
-            {jamHeld ? (
-              <JamControl
-                icon="add"
-                label={t('Add song')}
-                color={ink}
-                onPress={() => {
-                  requestSearchFocus();
-                  router.back();
-                  router.navigate('/search');
-                }}
-              />
-            ) : (
-              <>
-                <Pressable
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Next')}
-                  onPress={next}
-                  onLongPress={() => holdPeek('next')}
-                  delayLongPress={300}
-                  onPressOut={() => setPeek(null)}
-                >
-                  <Icon name="play-skip-forward" size={34} color={ink} />
-                </Pressable>
-                <Pressable
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Repeat')}
-                  onPress={cycleRepeat}
-                  disabled={inOthersJam}
-                  style={inOthersJam && { opacity: 0.35 }}
-                >
-                  <Icon
-                    name={repeat === 'one' ? 'repeat-outline' : 'repeat'}
-                    size={26}
-                    color={repeatActive ? colors.accent : ink}
-                  />
-                </Pressable>
-              </>
-            )}
-          </View>
-
-          {/* Grouped in the middle, each one where it always is: one that
-              cannot do anything for this song is dimmed rather than taken out,
-              so the others do not move from song to song. */}
-          <View
-            style={[
-              styles.bottomRow,
-              (spreadButtons || splitRow) && styles.bottomRowSpread,
-              // Set a little apart from the controls, in the room the padding
-              // below gave up.
-              { marginTop: cardRoom ? spacing.lg : spacing.xl },
-            ]}
-          >
-            {splitRow ? (
-              <>
-                {bottomButton({ key: 'devices', enabled: true })}
-                <View style={styles.bottomRight}>
-                  {playerButtons.filter((b) => b.key !== 'devices').map(bottomButton)}
-                </View>
-              </>
-            ) : (
-              playerButtons.map(bottomButton)
-            )}
-          </View>
+          {draw(below)}
         </View>
         </View>
         </View>
@@ -1995,6 +2059,11 @@ const styles = themed((colors) => ({
   // Natural height (no `flex: 1`): the slack goes to `coverWrap`, which is what
   // gives it up when the options don't fit. `paddingBottom` is overridden at
   // the call site to add the safe area on top of it.
+  balance: { width: 26 },
+  centred: { alignItems: 'center' },
+  tapCentred: { alignSelf: 'center' },
+  /** What a theme puts over the cover. */
+  above: { paddingHorizontal: spacing.xl, marginTop: spacing.sm },
   bottom: {
     paddingBottom: spacing.md,
     paddingHorizontal: spacing.xl,

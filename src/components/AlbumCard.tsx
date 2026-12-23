@@ -9,7 +9,7 @@ import { useAlbumTitle } from '@/hooks/useAlbumTitle';
 import { haptic } from '@/lib/haptics';
 import { fontSize, lineHeight, spacing, themed, useTheme } from '@/theme';
 import { bump } from '@/lib/perfLog';
-import { Cover } from './Cover';
+import { cardBox, coverInCard, Cover } from './Cover';
 import { ExplicitBadge, useExplicitBadge } from './ExplicitBadge';
 
 interface Props {
@@ -35,14 +35,14 @@ export const AlbumCard = memo(function AlbumCard({ album, width = 150, onPress }
       {/* expo-router merges the Link style into this child; it must be a
           single object, not an array, so we flatten it. */}
       <Pressable
-        style={StyleSheet.flatten([styles.container, { width }])}
+        style={StyleSheet.flatten([styles.container, { width }, cardBox()])}
         onPress={onPress}
         onLongPress={() => {
           haptic('light');
           openMenu({ kind: 'album', album });
         }}
       >
-        <Cover uri={cover} size={width} />
+        <Cover uri={cover} size={coverInCard(width)} />
         <Text style={styles.title} numberOfLines={1}>
           {albumTitle(album)}
         </Text>

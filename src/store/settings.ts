@@ -19,6 +19,7 @@ import {
   applyBackdrop,
   applyBackgroundTint,
   applyBorderStyle,
+  applyCustomTheme,
   applyTextScale,
   applyPureBlack,
   BACKGROUND_TINTS,
@@ -31,6 +32,7 @@ import {
   type ThemeMode,
   type ThemePreference,
 } from '@/theme';
+import { findTheme, parseTheme, type CustomTheme } from '@/theme/custom';
 import { profileScopeId, useAuthStore } from './auth';
 
 // The field is named `color` (not `value`) on purpose: Reanimated warns
@@ -1222,6 +1224,10 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   showRemainingTime: boolean;
   coverCorners: CoverCorners;
   /** Which corner ladder the app draws: this one or the flatter one. */
+  /** The themes somebody made on this profile. */
+  customThemes: CustomTheme[];
+  /** The one that is on, by its id, or null for the app's own look. */
+  customThemeId: string | null;
   borderStyle: BorderStyle;
   /** Size of the text inside the app, on top of the phone's own setting. */
   textSize: TextSize;
@@ -1644,6 +1650,8 @@ const DEFAULTS = {
   showRemainingTime: false,
   coverCorners: 'rounded' as CoverCorners,
   borderStyle: 'round' as BorderStyle,
+  customThemes: [] as CustomTheme[],
+  customThemeId: null as string | null,
   textSize: 'normal' as TextSize,
   preferDownloads: 'always' as PreferDownloads,
   showArtistPhoto: true,
@@ -1815,6 +1823,7 @@ function applyFactoryLook() {
   applyBackgroundTint(DEFAULTS.backgroundTint);
   applyBackdrop(false);
   applyBorderStyle(DEFAULTS.borderStyle);
+  applyCustomTheme(null);
   applyTextScale(TEXT_SCALE[DEFAULTS.textSize]);
 }
 
@@ -2031,6 +2040,12 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   }
   if (oneOf(parsed.coverCorners, ['square', 'rounded', 'round'] as const)) {
     set({ coverCorners: parsed.coverCorners });
+  }
+  if (Array.isArray(parsed.customThemes)) {
+    const customThemes = (parsed.customThemes as unknown[]).map(parseTheme).filter((x): x is CustomTheme => x !== null);
+    const on = findTheme(parsed.customThemeId, customThemes);
+    set({ customThemes, customThemeId: on?.id ?? null });
+    applyCustomTheme(on);
   }
   if (oneOf(parsed.borderStyle, ['round', 'pointier'] as const)) {
     set({ borderStyle: parsed.borderStyle });
@@ -2484,6 +2499,19 @@ export const useSettings = create<SettingsState>((set, get) => ({
   setBackdrop: (backdrop) => {
     set({ backdrop });
     applyBackdrop(backdrop !== 'none');
+    persist(snapshot(get));
+  },
+
+  setCustomThemes: (customThemes) => {
+    set({ customThemes });
+    applyCustomTheme(findTheme(get().customThemeId, customThemes));
+    persist(snapshot(get));
+  },
+
+  setCustomThemeId: (customThemeId) => {
+    const on = findTheme(customThemeId, get().customThemes);
+    set({ customThemeId: on?.id ?? null });
+    applyCustomTheme(on);
     persist(snapshot(get));
   },
 

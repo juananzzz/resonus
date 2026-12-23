@@ -8,7 +8,7 @@ import { CACHED_COVER, COVER } from '@/api/data';
 import { cacheWrite } from '@/lib/boundedCache';
 import { bump } from '@/lib/perfLog';
 import { useSettings, type CoverCorners } from '@/store/settings';
-import { colors, radius, useThemeMode } from '@/theme';
+import { cardEdge, colors, hasCustomTheme, look, radius, useThemeMode } from '@/theme';
 
 /**
  * The corner of a cover of this size (Settings › Appearance › Cover corners).
@@ -19,6 +19,13 @@ import { colors, radius, useThemeMode } from '@/theme';
  * mini player's own corner. More rounded is opted into, so there it climbs.
  */
 export function coverRadius(corners: CoverCorners, size: number): number {
+  if (hasCustomTheme()) {
+    const { cover } = look();
+    if (cover === 'square') return 0;
+    if (cover === 'circle' || cover === 'vinyl') return size / 2;
+    if (cover === 'round') return size <= 56 ? radius.md : radius.xl;
+    return size <= 56 ? radius.sm : radius.md;
+  }
   if (corners === 'square') return 0;
   if (size <= 56) return corners === 'round' ? radius.md : radius.sm;
   if (corners === 'rounded') return radius.md;
@@ -27,6 +34,21 @@ export function coverRadius(corners: CoverCorners, size: number): number {
 
 export function useCoverRadius(size: number): number {
   return coverRadius(useSettings((s) => s.coverCorners), size);
+}
+
+/** Room round the picture of a card, when a theme puts its cards in boxes. */
+const BOX_PAD = 8;
+
+/** The box of a shelf's card, or nothing: cards come bare. */
+export function cardBox(): ViewStyle | null {
+  if (look().cards !== 'boxed') return null;
+  return { backgroundColor: colors.surface, borderRadius: radius.lg, padding: BOX_PAD, ...cardEdge() };
+}
+
+/** The picture's side in a card this wide. */
+export function coverInCard(width: number): number {
+  if (look().cards !== 'boxed') return width;
+  return width - BOX_PAD * 2 - look().border * 2;
 }
 
 interface Props {
@@ -381,7 +403,13 @@ export function Cover({
   // the background (the player, a grid of cards). A hairline of shade gives it
   // one; on the dark page covers already stand out, and it would read as a
   // grey rim instead.
-  const edge = useThemeMode() === 'light' ? styles.edge : null;
+  const light = useThemeMode() === 'light';
+  const themeLine = hasCustomTheme() && look().border > 0 ? cardEdge() : null;
+  const edge = themeLine
+    ? { borderWidth: themeLine.borderWidth as number, borderColor: themeLine.borderColor as string }
+    : light
+      ? styles.edge
+      : null;
   if (!shown || failed) {
     return (
       <View

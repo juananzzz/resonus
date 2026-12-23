@@ -21,7 +21,8 @@ import { useT } from '@/i18n';
 import { formatDuration } from '@/lib/format';
 import { usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
-import { colors, fontSize, themed, useTheme } from '@/theme';
+import { colors, fontSize, hasCustomTheme, look, radius, themed, useTheme } from '@/theme';
+import { ThemedProgress } from './ThemedProgress';
 
 export function SeekBar({
   duration,
@@ -47,10 +48,28 @@ export function SeekBar({
   const remaining = useSettings((s) => s.showRemainingTime);
   const setRemaining = useSettings((s) => s.setShowRemainingTime);
 
+  const { progress, colors: byHand } = look();
+  const color = byHand.progress ?? (hasCustomTheme() ? colors.accent : (tint ?? colors.text));
+
   return (
     <View style={style}>
+      <View style={progress !== 'app' && styles.drawn}>
+      {progress !== 'app' ? (
+        <ThemedProgress
+          kind={progress}
+          share={duration > 0 ? Math.min(1, Math.max(0, shown / duration)) : 0}
+          color={color}
+          track={colors.mediaTrack}
+          corner={radius.sm}
+        />
+      ) : null}
       <Slider
-        style={[styles.slider, Platform.OS === 'ios' && styles.sliderIos]}
+        style={[
+          styles.slider,
+          Platform.OS === 'ios' && styles.sliderIos,
+          // Unseen and still the one that takes the finger.
+          progress !== 'app' && styles.unseen,
+        ]}
         thumbSize={Platform.OS === 'ios' ? 12 : undefined}
         minimumValue={0}
         maximumValue={duration}
@@ -65,10 +84,11 @@ export function SeekBar({
           setHeld(null);
           seekTo(value);
         }}
-        minimumTrackTintColor={tint ?? colors.text}
+        minimumTrackTintColor={color}
         maximumTrackTintColor={colors.mediaTrack}
-        thumbTintColor={tint ?? colors.text}
+        thumbTintColor={color}
       />
+      </View>
       <View style={styles.times}>
         <Text style={styles.time}>{formatDuration(shown)}</Text>
         <Pressable
@@ -94,6 +114,8 @@ const styles = themed((colors) => ({
   // negative margin overshoots and the knob is pinned to the Android size.
   slider: { marginHorizontal: -15 },
   sliderIos: { marginHorizontal: 0 },
+  drawn: { height: 40, justifyContent: 'center' },
+  unseen: { opacity: 0, height: 40 },
   // Snug against the bar: the slider brings lots of vertical space (touch area).
   times: {
     flexDirection: 'row',

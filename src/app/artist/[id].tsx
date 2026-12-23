@@ -56,7 +56,7 @@ import { currentSong, usePlayerStore } from '@/store/player';
 import { usePlaylistPicker } from '@/store/playlistPicker';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, radius, spacing, themed, themeMode, useTheme, useThemeMode, tracking, transparentOf } from '@/theme';
+import { colors, fontSize, look, radius, spacing, themed, themeMode, useTheme, useThemeMode, tracking, transparentOf } from '@/theme';
 import { BackChevron } from '@/components/BackChevron';
 import { easedFade } from '@/lib/fade';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
@@ -792,7 +792,7 @@ export default function ArtistScreen() {
 
       {/* Fixed bar: the back button always; background + title on collapse. */}
       <View style={[styles.bar, { height: insets.top + BAR_H, paddingTop: insets.top }]}>
-        <TopBarBackground color={dominant} opacity={barBgOpacity} />
+        <TopBarBackground color={look().pages === 'theme' ? colors.background : dominant} opacity={barBgOpacity} />
         {/* The same chevron, at the same size, as the album and playlist bars.
             What it keeps of its own is the disc behind it: those screens open
             on a cover of the app's own making, and this one on a photo from

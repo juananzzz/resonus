@@ -31,7 +31,7 @@ import { usePlaylistPicker } from '@/store/playlistPicker';
 import { CONTENT_MAX_WIDTH, useScreenSize } from '@/hooks/useScreenSize';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, PILL_RADIUS, radius, restyled, spacing, themed } from '@/theme';
+import { cardEdge, look, colors, fontSize, PILL_RADIUS, radius, restyled, spacing, themed } from '@/theme';
 import { motion } from '@/theme/motion';
 import { BarBlur, useBarBlur } from './BarBlur';
 import { Cover } from './Cover';
@@ -190,9 +190,18 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
     ? songCoverUrl(song, COVER.card)
     : undefined;
   const dominant = useDominantColor(miniColor ? colorSource : undefined);
-  const bg = miniColor ? dominant : colors.surfaceHighlight;
-  const blur = useBarBlur('miniPlayer');
-  const pills = useSettings((s) => s.miniPlayerPills);
+  const theme = look();
+  const own = theme.mini === 'app';
+  const bg = !own
+    ? (theme.colors.mini ?? (theme.mini === 'accent' ? colors.accent : colors.surface))
+    : miniColor
+      ? dominant
+      : colors.surfaceHighlight;
+  const ink = own ? colors.text : (theme.colors.miniText ?? (theme.mini === 'accent' ? colors.onAccent : colors.text));
+  const blurSet = useBarBlur('miniPlayer');
+  const blur = blurSet && own;
+  const pillsSet = useSettings((s) => s.miniPlayerPills);
+  const pills = pillsSet && own;
   const buttons = useSettings((s) => s.miniPlayerButtons);
   const showProgress = useSettings((s) => s.miniPlayerProgress);
   // Not "unless the file is on the phone": see the player screen, which had the
@@ -227,7 +236,7 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
             and nothing about a bar with three things in it needs 1280 points
             (#131). */}
         {/* The shadow sits outside the card, which clips its own contents. */}
-        <View style={[styles.card, wide && styles.narrow, pills && { borderRadius: PILL_RADIUS, boxShadow: undefined }]}>
+        <View style={[styles.card, wide && styles.narrow, pills && { borderRadius: PILL_RADIUS, boxShadow: undefined }, !own && [cardEdge(), theme.border > 0 && { overflow: 'hidden' }]]}>
         <Pressable
           style={[styles.container, { backgroundColor: blur ? 'transparent' : bg }, pills && { borderRadius: PILL_RADIUS }]}
           onPress={() => pushOnce('/player')}
@@ -238,11 +247,11 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
         <View style={styles.info}>
           <MarqueeText
             text={live?.title ?? song.title}
-            style={styles.title}
+            style={[styles.title, { color: ink }]}
             enabled={marqueeTitles}
           />
           {live?.artist ?? song.artist ? (
-            <Text style={styles.artist} numberOfLines={1}>
+            <Text style={[styles.artist, !own && { color: ink, opacity: 0.75 }]} numberOfLines={1}>
               {live?.artist ?? song.artist}
             </Text>
           ) : null}
@@ -254,6 +263,7 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
           starred={favorited}
           podcast={podcastHeart}
           size={24}
+          ink={theme.mini === 'accent' ? ink : undefined}
           hold={openPlaylistSheet}
         />
       ) : null}
@@ -267,7 +277,7 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
             previous();
           }}
         >
-          <Icon name="play-skip-back" size={24} color={colors.text} />
+          <Icon name="play-skip-back" size={24} color={ink} />
         </Pressable>
       ) : null}
       <Pressable
@@ -292,12 +302,12 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
         }}
       >
         {isBuffering ? (
-          <ActivityIndicator size="small" color={colors.text} style={styles.spinner} />
+          <ActivityIndicator size="small" color={ink} style={styles.spinner} />
         ) : (
           <Icon
             name={isPlaying ? 'pause' : 'play'}
             size={28}
-            color={colors.text}
+            color={ink}
           />
         )}
       </Pressable>
@@ -311,7 +321,7 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
             next();
           }}
         >
-          <Icon name="play-skip-forward" size={24} color={colors.text} />
+          <Icon name="play-skip-forward" size={24} color={ink} />
         </Pressable>
       ) : null}
 
