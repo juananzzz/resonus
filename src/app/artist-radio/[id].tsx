@@ -27,10 +27,10 @@ import { useInsets } from '@/hooks/useInsets';
 import { useScreenSize } from '@/hooks/useScreenSize';
 import { songsLabel, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { buildRadioDef, radioTracks, radioWanted } from '@/lib/radioBuild';
+import { buildRadioDef, radioShown, radioTracks, radioWanted } from '@/lib/radioBuild';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useRadios, type RadioDef } from '@/store/radios';
-import { artistWanted, useUnwantedKey } from '@/store/ratings';
+import { useUnwantedKey } from '@/store/ratings';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { themed, useTheme, useThemeMode } from '@/theme';
@@ -115,11 +115,11 @@ export default function ArtistRadioScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [def, list, unwanted],
   );
+  const shown = def && radioShown(def);
 
   const title = def ? t('{artist} Radio', { artist: def.seed.name }) : '';
   const href = `/artist-radio/${radioId}`;
-  const similarNames = def?.similar
-    .filter(artistWanted)
+  const similarNames = shown?.similar
     .slice(0, 3)
     .map((a) => a.name)
     .join(', ');
@@ -159,18 +159,18 @@ export default function ArtistRadioScreen() {
       wideCover={{
         height: coverH,
         render: (w, h) =>
-          def ? (
-            <RadioArt def={def} width={w} cropHeight={h} padTop={insets.top + TOPBAR_H} bare />
+          shown ? (
+            <RadioArt def={shown} width={w} cropHeight={h} padTop={insets.top + TOPBAR_H} bare />
           ) : (
             <View style={[styles.placeholder, { width: w, height: h }]} />
           ),
       }}
       emptyState={emptyState}
       footer={
-        tracks.length > 0 && def ? (
+        tracks.length > 0 && shown ? (
           <SuggestedTracks
             songs={tracks}
-            related={[def.seed.name, ...def.similar.map((a) => a.name)]}
+            related={[shown.seed.name, ...shown.similar.map((a) => a.name)]}
             subtitle={t('Based on the tracks in this radio')}
             addLabel={t('Add to queue')}
             onAdd={async (song) => {

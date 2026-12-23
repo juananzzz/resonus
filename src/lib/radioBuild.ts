@@ -353,6 +353,15 @@ export function radioWanted(def: RadioDef, songs: Song[]): Song[] {
   return kept.length === songs.length || kept.length === 0 ? songs : kept;
 }
 
+/** The radio as it is shown: a kept one may name, picture or hold somebody who
+ *  has been rated low since it was made. The same object when it does not. */
+export function radioShown(def: RadioDef): RadioDef {
+  const similar = def.similar.filter(artistWanted);
+  const tracks = def.tracks && radioWanted(def, def.tracks);
+  if (similar.length === def.similar.length && tracks === def.tracks) return def;
+  return { ...def, similar, tracks };
+}
+
 /** Every genre a song says it is, lowercased: the OpenSubsonic list, or the one field. */
 function genresOf(song: Song): string[] {
   const list = song.genres?.map((g) => g.name) ?? [];
