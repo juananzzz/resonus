@@ -2,8 +2,8 @@
  * The year's Wrapped: the numbers behind the stories and the poster of the
  * year's top artists, songs, minutes and genre.
  *
- * The numbers are worked out here, from the server, the way make a wrapped does it
- * for Navidrome: every song last played this year counts with all its plays.
+ * The numbers are worked out here, from the server: every song last played this
+ * year counts with all its plays.
  * Servers keep a count and a last date per song, not a log of every play, so
  * that is as close as any of them can get. Nothing leaves the phone: the
  * poster is drawn here too (`components/wrapped/PosterArt`).

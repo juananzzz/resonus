@@ -16,6 +16,7 @@ Releases before 0.2.1 are only listed on the
 ### Changed
 
 - Home: a new profile starts with Discover, Playlists and Recently added at the top, and the radios further down. A Home that is already set up stays as it is.
+- Wrapped: four new poster designs to swipe between at the end, and you share the one on screen.
 
 ### Fixed
 

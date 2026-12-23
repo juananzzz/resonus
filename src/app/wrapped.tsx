@@ -1,7 +1,6 @@
 /**
  * The year's Wrapped: the numbers come from the server (`lib/wrapped`), told
- * as stories (`components/wrapped`), and end on a poster drawn on the phone
- * from a make a wrapped template.
+ * as stories (`components/wrapped`), and end on posters drawn on the phone.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
