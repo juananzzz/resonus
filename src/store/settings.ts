@@ -382,6 +382,9 @@ export type LyricsAlign = 'left' | 'center';
 export type MiniPlayerButtons = 'favorite' | 'next' | 'previousNext' | 'none';
 /** The corners of the cover art in the player. */
 export type CoverCorners = 'square' | 'rounded' | 'round';
+/** What the player's cover is drawn as (see `StyledCover`). */
+export const COVER_STYLES = ['normal', 'vinyl', 'cd', 'case', 'cassette'] as const;
+export type CoverStyle = (typeof COVER_STYLES)[number];
 
 /**
  * When a song that is downloaded plays from the file instead of the server.
@@ -1221,6 +1224,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** The time right of the seek bar counts down what is left, not the length. */
   showRemainingTime: boolean;
   coverCorners: CoverCorners;
+  /** The player's cover as itself, a record, a CD, a CD case or a cassette. */
+  coverStyle: CoverStyle;
   /** Which corner ladder the app draws: this one or the flatter one. */
   borderStyle: BorderStyle;
   /** Size of the text inside the app, on top of the phone's own setting. */
@@ -1643,6 +1648,7 @@ const DEFAULTS = {
   miniPlayerProgress: true,
   showRemainingTime: false,
   coverCorners: 'rounded' as CoverCorners,
+  coverStyle: 'normal' as CoverStyle,
   borderStyle: 'round' as BorderStyle,
   textSize: 'normal' as TextSize,
   preferDownloads: 'always' as PreferDownloads,
@@ -2031,6 +2037,9 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   }
   if (oneOf(parsed.coverCorners, ['square', 'rounded', 'round'] as const)) {
     set({ coverCorners: parsed.coverCorners });
+  }
+  if (oneOf(parsed.coverStyle, COVER_STYLES)) {
+    set({ coverStyle: parsed.coverStyle });
   }
   if (oneOf(parsed.borderStyle, ['round', 'pointier'] as const)) {
     set({ borderStyle: parsed.borderStyle });
@@ -2634,6 +2643,7 @@ export const PLAYER_LOOK_KEYS = [
   'playerBackground',
   'playerFullBleed',
   'fitCoverArt',
+  'coverStyle',
   'showAlbumInfo',
   'showAudioQuality',
   'showRating',

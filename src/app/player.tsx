@@ -46,6 +46,7 @@ import {
 } from '@/components/AnimatedArtworkView';
 import { ExplicitBadge } from '@/components/ExplicitBadge';
 import { FavoriteButton } from '@/components/FavoriteButton';
+import { StyledCover } from '@/components/StyledCover';
 import { CoverLyrics, LyricsCard } from '@/components/LyricsCard';
 import { MarqueeText } from '@/components/MarqueeText';
 import { JamCatchUp, JamControl, JamCoverPeople, JamFloats, useJamWaiting } from '@/components/jam/JamPlayer';
@@ -358,6 +359,7 @@ export default function PlayerScreen() {
   const marqueeTitles = useSettings((s) => s.marqueeTitles);
   const playerButtons = useSettings((s) => s.playerButtons);
   const coverCorners = useSettings((s) => s.coverCorners);
+  const coverStyle = useSettings((s) => s.coverStyle);
   const buttonsLayout = useSettings((s) => s.playerButtonsLayout);
   const spreadButtons = buttonsLayout === 'spread';
   const local = useLocalProfile();
@@ -1512,7 +1514,31 @@ export default function PlayerScreen() {
                     <Animated.View key={k} style={[styles.coverPane, paneStyle]}>
                       {/* With lyrics in place the cover is hidden: the lyrics
                           (transparent background) sit on top of the player background. */}
-                      {paneSong && !inlineLyrics ? (
+                      {paneSong && !inlineLyrics && coverStyle !== 'normal' ? (
+                        // Still, even when the cover could move: the object is
+                        // what moves here.
+                        <StyledCover
+                          look={coverStyle}
+                          size={coverSize}
+                          picture={(size) => (
+                            <Cover
+                              uri={paneCover}
+                              size={size}
+                              style={styles.squareCover}
+                              contentFit={fitCoverArt ? 'contain' : 'cover'}
+                              transition={0}
+                              autoplay={false}
+                              onAnimatedDetected={rel === 0 ? onCoverLoad : undefined}
+                              placeholderIcon={paneSong.url ? 'radio' : 'musical-notes'}
+                            />
+                          )}
+                          playing={isPlaying}
+                          spinning={rel === 0 && isPlaying && motionAllowed}
+                          id={paneSong.id}
+                          tintUri={paneCover}
+                          progress={rel === 0 ? undefined : 0}
+                        />
+                      ) : paneSong && !inlineLyrics ? (
                         <>
                         <Cover
                           uri={paneCover}
@@ -1981,6 +2007,8 @@ const styles = themed((colors) => ({
   // Carousel panels are absolute (usePaneStyle positions them); the row that
   // reserves the cover art slot is sized inline, since it's dynamic now.
   coverPane: { position: 'absolute', top: 0, left: 0 },
+  // A styled cover cuts its own corners.
+  squareCover: { borderRadius: 0, borderWidth: 0 },
   jamOverCover: { position: 'absolute', alignSelf: 'center' },
   // Lyrics overlay on top of the cover frame: same height (set inline, it
   // follows the cover) and horizontally centered (coverWrap is wider than the

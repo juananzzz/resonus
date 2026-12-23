@@ -34,6 +34,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CACHED_COVER, COVER, coverArtUrl, getAlbum, getAlbumList, getArtistInfo, getRandomSongs, songCoverUrl } from '@/api/data';
 import { useLyricsLineStyle } from '@/components/LyricsCard';
 import { FRAMELESS, useFrameless, useInZoom, useZoneReport, ZoomStage } from '@/components/PreviewZoom';
+import { StyledCover } from '@/components/StyledCover';
 import { MarqueeText } from '@/components/MarqueeText';
 import { useBarBlur } from '@/components/BarBlur';
 import Icon from '@/components/Icon';
@@ -416,6 +417,7 @@ function PlayerScreen(zones: ZoneProps) {
   const frameless = useFrameless();
   const { song, title, artist, cover, album, duration } = usePreviewSong();
   const fitCover = useSettings((s) => s.fitCoverArt);
+  const coverStyle = useSettings((s) => s.coverStyle);
   const background = useSettings((s) => s.playerBackground);
   const fullBleed = useSettings((s) => s.playerFullBleed);
   const showAlbumInfo = useSettings((s) => s.showAlbumInfo);
@@ -436,7 +438,7 @@ function PlayerScreen(zones: ZoneProps) {
   // size, quantising picks another colour and the two backgrounds differ.
   const mayBleed = fullBleed || animatedMode === 'fullBleed';
   const colorSource = song ? songCoverUrl(song, mayBleed ? COVER.full : COVER.card) : cover;
-  const dominant = usePreviewTint(colorSource, background === 'color' || fullBleed);
+  const dominant = usePreviewTint(colorSource, background === 'color' || fullBleed || coverStyle === 'cassette');
   const base = background === 'color' || fullBleed ? dominant : colors.background;
   const [coverRoom, setCoverRoom] = useState(COVER_SIZE);
   const coverSize = Math.max(120, Math.min(COVER_SIZE, coverRoom));
@@ -504,7 +506,21 @@ function PlayerScreen(zones: ZoneProps) {
           <View style={{ width: COVER_SIZE, height: COVER_SIZE - STATUS_H }} />
         ) : (
           <Zone id="cover" zones={zones}>
-            <PreviewCover uri={cover} size={coverSize} round={radius.md} fit={fitCover} />
+            {coverStyle === 'normal' ? (
+              <PreviewCover uri={cover} size={coverSize} round={radius.md} fit={fitCover} />
+            ) : (
+              <View style={{ width: coverSize, height: coverSize }}>
+                <StyledCover
+                  look={coverStyle}
+                  size={coverSize}
+                  picture={(size) => <PreviewCover uri={cover} size={size} round={0} fit={fitCover} />}
+                  playing
+                  spinning={false}
+                  tint={dominant}
+                  progress={0.3}
+                />
+              </View>
+            )}
           </Zone>
         )}
         {/* Centred under the cover, as on the player. */}

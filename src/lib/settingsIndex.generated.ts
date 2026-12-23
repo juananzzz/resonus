@@ -1130,6 +1130,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Cover style",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
     "label": "On cover tap",
     "screen": "player",
     "root": "player",

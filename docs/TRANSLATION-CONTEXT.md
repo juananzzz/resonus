@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1133 of them.
+Every string the app can show, under the screen it shows up on. 1139 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1174,7 +1174,7 @@ you are actually typing into, which is easier than reading it here.
 | `Make sure the file is a valid .ttf or .otf font.` | Line under that title, explaining what might be wrong |
 | `Mode` | Heading over the two appearances on the Theme screen. Not a playback mode and not a profile: dark or light. It is called this and not "Appearance" because Appearance is the settings screen one level up |
 | `More rounded` | Corners of the cover art: rounder than the usual |
-| `Normal` | A lyrics size, the default one |
+| `Normal` | A lyrics size, the default one. Also a value of `Cover style`: the cover as it is |
 | `On top of your phone's own text size.` | Description under Text size: the app's choice multiplies the phone's system text size. |
 | `Only for the dark theme` | Under the Pure black switch when the Light theme is picked, which greys it out. |
 | `Palette` | Heading over the ready-made colours to pick from |
@@ -1276,10 +1276,14 @@ you are actually typing into, which is easier than reading it here.
 | `Bold font weight` | A lyrics font weight: bold strokes (700) |
 | `Buttons` | Which player buttons to show |
 | `Buttons next to play` | Which buttons the mini player has beside the play one |
+| `Cassette` | A value of `Cover style`: a tape cassette with the cover as its label |
+| `CD` | A value of `Cover style`: the cover printed on a disc that turns |
+| `CD case` | A value of `Cover style`: the plastic case of a CD |
 | `Centered` | Lyrics alignment: each line centred |
 | `Clips in the app too` | iOS setting: the animated cover clip also plays inside the app, not only on the lock screen |
 | `Colored mini player` | Tint the mini player with the colour of the cover art |
 | `Cover color` | The colour taken from the cover art |
+| `Cover style` | What the cover art in the player is drawn as. Its values are the lines below it |
 | `Devices on the left` | One of the values of “Arrangement” |
 | `Disable online search` | A value of `Lyrics source`: only ever use the ones that came with the file |
 | `Elements` | Which player elements to show |
@@ -1307,7 +1311,8 @@ you are actually typing into, which is easier than reading it here.
 | `No` | A setting value meaning none or zero, not the answer to a question: no crossfade, no seek buttons |
 | `No animated covers on mobile data` | On, animated covers stay still on mobile data. Other connections are not affected, and neither is the music |
 | `None` | No choice at all. For the buttons next to play on the mini player, and for the lyrics providers |
-| `Normal` | A lyrics size, the default one |
+| `Normal` | A lyrics size, the default one. Also a value of `Cover style`: the cover as it is |
+| `Not used while full-bleed artwork is on.` | Under `Cover style`, when `Full-bleed artwork` is on: that one replaces the cover, so the style does nothing |
 | `Nothing` | A value of `On cover tap`: tapping the cover does nothing |
 | `On cover double tap` | Settings > Player: what tapping the album artwork twice does |
 | `On cover tap` | What tapping the cover art in the player does. One tap and two share the same values, listed below |
@@ -1341,6 +1346,7 @@ you are actually typing into, which is easier than reading it here.
 | `Small` | A lyrics size |
 | `Spread across the width` | One of the values of “Arrangement” |
 | `Swap favorite and menu` | Exchange the places of those two buttons in the player, for whichever hand you hold the phone in |
+| `Vinyl` | A value of `Cover style`: a record coming out of its sleeve |
 | `Where animated covers play` | Choice: in the cover's place, or as the player's background |
 
 ## Settings › Profile
