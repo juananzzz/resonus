@@ -18,12 +18,10 @@ import { View } from 'react-native';
 import { getArtist } from '@/api/data';
 import { AlbumRowsSkeleton } from '@/components/AlbumRowsSkeleton';
 import { Message } from '@/components/Message';
-import { RadioArt, radioArt } from '@/components/RadioCard';
+import { RadioHeader, radioPage, useRadioInks } from '@/components/RadioCard';
 import { openRadioMenu } from '@/components/RadioMenuSheet';
 import { SuggestedTracks } from '@/components/SuggestedTracks';
-import { TOPBAR_H, TrackListView } from '@/components/TrackListView';
-import { tintForMode } from '@/hooks/useDominantColor';
-import { useInsets } from '@/hooks/useInsets';
+import { TrackListView } from '@/components/TrackListView';
 import { useScreenSize } from '@/hooks/useScreenSize';
 import { songsLabel, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
@@ -51,12 +49,12 @@ export default function ArtistRadioScreen() {
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
   const { width } = useScreenSize();
-  const insets = useInsets();
   // The colour was read in whichever appearance the radio was built under;
   // the header takes it in this one, as an album's does.
   const mode = useThemeMode();
   const { id } = useLocalSearchParams<{ id: string }>();
   const radioId = id ?? '';
+  const inks = useRadioInks(radioId);
   const t = useT();
   const toast = useToast((s) => s.show);
   const playQueue = usePlayerStore((s) => s.playQueue);
@@ -151,7 +149,7 @@ export default function ArtistRadioScreen() {
         similarNames ? t('With {artists} and more', { artists: similarNames }) : undefined
       }
       meta={tracks.length > 0 ? songsLabel(tracks.length, lang) : undefined}
-      accentColor={def ? tintForMode(radioArt(def).color, mode, true) : undefined}
+      accentColor={def ? radioPage(inks.paper, mode) : undefined}
       onMenu={def && tracks.length > 0 ? () => openRadioMenu(def, tracks) : undefined}
       songs={tracks}
       currentId={playing?.id}
@@ -160,7 +158,7 @@ export default function ArtistRadioScreen() {
         height: coverH,
         render: (w, h) =>
           shown ? (
-            <RadioArt def={shown} width={w} cropHeight={h} padTop={insets.top + TOPBAR_H} bare />
+            <RadioHeader def={shown} width={w} height={h} />
           ) : (
             <View style={[styles.placeholder, { width: w, height: h }]} />
           ),

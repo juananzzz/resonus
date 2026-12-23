@@ -20,6 +20,7 @@ Releases before 0.2.1 are only listed on the
 - Home: a new profile starts with Discover, Playlists and Recently added at the top, and the radios further down. A Home that is already set up stays as it is.
 - Home: "Recently played songs" shows large covers, so it no longer looks like the other song rows (#397).
 - Wrapped: four new poster designs to swipe between at the end, and you share the one on screen.
+- Artist radios: new covers, like two-color gig posters.
 
 ### Fixed
 

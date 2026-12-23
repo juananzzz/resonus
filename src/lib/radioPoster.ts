@@ -1,0 +1,113 @@
+/** What a radio's poster is made of: its two inks, and how its name is set. */
+
+export interface PosterInks {
+  /** The colour it is printed on, which the photo takes too. */
+  paper: string;
+  /** The name's. */
+  ink: string;
+}
+
+export const POSTER_INKS: readonly PosterInks[] = [
+  { paper: '#E8432E', ink: '#F6E7CF' },
+  { paper: '#F2B6C6', ink: '#3A1420' },
+  { paper: '#F3C13A', ink: '#1B1B1B' },
+  { paper: '#2FB5A8', ink: '#0E1D1C' },
+  { paper: '#4F7BE8', ink: '#F6E7CF' },
+  { paper: '#F08A3C', ink: '#2A1206' },
+  { paper: '#B9A2F0', ink: '#22133F' },
+  { paper: '#7CC07A', ink: '#10240F' },
+  { paper: '#EBDDC3', ink: '#C2321F' },
+  { paper: '#8CC9EC', ink: '#0F2438' },
+];
+
+function hash(key: string): number {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+/**
+ * The inks of the radio `id`: always its own, unless a radio before it on the
+ * shelf already has them, and then the next free ones. `shelf` is the ids in
+ * the order they are shown.
+ */
+export function posterInks(id: string, shelf: readonly string[] = []): PosterInks {
+  const n = POSTER_INKS.length;
+  const taken = new Set<number>();
+  // Not on the shelf (opened from a link): its own, whatever the others wear.
+  for (const other of shelf.includes(id) ? shelf : []) {
+    if (taken.size === n) taken.clear();
+    let i = hash(other) % n;
+    while (taken.has(i)) i = (i + 1) % n;
+    if (other === id) return POSTER_INKS[i];
+    taken.add(i);
+  }
+  return POSTER_INKS[hash(id) % n];
+}
+
+/** Width of a capital in the heaviest weight, in ems, rounded up. */
+function charWidth(c: string): number {
+  if (/[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.test(c)) return 1.05;
+  if (/[MWШЩЖЮ@%]/.test(c)) return 0.92;
+  if (/[IÍÌÎÏ1.,:;'’!|/()-]/.test(c)) return 0.42;
+  if (c === ' ') return 0.25;
+  return 0.69;
+}
+
+const TRACKING = 0.04;
+
+function lineWidth(text: string): number {
+  let w = 0;
+  for (const c of text) w += charWidth(c) - TRACKING;
+  return w;
+}
+
+/** Every way to put `words` on `lines` lines, the narrowest one. */
+function breakInto(words: string[], lines: number): string[] | null {
+  if (words.length < lines) return null;
+  const join = (ws: string[]) => ws.join(' ').replace(/- /g, '-');
+  if (lines === 1) return [join(words)];
+  let best: string[] | null = null;
+  let bestWidth = Infinity;
+  for (let i = 1; i <= words.length - lines + 1; i++) {
+    const rest = breakInto(words.slice(i), lines - 1);
+    if (!rest) continue;
+    const all = [join(words.slice(0, i)), ...rest];
+    const width = Math.max(...all.map(lineWidth));
+    if (width < bestWidth) {
+      best = all;
+      bestWidth = width;
+    }
+  }
+  return best;
+}
+
+/** From one line to the next, in ems. */
+export const POSTER_LEADING = 0.88;
+
+/**
+ * The name in capitals, broken into the lines that let it be printed largest
+ * in a box of `width` by `height`. Never below a tenth of the width, where it
+ * stops being a poster: a longer name than that gets cut by the caller.
+ */
+export function posterName(
+  name: string,
+  width: number,
+  height: number,
+): { lines: string[]; size: number } {
+  const words = name
+    .trim()
+    .toUpperCase()
+    .replace(/(\p{L})-(?=[\p{L}\d])/gu, '$1- ')
+    .split(/\s+/)
+    .slice(0, 12);
+  let out = { lines: [words.join(' ')], size: 0 };
+  for (let n = 1; n <= 4; n++) {
+    const lines = breakInto(words, n);
+    if (!lines) break;
+    const wide = Math.max(...lines.map(lineWidth), 0.1);
+    const size = Math.min(width / wide, height / (n * POSTER_LEADING), width * 0.32);
+    if (size > out.size) out = { lines, size };
+  }
+  return { lines: out.lines, size: Math.floor(Math.max(out.size, width * 0.1)) };
+}
