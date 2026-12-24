@@ -588,6 +588,7 @@
     "Prefer online search": "A value of `Lyrics source`: look them up on the internet first",
     "Disable online search": "A value of `Lyrics source`: only ever use the ones that came with the file",
     "Cover style": "What the cover art in the player is drawn as. Its values are the lines below it",
+    "Animate cover style": "Switch under `Cover style`: whether the CD, the cassette and the vinyl move. Not the animated covers (GIFs, clips), which are a setting of their own",
     "Vinyl": "A value of `Cover style`: a record coming out of its sleeve",
     "CD": "A value of `Cover style`: the cover printed on a disc that turns",
     "CD case": "A value of `Cover style`: the plastic case of a CD",

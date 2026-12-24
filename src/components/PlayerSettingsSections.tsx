@@ -184,6 +184,8 @@ export function CoverGestureSettings() {
   const t = useT();
   const coverStyle = useSettings((s) => s.coverStyle);
   const setCoverStyle = useSettings((s) => s.setCoverStyle);
+  const coverStyleMotion = useSettings((s) => s.coverStyleMotion);
+  const setCoverStyleMotion = useSettings((s) => s.setCoverStyleMotion);
   const fullBleed = useSettings((s) => s.playerFullBleed);
   const coverTapAction = useSettings((s) => s.coverTapAction);
   const setCoverTapAction = useSettings((s) => s.setCoverTapAction);
@@ -203,6 +205,17 @@ export function CoverGestureSettings() {
         ]}
         value={coverStyle}
         onChange={setCoverStyle}
+      />
+      <SwitchList
+        options={[
+          {
+            label: t('Animate cover style'),
+            value: coverStyleMotion,
+            onChange: setCoverStyleMotion,
+            // The other two have nothing that moves.
+            disabled: fullBleed || coverStyle === 'normal' || coverStyle === 'case',
+          },
+        ]}
       />
       <SelectList<CoverTapAction>
         label={t('On cover tap')}

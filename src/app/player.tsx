@@ -361,6 +361,7 @@ export default function PlayerScreen() {
   const playerButtons = useSettings((s) => s.playerButtons);
   const coverCorners = useSettings((s) => s.coverCorners);
   const coverStyle = useSettings((s) => s.coverStyle);
+  const coverStyleMotion = useSettings((s) => s.coverStyleMotion);
   const buttonsLayout = useSettings((s) => s.playerButtonsLayout);
   const spreadButtons = buttonsLayout === 'spread';
   const local = useLocalProfile();
@@ -1534,8 +1535,9 @@ export default function PlayerScreen() {
                               placeholderIcon={paneSong.url ? 'radio' : 'musical-notes'}
                             />
                           )}
-                          playing={isPlaying}
-                          spinning={rel === 0 && isPlaying && motionAllowed}
+                          // Without motion the record stays out of its sleeve.
+                          playing={isPlaying || !coverStyleMotion}
+                          spinning={rel === 0 && isPlaying && motionAllowed && coverStyleMotion}
                           id={paneSong.id}
                           tintUri={paneCover}
                           progress={rel === 0 ? undefined : 0}

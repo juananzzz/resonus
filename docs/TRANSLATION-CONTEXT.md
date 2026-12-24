@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1144 of them.
+Every string the app can show, under the screen it shows up on. 1145 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1237,6 +1237,7 @@ you are actually typing into, which is easier than reading it here.
 | `30 fps` | One of the values of “Animated cover frame rate” |
 | `60 fps` | One of the values of “Animated cover frame rate” |
 | `Always previous track` | A value of `Previous button`: never restarts, always goes back a song |
+| `Animate cover style` | Switch under `Cover style`: whether the CD, the cassette and the vinyl move. Not the animated covers (GIFs, clips), which are a setting of their own |
 | `Animated cover frame rate` | How many images per second the animated cover moves at |
 | `Animated covers` | Settings › Player: name of the chip with the settings for covers that move (video artwork). |
 | `Animated covers server` | Address of a server that finds animated covers. `Server` as in a machine |

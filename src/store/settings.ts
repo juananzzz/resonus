@@ -1226,6 +1226,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   coverCorners: CoverCorners;
   /** The player's cover as itself, a record, a CD, a CD case or a cassette. */
   coverStyle: CoverStyle;
+  /** Whether that object moves while the music plays: the disc turns, the record slides out. */
+  coverStyleMotion: boolean;
   /** Which corner ladder the app draws: this one or the flatter one. */
   borderStyle: BorderStyle;
   /** Size of the text inside the app, on top of the phone's own setting. */
@@ -1649,6 +1651,7 @@ const DEFAULTS = {
   showRemainingTime: false,
   coverCorners: 'rounded' as CoverCorners,
   coverStyle: 'normal' as CoverStyle,
+  coverStyleMotion: true,
   borderStyle: 'round' as BorderStyle,
   textSize: 'normal' as TextSize,
   preferDownloads: 'always' as PreferDownloads,
@@ -2644,6 +2647,7 @@ export const PLAYER_LOOK_KEYS = [
   'playerFullBleed',
   'fitCoverArt',
   'coverStyle',
+  'coverStyleMotion',
   'showAlbumInfo',
   'showAudioQuality',
   'showRating',

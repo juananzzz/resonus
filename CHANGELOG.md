@@ -14,7 +14,7 @@ Releases before 0.2.1 are only listed on the
 - Quality & playback: "Skip low-rated music" keeps what you rate low out of shuffle, mixes, radios, autoplay and Home. Rating an artist or an album is enough to leave out all of it, and it still plays if you pick it (#61).
 - Chromecast: cast to Chromecasts, TVs with Google Cast, Nest speakers and speaker groups, from the same list as the other speakers. Android only (#411).
 - Jam: join as "Remote only" to add songs and vote without playing them on your phone, for when one phone is on the speaker (#90).
-- Player: the cover can be a vinyl, a CD, a CD case or a cassette. In Settings › Player › Cover art.
+- Player: the cover can be a vinyl, a CD, a CD case or a cassette, moving with the music or still. In Settings › Player › Cover art.
 
 ### Changed
 
