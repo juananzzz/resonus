@@ -132,6 +132,18 @@ export function moveIn(st: QueueState, from: number, to: number): QueueState | n
   return { queue: next, index: newIndex, queuedCount: newQueuedCount };
 }
 
+/**
+ * Whether what started the queue is still being heard, or is about to be. Past
+ * its last song, in what was added behind it, playing it again means from the
+ * top and not pausing whatever came after (#413).
+ */
+export function sourceGoesOn(queue: Song[], index: number, repeat: RepeatMode): boolean {
+  if (queue.length === 0) return false;
+  if (repeat === 'all') return true;
+  for (let i = index; i < queue.length; i++) if (!queue[i].queued && !queue[i].fromMix) return true;
+  return false;
+}
+
 /** Advancing by one consumes one of the block; any other jump dissolves it. */
 export function queuedAfterMove(st: Pick<QueueState, 'index' | 'queuedCount'>, next: number): number {
   if (next === st.index || st.queuedCount === 0) return st.queuedCount;

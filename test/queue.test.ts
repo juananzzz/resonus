@@ -16,6 +16,7 @@ import {
   removeFrom,
   restoreRemoved,
   shuffleOn,
+  sourceGoesOn,
   unshuffled,
   type QueueState,
 } from '@/lib/queue';
@@ -151,6 +152,23 @@ describe('moveIn', () => {
     const st: QueueState = { queue: list('a b x y c d'), index: 1, queuedCount: 2 };
     assert.equal(moveIn(st, 1, 4)!.queuedCount, 0);
     assert.equal(moveIn(st, 0, 3)!.queuedCount, 0);
+  });
+});
+
+describe('sourceGoesOn', () => {
+  const q = list('a b x c m n').map((s) =>
+    s.id === 'x' ? { ...s, queued: true } : 'mn'.includes(s.id) ? { ...s, fromMix: true } : s,
+  );
+  it('a song queued in the middle does not end the album', () => {
+    for (const i of [0, 1, 2, 3]) assert.equal(sourceGoesOn(q, i, 'off'), true);
+  });
+  it('it is over once only what was added behind it is left', () => {
+    assert.equal(sourceGoesOn(q, 4, 'off'), false);
+    assert.equal(sourceGoesOn(q, 5, 'one'), false);
+    assert.equal(sourceGoesOn([], 0, 'off'), false);
+  });
+  it('repeating the queue brings it round again', () => {
+    assert.equal(sourceGoesOn(q, 5, 'all'), true);
   });
 });
 

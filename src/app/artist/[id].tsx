@@ -54,6 +54,7 @@ import { splitArtistAlbums } from '@/lib/artistAlbums';
 import { knownArtist } from '@/lib/known';
 import { groupArtistAlbums, RELEASE_GROUP_TITLE } from '@/lib/releaseGroups';
 import { listPerf } from '@/lib/listPerf';
+import { sourceGoesOn } from '@/lib/queue';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, groupDownloadState, useDownloads } from '@/store/downloads';
 import { usePlaying } from '@/store/jam';
@@ -125,7 +126,9 @@ export default function ArtistScreen() {
   const playQueue = usePlayerStore((s) => s.playQueue);
   const showListArtwork = useSettings((s) => s.showListArtwork);
   const isPlaying = usePlaying();
-  const sourceHref = usePlayerStore((s) => s.sourceHref);
+  const isCurrentArtistQueue = usePlayerStore(
+    (s) => s.sourceHref === `/artist/${id}` && sourceGoesOn(s.queue, s.index, s.repeat),
+  );
   const togglePlay = usePlayerStore((s) => s.toggle);
   const playerShuffle = usePlayerStore((s) => s.shuffle);
   const [bioExpanded, setBioExpanded] = useState(false);
@@ -353,9 +356,7 @@ export default function ArtistScreen() {
   const top = topSongs ?? [];
   // The header play button doubles as play/pause when the queue currently
   // playing is this artist's (Spotify-style); otherwise it starts the popular
-  // tracks. `sourceHref` identifies the context regardless of how it started
-  // (the play button and shuffle both set it).
-  const isCurrentArtistQueue = sourceHref === `/artist/${id}`;
+  // tracks (`isCurrentArtistQueue`).
   // Read out here rather than inside `onPressPlay`: the queue takes a name, and
   // `data` is only known to be there in this scope.
   const artistName = data.artist.name;

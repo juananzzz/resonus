@@ -34,6 +34,9 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Queue: a song dragged above the one playing no longer disappears, it plays next (#414).
+- Album, playlist and artist: once its songs are over, the play button starts it again instead of pausing what plays after it (#413).
+- Notification: a song without a cover no longer shows the cover of the previous one (#412).
 - Downloads: two at once with songs in common no longer fetch them twice, and stopping one no longer breaks the other.
 - Downloads: changing profile halfway no longer marks those songs as downloaded in the other profile.
 - Downloads: the marks on what is already downloaded no longer blink while something else downloads.

@@ -49,6 +49,7 @@ import { easedFade } from '@/lib/fade';
 import { haptic } from '@/lib/haptics';
 import { listPerf, reorderListPerf } from '@/lib/listPerf';
 import { applyDrag } from '@/lib/listOrder';
+import { sourceGoesOn } from '@/lib/queue';
 import { useArtistPicker } from '@/store/artistPicker';
 import { usePlaying } from '@/store/jam';
 import { usePlayerStore } from '@/store/player';
@@ -346,7 +347,9 @@ export function TrackListView({
   // This page is what is playing (it started the queue): the big button is the
   // player's own play/pause then, rather than starting the list over.
   const pathname = usePathname();
-  const isSource = usePlayerStore((s) => !!s.sourceHref && s.sourceHref === pathname && s.queue.length > 0);
+  const isSource = usePlayerStore(
+    (s) => !!s.sourceHref && s.sourceHref === pathname && sourceGoesOn(s.queue, s.index, s.repeat),
+  );
   const playing = usePlaying();
   const toggle = usePlayerStore((s) => s.toggle);
   const showPause = isSource && playing;
