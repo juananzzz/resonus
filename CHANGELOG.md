@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.14] - 2026-12-24
+
 ### Added
 
 - Quality & playback: "Skip low-rated music" keeps what you rate low out of shuffle, mixes, radios, autoplay and Home. Rating an artist or an album is enough to leave out all of it, and it still plays if you pick it (#61).

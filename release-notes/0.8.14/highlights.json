@@ -16,9 +16,19 @@
       "body": "Show the cover as a vinyl, a CD, a CD case or a cassette. They move while the music plays, or stay still if you prefer. In Settings › Player › Cover art."
     },
     {
+      "image": "downloads.webp",
+      "title": "Download progress",
+      "body": "Albums, playlists and Favorites show how many songs are done while they download. An icon at the top of Your library opens everything in progress, to stop it or retry it."
+    },
+    {
       "image": "artist-radios.webp",
       "title": "New artist radio covers",
       "body": "The radios on Home now look like two-color gig posters, each artist in its own colors."
+    },
+    {
+      "image": "add-to-playlist.webp",
+      "title": "Find a playlist when adding songs",
+      "body": "Search your playlists by name when you add a song. The ones you used last are at the top."
     },
     {
       "image": "skip-low-rated.webp",

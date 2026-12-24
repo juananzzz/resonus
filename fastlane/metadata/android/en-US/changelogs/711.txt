@@ -1,0 +1,6 @@
+Added
+
+- Quality & playback: "Skip low-rated music" keeps what you rate low out of shuffle, mixes, radios, autoplay and Home. Rating an artist or an album is enough to leave out all of it, and it still plays if you pick it (#61).
+- Chromecast: cast to Chromecasts, TVs with Google Cast, Nest speakers and speaker groups, from the same list as the other speakers. Android only (#411).
+…
+https://github.com/juananzzz/resonus/releases/tag/v0.8.14
