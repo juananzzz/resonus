@@ -4,9 +4,6 @@ All notable changes to Resonus are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Releases before 0.2.1 are only listed on the
-[GitHub releases page](https://github.com/juananzzz/resonus/releases).
-
 ## [Unreleased]
 
 ### Added
@@ -71,6 +68,7 @@ Releases before 0.2.1 are only listed on the
 - Offline, an album no longer shows twice on the artist's page after the server changed its id, and its downloads can be deleted again.
 - Offline, an album leaves the artist's page once its downloads are deleted, unless it is a favorite.
 - Removing songs, favorites or playlists: it is no longer lost if you close the app or change profile while Undo is showing, and removing several in a row no longer brings one back.
+- Search: playlists, stations and podcasts are found without typing the accents, as in Your library.
 - Counts of songs, artists and plays: words left in English in several languages, and wrong plurals in Polish and Turkish.
 
 ## [0.8.13] - 2026-12-22
@@ -2678,3 +2676,140 @@ of work nobody asked for, and the bigger the library the worse it got.
   on any artwork.
 
 [0.2.1]: https://github.com/juananzzz/resonus/releases/tag/v0.2.1
+
+## [0.2.0-beta] - 2026-07-05
+
+### Added
+
+- Jellyfin support: sign in with your Jellyfin server for browsing, search,
+  favorites, playlists, synced lyrics, scrobbling and transcoded streaming.
+- Crossfade: songs blend into each other, with a 0 to 12 second slider in
+  Settings > Playback. Off by default.
+- Lyrics for local and offline music, from `.lrc` files next to the audio and
+  from embedded (USLT) lyrics.
+- Optional LRCLIB lookup for songs without lyrics, also for songs from a
+  server.
+- Library sorting by Recents, Recently added or A-Z, with up to 4 pinned
+  items.
+- Quick menu when you hold an album or playlist card.
+- New app icon, a waveform on green, with support for Android's themed icons.
+
+### Changed
+
+- Settings have a flat layout in 3 categories, with floating dropdowns and a
+  button to reset to defaults.
+- The player's background color changes smoothly between songs, and navigation
+  animations are faster.
+- Songs added to the queue play right after the current one, and there is a
+  button to clear the queue.
+- Lyrics are fetched ahead, so the card shows up at once.
+
+### Fixed
+
+- Swiping a song to add it to the queue did nothing, because the gesture's
+  direction was inverted.
+- Swiping covers in the player no longer flashes.
+- The online lyrics toggle could not be reached in local mode.
+
+### Removed
+
+- Vibration on the controls.
+
+[0.2.0-beta]: https://github.com/juananzzz/resonus/releases/tag/v0.2.0-beta
+
+## [0.1.3-beta] - 2026-07-03
+
+### Added
+
+- Lyrics card under the player's controls, with synced karaoke highlighting,
+  tap a line to jump there, and a full-screen view with playback controls. It
+  needs a server with OpenSubsonic `songLyrics` (Navidrome, Ampache 7), and
+  shows plain lyrics elsewhere.
+- Queue: drag to reorder, swipe a song right in any list to add it, and see
+  the total duration in the header. It now survives app restarts.
+- Autoplay: when the queue ends, similar songs keep the music going (Settings
+  > Playback).
+- Sleep timer that stops when the song ends.
+- Playlists in search results.
+- A greeting on Home that follows the time of day.
+- Favorites: download everything with one tap, and sort by artist or album
+  (also in playlists).
+- Custom playlist covers from an image on the phone, on Navidrome 0.61 or
+  newer and in the local profile.
+- History grouped by day, with a button to clear it all.
+- Subtle vibration on the controls, with a toggle in Settings.
+- Create a playlist from the "Add to playlist" sheet.
+- Artist photo and record label on album screens.
+- Toggles to hide song durations and unused buttons.
+
+### Changed
+
+- Player redesign: background tinted with the album's main color (can be
+  turned off in Settings > Appearance), edge-to-edge progress bar and a
+  cleaner top bar.
+- Chromecast and UPnP share one device selector, and the connected device's
+  name shows in the corner.
+- Favorites has an indigo look of its own, with gradient headers.
+- Album and playlist screens show a skeleton while loading instead of a
+  spinner.
+- Option selectors in Settings can be collapsed.
+- Ampache: the built-in "System" smartlists are hidden.
+
+### Fixed
+
+- Opening a playlist no longer crashes on Ampache 6.
+
+[0.1.3-beta]: https://github.com/juananzzz/resonus/releases/tag/v0.1.3-beta
+
+## [0.1.2-beta] - 2026-07-02
+
+### Added
+
+- Chromecast: cast your music to any Google Cast device from the player.
+- UPnP/DLNA casting: send playback to TVs and speakers on your network from
+  the new output selector.
+- Offline downloads: download albums and playlists from your server and play
+  them without a connection.
+- Play history: a new Activity screen with the songs you have played, kept
+  separately per profile.
+- Android Auto shows cover art for local music.
+
+### Changed
+
+- The APK is about 55% smaller, from 95 to 45 MB.
+- Playlists and favorites remember their sort order.
+- Scanning the local library is faster, with a cleaner progress panel.
+- Friendlier empty states across the app, and refreshed settings screens.
+
+[0.1.2-beta]: https://github.com/juananzzz/resonus/releases/tag/v0.1.2-beta
+
+## [0.1.1-beta] - 2026-06-29
+
+### Changed
+
+- The app starts in English the first time it opens.
+
+### Fixed
+
+- Servers with a plain `http://` address could not be reached from the
+  released APK.
+
+[0.1.1-beta]: https://github.com/juananzzz/resonus/releases/tag/v0.1.1-beta
+
+## [0.1.0-beta] - 2026-06-29
+
+First version.
+
+### Added
+
+- Navidrome, OpenSubsonic and Ampache servers, with several saved profiles.
+- Local mode: play the music on the phone, all of it or one folder, with no
+  server.
+- Home, search, artists, albums, genres, playlists and favorites.
+- Playback in the background with lock screen controls, queue, shuffle,
+  repeat, sleep timer and lyrics.
+- Android Auto.
+- Queue sync across devices.
+- English and Spanish.
+
+[0.1.0-beta]: https://github.com/juananzzz/resonus/releases/tag/v0.1.0-beta

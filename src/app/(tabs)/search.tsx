@@ -41,6 +41,7 @@ import { currentSong, usePlayerStore } from '@/store/player';
 import { useRecentSearches, type RecentItem } from '@/store/recentSearches';
 import { useSettings } from '@/store/settings';
 import { commaArtists } from '@/lib/artistSeparators';
+import { matches } from '@/lib/librarySort';
 import { useAccent } from '@/hooks/useAccent';
 import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
@@ -189,9 +190,7 @@ export default function SearchScreen() {
   });
   const playlistMatches =
     debouncedQuery.length > 1
-      ? (playlists ?? []).filter((p) =>
-          p.name.toLowerCase().includes(debouncedQuery.toLowerCase()),
-        )
+      ? (playlists ?? []).filter((p) => matches(debouncedQuery, p.name))
       : [];
   // Stations, filtered the same way and for the same reason. Server only:
   // offline there's nothing to stream. Jellyfin's are its Live TV radio
@@ -206,9 +205,7 @@ export default function SearchScreen() {
   });
   const stationMatches =
     debouncedQuery.length > 1
-      ? (stations ?? []).filter((r) =>
-          r.name.toLowerCase().includes(debouncedQuery.toLowerCase()),
-        )
+      ? (stations ?? []).filter((r) => matches(debouncedQuery, r.name))
       : [];
 
   // Subscriptions are the phone's own: searched with no server and no gate.
@@ -218,10 +215,7 @@ export default function SearchScreen() {
   });
   const podcastMatches =
     debouncedQuery.length > 1
-      ? (podcastChannels ?? []).filter((c) =>
-          c.title.toLowerCase().includes(debouncedQuery.toLowerCase()) ||
-          (c.author ?? '').toLowerCase().includes(debouncedQuery.toLowerCase()),
-        )
+      ? (podcastChannels ?? []).filter((c) => matches(debouncedQuery, c.title, c.author))
       : [];
 
   /**
