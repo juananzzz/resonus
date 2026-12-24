@@ -108,7 +108,7 @@ describe('Czech cardinal counts', () => {
     assert.equal(songsLabel(21, 'ru'), '21 композиция');
     assert.equal(songsLabel(22, 'pl'), '22 utwory');
     assert.equal(songsLabel(22, 'en'), '22 songs');
-    assert.equal(episodesLabel(5, 'de'), '5 episodes');
+    assert.equal(episodesLabel(5, 'de'), '5 Folgen');
     assert.equal(translate('About::app', 'es'), 'Acerca de');
   });
 

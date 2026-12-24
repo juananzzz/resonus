@@ -90,14 +90,17 @@ few that also run on iOS:
 | `app-locale` | The app's language in Android's per-app language setting | Android |
 | `audio-eq` | The system equalizer over the app's audio | Android |
 | `audio-route` | Which output the audio is going to | Android, iOS |
+| `background-beat` | Wakes JS now and then in the background, so a paused Jam hears that it goes on | Android |
 | `battery-opt` | Reads and opens Android's battery optimisation settings | Android |
 | `car-auto` | Android Auto: the browse tree and the media session | Android |
 | `cast-media` | The media session used while casting | Android |
 | `cover-clip` | Animated album covers | iOS |
+| `discord-presence` | Shows what is playing on the user's Discord profile | Android |
 | `home-widget` | The home screen widget | Android, iOS |
 | `local-http` | A local server, so renderers can stream music from the phone | Android |
 | `material-you` | Reads the accent color Android derives from the wallpaper | Android |
 | `radio-art` | Draws the cover image of the mixes started from a song or artist | Android, iOS |
+| `saf-tree` | Lists the files of a folder the user picked, for the local library | Android |
 | `upnp-cast` | Finding UPnP/DLNA renderers and playing to them ([Sonos guide](docs/SONOS_INTEGRATION.md)) | Android |
 
 Changing any of them means a rebuild (`pnpm android`); Metro does not hot-reload
@@ -105,6 +108,14 @@ native code. To compile just one while you iterate:
 
 ```sh
 cd android && ./gradlew :car-auto:compileDebugKotlin
+```
+
+Changes to a dependency's own code go in `patches/`. Never edit `node_modules`
+by hand; pnpm makes the patch:
+
+```sh
+pnpm patch expo-audio --edit-dir /tmp/expo-audio   # edit the copy it leaves there
+pnpm patch-commit /tmp/expo-audio
 ```
 
 Reading their logs:
@@ -159,7 +170,8 @@ pnpm i18n:check  # if the change touches src/
 `pnpm i18n:check` reads strings and where they are used off the code, so moving
 a `t()` call can fail it even if you changed no text. If it says
 `docs/TRANSLATION-CONTEXT.md` is out of date, run `pnpm i18n:docs` and commit the
-result.
+result. In the same way, a change to a settings screen can leave the settings
+search behind: `pnpm settings:index` writes it again, and a test checks it.
 
 `pnpm test` only reaches pure logic ([test/README.md](test/README.md) says what
 it can and cannot cover). Nearly everything else here is UI or device
@@ -179,8 +191,8 @@ Conventions:
   `src/i18n/locales/`, appended where they belong rather than sorted: the
   files are not alphabetical, and reordering one buries your change in the
   diff.
-  **Do not touch `de.json`, `it.json` or `ru.json`**: they have their own
-  translators, and a missing string is the signal that reaches them. See
+  **Leave the other languages alone**: they have their own translators, and a
+  missing string is the signal that reaches them. See
   [TRANSLATING.md](TRANSLATING.md) for plurals and context, and check where a
   language stands with:
   ```sh
@@ -200,6 +212,10 @@ Conventions:
   and in the generated page. `pnpm i18n:rename "old text" "new text"` does all
   of it, and drops the translations of the languages that had one so they come
   back as missing for their translators.
+
+- **The changelog**: if people using the app will notice the change, add one
+  short line under `Unreleased` in `CHANGELOG.md`, in Added, Changed or Fixed.
+  The release notes and the app's What's new screen are made from it.
 
 ## Open a pull request
 

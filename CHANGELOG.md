@@ -28,6 +28,7 @@ Releases before 0.2.1 are only listed on the
 - Wrapped: four new poster designs to swipe between at the end, and you share the one on screen.
 - Artist radios: new covers, like two-color gig posters.
 - What's new: changes and fixes are folded under the new features.
+- The twelve community languages are up to date with the new strings.
 - Home: the "Playing on" card has the cover, blurred, behind it, and its text can be read on any cover.
 - Albums and artists open with their cover and name already there, instead of a grey page or a spinner.
 - Long titles scroll twice and then rest, and not while paused in the mini player. They kept the phone drawing nonstop.
@@ -68,6 +69,7 @@ Releases before 0.2.1 are only listed on the
 - Playlists: swiping a song sideways works again at any speed; the list was taking the gesture for itself.
 - Offline, an album no longer shows twice on the artist's page after the server changed its id, and its downloads can be deleted again.
 - Offline, an album leaves the artist's page once its downloads are deleted, unless it is a favorite.
+- Counts of songs, artists and plays: words left in English in several languages, and wrong plurals in Polish and Turkish.
 
 ## [0.8.13] - 2026-12-22
 

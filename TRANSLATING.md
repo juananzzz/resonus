@@ -87,27 +87,28 @@ else.
    (`{ "English text": "your translation" }`). Locally, `pnpm i18n:scaffold
    <code>` writes you the whole thing to fill in and `pnpm i18n:merge <code>`
    creates the file from it.
-2. Add one row to `LANGUAGES` in `src/i18n/languages.ts`:
+2. In `src/i18n/languages.ts`, import the file and add one row to `LANGUAGES`:
    `{ code: '<code>', name: '<native name>', dict: <import> }`. It is the single
    source of truth: the type, the settings picker and the persistence all come
    from it, so nothing else needs touching.
-3. Add your language's words for "song", "album", "playlist", "artist" and
-   "episode" to `PLURALS` in `src/i18n/messages.ts`. Every language needs them,
-   yours included: see below.
+3. Add your language's words for the things the app counts ("song", "album",
+   "minute"…) to `PLURALS` in `src/i18n/messages.ts`: see
+   [Plurals](#plurals).
 4. Add your language to the list in `README.md`, and yourself to
    [the table below](#translation-contributors).
 
-Prefer not to touch the code? Open the PR with just the `.json` and your words
-for those five, and we'll add the rows.
+Prefer not to touch the code? Open the PR with just the `.json`, write your
+words for those in its description, and we'll add the rows.
 
 ## Plurals
 
 Counted strings like "3 songs" are not in your `.json` file. The noun goes with
 the number, so each language keeps its own forms in `PLURALS`
-(`src/i18n/messages.ts`), and **every language needs its five entries there**: one
-each under `song`, `album`, `playlist`, `artist` and `episode`. Without them the
-counts under playlists, artists and downloads stay in English while the rest of
-the app is in your language.
+(`src/i18n/messages.ts`), and **every language needs an entry under each noun**:
+`song`, `album`, `playlist`, `artist`, `episode`, `download`, `second`, `minute`,
+`play` (one listen of a song) and `full day` (24 hours of music, in Wrapped).
+Any that is missing stays in English while the rest of the app is in your
+language, and `pnpm i18n:status` does not list it.
 
 What is already set up for you is the *rule*, which works out when each form is
 used. The *words* are the part you add:
@@ -117,10 +118,10 @@ song: { …, es: ['canción', 'canciones'] },
 ```
 
 Most languages need **2** forms, one and other, in that order. If yours does not
-change the noun at all, write the same word twice, the way German does:
-`de: ['Titel', 'Titel']`.
+change the noun after a number, write the same word twice, the way Turkish does:
+`tr: ['şarkı', 'şarkı']`.
 
-Some need more: Russian, Ukrainian and Polish need **3**, and a language with
+Some need more: Russian, Ukrainian, Polish and Romanian need **3**, and a language with
 more than 2 also registers its rule in `PLURAL_RULE`. Russian's looks like this:
 
 | Category | When | Example counts |
@@ -128,6 +129,10 @@ more than 2 also registers its rule in `PLURAL_RULE`. Russian's looks like this:
 | one  | `n%10 == 1 && n%100 != 11` | 1, 21, 31 |
 | few  | `n%10` in 2–4 && `n%100` not in 12–14 | 2, 3, 4, 22 |
 | many | everything else | 0, 5–20, 25 |
+
+Ukrainian follows the same rule. Polish differs in one thing: `one` is only for
+exactly 1, so 21 and 31 are `many`. Romanian also has 3, ordered
+`[one, few, other]`, and its `other` form carries the "de" ("20 de melodii").
 
 Czech uses `one` for exactly 1, `few` for 2–4, and `other` for the other whole
 counts, including 0, 21 and 22. Fractions use `many`. Czech forms are ordered

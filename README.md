@@ -63,13 +63,17 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 
 ## Features
 
-### Servers and local music
+<details>
+<summary><b>Servers and local music</b>: Navidrome, OpenSubsonic, Jellyfin, Ampache, or no server at all</summary>
 
 - **Navidrome / OpenSubsonic / Jellyfin / Ampache**: multi-profile login, multi-library support, plus several server addresses with automatic switching
 - **Local mode**: play music straight from your device or a folder, no server needed
 - **Queue sync across devices**
 
-### Listening
+</details>
+
+<details>
+<summary><b>Listening</b>: gapless, equalizer, lyrics, radio, podcasts, casting, Jam</summary>
 
 - **Sound**: gapless, crossfade, built-in equalizer, ReplayGain normalization, playback speed
 - **Controls**: queue with undo, shuffle, repeat, sleep timer, background & lock-screen controls
@@ -78,25 +82,34 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 - **Internet radio**: browse and manage your stations
 - **Podcasts**: search for a show or paste its feed, no server needed; download episodes, favorite them and queue them
 - **Cast to speakers**: Chromecast, UPnP/DLNA renderers and Sonos, with room grouping; local music streams to them too
+- **Jam**: on Navidrome, people on the same server hear the same song at the same time, each on their own phone, with a shared queue to add to and vote on
 - **Android Auto** (experimental)
 - **Scrobbling**: plays reach Last.fm or ListenBrainz through your server, with your own rules for when a song counts
 - **Discord**: show what you're playing on your Discord profile
 - **Home screen widget** with the current song and controls
 
-### Library and downloads
+</details>
+
+<details>
+<summary><b>Library and downloads</b>: offline mode, transcoded downloads, ratings, Wrapped</summary>
 
 - **Offline mode**: your favorites, playlists and albums stay browsable with no connection; downloaded songs play, the rest show grayed out, and it switches automatically when the server is unreachable
 - **Downloads**: albums, playlists, an artist's whole discography or single songs, in original quality or transcoded
 - **Organize**: multi-select (queue, playlist or download in batch), star ratings, pinned items, play history
 - **Your year's Wrapped**: stories of your year and a shareable poster of your top artists, songs, minutes and genre, all made on the phone
 
-### Personalization
+</details>
+
+<details>
+<summary><b>Personalization</b>: themes, Home and player layout, tablets, 15 languages</summary>
 
 - **Themes**: dark, light, the phone's own or on a schedule, with a palette of accent colors, one of your own or your wallpaper's (Material You)
 - **Make it yours**: reorder and show/hide Home sections, chips and tabs, app fonts, lyrics size, mini player buttons, swipe actions and more
 - **Landscape and tablet layouts**
 - **Updates from the app**: it tells you when a new version is out and installs it, with what's new
 - **In 15 languages**, see [Translations](#translations)
+
+</details>
 
 ## FAQ
 
