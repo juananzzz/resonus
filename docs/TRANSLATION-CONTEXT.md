@@ -153,7 +153,6 @@ you are actually typing into, which is easier than reading it here.
 | `Radio updated` |  |
 | `Rate` | Verb: give it stars. Used for a song and for an artist. Not "bitrate" |
 | `Rating` | The stars given to the song. Not a bitrate, not a review |
-| `Recents` | Library section and its sort order: recently opened items |
 | `Refresh this radio` | Radio menu: changes the radio's songs for a new selection |
 | `Remote only` | Option in a Jam: this phone plays nothing, it adds songs and votes. Also said of whoever joined that way. Keep it short: it is a button |
 | `Remove from playlist` | Menu action: take this song out of the playlist it was opened from |
@@ -355,7 +354,6 @@ you are actually typing into, which is easier than reading it here.
 | `Couldn't load playlists.` | Error on the screen, with a Retry button |
 | `Downloaded` | Badge on something whose files are on the phone |
 | `Explore` | The tab holding everything the server has: all albums, artists, songs, genres, stations and folders |
-| `Find a playlist` | The search box's placeholder on that screen |
 | `Music` | The name given to the server's folder when it does not have one of its own, browsing by folder |
 | `No playlists yet` | Empty state heading |
 | `Only downloaded` | What a screen reader says for the filter button that leaves only downloaded music. On or off |
@@ -1559,6 +1557,7 @@ you are actually typing into, which is easier than reading it here.
 | `Export` | Get the downloaded file itself out of the app, as a file. Not the same as `Share`, which makes a link on the server |
 | `Exporting…` | The file is being copied out |
 | `Favorites` | The songs, albums and artists you starred |
+| `Find a playlist` | The search box's placeholder on that screen |
 | `Find in playlist` | Placeholder of the search box hidden above a tracklist, for finding a song within it |
 | `Hide password` |  |
 | `Hold to go back to {tab}` | The hint on holding the back arrow. `{tab}` is Home, Search or Library |
@@ -1598,6 +1597,7 @@ you are actually typing into, which is easier than reading it here.
 | `Rate {n} stars` | Read out by the screen reader for each star. `{n}` is which star it is |
 | `Recently added` | A sort order, and a section: newest first (in Favorites, last favorited first) |
 | `Recently played` | A sort order and a chip: by when they were last played |
+| `Recents` | Library section and its sort order: recently opened items |
 | `Refresh` | Ask the server for this playlist again, in case it changed elsewhere. Also the button under suggested tracks to regenerate them, and on a podcast show the action that reads its feed again from the publisher |
 | `Refresh ({when} ago)` | The podcast show's ⋯ sheet, the same action as `Refresh`, wearing the moment of the last feed read in parentheses. `{when}` arrives already coarse — `2 h`, `5 d`, `< 1 min` — so your language only has to put it in brackets and say the equivalent of `ago` the way it does: the words are the whole question, the number and its unit are already settled. The moment is when the show's episodes were written to the device, which is what tells the eye whether pressing is worth it at all. Languages whose word for that goes before the time can move `{when}` to the end. |
 | `Remove` | Take something out of a list. Deleting for good is `Delete` |

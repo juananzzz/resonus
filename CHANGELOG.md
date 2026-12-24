@@ -17,6 +17,7 @@ Releases before 0.2.1 are only listed on the
 - Player: the cover can be a vinyl, a CD, a CD case or a cassette, moving with the music or still. In Settings › Player › Cover art.
 - Your library: albums, playlists and Favorites show how many songs are done and the percentage while they download.
 - Downloads in progress: everything being downloaded in one place, to stop it or retry what failed, from Your library or Settings › Downloads.
+- Add to a playlist: with more than a few playlists there is a search, and the ones you added to last are on top.
 - The download button in albums, playlists, artists, genres and podcasts fills up as a ring, with how many songs are done, and no longer pushes the buttons beside it.
 - Downloads continue where they were if the app closes, or if the Wi-Fi or the server goes away.
 - Albums in Explore, genres and discographies show which ones are downloaded.

@@ -54,6 +54,7 @@ import { checkAutoUrlNow, initAutoUrl } from '@/store/autoUrl';
 import { anyDownloads, settleMovedAlbums, useDownloads } from '@/store/downloads';
 import { useEqualizer } from '@/store/equalizer';
 import { useLastPlayed } from '@/store/lastPlayed';
+import { useRecentPlaylists } from '@/store/recentPlaylists';
 import { useLibraries } from '@/store/libraries';
 import { useLibraryMirror } from '@/store/libraryMirror';
 import { initNetworkType } from '@/store/networkType';
@@ -283,6 +284,7 @@ export default function RootLayout() {
       usePlayHistory.getState().hydrate();
       useSortPrefs.getState().hydrate();
       void useLastPlayed.getState().hydrate();
+      void useRecentPlaylists.getState().hydrate();
       void usePins.getState().hydrate();
       void useAutoDownloads.getState().hydrate();
       // The queues that were listened to: Home draws its shelf from these, so

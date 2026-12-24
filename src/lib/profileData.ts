@@ -32,6 +32,7 @@ const SCOPED_KEYS = [
   'resonus.settings.ratingShown',
   'resonus.pins',
   'resonus.lastPlayed',
+  'resonus.recentPlaylists',
   'resonus.autodl',
   'resonus.localFavorites',
   'resonus.localPlaylists',

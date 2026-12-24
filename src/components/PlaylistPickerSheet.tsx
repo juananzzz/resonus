@@ -11,7 +11,7 @@
 import Icon from '@/components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import Animated, {
@@ -33,18 +33,22 @@ import {
 } from '@/api/data';
 import { Grabber, SheetModal } from '@/components/SheetModal';
 import { haptic } from '@/lib/haptics';
+import { playlistChoice } from '@/lib/playlistChoice';
 import { membershipOf, type Membership } from '@/lib/playlistMembership';
+import { useInsets } from '@/hooks/useInsets';
 import { useScreenSize } from '@/hooks/useScreenSize';
-import { type Song } from '@/api/subsonic';
+import { type Playlist, type Song } from '@/api/subsonic';
 import { songsLabel, useT } from '@/i18n';
 import { useAutoDownloads } from '@/store/autoDownloads';
 import { usePlaylistPicker } from '@/store/playlistPicker';
+import { useRecentPlaylists } from '@/store/recentPlaylists';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed } from '@/theme';
 import { motion } from '@/theme/motion';
 import { Cover } from './Cover';
 import { Dialog } from './Dialog';
+import { SearchBox } from './SearchBox';
 
 /** Maximum height of the playlist list: proportional to the screen so it
  *  doesn't look cramped on large phones (previously a fixed 400), and read
@@ -52,6 +56,9 @@ import { Dialog } from './Dialog';
 function playlistsMaxH(height: number): number {
   return Math.round(height * 0.6);
 }
+
+/** The sheet's own title, new playlist and search rows, over the list. */
+const ABOVE_LIST = 210;
 
 /** Passes its size a little and settles. */
 const CHECK_IN = Easing.out(Easing.back(2));
@@ -129,6 +136,11 @@ export function PlaylistPickerSheet({
   // A row the user has tapped knows better than a fetch still on its way.
   const tapped = useRef(new Set<string>());
   const opening = useRef(0);
+  const insets = useInsets();
+  const [query, setQuery] = useState('');
+  /** As they were on opening: a tap must not move the rows under the finger. */
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+  const [keyboard, setKeyboard] = useState(0);
 
   const { data: playlists, isLoading } = useQuery({
     queryKey: ['playlists'],
@@ -140,11 +152,17 @@ export function PlaylistPickerSheet({
     () => (playlists ?? []).filter((p) => p.id !== excludeId && canEditPlaylist(p)),
     [playlists, excludeId],
   );
+  const { searchable, recent, rest } = useMemo(
+    () => playlistChoice(targets, recentIds, query),
+    [targets, recentIds, query],
+  );
   const wanted = useMemo(() => [...new Set((songs ?? []).map((s) => s.id))], [songs]);
 
   useEffect(() => {
     setPresent({});
     setBusy({});
+    setQuery('');
+    setRecentIds(useRecentPlaylists.getState().ids);
     asked.current = new Set();
     tapped.current = new Set();
     return () => {
@@ -178,6 +196,17 @@ export function PlaylistPickerSheet({
     });
   }, [visible, targets, wanted]);
 
+  useEffect(() => {
+    if (!visible) return;
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setKeyboard(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
+    return () => {
+      show.remove();
+      hide.remove();
+      setKeyboard(0);
+    };
+  }, [visible]);
+
   if (!songs || songs.length === 0) return null;
 
   function refreshAfter(playlistId: string) {
@@ -188,6 +217,7 @@ export function PlaylistPickerSheet({
   async function add(playlistId: string, adding: Song[]) {
     await addSongsToPlaylist(playlistId, adding);
     refreshAfter(playlistId);
+    useRecentPlaylists.getState().touch(playlistId);
     // If the list has auto-download, fetch the newly added songs now.
     void useAutoDownloads.getState().reconcile(playlistId, true);
   }
@@ -238,6 +268,53 @@ export function PlaylistPickerSheet({
     }
   }
 
+  function row(p: Playlist) {
+    const ids = present[p.id];
+    const state = ids ? membershipOf(ids, wanted) : null;
+    return (
+      <Pressable
+        key={p.id}
+        style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+        disabled={!ids}
+        accessibilityRole="checkbox"
+        accessibilityState={{
+          checked: state === 'some' ? 'mixed' : state === 'all',
+          disabled: !ids,
+        }}
+        onPress={() => toggle(p.id)}
+      >
+        <Cover uri={coverArtUrl(p.coverArt ?? p.id, COVER.thumb)} size={40} />
+        <View style={styles.rowBody}>
+          <Text style={styles.rowName} numberOfLines={1}>
+            {p.name}
+          </Text>
+          {state === 'some' ? (
+            <Text style={styles.rowCount} numberOfLines={1}>
+              {t('{n} of {songs}', {
+                n: ids!.length,
+                songs: songsLabel(wanted.length, lang),
+              })}
+            </Text>
+          ) : null}
+        </View>
+        {!ids ? (
+          <ActivityIndicator size="small" color={colors.textMuted} />
+        ) : (
+          <Mark state={state ?? 'none'} tapped={!!busy[p.id]} />
+        )}
+      </Pressable>
+    );
+  }
+
+  // Of one height while searching, or the sheet would jump with every letter.
+  const maxH = playlistsMaxH(screenH);
+  const listH =
+    keyboard > 0 && !creating
+      ? { height: Math.max(120, Math.min(maxH, screenH - insets.top - keyboard - ABOVE_LIST)) }
+      : query.trim()
+        ? { height: maxH }
+        : { maxHeight: maxH };
+
   return (
     <SheetModal
       visible={visible}
@@ -255,7 +332,8 @@ export function PlaylistPickerSheet({
         <Dialog
           visible={creating}
           title={t('New playlist')}
-          input={{ placeholder: t('Playlist name') }}
+          // Searched for and not there: the name is already typed.
+          input={{ placeholder: t('Playlist name'), initialValue: rest.length === 0 ? query.trim() : '' }}
           confirmLabel={t('Create')}
           onCancel={() => setCreating(false)}
           onConfirm={createAndAdd}
@@ -280,8 +358,16 @@ export function PlaylistPickerSheet({
                 <View style={styles.divider} />
               </View>
             </GestureDetector>
+            {searchable ? (
+              <SearchBox
+                placeholder={t('Find a playlist')}
+                value={query}
+                onChangeText={setQuery}
+                style={styles.search}
+              />
+            ) : null}
             <GestureDetector gesture={makePan().enabled(atTop)}>
-              <View style={{ maxHeight: playlistsMaxH(screenH) }}>
+              <View style={listH}>
                 <Pressable
                   style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
                   onPress={() => setCreating(true)}
@@ -295,50 +381,25 @@ export function PlaylistPickerSheet({
                   <ActivityIndicator style={{ marginVertical: spacing.lg }} color={colors.accent} />
                 ) : (
                   <ScrollView
+                    keyboardShouldPersistTaps="handled"
                     scrollEventThrottle={16}
                     onScroll={(e) => setAtTop(e.nativeEvent.contentOffset.y <= 0)}
                   >
-                    {targets.map((p) => {
-                      const ids = present[p.id];
-                      const state = ids ? membershipOf(ids, wanted) : null;
-                      return (
-                        <Pressable
-                          key={p.id}
-                          style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
-                          disabled={!ids}
-                          accessibilityRole="checkbox"
-                          accessibilityState={{
-                            checked: state === 'some' ? 'mixed' : state === 'all',
-                            disabled: !ids,
-                          }}
-                          onPress={() => toggle(p.id)}
-                        >
-                          <Cover uri={coverArtUrl(p.coverArt ?? p.id, COVER.thumb)} size={40} />
-                          <View style={styles.rowBody}>
-                            <Text style={styles.rowName} numberOfLines={1}>
-                              {p.name}
-                            </Text>
-                            {state === 'some' ? (
-                              <Text style={styles.rowCount} numberOfLines={1}>
-                                {t('{n} of {songs}', {
-                                  n: ids!.length,
-                                  songs: songsLabel(wanted.length, lang),
-                                })}
-                              </Text>
-                            ) : null}
-                          </View>
-                          {!ids ? (
-                            <ActivityIndicator size="small" color={colors.textMuted} />
-                          ) : (
-                            <Mark state={state ?? 'none'} tapped={!!busy[p.id]} />
-                          )}
-                        </Pressable>
-                      );
-                    })}
+                    {recent.length > 0 ? <Text style={styles.section}>{t('Recents')}</Text> : null}
+                    {recent.map(row)}
+                    {recent.length > 0 && rest.length > 0 ? (
+                      <Text style={styles.section}>{t('Playlists')}</Text>
+                    ) : null}
+                    {rest.map(row)}
+                    {query.trim() && rest.length === 0 ? (
+                      <Text style={styles.none}>{t('No results for “{q}”', { q: query.trim() })}</Text>
+                    ) : null}
                   </ScrollView>
                 )}
               </View>
             </GestureDetector>
+            {/* A Modal does not rise over the keyboard on its own on Android. */}
+            <View style={{ height: creating ? 0 : keyboard }} />
           </>
         );
       }}
@@ -352,6 +413,9 @@ const styles = themed((colors) => ({
   // the frame's `Grabber` - inside the drag around this sheet's header, which is
   // where the header's drag has the gesture.
   title: { color: colors.text, fontSize: fontSize.md, fontWeight: '500', paddingBottom: spacing.md },
+  search: { marginVertical: spacing.sm },
+  section: { color: colors.textMuted, fontSize: fontSize.sm, marginTop: spacing.md },
+  none: { color: colors.textMuted, fontSize: fontSize.md, paddingVertical: spacing.lg },
   divider: { height: 1, backgroundColor: colors.border, marginBottom: spacing.sm },
   row: {
     flexDirection: 'row',
