@@ -31,7 +31,7 @@ const GROUPS: { key: Group; title: string }[] = [
 /** The search box and the gap under it. */
 const SEARCH_H = 44 + spacing.md;
 
-/** `asTab`: shown as the Settings tab (see `(tabs)/options`), with no way back. */
+/** `asTab`: shown as the Settings tab (see `(tabs)/options`). */
 export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else.
@@ -203,11 +203,13 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
       <Text accessibilityRole="header" style={styles.hiddenTitle}>
         {t('Settings')}
       </Text>
-      {asTab ? <View style={styles.topGap} /> : (
-        <View style={styles.backRow}>
-          <BackChevron size={28} />
-        </View>
-      )}
+      <View style={styles.backRow}>
+        <BackChevron
+          size={28}
+          // As a tab it may be the one the app opened on, with nothing behind.
+          onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))}
+        />
+      </View>
       {/* The same centred pane every other settings screen gets from
           `SettingsPage`; this one draws its own header, so it says it here. */}
       <View style={settingsStyles.pane}>
@@ -304,8 +306,8 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
 const styles = themed((colors) => ({
   // Read out, not drawn: zero-sized and see-through, off the layout.
   hiddenTitle: { position: 'absolute', width: 1, height: 1, opacity: 0 },
-  topGap: { height: spacing.md },
-  backRow: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  // As tall as the other screens' top bar, so the arrow does not move between them.
+  backRow: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, alignItems: 'flex-start' },
   noHits: { color: colors.textMuted, fontSize: fontSize.sm, textAlign: 'center', marginTop: spacing.xl },
   flex: { flex: 1 },
   sectionRow: {

@@ -1,6 +1,6 @@
 /**
  * Settings as a tab (Settings › Appearance › Navigation bar, off by default):
- * the same screen the gear on Home opens, with no back arrow.
+ * the same screen the gear on Home opens.
  */
 import SettingsScreen from '../settings/index';
 
