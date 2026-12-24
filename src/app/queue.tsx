@@ -45,6 +45,7 @@ import { songsLabel, useT } from '@/i18n';
 import { guestsLine } from '@/lib/artistSeparators';
 import { formatTotalDuration } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
+import { listeners } from '@/lib/jam';
 import { reorderListPerf } from '@/lib/listPerf';
 import { useAuthStore } from '@/store/auth';
 import { mixSeedOf, SOURCE_FAVORITES, SOURCE_HISTORY, usePlayerStore } from '@/store/player';
@@ -502,7 +503,7 @@ export default function QueueScreen() {
           </Text>
           {jamRole !== 'off' ? (
             <Text style={styles.headerSub} numberOfLines={1}>
-              {t('{count} listening', { count: jamMembers?.length ?? 1 })}
+              {t('{count} listening', { count: listeners(jamMembers) || 1 })}
             </Text>
           ) : upcoming.length > 0 && totalSec > 0 ? (
             <Text style={styles.headerSub} numberOfLines={1}>

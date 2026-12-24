@@ -52,6 +52,7 @@ import { groupArtistAlbums, RELEASE_GROUP_TITLE } from '@/lib/releaseGroups';
 import { listPerf } from '@/lib/listPerf';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, groupDownloadState, useDownloads } from '@/store/downloads';
+import { usePlaying } from '@/store/jam';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { usePlaylistPicker } from '@/store/playlistPicker';
 import { useSettings } from '@/store/settings';
@@ -119,7 +120,7 @@ export default function ArtistScreen() {
   const playing = usePlayerStore(currentSong);
   const playQueue = usePlayerStore((s) => s.playQueue);
   const showListArtwork = useSettings((s) => s.showListArtwork);
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const isPlaying = usePlaying();
   const sourceHref = usePlayerStore((s) => s.sourceHref);
   const togglePlay = usePlayerStore((s) => s.toggle);
   const playerShuffle = usePlayerStore((s) => s.shuffle);

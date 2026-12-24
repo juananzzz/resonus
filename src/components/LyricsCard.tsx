@@ -49,6 +49,7 @@ import { lyricBlurRadius, WORD_SWEEP_LEAD_MS } from '@/lib/lyricMotion';
 import { lyricsShareText } from '@/lib/lyricShare';
 import { clamp01, hasGapAfter, hasIntroGap, lineEndMs } from '@/lib/lyricSweep';
 import { pushOnce } from '@/lib/pushOnce';
+import { usePlaying } from '@/store/jam';
 import { currentSong, usePlayerStore } from '@/store/player';
 import {
   LYRICS_SIZE_POINTS,
@@ -667,7 +668,7 @@ const GAP_CLOCK_RUNWAY_MS = 1200;
 /** List-level song clock for the gap leaders, mirroring the karaoke words. */
 function useGapClock(): SharedValue<number> {
   const positionSec = usePlayerStore((s) => s.positionSec);
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const isPlaying = usePlaying();
   const speed = usePlayerStore((s) => s.speed);
   const clockMs = useSharedValue(positionSec * 1000);
   useEffect(() => {

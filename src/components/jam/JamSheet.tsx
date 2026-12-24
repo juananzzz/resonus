@@ -23,7 +23,7 @@ import { JamQr } from '@/components/jam/JamQr';
 import { SheetModal } from '@/components/SheetModal';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { CODE_LENGTH, type JamAdd, type JamControl, jamLink, type JamMember, readCode } from '@/lib/jam';
+import { CODE_LENGTH, type JamAdd, type JamControl, jamLink, type JamMember, listeners, readCode } from '@/lib/jam';
 import { pushOnce } from '@/lib/pushOnce';
 import { useAuthStore } from '@/store/auth';
 import { DELAY_MAX, jamName, type JamOptions, useJam } from '@/store/jam';
@@ -172,6 +172,29 @@ function Choice<T extends string>({
   );
 }
 
+/** Whether this phone sounds, or is there to add and vote. */
+function Sound({ remote, onChange }: { remote: boolean; onChange: (remote: boolean) => void }) {
+  const t = useT();
+  return (
+    <>
+      <Choice<'here' | 'remote'>
+        label={t('On this phone')}
+        value={remote ? 'remote' : 'here'}
+        onChange={(v) => onChange(v === 'remote')}
+        options={[
+          { value: 'here', label: t('Listen here') },
+          { value: 'remote', label: t('Remote only') },
+        ]}
+      />
+      {remote ? (
+        <Text style={[styles.hint, { marginTop: spacing.sm }]}>
+          {t('Add songs and vote without playing them on this phone.')}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
 function RuleList({ value, onChange }: { value: JamOptions; onChange: (v: Partial<JamOptions>) => void }) {
   const t = useT();
   return (
@@ -298,7 +321,7 @@ function Delay() {
 
 function End({ close }: { close: Close }) {
   const t = useT();
-  const count = useJam((s) => s.state?.members.length ?? 1);
+  const count = useJam((s) => listeners(s.state?.members));
   return (
     <>
       <Text style={styles.title}>{t('End the Jam?')}</Text>
@@ -334,6 +357,7 @@ function Join({ close }: { close: Close }) {
   const given = useJamSheet((s) => s.code);
   const [text, setText] = useState(given);
   const [error, setError] = useState<string | null>(null);
+  const [remote, setRemote] = useState(false);
   const busy = useJam((s) => s.busy);
   const join = (typed: string) => {
     const code = readCode(typed);
@@ -343,7 +367,7 @@ function Join({ close }: { close: Close }) {
     haptic('light');
     void useJam
       .getState()
-      .join(code)
+      .join(code, remote)
       .then((problem) => {
         if (problem) setError(problem);
         else if (useJam.getState().role !== 'off') close(() => pushOnce('/player'));
@@ -374,6 +398,7 @@ function Join({ close }: { close: Close }) {
         onSubmitEditing={() => join(text)}
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Sound remote={remote} onChange={setRemote} />
       <View style={styles.stack}>
         <Button label={t('Join')} icon="people-outline" busy={busy} disabled={!readCode(text)} onPress={() => join(text)} />
       </View>
@@ -433,16 +458,18 @@ function People({ close, onTop }: { close: Close; onTop: OnTop }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const username = useAuthStore((s) => s.auth?.username);
   const delayMs = useJam((s) => s.delayMs);
+  const remote = useJam((s) => s.remote);
   if (!state) return null;
   const members = state.members;
   const sub = (m: JamMember) => {
     if (m.key === state.lead) return t('Leading');
+    if (m.remote) return t('Remote only');
     if (m.paused) return t('Paused');
     return t('Listening');
   };
   return (
     <>
-      <Text style={styles.title}>{t('{count} listening', { count: members.length })}</Text>
+      <Text style={styles.title}>{t('{count} listening', { count: listeners(members) })}</Text>
       <ScrollView
         // Half a row at the end, which is what says there are more.
         style={{ maxHeight: Math.max(110, Math.min(368, room - 214)) }}
@@ -475,17 +502,19 @@ function People({ close, onTop }: { close: Close; onTop: OnTop }) {
               </Pressable>
               {chosen === m.key && role === 'lead' ? (
                 <View style={styles.actions}>
-                  <Pressable
-                    style={styles.action}
-                    accessibilityRole="button"
-                    onPress={() => {
-                      close();
-                      void useJam.getState().handOver(m.key);
-                    }}
-                  >
-                    <Icon name="headset-outline" size={20} color={colors.text} />
-                    <Text style={styles.actionText}>{t('Let {name} lead', { name: jamName(m.user) })}</Text>
-                  </Pressable>
+                  {m.remote ? null : (
+                    <Pressable
+                      style={styles.action}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        close();
+                        void useJam.getState().handOver(m.key);
+                      }}
+                    >
+                      <Icon name="headset-outline" size={20} color={colors.text} />
+                      <Text style={styles.actionText}>{t('Let {name} lead', { name: jamName(m.user) })}</Text>
+                    </Pressable>
+                  )}
                   {m.user !== username ? (
                     <Pressable
                       style={styles.action}
@@ -511,11 +540,16 @@ function People({ close, onTop }: { close: Close; onTop: OnTop }) {
           <Text style={styles.actionText}>{t('Jam settings')}</Text>
         </Pressable>
       ) : null}
-      <Pressable style={styles.action} accessibilityRole="button" onPress={() => open('delay')}>
-        <Icon name="bluetooth" size={20} color={colors.text} />
-        <Text style={[styles.actionText, { flex: 1 }]}>{t('Speaker delay')}</Text>
-        {delayMs !== 0 ? <Text style={styles.hint}>{signed(delayMs)}</Text> : null}
-      </Pressable>
+      {role === 'guest' ? (
+        <Sound remote={remote} onChange={(on) => useJam.getState().setRemote(on)} />
+      ) : null}
+      {remote ? null : (
+        <Pressable style={styles.action} accessibilityRole="button" onPress={() => open('delay')}>
+          <Icon name="bluetooth" size={20} color={colors.text} />
+          <Text style={[styles.actionText, { flex: 1 }]}>{t('Speaker delay')}</Text>
+          {delayMs !== 0 ? <Text style={styles.hint}>{signed(delayMs)}</Text> : null}
+        </Pressable>
+      )}
       <View style={styles.pair}>
         <View style={{ flex: 1 }}>
           <Button label={t('Invite')} icon="people-outline" kind="second" onPress={() => open('invite')} />

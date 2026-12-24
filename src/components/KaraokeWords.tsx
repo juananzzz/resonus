@@ -30,6 +30,7 @@ import {
 } from '@/lib/lyricMotion';
 import { clamp01 } from '@/lib/lyricSweep';
 import { wordGroups } from '@/lib/lyricWords';
+import { usePlaying } from '@/store/jam';
 import { usePlayerStore } from '@/store/player';
 
 const CLOCK_RUNWAY_MS = 1200;
@@ -186,7 +187,7 @@ function ActiveWordFlow({
   inactiveColor,
 }: Omit<KaraokeWordsProps, 'active' | 'centered' | 'paddingVertical'> & { groups: number[][] }) {
   const positionSec = usePlayerStore((s) => s.positionSec);
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const isPlaying = usePlaying();
   const speed = usePlayerStore((s) => s.speed);
   const reduceMotion = useReducedMotion();
   const clockMs = useSharedValue(positionSec * 1000);

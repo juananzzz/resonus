@@ -62,7 +62,7 @@ function JamCard({ room }: { room: Room }) {
   useTheme();
   const t = useT();
   const auth = useAuthStore((s) => s.auth);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'here' | 'remote' | null>(null);
   const id = room.state.cur?.[0];
   const { data: song } = useQuery({
     queryKey: ['jamSong', id],
@@ -73,12 +73,12 @@ function JamCard({ room }: { room: Room }) {
   // The whole card, also on a phone on its side: narrower, its edge showed.
   const wide = Math.max(400, useWindowDimensions().width);
   const name = t("{name}'s Jam", { name: jamName(leaderOf(room.state)?.user ?? room.host) });
-  const join = async () => {
+  const join = async (remote = false) => {
     if (busy) return;
     haptic('light');
-    setBusy(true);
-    const problem = await useJam.getState().join(room.code);
-    setBusy(false);
+    setBusy(remote ? 'remote' : 'here');
+    const problem = await useJam.getState().join(room.code, remote);
+    setBusy(null);
     if (problem) useToast.getState().show(problem);
     else pushOnce('/player');
   };
@@ -87,6 +87,9 @@ function JamCard({ room }: { room: Room }) {
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
       accessibilityLabel={`${name}. ${t('Join')}`}
+      // A button inside a button is not one for a screen reader.
+      accessibilityActions={[{ name: 'remote', label: t('Remote only') }]}
+      onAccessibilityAction={() => void join(true)}
       onPress={() => void join()}
     >
       {song ? (
@@ -108,13 +111,27 @@ function JamCard({ room }: { room: Room }) {
         {song ? [song.title, song.artist].filter(Boolean).join(' · ') : ' '}
       </Text>
       <View style={styles.foot}>
-        <JamAvatars users={room.state.members.map((m) => m.user)} size={30} ring="#17171c" />
-        <View style={styles.join}>
-          {busy ? (
-            <ActivityIndicator size="small" color="#141619" />
-          ) : (
-            <Text style={styles.joinText}>{t('Join')}</Text>
-          )}
+        <JamAvatars users={room.state.members.map((m) => m.user)} size={30} max={3} ring="#17171c" />
+        <View style={styles.ways}>
+          <Pressable
+            style={({ pressed }) => [styles.join, styles.remote, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            accessibilityHint={t('Add songs and vote without playing them on this phone.')}
+            onPress={() => void join(true)}
+          >
+            {busy === 'remote' ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <Text style={[styles.joinText, { color: '#fff' }]} numberOfLines={1}>{t('Remote only')}</Text>
+            )}
+          </Pressable>
+          <View style={styles.join}>
+            {busy === 'here' ? (
+              <ActivityIndicator size="small" color="#141619" />
+            ) : (
+              <Text style={styles.joinText}>{t('Join')}</Text>
+            )}
+          </View>
         </View>
       </View>
     </Pressable>
@@ -138,6 +155,8 @@ const styles = themed(() => ({
   title: { color: '#fff', fontSize: fontSize.xl, fontWeight: '500', letterSpacing: tracking.title, marginTop: 2 },
   song: { color: '#ffffffd9', fontSize: fontSize.sm, marginTop: 2 },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md },
+  ways: { flexDirection: 'row', gap: spacing.sm, flexShrink: 1, marginLeft: spacing.sm },
+  remote: { backgroundColor: '#ffffff2e', flexShrink: 1, paddingHorizontal: spacing.md },
   join: {
     minWidth: 84,
     height: 38,

@@ -9,7 +9,7 @@ import { JamAvatars } from '@/components/jam/JamAvatars';
 import { useT } from '@/i18n';
 import { formatDuration } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { REACTIONS, targetPosition } from '@/lib/jam';
+import { listeners, REACTIONS, targetPosition } from '@/lib/jam';
 import { type JamFloat, jamName, jamNow, useJam } from '@/store/jam';
 import { openJamSheet } from '@/store/jamSheet';
 import { currentSong, usePlayerStore } from '@/store/player';
@@ -86,7 +86,7 @@ export function JamCoverPeople({ ring, inside }: { ring: string; inside: boolean
       style={[styles.people, inside && { bottom: spacing.md, right: spacing.md }]}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel={t('{count} listening', { count: members.length })}
+      accessibilityLabel={t('{count} listening', { count: listeners(members) })}
       onPress={openJamSheet}
     >
       <JamAvatars users={members.map((m) => m.user)} size={38} ring={ring} />

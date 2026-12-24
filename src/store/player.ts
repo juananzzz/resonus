@@ -4582,6 +4582,30 @@ export const jamDeck = {
     return loadIndex(0, playing);
   },
 
+  /** Stops for good, and leaves on screen what there was: a queue empty even
+   *  for a moment closes the player. */
+  unload() {
+    const { queue, index, source, positionSec, durationSec } = usePlayerStore.getState();
+    void usePlayerStore.getState().reset(); // done in one go, nothing to wait for
+    attachAppState();
+    usePlayerStore.setState({ queue, index, source, positionSec, durationSec });
+  },
+
+  /** On screen only: nothing is loaded, so nothing is asked of the server. */
+  show(songs: Song[], positionSec: number, source: string) {
+    usePlayerStore.setState({
+      queue: songs,
+      index: 0,
+      queuedCount: 0,
+      source,
+      sourceHref: null,
+      positionSec,
+      durationSec: songs[0]?.duration ?? 0,
+      isPlaying: false,
+      isBuffering: false,
+    });
+  },
+
   /** To the millisecond, straight from the player; null while it has no answer. */
   position(): number | null {
     if (remoteKind()) return usePlayerStore.getState().positionSec;

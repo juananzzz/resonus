@@ -13,6 +13,7 @@ import {
   heirs,
   isJamList,
   jamLink,
+  listeners,
   type JamState,
   listName,
   newCode,
@@ -78,7 +79,7 @@ describe('what is written', () => {
     assert.deepEqual(parseState(writeState(state({ reacts })))!.reacts, reacts);
     assert.deepEqual(parseState(writeState(state({ reacts: [['b', 1, 99, 1]] })))!.reacts, []);
     const post = { votes: ['s2'], asks: [{ n: 1, add: 's9' }], paused: true, reacts: [[1, 0]] as [number, number][] };
-    assert.deepEqual(parsePost(writePost(post)), { v: 1, ...post });
+    assert.deepEqual(parsePost(writePost(post)), { v: 1, ...post, remote: undefined });
   });
   it('never grows past what a comment takes, and loses the far songs first', () => {
     const next = Array.from({ length: 80 }, (_, i) => [`${i}`.padStart(32, 'x'), 'somebody-with-a-long-name', 3] as [string, string, number]);
@@ -122,6 +123,16 @@ describe('finding a Jam', () => {
     assert.ok(takeOverAfter(s, 'c')! < takeOverAfter({ ...s, playing: false }, 'c')!);
     assert.equal(takeOverAfter(s, 'aaaaaa'), null);
     assert.equal(takeOverAfter(s, 'x'), null);
+  });
+  it('never leaves a remote leading, nor counts it as listening', () => {
+    const m = (key: string, remote?: boolean) => ({ key, user: key, list: key, ack: 0, paused: remote, remote });
+    const members = [m('aaaaaa'), m('b', true), m('c')];
+    const s = { ...state(), members };
+    assert.deepEqual(heirs(s).map((x) => x.key), ['c']);
+    assert.equal(takeOverAfter(s, 'b'), null);
+    assert.equal(listeners(members), 2);
+    assert.equal(parsePost(writePost({ votes: [], asks: [], paused: true, remote: true }))?.remote, true);
+    assert.equal(parsePost(writePost({ votes: [], asks: [] }))?.remote, undefined);
   });
   it('reads the nanoseconds of the server', () => {
     assert.equal(serverTime('2026-12-22T10:00:00.123456789Z'), Date.UTC(2026, 11, 22, 10, 0, 0, 123));

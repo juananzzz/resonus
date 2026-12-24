@@ -41,6 +41,8 @@ export interface JamMember {
   /** The last request of its that was dealt with. */
   ack: number;
   paused?: boolean;
+  /** In it without sound: adds and votes, and is never the one to lead. */
+  remote?: boolean;
 }
 
 export interface JamState {
@@ -93,6 +95,8 @@ export interface JamPost {
   votes: string[];
   asks: JamRequest[];
   paused?: boolean;
+  /** Goes with `paused`, which is all a version from before this reads. */
+  remote?: boolean;
   /** This phone's latest reactions: number and which. */
   reacts?: [n: number, which: number][];
 }
@@ -193,6 +197,7 @@ export function parsePost(comment: string | undefined): JamPost | null {
     votes: p.votes.filter((id) => typeof id === 'string'),
     asks: p.asks.filter((a) => !!a && Number.isFinite(a.n)),
     paused: p.paused === true || undefined,
+    remote: p.remote === true || undefined,
     reacts: Array.isArray(p.reacts)
       ? p.reacts.filter((r) => Array.isArray(r) && Number.isFinite(r[0]) && r[1] in REACTIONS)
       : undefined,
@@ -257,10 +262,16 @@ const SILENT_PAUSED_MS = 5 * 60_000;
 /** Between one candidate and the next, which gives the first time to show. */
 const NEXT_IN_LINE_MS = 8000;
 
-/** Who would lead if the leader went: whoever is listening, in order of arrival. */
+/** Who would lead if the leader went: whoever is listening, in order of arrival.
+ *  Never a remote, which would start to sound in somebody's pocket. */
 export function heirs(s: Pick<JamState, 'lead' | 'members'>): JamMember[] {
-  const others = s.members.filter((m) => m.key !== s.lead);
+  const others = s.members.filter((m) => m.key !== s.lead && !m.remote);
   return [...others.filter((m) => !m.paused), ...others.filter((m) => m.paused)];
+}
+
+/** How many of them are hearing it. */
+export function listeners(members: JamMember[] | undefined): number {
+  return (members ?? []).filter((m) => !m.remote).length;
 }
 
 /** How long a silence of the leader's this phone waits before taking over. */

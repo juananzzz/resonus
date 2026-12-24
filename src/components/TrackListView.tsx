@@ -50,6 +50,7 @@ import { haptic } from '@/lib/haptics';
 import { listPerf, reorderListPerf } from '@/lib/listPerf';
 import { applyDrag } from '@/lib/listOrder';
 import { useArtistPicker } from '@/store/artistPicker';
+import { usePlaying } from '@/store/jam';
 import { usePlayerStore } from '@/store/player';
 import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, tracking } from '@/theme';
 import { motion } from '@/theme/motion';
@@ -344,7 +345,7 @@ export function TrackListView({
   // player's own play/pause then, rather than starting the list over.
   const pathname = usePathname();
   const isSource = usePlayerStore((s) => !!s.sourceHref && s.sourceHref === pathname && s.queue.length > 0);
-  const playing = usePlayerStore((s) => s.isPlaying);
+  const playing = usePlaying();
   const toggle = usePlayerStore((s) => s.toggle);
   const showPause = isSource && playing;
   const pressPlay = () => {

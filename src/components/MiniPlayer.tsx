@@ -26,6 +26,7 @@ import { haptic } from '@/lib/haptics';
 import { router } from 'expo-router';
 import { playerOnTop, revealOffset } from '@/lib/playerReveal';
 import { pushOnce } from '@/lib/pushOnce';
+import { usePlaying } from '@/store/jam';
 import { currentSong, useLiveInfo, usePlayerStore } from '@/store/player';
 import { usePlaylistPicker } from '@/store/playlistPicker';
 import { CONTENT_MAX_WIDTH, useScreenSize } from '@/hooks/useScreenSize';
@@ -72,7 +73,7 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
   // A radio saying what it plays says it here too: down here there is only room
   // for the track and whoever is playing it, so the station stays in the player.
   const live = useLiveInfo(song);
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const isPlaying = usePlaying();
   const isBuffering = usePlayerStore((s) => s.isBuffering);
   const toggle = usePlayerStore((s) => s.toggle);
   const next = usePlayerStore((s) => s.next);

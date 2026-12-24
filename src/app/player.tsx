@@ -71,6 +71,7 @@ import { routeLook } from '@/lib/audioRouteTypes';
 import { formatGroupedDeviceLabel } from '@/lib/format';
 import { applyStarChange, resyncFavorites } from '@/lib/favoritesCache';
 import { haptic } from '@/lib/haptics';
+import { listeners } from '@/lib/jam';
 import { SkipPeek } from '@/components/SkipPeek';
 import { localHttpAvailable } from '@/lib/localHttp';
 import { pushOnce } from '@/lib/pushOnce';
@@ -80,7 +81,7 @@ import { getItem, setItem } from '@/lib/storage';
 import { requestSearchFocus } from '@/lib/tabOrigin';
 import { useArtistPicker } from '@/store/artistPicker';
 import { useAuthStore } from '@/store/auth';
-import { jamAvailable, jamName, leaderOf, useJam } from '@/store/jam';
+import { jamAvailable, jamName, leaderOf, useJam, usePlaying } from '@/store/jam';
 import { openJamSheet } from '@/store/jamSheet';
 import { useJukebox } from '@/store/jukebox';
 import {
@@ -318,7 +319,7 @@ export default function PlayerScreen() {
   const mixSeed = usePlayerStore(mixSeedOf);
   // Set only while what plays is a song someone added to the queue by hand.
   const queuedNow = usePlayerStore(playingQueued);
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const isPlaying = usePlaying();
   const isBuffering = usePlayerStore((s) => s.isBuffering);
   const durationSec = usePlayerStore((s) => s.durationSec);
   const shuffle = usePlayerStore((s) => s.shuffle);
@@ -372,7 +373,8 @@ export default function PlayerScreen() {
   const hasAccount = useAuthStore((s) => !!s.auth);
   const canJam = useAuthStore((s) => jamAvailable(s.auth, s.offline));
   const jamRole = useJam((s) => s.role);
-  const jamCount = useJam((s) => s.state?.members.length ?? 0);
+  const jamCount = useJam((s) => listeners(s.state?.members));
+  const jamRemote = useJam((s) => s.remote);
   const jamLeader = useJam((s) => leaderOf(s.state)?.user ?? '');
   const jamPaused = useJam((s) => s.paused);
   const jamWaiting = useJamWaiting();
@@ -1420,7 +1422,7 @@ export default function PlayerScreen() {
                   {(jamRole === 'lead' ? t('Your Jam') : t("{name}'s Jam", { name: jamName(jamLeader) })).toUpperCase()}
                 </Text>
                 <Text style={[styles.topSource, { color: headerInk }]} numberOfLines={1}>
-                  {jamWaiting ?? t('{count} listening', { count: jamCount })}
+                  {jamWaiting ?? (jamRemote ? t('No sound on this phone') : t('{count} listening', { count: jamCount }))}
                 </Text>
               </>
             ) : sourceLabel ? (

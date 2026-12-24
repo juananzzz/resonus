@@ -19,6 +19,7 @@ import { SeekBar } from '@/components/SeekBar';
 import { useCoverWash, useDominantColor } from '@/hooks/useDominantColor';
 import { useLyrics } from '@/hooks/useLyrics';
 import { useT } from '@/i18n';
+import { usePlaying } from '@/store/jam';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
@@ -32,7 +33,7 @@ export default function LyricsScreen() {
   const t = useT();
   const { width } = useScreenSize();
   const song = usePlayerStore(currentSong);
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const isPlaying = usePlaying();
   const durationSec = usePlayerStore((s) => s.durationSec);
   const toggle = usePlayerStore((s) => s.toggle);
   const previous = usePlayerStore((s) => s.previous);

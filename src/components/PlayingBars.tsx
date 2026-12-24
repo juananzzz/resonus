@@ -22,7 +22,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useAccent } from '@/hooks/useAccent';
-import { usePlayerStore } from '@/store/player';
+import { usePlaying } from '@/store/jam';
 import { radius } from '@/theme';
 import { motion } from '@/theme/motion';
 
@@ -87,7 +87,7 @@ export function PlayingBars({ size = 16, color }: { size?: number; color?: strin
   const accent = useAccent();
   // Subscribed here rather than passed in: the row that draws this is memoised
   // on purpose (#50), and play/pause should repaint four bars, not a list.
-  const playing = usePlayerStore((s) => s.isPlaying);
+  const playing = usePlaying();
   return (
     <View
       style={{

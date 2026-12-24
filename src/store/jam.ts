@@ -150,6 +150,8 @@ interface JamStore {
   votes: string[];
   /** Paused here while the others go on. */
   paused: boolean;
+  /** In somebody's Jam without sound: this phone only adds, votes and asks. */
+  remote: boolean;
   options: JamOptions;
   /** What was asked of the leader and has not happened yet. */
   waiting: JamCommand | null;
@@ -163,7 +165,8 @@ interface JamStore {
   passOn: () => Promise<void>;
   start: (options: JamOptions) => Promise<boolean>;
   /** Null when it went in, else why not. */
-  join: (code: string) => Promise<string | null>;
+  join: (code: string, remote?: boolean) => Promise<string | null>;
+  setRemote: (remote: boolean) => void;
   leave: () => Promise<void>;
   setOptions: (options: Partial<JamOptions>) => void;
   vote: (id: string) => void;
@@ -221,6 +224,8 @@ let loading = false;
 let settleUntil = 0;
 let stoppedAt = 0;
 let correcting = false;
+/** What the player shows was never loaded, after being a remote. */
+let unloaded = false;
 let jumps = { song: '', n: 0, at: 0 };
 /** How long a jump takes to sound on this phone, learnt from the last one. */
 let seekLead = 0.2;
@@ -274,7 +279,8 @@ function ownText(): string {
   return writePost({
     votes: s.votes,
     asks,
-    paused: s.paused || undefined,
+    paused: s.paused || s.remote || undefined,
+    remote: s.remote || undefined,
     reacts: ownReacts.length > 0 ? ownReacts.map((x) => [x.n, x.which]) : undefined,
   });
 }
@@ -463,7 +469,7 @@ async function readAsLeader(mine: Me) {
       reacts.push([at.key, n, which, Math.round(now)]);
       changed = true;
     }
-    seen.push({ key: at.key, user, list: p.id, ack, paused: post.paused });
+    seen.push({ key: at.key, user, list: p.id, ack, paused: post.paused, remote: post.remote });
   }
   if (JSON.stringify(seen) !== JSON.stringify(members)) changed = true;
   members = seen.filter((m) => m.key === mine.key || !out.includes(m.user));
@@ -583,6 +589,12 @@ async function readAsGuest(mine: Me) {
 /** Leads from here on, with everything as the last leader had it. */
 function inherit(state: JamState, rest: Song[] = []) {
   if (useJam.getState().paused) useJam.getState().catchUp();
+  // Handed to a remote by a version that does not know of them.
+  if (useJam.getState().remote) {
+    useJam.setState({ remote: false });
+    const songs = [state.cur, ...state.next].flatMap((x) => (x && useJam.getState().songs[x[0]]) || []);
+    if (songs.length > 0) void loadSong(songs, state.playing);
+  }
   pending = state.pending;
   out = state.out ?? [];
   for (const [id, by] of [...(state.cur ? [state.cur] : []), ...state.next]) if (by) addedBy.set(id, by);
@@ -670,9 +682,15 @@ async function fetchSongs(mine: Me, state: JamState) {
 
 /** Keeps this player where the Jam is. Runs every second and on every change. */
 function follow() {
-  const { state, songs, paused, role } = useJam.getState();
+  const { state, songs, paused, remote, role } = useJam.getState();
   if (role !== 'guest' || !state || loading || handedAt) return;
   const p = usePlayerStore.getState();
+  if (remote) {
+    // Made to sound from outside the Jam (a speaker, the car): it listens now.
+    if (p.isPlaying) useJam.getState().setRemote(false);
+    else showOnly(state, songs);
+    return;
+  }
   if (paused) {
     // Played from the notification or the headphones: that is coming back.
     if (p.isPlaying) useJam.getState().catchUp();
@@ -693,7 +711,7 @@ function follow() {
     pauseHere();
     return;
   }
-  if (here?.id !== song.id) {
+  if (unloaded || here?.id !== song.id) {
     if (here && state.playing && p.isPlaying) {
       // A change of song, which each phone gets to within a moment of the
       // others: this one is about to, or already did.
@@ -740,6 +758,18 @@ function follow() {
   correct(song.id);
 }
 
+/** A remote's player: what the Jam plays and where it is, with nothing loaded. */
+function showOnly(state: JamState, songs: Record<string, Song | null>) {
+  const line = state.cur ? [state.cur, ...state.next] : [];
+  const { i, pos } = expectedAt(state, jamNow(), lengthOf);
+  const queue = line.slice(i).flatMap(([id]) => songs[id] ?? []);
+  if (line[i] && queue[0]?.id !== line[i][0]) return; // not known yet
+  const p = usePlayerStore.getState();
+  const same = p.queue.length === queue.length && p.queue.every((s, n) => s.id === queue[n].id);
+  if (!same) jamDeck.show(queue, pos, tg("{name}'s Jam", { name: leaderName() }));
+  else if (Math.abs(p.positionSec - pos) > 0.2) usePlayerStore.setState({ positionSec: pos });
+}
+
 function correct(id: string) {
   if (Date.now() < settleUntil) return;
   const { state } = useJam.getState();
@@ -779,6 +809,7 @@ function jump(sec: number) {
 async function loadSong(songs: Song[], playing: boolean) {
   const mine = me;
   loading = true;
+  unloaded = false;
   correcting = false;
   stoppedAt = 0;
   try {
@@ -873,8 +904,9 @@ const guest = {
     void push();
   },
   toggle() {
-    const { state, paused } = useJam.getState();
+    const { state, paused, remote } = useJam.getState();
     if (!state) return;
+    if (remote && state.ctl !== 'all') return guest.blocked();
     if (paused) return useJam.getState().catchUp();
     if (state.ctl === 'all') {
       command(state.playing ? 'pause' : 'play');
@@ -957,7 +989,9 @@ function tick() {
 
 /** Paused, nothing would reach this phone in the background without it. */
 function beatWhilePaused() {
-  const need = useJam.getState().role !== 'off' && !usePlayerStore.getState().isPlaying;
+  // A remote in a pocket has nothing to keep up with: it catches up when opened.
+  const { role, remote } = useJam.getState();
+  const need = role !== 'off' && !remote && !usePlayerStore.getState().isPlaying;
   if (need === !!stopBeat) return;
   stopBeat?.();
   stopBeat = need ? startBeat(jamBeat, READ_MS, LOST_PAUSED_MS + 60_000) : null;
@@ -1061,9 +1095,10 @@ function clear() {
   stoppedAt = 0;
   correcting = false;
   judgeSeek = false;
+  unloaded = false;
   fresh = false;
   handedAt = 0;
-  useJam.setState({ role: 'off', code: '', key: '', state: null, songs: {}, votes: [], paused: false, waiting: null, floats: [] });
+  useJam.setState({ role: 'off', code: '', key: '', state: null, songs: {}, votes: [], paused: false, remote: false, waiting: null, floats: [] });
   setGate();
 }
 
@@ -1093,6 +1128,7 @@ export const useJam = create<JamStore>((set, get) => ({
   songs: {},
   votes: [],
   paused: false,
+  remote: false,
   options: { open: true, add: 'all', ctl: 'me' },
   waiting: null,
   floats: [],
@@ -1157,7 +1193,7 @@ export const useJam = create<JamStore>((set, get) => ({
     }
   },
 
-  join: async (code) => {
+  join: async (code, remote = false) => {
     const { auth, offline } = useAuthStore.getState();
     if (!auth || !jamAvailable(auth, offline)) return tg('Jams need a Navidrome server and a connection');
     if (get().busy) return null;
@@ -1172,6 +1208,7 @@ export const useJam = create<JamStore>((set, get) => ({
       if (room.state.out?.includes(auth.username)) return tg('You were removed from the Jam');
       const mine = await openList(auth, code);
       begin(mine);
+      set({ remote });
       leaderList = room.list;
       leaderSeen = room.changed;
       // The song first, so the player has something to show as it opens.
@@ -1196,6 +1233,22 @@ export const useJam = create<JamStore>((set, get) => ({
     } finally {
       set({ busy: false });
     }
+  },
+
+  setRemote: (remote) => {
+    if (get().role !== 'guest' || get().remote === remote || loading) return;
+    if (correcting) jamDeck.nudge(1);
+    correcting = false;
+    wantPlaying = null;
+    stoppedAt = 0;
+    jumps = { song: '', n: 0, at: 0 };
+    set({ remote, paused: false });
+    void push();
+    // Either way: what a remote shows was never loaded, and has to be.
+    unloaded = true;
+    jamDeck.unload();
+    beatWhilePaused();
+    follow();
   },
 
   leave: async () => {
@@ -1277,6 +1330,13 @@ export const useJam = create<JamStore>((set, get) => ({
     void push();
   },
 }));
+
+/** Whether to show the music as playing: a remote's goes on without its player. */
+export function usePlaying(): boolean {
+  const here = usePlayerStore((s) => s.isPlaying);
+  const there = useJam((s) => (s.remote ? s.state?.playing === true : null));
+  return there ?? here;
+}
 
 /** The Jams anybody can join on this server, and a sweep of what this account left. */
 export async function openJams(auth: SubsonicAuth): Promise<Room[]> {
