@@ -7,6 +7,8 @@ import { describe, it } from 'node:test';
 
 import { parseReleaseNotes, summarize } from '@/lib/releaseNotes';
 
+import { githubNotes } from '../scripts/github-notes.mjs';
+
 const BODY = `### Added
 
 - Settings > About > Share diagnostic report, for bug reports.
@@ -46,6 +48,21 @@ describe('parseReleaseNotes', () => {
     assert.equal(parseReleaseNotes('Some text\n- a bullet with no section'), undefined);
     assert.equal(parseReleaseNotes(''), undefined);
     assert.equal(parseReleaseNotes(undefined), undefined);
+  });
+});
+
+describe('githubNotes', () => {
+  const log = `## [Unreleased]\n\n## [1.2.0] - 2026-01-02\n\n${BODY}\n## [1.1.0]\n\n### Fixed\n\n- Old.\n`;
+  it('folds all but the first section, and the app still reads them', () => {
+    const body = githubNotes(log, '1.2.0')!;
+    assert.equal(body.match(/<details>/g)?.length, 2);
+    assert.ok(body.startsWith('### Added'));
+    assert.ok(!body.includes('Old.'));
+    assert.deepEqual(parseReleaseNotes(body), parseReleaseNotes(BODY));
+  });
+  it('a release of fixes alone is left open', () => {
+    assert.ok(!githubNotes(log, '1.1.0')!.includes('<details>'));
+    assert.equal(githubNotes(log, '9.9.9'), null);
   });
 });
 

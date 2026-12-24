@@ -27,6 +27,7 @@ Releases before 0.2.1 are only listed on the
 - Home: "Recently played songs" shows large covers, so it no longer looks like the other song rows (#397).
 - Wrapped: four new poster designs to swipe between at the end, and you share the one on screen.
 - Artist radios: new covers, like two-color gig posters.
+- What's new: changes and fixes are folded under the new features.
 - Home: the "Playing on" card has the cover, blurred, behind it, and its text can be read on any cover.
 - Albums and artists open with their cover and name already there, instead of a grey page or a spinner.
 - Long titles scroll twice and then rest, and not while paused in the mini player. They kept the phone drawing nonstop.

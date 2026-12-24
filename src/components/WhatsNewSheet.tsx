@@ -56,6 +56,7 @@ export function WhatsNewSheet({
   const { width, height } = useScreenSize();
   const [page, setPage] = useState(0);
   const [allOpen, setAllOpen] = useState(false);
+  const [toggled, setToggled] = useState<Partial<Record<NoteKind, boolean>>>({});
   // Opening the list brings it into view: unfolded below the fold, it looked
   // as if the button did nothing.
   const scroll = useRef<ScrollView>(null);
@@ -159,17 +160,34 @@ export function WhatsNewSheet({
                 </Pressable>
               ) : null}
               {allOpen || highlights.length === 0
-                ? kinds.map((k) => (
-                    <View key={k} style={styles.section}>
-                      <Text style={styles.sectionLabel}>{label[k]}</Text>
-                      {notes![k].map((line, i) => (
-                        <View key={i} style={styles.item}>
-                          <Text style={styles.bullet}>•</Text>
-                          <Text style={styles.itemText}>{line}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  ))
+                ? kinds.map((k, n) => {
+                    // The first one open, which is what is new; the changes and
+                    // fixes are long lists, there for whoever wants them.
+                    const open = toggled[k] ?? n === 0;
+                    return (
+                      <View key={k} style={styles.section}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: open }}
+                          style={({ pressed }) => [styles.sectionToggle, pressed && { opacity: 0.6 }]}
+                          onPress={() => setToggled((s) => ({ ...s, [k]: !open }))}
+                        >
+                          <Text style={styles.sectionLabel}>{label[k]}</Text>
+                          <Text style={styles.sectionCount}>{notes![k].length}</Text>
+                          <View style={styles.flex} />
+                          <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
+                        </Pressable>
+                        {open
+                          ? notes![k].map((line, i) => (
+                              <View key={i} style={styles.item}>
+                                <Text style={styles.bullet}>•</Text>
+                                <Text style={styles.itemText}>{line}</Text>
+                              </View>
+                            ))
+                          : null}
+                      </View>
+                    );
+                  })
                 : null}
             </View>
           ) : null}
@@ -276,7 +294,9 @@ const styles = themed((colors) => ({
   },
   allToggleText: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
   section: { gap: spacing.xs },
-  sectionLabel: { color: colors.text, fontSize: fontSize.sm, fontWeight: '600', marginBottom: 2 },
+  sectionToggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
+  sectionLabel: { color: colors.text, fontSize: fontSize.md, fontWeight: '600' },
+  sectionCount: { color: colors.textMuted, fontSize: fontSize.sm },
   item: { flexDirection: 'row', gap: spacing.sm },
   bullet: { color: colors.textSecondary, fontSize: fontSize.sm, lineHeight: 20 },
   itemText: { flex: 1, color: colors.textSecondary, fontSize: fontSize.sm, lineHeight: 20 },
