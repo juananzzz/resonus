@@ -17,13 +17,53 @@ interface ToastState {
 // only runs when the toast expires or another replaces it. «Undo» cancels the
 // commit and restores the UI, so there's nothing to undo on the server. Only
 // one pending action at a time: the new one consolidates the previous one.
-let pendingCommit: (() => void) | null = null;
+interface Pending {
+  commit: () => Promise<unknown>;
+  refresh?: () => void;
+}
+let pending: Pending | null = null;
+/** Commits go one after another: two rewrites of a playlist must not cross. */
+let writing: Promise<void> | null = null;
+/** Held while anything is pending or being written: reading the server before
+ *  then brings back on screen what was just removed. */
+let refreshes: (() => void)[] = [];
+
+function refreshIfSettled() {
+  if (pending || writing) return;
+  const run = refreshes;
+  refreshes = [];
+  for (const fn of run) fn();
+}
 
 /** Executes (and clears) the pending commit, if any. */
 function commitPendingUndo() {
-  const commit = pendingCommit;
-  pendingCommit = null;
-  commit?.();
+  if (!pending) return;
+  const { commit, refresh } = pending;
+  pending = null;
+  // Started right here when nothing is being written: the request has to leave
+  // before the app is put to sleep or the profile changes.
+  const work = writing ? writing.then(commit) : commit();
+  const mine: Promise<void> = work
+    .catch(() => {})
+    .then(() => {
+      if (refresh) refreshes.push(refresh);
+      if (writing === mine) writing = null;
+      refreshIfSettled();
+    });
+  writing = mine;
+}
+
+/**
+ * Does now what an undo toast was still waiting to do, for when there is no
+ * later: the app going to the background, or another profile coming in.
+ * Resolves once it is written, or after `maxMs`.
+ */
+export async function settleUndo(maxMs = 3000): Promise<void> {
+  if (pending) useToast.getState().hide();
+  if (!writing) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([writing, new Promise<void>((done) => (timer = setTimeout(done, maxMs)))]);
+  clearTimeout(timer);
 }
 
 /** Shows a «message · Undo» toast, deferring the actual deletion. */
@@ -32,19 +72,22 @@ export function showUndoToast(
   label: string,
   opts: {
     /** Performs the actual deletion (when the toast expires or another arrives). */
-    commit: () => void;
+    commit: () => Promise<unknown>;
     /** Restores the optimistic UI on undo tap. */
     undo: () => void;
+    /** Reads the result back from the server, once no other removal is waiting. */
+    refresh?: () => void;
   },
 ) {
   useToast.getState().show(message, {
     label,
     run: () => {
-      pendingCommit = null;
+      pending = null;
       opts.undo();
+      refreshIfSettled();
     },
   });
-  pendingCommit = opts.commit;
+  pending = { commit: opts.commit, refresh: opts.refresh };
 }
 
 export const useToast = create<ToastState>((set) => ({

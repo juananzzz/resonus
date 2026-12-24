@@ -24,6 +24,7 @@ import { bump, timed } from '@/lib/perfLog';
 import { clearLocalCatalog, folderSetKey } from '@/lib/localLibrary';
 import { deleteProfileData } from '@/lib/profileData';
 import { avatarKey, useAvatars } from './avatars';
+import { settleUndo } from './toast';
 import { setOfflineMode } from '@/api/netGate';
 import { clearProfileCache, queryClient } from '@/lib/query';
 import { deleteItem, getItem, setItem } from '@/lib/storage';
@@ -293,6 +294,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   login: async (serverUrl, username, password, serverType, plainAuth, apiKey) => {
+    await settleUndo();
     const base = await makeAuth(serverUrl, username, password, serverType, plainAuth, apiKey);
     const auth: ServerProfile = {
       ...base,
@@ -338,6 +340,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   switchProfile: async (profile) => {
+    // A removal still waiting behind its «Undo» is for the server being left.
+    await settleUndo();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     await require('./player').usePlayerStore.getState().reset(true);
     // The recents are not wiped on the way out any more: they are the leaving
@@ -710,6 +714,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    await settleUndo();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     await require('./player').usePlayerStore.getState().reset(true);
     await deleteItem(ACTIVE_KEY);

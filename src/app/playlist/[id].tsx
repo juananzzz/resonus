@@ -204,17 +204,11 @@ export default function PlaylistScreen() {
     }
     router.back();
     showUndoToast(t('Playlist deleted'), t('Undo'), {
-      commit: () => {
+      commit: () =>
         deletePlaylist(id)
-          .then(() => {
-            usePins.getState().unpin(`playlist:${id}`);
-            return queryClient.invalidateQueries({ queryKey: ['playlists'] });
-          })
-          .catch(() => {
-            useToast.getState().show(t("Couldn't complete the action"));
-            queryClient.invalidateQueries({ queryKey: ['playlists'] });
-          });
-      },
+          .then(() => usePins.getState().unpin(`playlist:${id}`))
+          .catch(() => useToast.getState().show(t("Couldn't complete the action"))),
+      refresh: () => void queryClient.invalidateQueries({ queryKey: ['playlists'] }),
       undo: () => {
         if (prev) queryClient.setQueryData(['playlists'], prev);
         else queryClient.invalidateQueries({ queryKey: ['playlists'] });
@@ -329,30 +323,30 @@ export default function PlaylistScreen() {
         : t('{n} removed from playlist', { n: indices.length }),
       t('Undo'),
       {
-        commit: () => {
-          void (async () => {
-            try {
-            // We rewrite the list to the final state (the original minus the
-            // removed ones) instead of removing by index: it's a "set", identical
-            // online and offline, so there's no index mismatch or double delete
-            // if the deferred commit falls in offline mode. If the result is an
-            // empty list, the index method is the proven one.
-              if (prev) {
-                const finalIds = prev.songs.filter((_, i) => !drop.has(i)).map((s) => s.id);
-                if (finalIds.length > 0) {
-                  await reorderPlaylist(id, finalIds);
-                } else {
-                  for (const i of [...indices].sort((a, b) => b - a)) {
-                    await removeFromPlaylist(id, i);
-                  }
+        commit: async () => {
+          try {
+          // We rewrite the list to the final state (the original minus the
+          // removed ones) instead of removing by index: it's a "set", identical
+          // online and offline, so there's no index mismatch or double delete
+          // if the deferred commit falls in offline mode. If the result is an
+          // empty list, the index method is the proven one.
+            if (prev) {
+              const finalIds = prev.songs.filter((_, i) => !drop.has(i)).map((s) => s.id);
+              if (finalIds.length > 0) {
+                await reorderPlaylist(id, finalIds);
+              } else {
+                for (const i of [...indices].sort((a, b) => b - a)) {
+                  await removeFromPlaylist(id, i);
                 }
               }
-            } catch {
-              useToast.getState().show(t("Couldn't complete the action"));
             }
-            queryClient.invalidateQueries({ queryKey: key });
-            queryClient.invalidateQueries({ queryKey: ['playlists'] });
-          })();
+          } catch {
+            useToast.getState().show(t("Couldn't complete the action"));
+          }
+        },
+        refresh: () => {
+          void queryClient.invalidateQueries({ queryKey: key });
+          void queryClient.invalidateQueries({ queryKey: ['playlists'] });
         },
         undo: () => {
           if (prev) queryClient.setQueryData(key, prev);

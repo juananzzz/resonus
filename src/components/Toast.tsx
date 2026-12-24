@@ -1,10 +1,10 @@
 /** Brief pill-shaped message at the bottom (Spotify style). */
 import { useEffect } from 'react';
-import { AccessibilityInfo, Pressable, Text } from 'react-native';
+import { AccessibilityInfo, AppState, Pressable, Text } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 
 import { useFloatingBottom } from '@/hooks/useScreenBottomPadding';
-import { useToast } from '@/store/toast';
+import { settleUndo, useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed } from '@/theme';
 
 export function Toast() {
@@ -25,6 +25,15 @@ export function Toast() {
     const timer = setTimeout(hide, actionLabel ? 4000 : 2600);
     return () => clearTimeout(timer);
   }, [id, message, actionLabel, hide]);
+
+  // Timers stop in the background, and an app closed from there never came back
+  // to do the removal: the song was in the playlist again the next day.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') void settleUndo();
+    });
+    return () => sub.remove();
+  }, []);
 
   // It comes and goes without taking the focus, so a screen reader has to be told.
   useEffect(() => {

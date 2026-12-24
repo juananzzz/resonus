@@ -69,6 +69,7 @@ Releases before 0.2.1 are only listed on the
 - Playlists: swiping a song sideways works again at any speed; the list was taking the gesture for itself.
 - Offline, an album no longer shows twice on the artist's page after the server changed its id, and its downloads can be deleted again.
 - Offline, an album leaves the artist's page once its downloads are deleted, unless it is a favorite.
+- Removing songs, favorites or playlists: it is no longer lost if you close the app or change profile while Undo is showing, and removing several in a row no longer brings one back.
 - Counts of songs, artists and plays: words left in English in several languages, and wrong plurals in Polish and Turkish.
 
 ## [0.8.13] - 2026-12-22

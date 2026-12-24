@@ -135,11 +135,11 @@ export default function FavoritesScreen() {
         : t('{n} removed from favorites', { n: sel.length }),
       t('Undo'),
       {
-        commit: () => {
-          Promise.all(sel.map((s) => unstar(s.id)))
-            .catch(() => useToast.getState().show(t("Couldn't complete the action")))
-            .finally(() => queryClient.invalidateQueries({ queryKey: ['starred'] }));
-        },
+        commit: () =>
+          Promise.all(sel.map((s) => unstar(s.id))).catch(() =>
+            useToast.getState().show(t("Couldn't complete the action")),
+          ),
+        refresh: () => void queryClient.invalidateQueries({ queryKey: ['starred'] }),
         undo: () => {
           if (prev) queryClient.setQueryData(['starred'], prev);
           else queryClient.invalidateQueries({ queryKey: ['starred'] });

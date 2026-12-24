@@ -308,25 +308,25 @@ export function SongMenuSheet() {
       );
     }
     showUndoToast(t('Removed from playlist'), t('Undo'), {
-      commit: () => {
-        void (async () => {
-          try {
-              // We rewrite the list to the final state (without the removed song)
-              // instead of removing by index: it's a "set", identical online and
-              // offline, so there's no double deletion if the deferred commit
-              // falls already in offline mode. If it was the last song (list at
-              // 0), the index method is the proven one.
-            if (prev) {
-              const finalIds = prev.songs.filter((_, i) => i !== index).map((s) => s.id);
-              if (finalIds.length > 0) await reorderPlaylist(playlistId, finalIds);
-              else await removeFromPlaylist(playlistId, index);
-            }
-          } catch {
-            useToast.getState().show(t("Couldn't complete the action"));
+      commit: async () => {
+        try {
+            // We rewrite the list to the final state (without the removed song)
+            // instead of removing by index: it's a "set", identical online and
+            // offline, so there's no double deletion if the deferred commit
+            // falls already in offline mode. If it was the last song (list at
+            // 0), the index method is the proven one.
+          if (prev) {
+            const finalIds = prev.songs.filter((_, i) => i !== index).map((s) => s.id);
+            if (finalIds.length > 0) await reorderPlaylist(playlistId, finalIds);
+            else await removeFromPlaylist(playlistId, index);
           }
-          queryClient.invalidateQueries({ queryKey: key });
-          queryClient.invalidateQueries({ queryKey: ['playlists'] });
-        })();
+        } catch {
+          useToast.getState().show(t("Couldn't complete the action"));
+        }
+      },
+      refresh: () => {
+        void queryClient.invalidateQueries({ queryKey: key });
+        void queryClient.invalidateQueries({ queryKey: ['playlists'] });
       },
       undo: () => {
         if (prev) queryClient.setQueryData(key, prev);
