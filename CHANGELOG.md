@@ -25,6 +25,7 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Player: the progress bar moves smoothly, instead of standing still and jumping every couple of seconds, and dragging it is more precise. Android only.
 - Explore: the play button in Albums follows the order the list is sorted by, instead of always starting on the same song.
 - Speakers (UPnP/DLNA): one that refuses a song is now offered it in other ways before giving up, which may help the KEF LSX (#375).
 - Wrapped works with the system's animations turned off; its stories were rushing past by themselves (#409).

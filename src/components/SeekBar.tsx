@@ -12,16 +12,82 @@
  * It subscribes to the position itself, which is what keeps a tick from
  * repainting the screen around it: the player is one large component (#50) and
  * the lyrics screen is following the song word by word.
+ *
+ * On Android the bar you see is drawn here, over the system's own, which still
+ * takes the finger and speaks to TalkBack. That one cuts any song into 128
+ * steps, so it stood still for a couple of seconds and then jumped.
  */
 import Slider from '@react-native-community/slider';
-import { useState } from 'react';
-import { Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  PixelRatio,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { usePositionClock } from '@/hooks/usePositionClock';
 import { useT } from '@/i18n';
 import { formatDuration } from '@/lib/format';
 import { usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
 import { colors, fontSize, themed, useTheme } from '@/theme';
+import { motion } from '@/theme/motion';
+
+const DRAWN = Platform.OS === 'android';
+/** Finer than the bar has pixels, so the finger is not held to the 128 either. */
+const STEPS = 2000;
+const THUMB = 12;
+const HELD_SCALE = 1.4;
+
+/** The bar itself, moved on the UI thread. */
+function DrawnBar({ duration, held, color }: { duration: number; held: number | null; color: string }) {
+  const stalled = usePlayerStore((s) => s.isBuffering);
+  const clockMs = usePositionClock(held, stalled);
+  const width = useSharedValue(0);
+  const scale = useSharedValue(1);
+  const holding = held != null;
+
+  useEffect(() => {
+    scale.value = withTiming(holding ? HELD_SCALE : 1, { duration: motion.duration.exit });
+  }, [holding, scale]);
+
+  const totalMs = duration * 1000;
+  const density = PixelRatio.get();
+  // To the whole pixel: between two of them there is nothing new to draw.
+  const fill = useAnimatedStyle(() => {
+    const share = totalMs > 0 ? Math.min(1, Math.max(0, clockMs.value / totalMs)) : 0;
+    const x = Math.round(share * width.value * density) / density;
+    return { transform: [{ translateX: x - width.value }] };
+  });
+  const thumb = useAnimatedStyle(() => {
+    const share = totalMs > 0 ? Math.min(1, Math.max(0, clockMs.value / totalMs)) : 0;
+    const x = Math.round(share * width.value * density) / density;
+    return { transform: [{ translateX: x - THUMB / 2 }, { scale: scale.value }] };
+  });
+
+  return (
+    <View
+      style={styles.drawn}
+      pointerEvents="none"
+      importantForAccessibility="no-hide-descendants"
+      onLayout={(e) => {
+        width.value = e.nativeEvent.layout.width;
+      }}
+    >
+      <View style={styles.track} />
+      <View style={styles.fillClip}>
+        <Animated.View style={[styles.fill, { backgroundColor: color }, fill]} />
+      </View>
+      <Animated.View style={[styles.thumb, { backgroundColor: color }, thumb]} />
+    </View>
+  );
+}
 
 export function SeekBar({
   duration,
@@ -47,28 +113,34 @@ export function SeekBar({
   const remaining = useSettings((s) => s.showRemainingTime);
   const setRemaining = useSettings((s) => s.setShowRemainingTime);
 
+  const color = tint ?? colors.text;
+
   return (
     <View style={style}>
-      <Slider
-        style={[styles.slider, Platform.OS === 'ios' && styles.sliderIos]}
-        thumbSize={Platform.OS === 'ios' ? 12 : undefined}
-        minimumValue={0}
-        maximumValue={duration}
-        value={shown}
-        // Held down without moving yet: the thumb is already the finger's, so
-        // the position stops being sent to it from here on.
-        onSlidingStart={() => setHeld(positionSec)}
-        onValueChange={setHeld}
-        onSlidingComplete={(value) => {
-          // Let go before the store is told, since `seekTo` writes the new
-          // position straight away: there is no moment showing the old one.
-          setHeld(null);
-          seekTo(value);
-        }}
-        minimumTrackTintColor={tint ?? colors.text}
-        maximumTrackTintColor={colors.mediaTrack}
-        thumbTintColor={tint ?? colors.text}
-      />
+      <View>
+        <Slider
+          style={[styles.slider, Platform.OS === 'ios' && styles.sliderIos]}
+          thumbSize={Platform.OS === 'ios' ? 12 : undefined}
+          minimumValue={0}
+          maximumValue={duration}
+          step={DRAWN ? duration / STEPS : 0}
+          value={shown}
+          // Held down without moving yet: the thumb is already the finger's, so
+          // the position stops being sent to it from here on.
+          onSlidingStart={() => setHeld(positionSec)}
+          onValueChange={setHeld}
+          onSlidingComplete={(value) => {
+            // Let go before the store is told, since `seekTo` writes the new
+            // position straight away: there is no moment showing the old one.
+            setHeld(null);
+            seekTo(value);
+          }}
+          minimumTrackTintColor={DRAWN ? 'transparent' : color}
+          maximumTrackTintColor={DRAWN ? 'transparent' : colors.mediaTrack}
+          thumbTintColor={DRAWN ? 'transparent' : color}
+        />
+        {DRAWN ? <DrawnBar duration={duration} held={held} color={color} /> : null}
+      </View>
       <View style={styles.times}>
         <Text style={styles.time}>{formatDuration(shown)}</Text>
         <Pressable
@@ -94,6 +166,12 @@ const styles = themed((colors) => ({
   // negative margin overshoots and the knob is pinned to the Android size.
   slider: { marginHorizontal: -15 },
   sliderIos: { marginHorizontal: 0 },
+  // Where the system draws its own: 16 of padding, less the margin above.
+  drawn: { ...StyleSheet.absoluteFill, left: 1, right: 1, justifyContent: 'center' },
+  track: { height: 1, backgroundColor: colors.mediaTrack },
+  fillClip: { position: 'absolute', left: 0, right: 0, height: 3.5, overflow: 'hidden' },
+  fill: { flex: 1 },
+  thumb: { position: 'absolute', left: 0, width: THUMB, height: THUMB, borderRadius: THUMB / 2 },
   // Snug against the bar: the slider brings lots of vertical space (touch area).
   times: {
     flexDirection: 'row',

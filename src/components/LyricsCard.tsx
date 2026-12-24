@@ -24,8 +24,6 @@ import {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
-  Easing,
-  ReduceMotion,
   scrollTo,
   useAnimatedReaction,
   useAnimatedRef,
@@ -43,13 +41,13 @@ import { KaraokeWords } from '@/components/KaraokeWords';
 import { type LyricLine, type LyricWord } from '@/api/subsonic';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { useLyrics } from '@/hooks/useLyrics';
+import { usePositionClock } from '@/hooks/usePositionClock';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { lyricBlurRadius, WORD_SWEEP_LEAD_MS } from '@/lib/lyricMotion';
 import { lyricsShareText } from '@/lib/lyricShare';
 import { clamp01, hasGapAfter, hasIntroGap, lineEndMs } from '@/lib/lyricSweep';
 import { pushOnce } from '@/lib/pushOnce';
-import { usePlaying } from '@/store/jam';
 import { currentSong, usePlayerStore } from '@/store/player';
 import {
   LYRICS_SIZE_POINTS,
@@ -201,7 +199,7 @@ export function SyncedLyricsView({
   // Millisecond clock shared by the gap leaders: same runway pattern as the
   // karaoke words (re-anchored on every store beat, gliding between them),
   // one per list instead of one per row.
-  const gapClock = useGapClock();
+  const gapClock = usePositionClock();
   // The store beats twice a second: a line whose first word is shorter than
   // the wait mounts already sung, and the sweep jumps straight past it. The
   // list clock glides on the UI thread instead, so the flip is derived from
@@ -661,30 +659,6 @@ const LyricRow = memo(({
   );
 });
 LyricRow.displayName = 'LyricRow';
-
-/** Runway a shared ms clock glides over between store beats (no timer). */
-const GAP_CLOCK_RUNWAY_MS = 1200;
-
-/** List-level song clock for the gap leaders, mirroring the karaoke words. */
-function useGapClock(): SharedValue<number> {
-  const positionSec = usePlayerStore((s) => s.positionSec);
-  const isPlaying = usePlaying();
-  const speed = usePlayerStore((s) => s.speed);
-  const clockMs = useSharedValue(positionSec * 1000);
-  useEffect(() => {
-    cancelAnimation(clockMs);
-    const start = positionSec * 1000;
-    clockMs.value = start;
-    if (isPlaying) {
-      clockMs.value = withTiming(start + GAP_CLOCK_RUNWAY_MS * (speed || 1), {
-        duration: GAP_CLOCK_RUNWAY_MS,
-        easing: Easing.linear,
-        reduceMotion: ReduceMotion.Never,
-      });
-    }
-  }, [clockMs, isPlaying, positionSec, speed]);
-  return clockMs;
-}
 
 /** One dot of an instrumental gap leader, lit as the silence travels. */
 const GapDot = memo(function GapDot({
