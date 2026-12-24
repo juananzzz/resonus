@@ -37,7 +37,7 @@ Releases before 0.2.1 are only listed on the
 - Downloads: changing profile halfway no longer marks those songs as downloaded in the other profile.
 - Downloads: the marks on what is already downloaded no longer blink while something else downloads.
 - Downloads: an album is marked as downloaded as soon as it finishes, not some time later.
-- Deleting all downloads also stops the ones under way.
+- Deleting all downloads says that it deletes those of every profile, and stops the ones under way.
 - Radio stations: the ⋯ menu slides up and can be dragged away, like the others.
 - Offline: downloaded playlists no longer look unavailable after opening the app.
 - Downloads: the question before downloading counts only what is missing, not what is already on the phone.

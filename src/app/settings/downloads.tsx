@@ -99,6 +99,7 @@ export default function DownloadsSettings() {
   const downloadsLive = !isManualOffline();
   const offlineNow = useAuthStore((s) => s.offline);
   const hasServer = useAuthStore((s) => !!s.auth);
+  const profileCount = useAuthStore((s) => s.profiles.length);
   const [fetchingCovers, setFetchingCovers] = useState(false);
   const lang = useSettings((s) => s.language);
   // From the store, not `colors.accent`: without subscription the space bar
@@ -432,7 +433,11 @@ export default function DownloadsSettings() {
       <Dialog
         visible={confirmDelete}
         title={t('Delete all downloads?')}
-        message={t('All downloaded music will be removed from this device.')}
+        message={
+          profileCount > 1
+            ? t('All downloaded music will be removed from this device, for every profile, not only this one.')
+            : t('All downloaded music will be removed from this device.')
+        }
         confirmLabel={t('Delete')}
         destructive
         onCancel={() => setConfirmDelete(false)}
