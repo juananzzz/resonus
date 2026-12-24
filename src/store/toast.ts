@@ -2,6 +2,8 @@
 import { create } from 'zustand';
 
 interface ToastState {
+  /** Goes up with every message, so the same one said twice is shown twice. */
+  id: number;
   message: string | null;
   /** Optional action to the right of the message (e.g. «Undo»). */
   actionLabel: string | null;
@@ -46,12 +48,18 @@ export function showUndoToast(
 }
 
 export const useToast = create<ToastState>((set) => ({
+  id: 0,
   message: null,
   actionLabel: null,
   runAction: null,
   show: (message, action) => {
     commitPendingUndo();
-    set({ message, actionLabel: action?.label ?? null, runAction: action?.run ?? null });
+    set((s) => ({
+      id: s.id + 1,
+      message,
+      actionLabel: action?.label ?? null,
+      runAction: action?.run ?? null,
+    }));
   },
   hide: () => {
     // First hide, then consolidate: if the commit shows another toast (e.g. an

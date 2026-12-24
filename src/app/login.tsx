@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
   BackHandler,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -29,6 +28,7 @@ import { LOGIN_PROBLEM_TEXT, loginProblem } from '@/lib/loginError';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { consumeAddProfile } from '@/lib/loginIntent';
 import { avatarKey } from '@/store/avatars';
+import { PageModal } from '@/components/PageModal';
 import { useToast } from '@/store/toast';
 import { useT } from '@/i18n';
 import { LANGUAGES } from '@/i18n/languages';
@@ -562,10 +562,8 @@ export default function LoginScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <Modal
+      <PageModal
         visible={showAll}
-        animationType="slide"
-        presentationStyle="pageSheet"
         onRequestClose={() => setShowAll(false)}
       >
         <SafeAreaView style={styles.modalSafe} edges={['top']}>
@@ -589,12 +587,10 @@ export default function LoginScreen() {
             ))}
           </ScrollView>
         </SafeAreaView>
-      </Modal>
+      </PageModal>
 
-      <Modal
+      <PageModal
         visible={showLanguages}
-        animationType="slide"
-        presentationStyle="pageSheet"
         onRequestClose={() => setShowLanguages(false)}
       >
         <SafeAreaView style={styles.modalSafe} edges={['top']}>
@@ -626,7 +622,7 @@ export default function LoginScreen() {
             ))}
           </ScrollView>
         </SafeAreaView>
-      </Modal>
+      </PageModal>
 
       <Dialog
         visible={!!removing}

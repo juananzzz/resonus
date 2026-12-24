@@ -1147,5 +1147,7 @@
   "Jams need a Navidrome server and a connection": "Els Jams necessiten un servidor Navidrome i connexió",
   "There is no Jam with that code on this server": "No hi ha cap Jam amb aquest codi en aquest servidor",
   "Couldn't join the Jam": "No s'ha pogut entrar al Jam",
-  "Couldn't hand over the Jam": "No s'ha pogut cedir el comandament del Jam"
+  "Couldn't hand over the Jam": "No s'ha pogut cedir el comandament del Jam",
+  "This screen does not exist.": "Aquesta pantalla no existeix.",
+  "Go to Home": "Ves a l'Inici"
 }

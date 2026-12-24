@@ -17,13 +17,14 @@ import { Dialog } from '@/components/Dialog';
 import { Message } from '@/components/Message';
 import { MoreFromArtist } from '@/components/MoreFromArtist';
 import { PlaylistPickerSheet } from '@/components/PlaylistPickerSheet';
-import { TrackListSkeleton } from '@/components/TrackListSkeleton';
+import { TrackListSkeleton, TrackRowsSkeleton } from '@/components/TrackListSkeleton';
 import { TrackListView } from '@/components/TrackListView';
 import { useDownloadMessage } from '@/hooks/useDownloadMessage';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { songsLabel, useT } from '@/i18n';
 import { albumTitle, splitAlbumVersion } from '@/lib/albumVersion';
 import { formatTotalDuration } from '@/lib/format';
+import { knownAlbum } from '@/lib/known';
 import { useAuthStore } from '@/store/auth';
 import { groupDownloadState, useDownloads } from '@/store/downloads';
 import { useMediaMenu } from '@/store/mediaMenu';
@@ -91,7 +92,14 @@ export default function AlbumScreen() {
   // screen simply slides out as it was.
   const lastGood = useRef(fresh);
   if (fresh && fresh.songs.length > 0) lastGood.current = fresh;
-  const data = vanished ? (lastGood.current ?? fresh) : fresh;
+  // Until it answers, what the list it was opened from already said: the
+  // header is up from the first frame and only the songs are waited for.
+  const [preview] = useState(() => {
+    const album = fresh ? undefined : knownAlbum(id);
+    return album ? { album, songs: [] as Song[] } : undefined;
+  });
+  const waiting = !fresh && !isError;
+  const data = vanished ? (lastGood.current ?? fresh) : (fresh ?? (waiting ? preview : undefined));
   const artworkUri = data ? coverArtUrl(data.album.coverArt ?? data.album.id, albumFullBleed ? COVER.full : COVER.card) : undefined;
   // Off, the album costs what it always did: no sampling, no artwork server.
   const artworkEdge = useArtworkEdgeColor(albumFullBleed ? artworkUri : undefined);
@@ -122,7 +130,7 @@ export default function AlbumScreen() {
     else if (download.status === 'active') setConfirmStop(true);
   }, [download.status]);
 
-  if (isLoading) {
+  if (isLoading && !data) {
     return <TrackListSkeleton />;
   }
 
@@ -181,7 +189,7 @@ export default function AlbumScreen() {
   const totalSec = data.songs.reduce((acc, s) => acc + (s.duration ?? 0), 0);
   const metaParts = [t('Album')];
   if (data.album.year) metaParts.push(String(data.album.year));
-  metaParts.push(songsLabel(data.songs.length, lang));
+  if (!waiting) metaParts.push(songsLabel(data.songs.length, lang));
   if (totalSec > 0) metaParts.push(formatTotalDuration(totalSec));
 
   return (
@@ -218,6 +226,7 @@ export default function AlbumScreen() {
         // favorite and pin, without duplicating the menu.
         onMenu={openAlbumMenu}
         songs={data.songs}
+        emptyState={waiting ? <TrackRowsSkeleton /> : undefined}
         currentId={playing?.id}
         numbered
         discHeaders={discHeaders}
@@ -226,9 +235,9 @@ export default function AlbumScreen() {
           type: 'album',
           starred: favAlbumIds ? favAlbumIds.has(data.album.id) : !!data.album.starred,
         }}
-        download={!offline ? { ...download, onPress: onDownloadPress } : undefined}
+        download={!offline && !waiting ? { ...download, onPress: onDownloadPress } : undefined}
         footer={
-          data.album.artistId || labelText ? (
+          !waiting && (data.album.artistId || labelText) ? (
             <>
               {data.album.artistId ? (
                 <MoreFromArtist

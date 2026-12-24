@@ -1,6 +1,6 @@
 /** Brief pill-shaped message at the bottom (Spotify style). */
 import { useEffect } from 'react';
-import { Pressable, Text } from 'react-native';
+import { AccessibilityInfo, Pressable, Text } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 
 import { useFloatingBottom } from '@/hooks/useScreenBottomPadding';
@@ -8,6 +8,7 @@ import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed } from '@/theme';
 
 export function Toast() {
+  const id = useToast((s) => s.id);
   const message = useToast((s) => s.message);
   const actionLabel = useToast((s) => s.actionLabel);
   const runAction = useToast((s) => s.runAction);
@@ -21,14 +22,20 @@ export function Toast() {
   useEffect(() => {
     if (!message) return;
     // With an action ("Undo") we give more time to react.
-    const id = setTimeout(hide, actionLabel ? 4000 : 2600);
-    return () => clearTimeout(id);
-  }, [message, actionLabel, hide]);
+    const timer = setTimeout(hide, actionLabel ? 4000 : 2600);
+    return () => clearTimeout(timer);
+  }, [id, message, actionLabel, hide]);
+
+  // It comes and goes without taking the focus, so a screen reader has to be told.
+  useEffect(() => {
+    if (message) AccessibilityInfo.announceForAccessibility(message);
+  }, [id, message]);
 
   if (!message) return null;
 
   return (
     <Animated.View
+      key={id}
       entering={FadeInDown.duration(200)}
       exiting={FadeOut.duration(150)}
       style={[styles.pill, actionLabel ? styles.pillRow : null, { bottom }]}

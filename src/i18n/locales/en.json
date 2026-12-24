@@ -1143,5 +1143,7 @@
   "Jams need a Navidrome server and a connection": "Jams need a Navidrome server and a connection",
   "There is no Jam with that code on this server": "There is no Jam with that code on this server",
   "Couldn't join the Jam": "Couldn't join the Jam",
-  "Couldn't hand over the Jam": "Couldn't hand over the Jam"
+  "Couldn't hand over the Jam": "Couldn't hand over the Jam",
+  "This screen does not exist.": "This screen does not exist.",
+  "Go to Home": "Go to Home"
 }

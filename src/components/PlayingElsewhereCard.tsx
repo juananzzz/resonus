@@ -14,17 +14,16 @@
  * the card only offers to carry on, and says where the music was.
  */
 import { useQuery } from '@tanstack/react-query';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getNowPlaying, getPlayQueue } from '@/api/backend';
 import { COVER, songCoverUrl } from '@/api/data';
 import { CLIENT_NAME, type NowPlayingEntry, type SavedQueue } from '@/api/subsonic';
 import { Cover } from '@/components/Cover';
 import Icon from '@/components/Icon';
-import { useDominantColor } from '@/hooks/useDominantColor';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { ownReports } from '@/lib/ownReports';
@@ -32,8 +31,11 @@ import { queryClient } from '@/lib/query';
 import { useAuthStore } from '@/store/auth';
 import { usePlayerStore } from '@/store/player';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+import { motion } from '@/theme/motion';
 
 const COVER_SIZE = 84;
+/** The second voice over the shaded cover. */
+const ON_SHADE = 'rgba(255,255,255,0.82)';
 /** How often Home asks while it is on screen. */
 const POLL_MS = 20_000;
 /** Without the playback report a server says nothing of pauses; past this an
@@ -177,8 +179,6 @@ export function PlayingElsewhereCard() {
   const entry: Offer | null = live ?? left;
   const fetchedAt = live ? dataUpdatedAt : savedAt;
   const cover = entry ? songCoverUrl(entry.song, COVER.card) : undefined;
-  const vivid = useDominantColor(cover, true);
-  const calm = useDominantColor(cover);
 
   // Offline the queries stop, but their last answers stay in the cache: the
   // card kept saying what the computer was playing when the server was last
@@ -220,12 +220,20 @@ export function PlayingElsewhereCard() {
       accessibilityRole="button"
       accessibilityLabel={`${heading}: ${entry.song.title}. ${t('Play here')}`}
     >
-      <LinearGradient
-        colors={[vivid, calm] as const}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.card}
-      >
+      <View style={styles.card}>
+        {/* The cover itself, blurred, under a shade that keeps the words
+            readable whatever it is: a yellow one ate them. */}
+        {cover ? (
+          <Image
+            source={{ uri: cover }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            blurRadius={40}
+            transition={motion.duration.fade}
+            autoplay={false}
+          />
+        ) : null}
+        {cover ? <View style={styles.shade} /> : null}
         <Cover uri={cover} size={COVER_SIZE} style={styles.cover} />
         <View style={styles.info}>
           <Text style={styles.heading} numberOfLines={1}>
@@ -256,10 +264,10 @@ export function PlayingElsewhereCard() {
         </Pressable>
         {progress > 0 ? (
           <View style={styles.track}>
-            <View style={[styles.bar, { width: `${progress}%`, backgroundColor: colors.text }]} />
+            <View style={[styles.bar, { width: `${progress}%`, backgroundColor: colors.onArtwork }]} />
           </View>
         ) : null}
-      </LinearGradient>
+      </View>
     </Pressable>
   );
 }
@@ -273,18 +281,21 @@ const styles = themed((colors) => ({
     padding: spacing.md,
     borderRadius: radius.lg,
     overflow: 'hidden',
+    backgroundColor: colors.snackbar,
   },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.58)' },
   cover: { borderRadius: radius.sm },
   info: { flex: 1, minWidth: 0 },
+  // Dark in both appearances, so the words on it are always the light ones.
   heading: {
-    color: colors.textSecondary,
+    color: ON_SHADE,
     fontSize: fontSize.xs,
     fontWeight: '500',
     textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
-  title: { color: colors.text, fontSize: fontSize.md, fontWeight: '500', marginTop: 2 },
-  subtitle: { color: colors.textSecondary, fontSize: fontSize.sm, marginTop: 2 },
+  title: { color: colors.onArtwork, fontSize: fontSize.md, fontWeight: '500', marginTop: 2 },
+  subtitle: { color: ON_SHADE, fontSize: fontSize.sm, marginTop: 2 },
   play: {
     width: 52,
     height: 52,
@@ -298,7 +309,7 @@ const styles = themed((colors) => ({
     right: 0,
     bottom: 0,
     height: 3,
-    backgroundColor: colors.cardHighlight,
+    backgroundColor: 'rgba(255,255,255,0.22)',
   },
   bar: { height: 3, opacity: 0.8 },
 }));

@@ -1,6 +1,7 @@
 /** Artist detail, Spotify-style: large header, actions, sections. */
 import Icon from '@/components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
@@ -10,6 +11,7 @@ import {
   ActivityIndicator,
   Animated,
   FlatList,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -48,6 +50,7 @@ import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { useInsets } from '@/hooks/useInsets';
 import { useT } from '@/i18n';
 import { splitArtistAlbums } from '@/lib/artistAlbums';
+import { knownArtist } from '@/lib/known';
 import { groupArtistAlbums, RELEASE_GROUP_TITLE } from '@/lib/releaseGroups';
 import { listPerf } from '@/lib/listPerf';
 import { useAuthStore } from '@/store/auth';
@@ -266,11 +269,18 @@ export default function ArtistScreen() {
     }
   }, [behindAt]);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data: fresh, isLoading, isError, refetch } = useQuery({
     queryKey: ['artist', id],
     queryFn: () => getArtist(id),
     enabled: canFetch && !!id,
   });
+  // Until it answers, what the list it was opened from already said: the
+  // photo and the name are up from the first frame.
+  const [preview] = useState(() => {
+    const artist = fresh ? undefined : knownArtist(id);
+    return artist ? { artist, albums: [] as Album[] } : undefined;
+  });
+  const data = fresh ?? (isError ? undefined : preview);
   const name = data?.artist.name;
 
   // The artist's own `coverArt`, not their id, and it is worth the wait for
@@ -316,7 +326,7 @@ export default function ArtistScreen() {
   // does refresh on starring (getArtist's `starred` becomes stale).
   const favArtistIds = useFavoriteIds(canFetch, 'artist');
 
-  if (isLoading) {
+  if (isLoading && !data) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.accent} />
@@ -559,14 +569,24 @@ export default function ArtistScreen() {
             accessibilityLabel={t('View image')}
             onPress={() => setPhotoOpen(true)}
           >
-            <Animated.Image
-              source={{ uri: headerUri }}
+            <Animated.View
               style={[
                 styles.headerImg,
                 { width: screenW, height: headerH, transform: [{ translateY: imgTranslate }] },
               ]}
-              resizeMode="cover"
-            />
+            >
+              {/* The small one from the list it was opened from, already on
+                  the phone, until the large one is over it. */}
+              {data.artist.coverArt ? (
+                <ExpoImage
+                  source={{ uri: coverArtUrl(data.artist.coverArt, COVER.card) }}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                />
+              ) : null}
+              <Image source={{ uri: headerUri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            </Animated.View>
           </Pressable>
           {/* Both sit on top of the photo and neither is there to be touched:
               without this they take the tap and it never reaches the image. */}

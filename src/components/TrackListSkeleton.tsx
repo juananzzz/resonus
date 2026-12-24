@@ -54,17 +54,39 @@ export function TrackListSkeleton() {
           </View>
           <View style={styles.playCircle} />
         </View>
-        {Array.from({ length: 7 }, (_, i) => (
-          <View key={i} style={styles.row}>
-            <View style={styles.rowArt} />
-            <View style={styles.rowInfo}>
-              <View style={[styles.bar, { width: '65%' }]} />
-              <View style={[styles.bar, styles.barThin, { width: '40%' }]} />
-            </View>
-          </View>
-        ))}
+        <Rows />
       </Animated.View>
     </View>
+  );
+}
+
+function Rows() {
+  return (
+    <>
+      {Array.from({ length: 7 }, (_, i) => (
+        <View key={i} style={styles.row}>
+          <View style={styles.rowArt} />
+          <View style={styles.rowInfo}>
+            <View style={[styles.bar, { width: '65%' }]} />
+            <View style={[styles.bar, styles.barThin, { width: '40%' }]} />
+          </View>
+        </View>
+      ))}
+    </>
+  );
+}
+
+/** The rows alone, under a header that is already the real one. */
+export function TrackRowsSkeleton() {
+  const pulse = useSharedValue(1);
+  useEffect(() => {
+    pulse.value = withRepeat(withTiming(0.45, { duration: motion.duration.pulse }), -1, true);
+  }, [pulse]);
+  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
+  return (
+    <Animated.View style={pulseStyle}>
+      <Rows />
+    </Animated.View>
   );
 }
 

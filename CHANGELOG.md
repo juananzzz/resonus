@@ -22,9 +22,19 @@ Releases before 0.2.1 are only listed on the
 - Home: "Recently played songs" shows large covers, so it no longer looks like the other song rows (#397).
 - Wrapped: four new poster designs to swipe between at the end, and you share the one on screen.
 - Artist radios: new covers, like two-color gig posters.
+- Home: the "Playing on" card has the cover, blurred, behind it, and its text can be read on any cover.
+- Albums and artists open with their cover and name already there, instead of a grey page or a spinner.
+- Long titles scroll twice and then rest, and not while paused in the mini player. They kept the phone drawing nonstop.
 
 ### Fixed
 
+- Covers no longer blink when you come back to a tab or reopen an album.
+- Player: the cover no longer disappears for an instant when you press next or previous.
+- Player: the play button no longer goes blank or flashes a play icon between songs.
+- Player: the mini player and the navigation bar are already there when you swipe the player away.
+- Messages at the bottom show again if the same one repeats, and screen readers announce them.
+- The moving bars on the playing song use far less power, and stop when another screen covers them.
+- A link to a screen that does not exist shows a page with a way home, instead of an error.
 - Lyrics: closing the full screen fades it out as it is, instead of the lyrics vanishing first.
 - Player: the progress bar moves smoothly, instead of standing still and jumping every couple of seconds, and dragging it is more precise. Android only.
 - Explore: the play button in Albums follows the order the list is sorted by, instead of always starting on the same song.

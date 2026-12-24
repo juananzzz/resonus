@@ -32,6 +32,7 @@
     "Left on {player}": "Same card, when that app is no longer playing but its queue is the last one saved: where the person left off. {player} is the app's name",
     "Playing on {player}": "Heading of the card at the top of Home: a song playing right now in another app or on another device of the same account. {player} is that app's name, like Feishin",
     "Song cache": "Copies of streamed songs the app keeps by itself and deletes to make room. Not the same as Downloads, which the person chose",
+    "Go to Home": "Button on the page shown for a link that leads nowhere. Home is the app's first tab",
 
     // ── Sorting & filtering ──────────────────────────────────────────────────
     "Direction": "Sort sheet: the ascending vs descending toggle. Not a compass direction",

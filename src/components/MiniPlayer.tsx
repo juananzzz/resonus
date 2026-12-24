@@ -21,6 +21,7 @@ import { episodeHeart, heartedSong } from '@/api/podcasts';
 import { usePodcastFavoriteIds } from '@/lib/podcastFavorites';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
+import { usePlayGlyph } from '@/hooks/usePlayGlyph';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { router } from 'expo-router';
@@ -74,7 +75,7 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
   // for the track and whoever is playing it, so the station stays in the player.
   const live = useLiveInfo(song);
   const isPlaying = usePlaying();
-  const isBuffering = usePlayerStore((s) => s.isBuffering);
+  const playGlyph = usePlayGlyph();
   const toggle = usePlayerStore((s) => s.toggle);
   const next = usePlayerStore((s) => s.next);
   const previous = usePlayerStore((s) => s.previous);
@@ -241,6 +242,7 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
             text={live?.title ?? song.title}
             style={styles.title}
             enabled={marqueeTitles}
+            active={isPlaying}
           />
           {live?.artist ?? song.artist ? (
             <Text style={styles.artist} numberOfLines={1}>
@@ -292,11 +294,11 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
             });
         }}
       >
-        {isBuffering ? (
+        {playGlyph.glyph === 'spinner' ? (
           <ActivityIndicator size="small" color={colors.text} style={styles.spinner} />
         ) : (
           <Icon
-            name={isPlaying ? 'pause' : 'play'}
+            name={playGlyph.glyph}
             size={28}
             color={colors.text}
           />

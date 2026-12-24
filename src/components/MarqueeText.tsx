@@ -1,7 +1,7 @@
 /**
  * Single-line text that, if it overflows, scrolls in a loop (Spotify-style
- * marquee): pause, linear pass with a second copy chasing the text, and start
- * over. If it fits, it stays as a normal Text that hugs its content (so the
+ * marquee): pause, linear pass with a second copy chasing the text, twice, and
+ * then it rests. If it fits, it stays as a normal Text that hugs its content (so the
  * wrapping Pressable is only tappable over the text, not the full row width).
  *
  * The reliable real-width measurement comes from an invisible horizontal
@@ -19,6 +19,7 @@ import Animated, {
   useSharedValue,
   withDelay,
   withRepeat,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -28,16 +29,25 @@ const GAP = 48;
 const SPEED = 30;
 /** Wait before each pass. */
 const PAUSE_MS = 2500;
+/**
+ * Passes before it rests. Every frame of this redraws the whole window, blurred
+ * bars included, so a long title kept the phone drawing for as long as the
+ * screen was on.
+ */
+const PASSES = 2;
 
 export function MarqueeText({
   text,
   style,
   enabled = true,
+  active = true,
 }: {
   text: string;
   style?: StyleProp<TextStyle>;
   /** With false it never scrolls: long text is truncated with ellipsis. */
   enabled?: boolean;
+  /** With false no new pass starts; the one under way is finished. */
+  active?: boolean;
 }) {
   // Container width (with short text ≈ the text itself; with long text, the
   // available space, because maxWidth caps it) and real text width.
@@ -47,30 +57,47 @@ export function MarqueeText({
 
   const overflows = enabled && containerW > 0 && textW > containerW + 1;
 
+  const distance = textW + GAP;
+
+  // Another text, or another width for it: from the start.
   useEffect(() => {
     cancelAnimation(offset);
     offset.value = 0;
+  }, [overflows, distance, text, offset]);
+
+  useEffect(() => {
     if (!overflows) return;
-    const distance = textW + GAP;
-    // reduceMotion Never: without marquee the long title gets cut off with no
-    // way to read it, so it animates even with "reduce motion".
-    offset.value = withRepeat(
-      withDelay(
-        PAUSE_MS,
-        withTiming(-distance, {
-          duration: (distance / SPEED) * 1000,
-          easing: Easing.linear,
-          reduceMotion: ReduceMotion.Never,
-        }),
-        ReduceMotion.Never,
-      ),
-      -1,
+    // Constant speed, from wherever it is to the end of the pass.
+    const pass = (from: number) =>
+      withTiming(-distance, {
+        duration: ((distance + from) / SPEED) * 1000,
+        easing: Easing.linear,
+        // Never: without marquee the long title gets cut off with no way to
+        // read it, so it animates even with "reduce motion".
+        reduceMotion: ReduceMotion.Never,
+      });
+    // The end of a pass looks just like the start of one.
+    const at = offset.value <= -distance ? 0 : offset.value;
+    if (!active) {
+      // Not left halfway through a word: the pass is finished, and that is all.
+      if (at < 0) offset.value = pass(at);
+      return;
+    }
+    const passes = withRepeat(
+      withDelay(PAUSE_MS, pass(0), ReduceMotion.Never),
+      PASSES,
       false,
       undefined,
       ReduceMotion.Never,
     );
-    return () => cancelAnimation(offset);
-  }, [overflows, textW, text, offset]);
+    offset.value = at;
+    offset.value =
+      at < 0
+        ? withSequence(ReduceMotion.Never, pass(at), withTiming(0, { duration: 0 }), passes)
+        : passes;
+  }, [overflows, distance, text, active, offset]);
+
+  useEffect(() => () => cancelAnimation(offset), [offset]);
 
   const anim = useAnimatedStyle(() => ({ transform: [{ translateX: offset.value }] }));
 

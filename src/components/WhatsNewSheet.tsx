@@ -12,9 +12,10 @@
  */
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import Icon from '@/components/Icon';
+import { PageModal } from '@/components/PageModal';
 import { useAccent } from '@/hooks/useAccent';
 import { useInsets } from '@/hooks/useInsets';
 import { useScreenSize } from '@/hooks/useScreenSize';
@@ -78,7 +79,7 @@ export function WhatsNewSheet({
   const kinds = (['added', 'changed', 'fixed'] as const).filter((k) => notes && notes[k].length > 0);
 
   return (
-    <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+    <PageModal visible={visible} fullScreen onRequestClose={onClose}>
       <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <View style={styles.header}>
           <Text style={[styles.title, styles.flex]} numberOfLines={1} adjustsFontSizeToFit>
@@ -223,7 +224,7 @@ export function WhatsNewSheet({
           </View>
         ) : null}
       </View>
-    </Modal>
+    </PageModal>
   );
 }
 

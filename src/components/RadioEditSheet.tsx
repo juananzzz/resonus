@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -16,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PageModal } from '@/components/PageModal';
 import { Cover } from '@/components/Cover';
 import { Dialog } from '@/components/Dialog';
 import { useServerCover } from '@/hooks/useServerCover';
@@ -118,10 +118,8 @@ export function RadioEditSheet({
   const canSave = name.trim().length > 0 && urlOk;
 
   return (
-    <Modal
+    <PageModal
       visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
       onRequestClose={onCancel}
     >
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -250,7 +248,7 @@ export function RadioEditSheet({
         onCancel={cover.cancelPassword}
         onConfirm={(value) => void cover.confirmPassword(value)}
       />
-    </Modal>
+    </PageModal>
   );
 }
 

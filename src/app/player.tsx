@@ -63,6 +63,7 @@ import { toneOf, useCoverWash, useDominantColor } from '@/hooks/useDominantColor
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useLyrics } from '@/hooks/useLyrics';
+import { usePlayGlyph } from '@/hooks/usePlayGlyph';
 import { useScreenSize } from '@/hooks/useScreenSize';
 import { secondsLabel, useT } from '@/i18n';
 import { playerOnTop, revealOffset } from '@/lib/playerReveal';
@@ -94,6 +95,7 @@ import {
   useLiveInfo,
   usePlayerStore,
 } from '@/store/player';
+import { setPlayerLeaving } from '@/store/playerLeaving';
 import { usePlaylistPicker } from '@/store/playlistPicker';
 import { useSettings, type CoverTapAction } from '@/store/settings';
 import { useSongMenu } from '@/store/songMenu';
@@ -320,7 +322,6 @@ export default function PlayerScreen() {
   // Set only while what plays is a song someone added to the queue by hand.
   const queuedNow = usePlayerStore(playingQueued);
   const isPlaying = usePlaying();
-  const isBuffering = usePlayerStore((s) => s.isBuffering);
   const durationSec = usePlayerStore((s) => s.durationSec);
   const shuffle = usePlayerStore((s) => s.shuffle);
   const repeat = usePlayerStore((s) => s.repeat);
@@ -379,6 +380,7 @@ export default function PlayerScreen() {
   const jamLeader = useJam((s) => leaderOf(s.state)?.user ?? '');
   const jamPaused = useJam((s) => s.paused);
   const jamWaiting = useJamWaiting();
+  const playGlyph = usePlayGlyph(!!jamWaiting);
   // A follower without the controls gets a vote and a way to add instead.
   // Shuffle and repeat belong to whoever leads, whatever the others may do.
   const inOthersJam = useJam((s) => s.role === 'guest');
@@ -764,6 +766,21 @@ export default function PlayerScreen() {
    */
   const [spins, setSpins] = useState(0);
   const spinsSV = useSharedValue(0);
+  /** The song about to change was reached by swiping: the strip is there already. */
+  const swiped = useRef(false);
+  /**
+   * Any other change to a neighbour (the buttons, a song ending) moves the
+   * strip on as well, at once: its cover is already drawn one panel away.
+   * Loading it into the centred panel left a hole there for a few frames.
+   */
+  const [strip, setStrip] = useState({ id: song?.id, next: nextSong?.id, prev: prevSong?.id, moved: 0 });
+  if (strip.id !== song?.id || strip.next !== nextSong?.id || strip.prev !== prevSong?.id) {
+    const changed = !!song && strip.id !== song.id;
+    const by = !changed || swiped.current ? 0 : song.id === strip.next ? 1 : song.id === strip.prev ? -1 : 0;
+    if (changed) swiped.current = false;
+    if (by) setSpins((n) => n + by);
+    setStrip({ id: song?.id, next: nextSong?.id, prev: prevSong?.id, moved: strip.moved + by });
+  }
   const offset = useSharedValue(0);
   const dragBase = useSharedValue(0);
   /**
@@ -779,6 +796,15 @@ export default function PlayerScreen() {
     stepSV.value = screenW;
     offset.value = -spinsSV.value * screenW;
   }, [screenW, stepSV, offset, spinsSV]);
+  const movedSeen = useRef(0);
+  useLayoutEffect(() => {
+    const by = strip.moved - movedSeen.current;
+    movedSeen.current = strip.moved;
+    if (!by) return;
+    const to = spinsSV.value + by;
+    spinsSV.value = to;
+    offset.value = -to * screenW;
+  }, [strip.moved, screenW, offset, spinsSV]);
   /**
    * The strip travelled, so the song follows it. Where to is worked out here
    * and not in the gesture: `canNext` and `canPrev` are as old as the closure
@@ -803,6 +829,7 @@ export default function PlayerScreen() {
       offset.value = withSpring(-spinsSV.value * screenW, { damping: 20, stiffness: 200 });
       return;
     }
+    swiped.current = true;
     setSpins((n) => n + advance);
     // A swipe across the cover is ⏭ with a finger, not picking a song out of a
     // list, and it is the very gesture #110 is about: stepping past a track in
@@ -984,6 +1011,7 @@ export default function PlayerScreen() {
     })
     .onEnd((e) => {
       if (e.translationY > DISMISS_THRESHOLD || e.velocityY > 800) {
+        scheduleOnRN(setPlayerLeaving, true);
         transY.value = withTiming(screenH, { duration: motion.duration.move }, (f) => {
           if (f) scheduleOnRN(closePlayer);
         });
@@ -997,6 +1025,7 @@ export default function PlayerScreen() {
   // at the bottom; it is released here, once it is off the screen for good.
   useEffect(() => () => {
     revealOffset.value = -1;
+    setPlayerLeaving(false);
   }, []);
   const rootStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: revealOffset.value >= 0 ? revealOffset.value : transY.value }],
@@ -1801,7 +1830,10 @@ export default function PlayerScreen() {
               style={[styles.playButton, { backgroundColor: playFill }]}
               accessibilityRole="button"
               accessibilityLabel={isPlaying ? t('Pause') : t('Play')}
-              onPress={toggle}
+              onPress={() => {
+                playGlyph.release();
+                toggle();
+              }}
                // Real stop: stops and clears queue, mini player and
                // notification. No need to close the player manually: the
                // "no song" effect already closes it, and the Undo toast stays
@@ -1823,14 +1855,14 @@ export default function PlayerScreen() {
                   way in. Centred as it comes, the icon still reads as pushed
                   right, so the box itself moves left - padding on the right,
                   the only side with room to take it. */}
-              {isBuffering || jamWaiting ? (
+              {playGlyph.glyph === 'spinner' ? (
                 <ActivityIndicator size="small" color={playInk} />
               ) : (
                 <Icon
-                  name={isPlaying ? 'pause' : 'play'}
+                  name={playGlyph.glyph}
                   size={34}
                   color={playInk}
-                  style={!isPlaying && { paddingRight: 4.5 }}
+                  style={playGlyph.glyph === 'play' && { paddingRight: 4.5 }}
                 />
               )}
             </Pressable>

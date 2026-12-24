@@ -18,7 +18,7 @@
 import Icon from '@/components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useSegments } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -30,10 +30,11 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { BarBlur, useBarBlur } from '@/components/BarBlur';
 
-import { useCompactTabBar, useTabBarHeight, useTabBarShown } from '@/hooks/useTabBar';
+import { NO_MINI_PLAYER, useCompactTabBar, useTabBarHeight, useTabBarShown } from '@/hooks/useTabBar';
 import { motion } from '@/theme/motion';
 import { useT } from '@/i18n';
 import { rememberTab, reselectTab, tabOrigin, TABS } from '@/lib/tabOrigin';
+import { usePlayerLeaving } from '@/store/playerLeaving';
 import { useSettings } from '@/store/settings';
 import { colors, MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, themed, useThemeMode } from '@/theme';
 
@@ -79,7 +80,13 @@ export function GlobalTabBar() {
   const router = useRouter();
   const t = useT();
   const segments = useSegments() as string[];
-  const shown = useTabBarShown();
+  const wanted = useTabBarShown();
+  // Back while the player is still sliding away, if it was there before it.
+  const leaving = usePlayerLeaving((s) => s.leaving);
+  const before = useRef(wanted);
+  const covered = NO_MINI_PLAYER.includes(segments[0] as string);
+  if (!covered) before.current = wanted;
+  const shown = wanted || (covered && leaving && before.current);
   // It is also the bar of the tab screens (the tabs navigator draws none):
   // the blur only works from out here (`BarBlur`). The setting only decides
   // where else it shows.

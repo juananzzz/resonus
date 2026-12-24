@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -20,6 +19,7 @@ import { addChannel, feedErrorMessage, refreshChannel, search as searchPodcasts 
 import { useDebounce } from '@/hooks/useDebounce';
 import { useT } from '@/i18n';
 import { colors, fontSize, radius, spacing, themed } from '@/theme';
+import { PageModal } from '@/components/PageModal';
 import { Cover } from './Cover';
 
 interface Props {
@@ -77,10 +77,8 @@ export function PodcastAddSheet({ visible, onCancel, onAdded }: Props) {
   const canAdd = urlOk && busy === null;
 
   return (
-    <Modal
+    <PageModal
       visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
       onRequestClose={onCancel}
       // `autoFocus` does not take inside a Modal on Android.
       onShow={() => input.current?.focus()}
@@ -192,7 +190,7 @@ export function PodcastAddSheet({ visible, onCancel, onAdded }: Props) {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </Modal>
+    </PageModal>
   );
 }
 
