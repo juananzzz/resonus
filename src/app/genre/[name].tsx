@@ -68,6 +68,7 @@ import {
 import { haptic } from '@/lib/haptics';
 import { listPerf } from '@/lib/listPerf';
 import { useGridColumns } from '@/hooks/useGridColumns';
+import { useAlbumAvailability } from '@/hooks/useAlbumAvailability';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { BackChevron } from '@/components/BackChevron';
 
@@ -93,6 +94,7 @@ export default function GenreScreen() {
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
   const bottomPad = useScreenBottomPadding();
+  const availability = useAlbumAvailability();
   const { name } = useLocalSearchParams<{ name: string }>();
   const genre = decodeURIComponent(name ?? '');
   const t = useT();
@@ -572,7 +574,11 @@ export default function GenreScreen() {
               }
             : { contentContainerStyle: [styles.rowList, { paddingBottom: bottomPad }] })}
           renderItem={({ item }) =>
-            grid ? <AlbumCard album={item} width={card} /> : <AlbumRow album={item} />
+            grid ? (
+              <AlbumCard album={item} width={card} downloaded={availability.downloaded(item)} />
+            ) : (
+              <AlbumRow album={item} downloaded={availability.downloaded(item)} />
+            )
           }
           onEndReached={() => albumsQuery.hasNextPage && albumsQuery.fetchNextPage()}
           onEndReachedThreshold={0.5}

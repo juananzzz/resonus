@@ -36,10 +36,12 @@ import { PodcastRow } from '@/components/PodcastRow';
 import { Cover } from '@/components/Cover';
 import { DownloadSub } from '@/components/DownloadSub';
 import { SheetModal } from '@/components/SheetModal';
+import { useAlbumAvailability } from '@/hooks/useAlbumAvailability';
 import { useDownloadedPlaylists } from '@/hooks/useDownloadedPlaylists';
 import { useHistoryTimes } from '@/hooks/useHistoryTimes';
 import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
+import { DownloadsIndicator } from '@/components/DownloadsIndicator';
 import { FavoritesArt } from '@/components/FavoritesArt';
 import { Message } from '@/components/Message';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
@@ -227,32 +229,6 @@ function usePullRefresh(...queries: { refetch: () => Promise<{ isError: boolean 
     if (results.some((r) => r.isError)) toast(t("Couldn't refresh your library."));
   };
   return { refreshing, onRefresh };
-}
-
-/**
- * What the downloads say about a favourite album. Dimming and hiding are for a
- * server account offline; on the local profile everything is on the phone.
- */
-function useAlbumAvailability() {
-  const files = useDownloads((s) => s.files);
-  const fileCount = useMemo(() => Object.keys(files).length, [files]);
-  const offline = useAuthStore((s) => s.offline && !!s.auth);
-  const profile = profileScopeId();
-  const { data: shelf } = useQuery({
-    queryKey: ['downloadShelf', profile, fileCount],
-    queryFn: async () =>
-      new Map((await getDownloadShelf()).albums.map((a) => [a.id, a.songCount ?? 0])),
-    staleTime: Infinity,
-    // Kept while the next is read, or every ↓ blinks with each song that lands.
-    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === profile ? prev : undefined),
-  });
-  return useMemo(
-    () => ({
-      downloaded: (a: Album) => (shelf?.get(a.id) ?? 0) >= (a.songCount || Infinity),
-      unavailable: (a: Album) => offline && !!shelf && !shelf.has(a.id),
-    }),
-    [shelf, offline],
-  );
 }
 
 /** The hearted shows and episodes, read again on focus: listening moves their order. */
@@ -1447,6 +1423,7 @@ export default function LibraryScreen() {
         <Text style={styles.heading}>{t('Your library')}</Text>
         <View style={styles.headerActions}>
           <OfflineIndicator />
+          <DownloadsIndicator />
           <Pressable
             hitSlop={12}
             accessibilityRole="button"

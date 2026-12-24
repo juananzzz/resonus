@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1147 of them.
+Every string the app can show, under the screen it shows up on. 1152 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -465,6 +465,7 @@ you are actually typing into, which is easier than reading it here.
 | `Couldn't read this feed` | Filed under a show whose feed would not load, so the reason is still there offline. One show, not the whole list |
 | `Couldn't refresh your library.` | Toast after a failed pull to refresh; the list on screen stays |
 | `Create your first playlist to get started.` | The line under an empty state |
+| `Downloads in progress` |  |
 | `Episode` | The kind word for one episode, singular, where a row says what it is |
 | `Favorite a show to keep it here.` | The line under the Library's Podcasts shelf: hearts are how a show is kept. 'Here' means this phone |
 | `Favorite albums to see them here.` | The line under an empty state, saying how to fill it |
@@ -853,6 +854,15 @@ you are actually typing into, which is easier than reading it here.
 | `Your preferences will go back to their defaults. Your language stays.` | The line under that dialog |
 | `Your settings` | Heading over exporting and importing the app's settings to a file |
 
+## Settings › Active downloads
+
+| String | What it is |
+| --- | --- |
+| `Downloads in progress` |  |
+| `Nothing downloading` |  |
+| `Waiting for Wi-Fi` |  |
+| `What you download shows up here until it finishes.` |  |
+
 ## Settings › Cache
 
 | String | What it is |
@@ -912,6 +922,7 @@ you are actually typing into, which is easier than reading it here.
 | `Downloads` | In the storage bar: the room the downloaded songs take |
 | `Downloads & offline` |  |
 | `Downloads deleted` |  |
+| `Downloads in progress` |  |
 | `Fetch missing covers` | Downloads & offline: button that downloads again the album covers of downloaded music that are no longer on the phone |
 | `Free` | Free disk space in the storage bar (Other / Downloads / Free). Not "free of charge" |
 | `Hide unavailable songs` |  |
@@ -1629,6 +1640,7 @@ you are actually typing into, which is easier than reading it here.
 | `Unknown artist` | Fallback when the file and the server have no artist |
 | `View` | Title of the menu that chooses how a collection is drawn, and the label of the button that opens it. A noun: what you are looking at, not the verb |
 | `View cover` | The same as `View image`, for album and playlist artwork |
+| `Waiting for connection` |  |
 | `Website` | A show's ⋯ sheet: opens the publisher's own web page in the browser. Not the feed file |
 | `Wrong username or password` |  |
 | `You lead the Jam now` | Notice: control of the Jam was given to the user |

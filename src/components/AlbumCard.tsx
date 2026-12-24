@@ -9,7 +9,9 @@ import { useAlbumTitle } from '@/hooks/useAlbumTitle';
 import { haptic } from '@/lib/haptics';
 import { fontSize, lineHeight, spacing, themed, useTheme } from '@/theme';
 import { bump } from '@/lib/perfLog';
+import Icon from '@/components/Icon';
 import { Cover } from './Cover';
+import { DownloadSub } from './DownloadSub';
 import { ExplicitBadge, useExplicitBadge } from './ExplicitBadge';
 
 interface Props {
@@ -17,14 +19,16 @@ interface Props {
   width?: number;
   /** Called when the card is tapped (in addition to navigating to the album). */
   onPress?: () => void;
+  /** Every song on the phone: the same ↓ a song row gets. */
+  downloaded?: boolean;
 }
 
 // Memoised: a Home render redrew every card on every shelf (a report had 77
 // card renders per Home render).
-export const AlbumCard = memo(function AlbumCard({ album, width = 150, onPress }: Props) {
+export const AlbumCard = memo(function AlbumCard({ album, width = 150, onPress, downloaded }: Props) {
   bump('render · AlbumCard');
   // Memoised, so it has to ask for a repaint on a theme change itself.
-  useTheme();
+  const { accent } = useTheme();
   const cover = coverArtUrl(album.coverArt ?? album.id, COVER.card);
   const openMenu = useMediaMenu((s) => s.open);
   const explicit = useExplicitBadge(album.explicitStatus);
@@ -46,14 +50,17 @@ export const AlbumCard = memo(function AlbumCard({ album, width = 150, onPress }
         <Text style={styles.title} numberOfLines={1}>
           {albumTitle(album)}
         </Text>
-        {explicit || album.artist ? (
+        {explicit || album.artist || downloaded ? (
           <View style={styles.subRow}>
+            {downloaded ? <Icon name="arrow-down-circle" size={12} color={accent} /> : null}
             <ExplicitBadge status={album.explicitStatus} />
-            {album.artist ? (
-              <Text style={styles.artist} numberOfLines={1}>
-                {album.artist}
-              </Text>
-            ) : null}
+            <DownloadSub groupKey={`album:${album.id}`} style={styles.artist} short>
+              {album.artist ? (
+                <Text style={styles.artist} numberOfLines={1}>
+                  {album.artist}
+                </Text>
+              ) : null}
+            </DownloadSub>
           </View>
         ) : null}
       </Pressable>

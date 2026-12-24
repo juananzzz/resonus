@@ -27,6 +27,7 @@ import { clearTemporaryData } from '@/lib/clearCache';
 import { formatBytes } from '@/lib/format';
 import { isManualOffline } from '@/api/netGate';
 import { useAuthStore } from '@/store/auth';
+import { useMyDownloadJobs } from '@/store/downloadJobs';
 import { fetchMissingCovers, useDownloads } from '@/store/downloads';
 import { useLibraryMirror, type MirrorStats } from '@/store/libraryMirror';
 import {
@@ -126,6 +127,7 @@ export default function DownloadsSettings() {
   const cacheUsed = cacheBytes(cacheEntries);
   const files = useDownloads((s) => s.files);
   const usageBytes = useDownloads((s) => s.usageBytes);
+  const jobCount = Object.keys(useMyDownloadJobs()).length;
   const clearAll = useDownloads((s) => s.clearAll);
 
   const [usage, setUsage] = useState<number | null>(null);
@@ -169,6 +171,17 @@ export default function DownloadsSettings() {
   return (
     <SettingsPage title={t('Downloads & offline')}>
       <SettingsScroll>
+        {jobCount > 0 ? (
+          <View style={{ marginBottom: spacing.md }}>
+            <SettingRow
+              icon="arrow-down-circle-outline"
+              label={t('Downloads in progress')}
+              right={String(jobCount)}
+              chevron
+              onPress={() => router.push('/settings/active-downloads')}
+            />
+          </View>
+        ) : null}
         {/* The first title sticks to the header (no section margin). */}
         <Text style={[settingsStyles.sectionTitle, { marginTop: 0 }]}>{t('Downloading')}</Text>
         {/* Nothing can be downloaded without a server, so a manual "use no

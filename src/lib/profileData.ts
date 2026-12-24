@@ -110,6 +110,9 @@ export async function deleteProfileData(auth: SubsonicAuth): Promise<void> {
   // The ratings read from the server.
   await remove(`${FileSystem.documentDirectory}ratings-${scope}.json`);
 
+  // The downloads it had not finished.
+  await remove(`${FileSystem.documentDirectory}download-jobs/${scope}.json`);
+
   // What was changed offline and never reached the server.
   await remove(`${FileSystem.documentDirectory}offline-queue/${scope}.json`);
 

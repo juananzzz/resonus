@@ -1149,5 +1149,10 @@
   "Couldn't join the Jam": "No s'ha pogut entrar al Jam",
   "Couldn't hand over the Jam": "No s'ha pogut cedir el comandament del Jam",
   "This screen does not exist.": "Aquesta pantalla no existeix.",
-  "Go to Home": "Ves a l'Inici"
+  "Go to Home": "Ves a l'Inici",
+  "Downloads in progress": "Baixades en curs",
+  "Nothing downloading": "No s'està baixant res",
+  "What you download shows up here until it finishes.": "El que baixis apareix aquí fins que acabi.",
+  "Waiting for Wi-Fi": "Esperant el Wi-Fi",
+  "Waiting for connection": "Esperant connexió"
 }

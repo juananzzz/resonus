@@ -439,7 +439,7 @@ export default function ArtistSongsScreen() {
         onCancel={() => setConfirmDownload(false)}
         onConfirm={() => {
           setConfirmDownload(false);
-          void downloadArtist(id, all, albums);
+          void downloadArtist(id, all, albums, name);
         }}
       />
       <Dialog

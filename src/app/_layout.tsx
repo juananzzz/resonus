@@ -475,6 +475,7 @@ export default function RootLayout() {
                 <Stack.Screen name="settings/index" />
                 <Stack.Screen name="settings/downloads" />
                 <Stack.Screen name="settings/cache" />
+                <Stack.Screen name="settings/active-downloads" />
                 <Stack.Screen name="settings/library" />
                 <Stack.Screen name="settings/playback" />
                 <Stack.Screen name="settings/player" />

@@ -20,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { COVER, coverArtUrl, getAppearsOn, getArtist, type Album } from '@/api/data';
 import { AlbumCard } from '@/components/AlbumCard';
 import { Cover } from '@/components/Cover';
+import { DownloadSub } from '@/components/DownloadSub';
 import { Message } from '@/components/Message';
 import { useT } from '@/i18n';
 import { splitArtistAlbums } from '@/lib/artistAlbums';
@@ -35,6 +36,7 @@ import { colors, fontSize, spacing, SCREEN_BOTTOM_PADDING, themed, useTheme, tra
 import { BackChevron } from '@/components/BackChevron';
 import { useAlbumSort } from '@/hooks/useAlbumSort';
 import { useGridColumns } from '@/hooks/useGridColumns';
+import { useAlbumAvailability } from '@/hooks/useAlbumAvailability';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useListPadding } from '@/hooks/useScreenSize';
 
@@ -53,6 +55,7 @@ export default function DiscographyScreen() {
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
   const bottomPad = useScreenBottomPadding();
+  const availability = useAlbumAvailability();
   // Rows stop growing at a reading measure and centre themselves (#131).
   const listPad = useListPadding(spacing.lg);
   const { id, section, group } = useLocalSearchParams<{
@@ -191,7 +194,7 @@ export default function DiscographyScreen() {
               })}
           renderItem={({ item }: { item: Album }) =>
             grid ? (
-              <AlbumCard album={item} width={card} />
+              <AlbumCard album={item} width={card} downloaded={availability.downloaded(item)} />
             ) : (
               <Link href={`/album/${item.id}`} asChild>
                 <Pressable style={styles.row}>
@@ -200,7 +203,14 @@ export default function DiscographyScreen() {
                     <Text style={styles.rowTitle} numberOfLines={1}>
                       {item.name}
                     </Text>
-                    {item.year ? <Text style={styles.rowSub}>{item.year}</Text> : null}
+                    <View style={styles.rowSubLine}>
+                      {availability.downloaded(item) ? (
+                        <Icon name="arrow-down-circle" size={13} color={colors.accent} />
+                      ) : null}
+                      <DownloadSub groupKey={`album:${item.id}`} style={styles.rowSub}>
+                        {item.year ? <Text style={styles.rowSub}>{item.year}</Text> : null}
+                      </DownloadSub>
+                    </View>
                   </View>
                 </Pressable>
               </Link>
@@ -238,5 +248,6 @@ const styles = themed((colors) => ({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   rowTitle: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
+  rowSubLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rowSub: { color: colors.textSecondary, fontSize: fontSize.xs, marginTop: 2 },
 }));

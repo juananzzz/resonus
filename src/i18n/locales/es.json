@@ -1148,5 +1148,10 @@
   "Couldn't join the Jam": "No se pudo entrar en el Jam",
   "Couldn't hand over the Jam": "No se pudo ceder el mando del Jam",
   "This screen does not exist.": "Esta pantalla no existe.",
-  "Go to Home": "Ir a Inicio"
+  "Go to Home": "Ir a Inicio",
+  "Downloads in progress": "Descargas en curso",
+  "Nothing downloading": "No hay nada descargándose",
+  "What you download shows up here until it finishes.": "Lo que descargues aparece aquí hasta que termine.",
+  "Waiting for Wi-Fi": "Esperando al Wi-Fi",
+  "Waiting for connection": "Esperando conexión"
 }

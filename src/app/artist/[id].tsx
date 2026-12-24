@@ -454,7 +454,7 @@ export default function ArtistScreen() {
 
   async function startDownload() {
     if (!pending) return;
-    await downloadArtist(id, pending, albums);
+    await downloadArtist(id, pending, albums, name);
     // Without this notice the download ends silently: the button goes back to
     // its normal icon (here there's no "downloaded" state to show it) and, if
     // everything was already downloaded, `downloadGroup` exits without doing

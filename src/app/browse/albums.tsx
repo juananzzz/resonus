@@ -46,6 +46,7 @@ import { BrowseToolbar, PLAY_SIZE } from '@/components/BrowseToolbar';
 import { SearchBox } from '@/components/SearchBox';
 import { useBrowseSort } from '@/hooks/useBrowseSort';
 import { useGridColumns } from '@/hooks/useGridColumns';
+import { useAlbumAvailability } from '@/hooks/useAlbumAvailability';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 
 const PAGE = 30;
@@ -107,6 +108,7 @@ export function AlbumsBrowser({
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
   const bottomPad = useScreenBottomPadding();
+  const availability = useAlbumAvailability();
   const t = useT();
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   /**
@@ -329,7 +331,11 @@ export function AlbumsBrowser({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           renderItem={({ item }: { item: Album }) =>
-            grid ? <AlbumCard album={item} width={card} /> : <AlbumRow album={item} />
+            grid ? (
+              <AlbumCard album={item} width={card} downloaded={availability.downloaded(item)} />
+            ) : (
+              <AlbumRow album={item} downloaded={availability.downloaded(item)} />
+            )
           }
           // Results don't paginate: they're a cap, not a window. Requesting the
           // next page at the end would bring in the normal list instead.

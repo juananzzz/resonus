@@ -16,6 +16,9 @@ Releases before 0.2.1 are only listed on the
 - Jam: join as "Remote only" to add songs and vote without playing them on your phone, for when one phone is on the speaker (#90).
 - Player: the cover can be a vinyl, a CD, a CD case or a cassette, moving with the music or still. In Settings › Player › Cover art.
 - Your library: albums, playlists and Favorites show how many songs are done and the percentage while they download.
+- Downloads in progress: everything being downloaded in one place, to stop it or retry what failed, from Your library or Settings › Downloads.
+- Downloads continue where they were if the app closes, or if the Wi-Fi or the server goes away.
+- Albums in Explore, genres and discographies show which ones are downloaded.
 
 ### Changed
 
@@ -33,6 +36,9 @@ Releases before 0.2.1 are only listed on the
 - Downloads: two at once with songs in common no longer fetch them twice, and stopping one no longer breaks the other.
 - Downloads: changing profile halfway no longer marks those songs as downloaded in the other profile.
 - Downloads: the marks on what is already downloaded no longer blink while something else downloads.
+- Downloads: an album is marked as downloaded as soon as it finishes, not some time later.
+- Deleting all downloads also stops the ones under way.
+- Radio stations: the ⋯ menu slides up and can be dragged away, like the others.
 - Offline: downloaded playlists no longer look unavailable after opening the app.
 - Downloads: the question before downloading counts only what is missing, not what is already on the phone.
 - Removing a profile says which one.

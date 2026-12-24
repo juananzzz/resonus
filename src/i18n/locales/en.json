@@ -1145,5 +1145,10 @@
   "Couldn't join the Jam": "Couldn't join the Jam",
   "Couldn't hand over the Jam": "Couldn't hand over the Jam",
   "This screen does not exist.": "This screen does not exist.",
-  "Go to Home": "Go to Home"
+  "Go to Home": "Go to Home",
+  "Downloads in progress": "Downloads in progress",
+  "Nothing downloading": "Nothing downloading",
+  "What you download shows up here until it finishes.": "What you download shows up here until it finishes.",
+  "Waiting for Wi-Fi": "Waiting for Wi-Fi",
+  "Waiting for connection": "Waiting for connection"
 }
