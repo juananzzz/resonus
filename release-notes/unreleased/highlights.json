@@ -6,6 +6,11 @@
       "body": "Play on Chromecasts, TVs with Google Cast, Nest speakers and speaker groups. They are in the same list as your other speakers. Android only."
     },
     {
+      "image": "jam-remote.webp",
+      "title": "Join a Jam as a remote",
+      "body": "Add songs and vote without playing the music on your phone. Useful when one phone is on the speaker. Tap Remote only when you join."
+    },
+    {
       "image": "cover-styles.webp",
       "title": "Cover styles in the player",
       "body": "Show the cover as a vinyl, a CD, a CD case or a cassette. They move while the music plays, except the CD case. In Settings › Player › Cover art."
