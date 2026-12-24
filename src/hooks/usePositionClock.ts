@@ -3,7 +3,7 @@
  * only hears it twice a second, so between beats it glides ahead at the speed
  * of the song and each beat puts it right. No timer, and no render per frame.
  */
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import {
   cancelAnimation,
   Easing,
@@ -28,7 +28,8 @@ export function usePositionClock(heldSec: number | null = null, stalled = false)
   const running = isPlaying && !stalled && heldSec == null;
   const clockMs = useSharedValue(start);
 
-  useEffect(() => {
+  // Before the paint, so a new song never shows the old one's place.
+  useLayoutEffect(() => {
     cancelAnimation(clockMs);
     clockMs.value = start;
     if (running) {

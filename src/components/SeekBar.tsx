@@ -29,7 +29,12 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { usePositionClock } from '@/hooks/usePositionClock';
 import { useT } from '@/i18n';
@@ -59,17 +64,17 @@ function DrawnBar({ duration, held, color }: { duration: number; held: number | 
 
   const totalMs = duration * 1000;
   const density = PixelRatio.get();
-  // To the whole pixel: between two of them there is nothing new to draw.
-  const fill = useAnimatedStyle(() => {
-    const share = totalMs > 0 ? Math.min(1, Math.max(0, clockMs.value / totalMs)) : 0;
-    const x = Math.round(share * width.value * density) / density;
-    return { transform: [{ translateX: x - width.value }] };
+  // In percentages, which need no measuring: the first frame is already right.
+  // Once the width is known it goes to the whole pixel, since between two of
+  // them there is nothing new to draw.
+  const share = useDerivedValue(() => {
+    const at = totalMs > 0 ? Math.min(1, Math.max(0, clockMs.value / totalMs)) : 0;
+    const pixels = width.value * density;
+    return pixels > 0 ? Math.round(at * pixels) / pixels : at;
   });
-  const thumb = useAnimatedStyle(() => {
-    const share = totalMs > 0 ? Math.min(1, Math.max(0, clockMs.value / totalMs)) : 0;
-    const x = Math.round(share * width.value * density) / density;
-    return { transform: [{ translateX: x - THUMB / 2 }, { scale: scale.value }] };
-  });
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: `${(share.value - 1) * 100}%` }] }));
+  const carrier = useAnimatedStyle(() => ({ transform: [{ translateX: `${share.value * 100}%` }] }));
+  const thumb = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return (
     <View
@@ -84,7 +89,9 @@ function DrawnBar({ duration, held, color }: { duration: number; held: number | 
       <View style={styles.fillClip}>
         <Animated.View style={[styles.fill, { backgroundColor: color }, fill]} />
       </View>
-      <Animated.View style={[styles.thumb, { backgroundColor: color }, thumb]} />
+      <Animated.View style={[styles.carrier, carrier]}>
+        <Animated.View style={[styles.thumb, { backgroundColor: color }, thumb]} />
+      </Animated.View>
     </View>
   );
 }
@@ -171,7 +178,8 @@ const styles = themed((colors) => ({
   track: { height: 1, backgroundColor: colors.mediaTrack },
   fillClip: { position: 'absolute', left: 0, right: 0, height: 3.5, overflow: 'hidden' },
   fill: { flex: 1 },
-  thumb: { position: 'absolute', left: 0, width: THUMB, height: THUMB, borderRadius: THUMB / 2 },
+  carrier: { position: 'absolute', left: 0, right: 0, height: THUMB },
+  thumb: { marginLeft: -THUMB / 2, width: THUMB, height: THUMB, borderRadius: THUMB / 2 },
   // Snug against the bar: the slider brings lots of vertical space (touch area).
   times: {
     flexDirection: 'row',
