@@ -12,7 +12,7 @@ import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { SheetModal } from '@/components/SheetModal';
 import { useT } from '@/i18n';
 import { requestAddProfile } from '@/lib/loginIntent';
-import { serverName } from '@/lib/serverLogo';
+import { accountLabel, serverName } from '@/lib/serverLogo';
 import { type Profile, useAuthStore } from '@/store/auth';
 import { avatarKey } from '@/store/avatars';
 import { useToast } from '@/store/toast';
@@ -108,8 +108,8 @@ export function ProfileSwitcherSheet({ openRef }: { openRef: MutableRefObject<()
         title={t('Remove profile?')}
         message={
           removing?._type === 'server'
-            ? t('Its downloads and its offline copy of the library will be deleted from this device.')
-            : t('The music on your device is not touched.')
+            ? `${accountLabel(removing)}\n\n${t('Its downloads and its offline copy of the library will be deleted from this device.')}`
+            : `${t('Local profile')}\n\n${t('The music on your device is not touched.')}`
         }
         confirmLabel={t('Remove')}
         destructive

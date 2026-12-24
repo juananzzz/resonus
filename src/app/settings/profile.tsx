@@ -16,7 +16,7 @@ import { Dialog } from '@/components/Dialog';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { Field, SettingRow, SettingsGroup, SettingsPage, SettingsScroll, settingsStyles } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
-import { serverName } from '@/lib/serverLogo';
+import { accountLabel, serverName } from '@/lib/serverLogo';
 import { useAuthStore } from '@/store/auth';
 import { avatarKey, useAvatars } from '@/store/avatars';
 import { useToast } from '@/store/toast';
@@ -197,7 +197,7 @@ export default function ProfileScreen() {
       <Dialog
         visible={removing}
         title={t('Remove profile?')}
-        message={t('Its downloads and its offline copy of the library will be deleted from this device.')}
+        message={`${accountLabel(auth)}\n\n${t('Its downloads and its offline copy of the library will be deleted from this device.')}`}
         confirmLabel={t('Remove')}
         destructive
         onCancel={() => setRemoving(false)}

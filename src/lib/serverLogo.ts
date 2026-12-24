@@ -13,3 +13,8 @@ export function serverLogo(type?: string): number {
 export function serverName(type?: string): string {
   return (SERVERS[type ?? ''] ?? SERVERS.opensubsonic).name;
 }
+
+/** Which account on which server: the same name is often on several. */
+export function accountLabel(p: { username: string; serverUrl: string }): string {
+  return `${p.username} · ${p.serverUrl.replace(/^https?:\/\//, '')}`;
+}

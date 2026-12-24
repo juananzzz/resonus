@@ -15,6 +15,7 @@ Releases before 0.2.1 are only listed on the
 - Chromecast: cast to Chromecasts, TVs with Google Cast, Nest speakers and speaker groups, from the same list as the other speakers. Android only (#411).
 - Jam: join as "Remote only" to add songs and vote without playing them on your phone, for when one phone is on the speaker (#90).
 - Player: the cover can be a vinyl, a CD, a CD case or a cassette, moving with the music or still. In Settings › Player › Cover art.
+- Your library: albums, playlists and Favorites show how many songs are done and the percentage while they download.
 
 ### Changed
 
@@ -29,6 +30,10 @@ Releases before 0.2.1 are only listed on the
 
 ### Fixed
 
+- Downloads: two at once with songs in common no longer fetch them twice, and stopping one no longer breaks the other.
+- Downloads: changing profile halfway no longer marks those songs as downloaded in the other profile.
+- Downloads: the marks on what is already downloaded no longer blink while something else downloads.
+- Removing a profile says which one.
 - Covers no longer blink when you come back to a tab or reopen an album.
 - Player: the cover no longer disappears for an instant when you press next or previous.
 - Player: the play button no longer goes blank or flashes a play icon between songs.

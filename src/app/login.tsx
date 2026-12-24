@@ -25,6 +25,7 @@ import {
 import { Dialog } from '@/components/Dialog';
 import { ensureAudioPermission, pickFolder } from '@/lib/localLibrary';
 import { LOGIN_PROBLEM_TEXT, loginProblem } from '@/lib/loginError';
+import { accountLabel } from '@/lib/serverLogo';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { consumeAddProfile } from '@/lib/loginIntent';
 import { avatarKey } from '@/store/avatars';
@@ -631,8 +632,8 @@ export default function LoginScreen() {
         // already on the phone and stays there.
         message={
           removing && !isOffline(removing)
-            ? t('Its downloads and its offline copy of the library will be deleted from this device.')
-            : t('The music on your device is not touched.')
+            ? `${accountLabel(removing)}\n\n${t('Its downloads and its offline copy of the library will be deleted from this device.')}`
+            : `${t('Local profile')}\n\n${t('The music on your device is not touched.')}`
         }
         confirmLabel={t('Remove')}
         destructive

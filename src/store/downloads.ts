@@ -49,6 +49,7 @@ import { siblingLrcUri } from '@/lib/localLyrics';
 import * as Db from '@/lib/downloadsDb';
 import type { DlAlbum } from '@/lib/downloadsDb';
 import { netTally, note, timed } from '@/lib/perfLog';
+import { oneAtATime } from '@/lib/oneAtATime';
 import { queryClient } from '@/lib/query';
 import { primaryUrl } from '@/lib/serverUrls';
 import { isManualOffline } from '@/api/netGate';
@@ -1113,6 +1114,16 @@ export const useDownloads = create<DownloadsState>((set, get) => {
    * `podcast:`/`episode:` — disjoint by construction, see the call sites.
    */
   const claimed = new Set<string>();
+  /** The files being written, across groups. */
+  const writing = oneAtATime();
+  /** One more song of the group that did not have to be downloaded. */
+  const countOne = (groupKey: string) =>
+    set((st) => {
+      const cur = st.active[groupKey];
+      return cur
+        ? { active: { ...st.active, [groupKey]: { ...cur, done: cur.done + 1, fraction: 0 } } }
+        : st;
+    });
 
   /** Downloads a group of songs and updates catalog + progress. */
   async function downloadGroup(groupKey: string, songs: Song[], albums: Album[]): Promise<void> {
@@ -1273,10 +1284,14 @@ export const useDownloads = create<DownloadsState>((set, get) => {
           });
           set((st) => {
             const cur = st.active[groupKey];
+            // Another profile may be in by now, and this file is not its own.
+            const mine = activeServerDir() === dir;
             return {
-              files: { ...st.files, [song.id]: file },
+              files: mine ? { ...st.files, [song.id]: file } : st.files,
               dlBitRates:
-                dlBitRate != null ? { ...st.dlBitRates, [song.id]: dlBitRate } : st.dlBitRates,
+                mine && dlBitRate != null
+                  ? { ...st.dlBitRates, [song.id]: dlBitRate }
+                  : st.dlBitRates,
               active: cur
                 ? { ...st.active, [groupKey]: { ...cur, done: cur.done + 1, fraction: 0 } }
                 : st.active,
@@ -1346,7 +1361,15 @@ export const useDownloads = create<DownloadsState>((set, get) => {
               if (cancelling.has(groupKey)) break;
               await ensureAlbum(song);
               if (cancelling.has(groupKey)) break; // may have stopped during the cover
-              await fetchSong(song);
+              // Another group with this song got to it since this one started. Asked here,
+              // with no wait left before the transfer.
+              if (activeServerDir() === dir && get().files[song.id]) {
+                countOne(groupKey);
+                break;
+              }
+              if ((await writing.run(`${dir}${song.id}`, () => fetchSong(song))) === 'shared') {
+                countOne(groupKey);
+              }
               break; // done
             } catch (e) {
               // A stop is not a failure; the toast already says it stopped.
@@ -1441,6 +1464,8 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     }
 
     const dir = podcastFileDir();
+    // Whose they are: the profile may change before the last one lands.
+    const scope = podcastScope();
     set((st) => ({ active: { ...st.active, [groupKey]: { done: 0, total: pending.length, fraction: 0 } } }));
 
     try {
@@ -1479,11 +1504,11 @@ export const useDownloads = create<DownloadsState>((set, get) => {
           const bytes = Number(header(res?.headers, 'content-length')) || (await fileSize(file));
           // Persisted on completion: if the app dies mid-show, finished episodes
           // survive a restart.
-          await saveDownload(podcastScope(), ep, file, bytes);
+          await saveDownload(scope, ep, file, bytes);
           set((st) => {
             const cur = st.active[groupKey];
             return {
-              files: { ...st.files, [ep.id]: file },
+              files: podcastScope() === scope ? { ...st.files, [ep.id]: file } : st.files,
               active: cur
                 ? { ...st.active, [groupKey]: { ...cur, done: cur.done + 1, fraction: 0 } }
                 : st.active,
@@ -1513,7 +1538,13 @@ export const useDownloads = create<DownloadsState>((set, get) => {
             await takeSlot();
             try {
               if (cancelling.has(groupKey)) break;
-              await fetchEpisode(ep);
+              if (podcastScope() === scope && get().files[ep.id]) {
+                countOne(groupKey);
+                break;
+              }
+              if ((await writing.run(`${dir}${ep.id}`, () => fetchEpisode(ep))) === 'shared') {
+                countOne(groupKey);
+              }
               break; // done
             } catch (e) {
               if (cancelling.has(groupKey)) break;
