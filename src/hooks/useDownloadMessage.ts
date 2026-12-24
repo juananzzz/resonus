@@ -16,7 +16,19 @@ import { type Song } from '@/api/subsonic';
 import { songsLabel, useT } from '@/i18n';
 import { transcodeTarget } from '@/lib/audioQuality';
 import { formatBytes } from '@/lib/format';
+import { useDownloads } from '@/store/downloads';
 import { useSettings } from '@/store/settings';
+
+/** What pressing Download would fetch: what is on the phone, or not a file of
+ *  the server's, is skipped there, and a playlist may hold a song twice. */
+function missingSongs(songs: Song[], files: Record<string, string>): Song[] {
+  const seen = new Set<string>();
+  return songs.filter((s) => {
+    if (files[s.id] || s.url || s.localUri || seen.has(s.id)) return false;
+    seen.add(s.id);
+    return true;
+  });
+}
 
 /**
  * What these songs will take up, or null if it can't be known without guessing.
@@ -33,8 +45,6 @@ function estimateDownloadBytes(
 ): number | null {
   let bytes = 0;
   for (const s of songs) {
-    // Radio songs and songs that are already local are not downloaded.
-    if (s.url || s.localUri) continue;
     const target = transcodeTarget(s, downloadBitRate, '', losslessOnly).bitRate;
     const kbps = target > 0 ? target : s.bitRate;
     if (!s.duration || !kbps) return null; // no reliable data, don't say anything
@@ -59,9 +69,13 @@ export function useDownloadMessage(songs: Song[]): { message: string; tight: boo
   const downloadBitRate = useSettings((s) => s.downloadBitRate);
   const losslessOnly = useSettings((s) => s.downloadLosslessOnly);
 
+  // The number, not the list: only this many changing redraws the screen.
+  const missing = useDownloads((s) => missingSongs(songs, s.files).length);
+
   return useMemo(() => {
-    const label = songsLabel(songs.length, lang);
-    const bytes = estimateDownloadBytes(songs, downloadBitRate, losslessOnly);
+    const label = songsLabel(missing, lang);
+    const rest = missingSongs(songs, useDownloads.getState().files);
+    const bytes = estimateDownloadBytes(rest, downloadBitRate, losslessOnly);
     if (bytes == null) {
       return { message: t('{songs} will be saved to this device.', { songs: label }), tight: false };
     }
@@ -84,5 +98,5 @@ export function useDownloadMessage(songs: Song[]): { message: string; tight: boo
       }),
       tight: false,
     };
-  }, [songs, lang, downloadBitRate, losslessOnly, t]);
+  }, [songs, missing, lang, downloadBitRate, losslessOnly, t]);
 }
