@@ -37,7 +37,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Queue: a song dragged above the one playing no longer disappears, it plays next (#414).
 - Album, playlist and artist: once its songs are over, the play button starts it again instead of pausing what plays after it (#413).
 - Settings: the song counters leave out the libraries that are turned off, on Navidrome (#415).
-- Player: an album or playlist started after the queue had ended no longer skips its first song.
+- Player: an album or playlist started after the queue had ended no longer skips its first song (#416).
 - Player: play works again once the queue has ended, instead of doing nothing.
 - Queue: removing the song playing when it is the last one no longer plays the one before it again.
 - Notification: a song without a cover no longer shows the cover of the previous one (#412).
