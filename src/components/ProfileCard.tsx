@@ -10,11 +10,11 @@ import { useMemo, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { localInfo } from '@/api/data';
-import { getScanStatus } from '@/api/backend';
 import { serverVersion } from '@/api/subsonic';
 import Icon from '@/components/Icon';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { ProfileSwitcherSheet } from '@/components/ProfileSwitcherSheet';
+import { useServerSongs } from '@/hooks/useServerSongs';
 import { useT } from '@/i18n';
 import { formatCount } from '@/lib/format';
 import { serverName } from '@/lib/serverLogo';
@@ -45,17 +45,13 @@ export function ProfileCard() {
   const files = useDownloads((s) => s.files);
   const downloaded = useMemo(() => countSongs(files), [files]);
 
-  const { data: scan } = useQuery({
-    queryKey: ['scanStatus'],
-    queryFn: () => getScanStatus(auth!),
-    enabled: !!auth && !offline,
-  });
+  const server = useServerSongs(!offline);
   const { data: info } = useQuery({
     queryKey: ['localInfo'],
     queryFn: () => localInfo(),
     enabled: local,
   });
-  const songs = local ? info?.songs : scan?.count;
+  const songs = local ? info?.songs : server.songs;
 
   const name = local ? t('Local profile') : (auth?.username ?? '—');
   const version = auth && auth.serverType === 'navidrome' ? serverVersion(auth) : undefined;

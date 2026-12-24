@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { localInfo, rescanLocal } from '@/api/data';
-import { getScanStatus, startScan } from '@/api/backend';
+import { startScan } from '@/api/backend';
 import { SettingsScroll, Field, SettingRow, SettingsGroup, SettingsPage, SwitchList, settingsStyles } from '@/components/SettingsUI';
 import { SheetModal } from '@/components/SheetModal';
+import { useServerSongs } from '@/hooks/useServerSongs';
 import { useT } from '@/i18n';
 import { clearTemporaryData } from '@/lib/clearCache';
 import { formatCount, formatDateTime } from '@/lib/format';
@@ -120,13 +121,7 @@ export default function LibrarySettings() {
     enabled: offline && !auth,
   });
 
-  const { data: scan, refetch: refetchScan } = useQuery({
-    queryKey: ['scanStatus'],
-    queryFn: () => getScanStatus(auth!),
-    enabled: !!auth,
-    // While the server is scanning, the count refreshes itself.
-    refetchInterval: (query) => (query.state.data?.scanning ? 2000 : false),
-  });
+  const { scan, songs, refetch: refetchScan } = useServerSongs(true);
 
   async function scanNow() {
     if (!auth) return;
@@ -206,7 +201,7 @@ export default function LibrarySettings() {
             <SettingsGroup>
               <Field
                 label={t('Scan status')}
-                value={scan?.scanning ? t('Scanning…') : t('{n} items', { n: formatCount(scan?.count ?? 0, lang) })}
+                value={scan?.scanning ? t('Scanning…') : songs == null ? '…' : t('{n} items', { n: formatCount(songs, lang) })}
               />
               {scan?.lastScan && !scan.scanning && Number.isFinite(Date.parse(scan.lastScan)) ? (
                 <Field label={t('Last scan')} value={formatDateTime(Date.parse(scan.lastScan), lang)} />
