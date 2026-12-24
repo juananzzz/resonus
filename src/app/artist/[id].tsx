@@ -334,11 +334,17 @@ export default function ArtistScreen() {
     );
   }
 
-  if (isError || !data) {
+  // Offline, somebody with nothing of theirs on the phone comes back with no
+  // name and no records: a blank page whose play button had nothing to play.
+  const absent = !!fresh && !fresh.artist.name && fresh.albums.length === 0;
+  if (isError || !data || absent) {
     return (
       <View style={styles.center}>
         <BackButton />
-        <Message text={t("Couldn't load the artist.")} onRetry={() => refetch()} />
+        <Message
+          text={absent ? t('Not available offline') : t("Couldn't load the artist.")}
+          onRetry={absent ? undefined : () => refetch()}
+        />
       </View>
     );
   }

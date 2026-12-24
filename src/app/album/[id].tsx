@@ -81,9 +81,6 @@ export default function AlbumScreen() {
   // either: you just destroyed it yourself.
   // Local only: with server, removing a download doesn't delete anything.
   const vanished = offline && !!fresh && fresh.songs.length === 0;
-  useEffect(() => {
-    if (vanished && router.canGoBack()) router.back();
-  }, [vanished, router]);
 
   // While it's leaving, we keep painting the last good data. `router.back()` is
   // not instant (animates ~300 ms) and the effect runs after painting, so the
@@ -92,6 +89,12 @@ export default function AlbumScreen() {
   // screen simply slides out as it was.
   const lastGood = useRef(fresh);
   if (fresh && fresh.songs.length > 0) lastGood.current = fresh;
+  useEffect(() => {
+    if (!vanished) return;
+    // Never there to begin with: a tap that only bounced back said nothing.
+    if (!lastGood.current?.songs.length) toast(t('Not available offline'));
+    if (router.canGoBack()) router.back();
+  }, [vanished, router, toast, t]);
   // Until it answers, what the list it was opened from already said: the
   // header is up from the first frame and only the songs are waited for.
   const [preview] = useState(() => {

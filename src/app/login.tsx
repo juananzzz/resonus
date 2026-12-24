@@ -87,7 +87,12 @@ function ProfileRow({ profile, onTap, onRemove }: {
             </Text>
           </View>
         </Pressable>
-        <Pressable hitSlop={10} onPress={onRemove}>
+        <Pressable
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={t('Remove profile')}
+        onPress={onRemove}
+      >
           <Icon name="close" size={20} color={colors.textMuted} />
         </Pressable>
       </View>
@@ -112,7 +117,12 @@ function ProfileRow({ profile, onTap, onRemove }: {
           </Text>
         </View>
       </Pressable>
-      <Pressable hitSlop={10} onPress={onRemove}>
+      <Pressable
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={t('Remove profile')}
+        onPress={onRemove}
+      >
         <Icon name="close" size={20} color={colors.textMuted} />
       </Pressable>
     </View>

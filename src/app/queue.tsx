@@ -486,7 +486,12 @@ export default function QueueScreen() {
   return (
     <View style={[styles.safe, { paddingTop: topPad, paddingBottom: insets.bottom }]}>
       <View style={styles.header}>
-        <Pressable hitSlop={12} onPress={() => router.back()}>
+        <Pressable
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={t('Close')}
+          onPress={() => router.back()}
+        >
           <Icon name="chevron-down" size={28} color={colors.text} />
         </Pressable>
         <View

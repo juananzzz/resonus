@@ -158,6 +158,8 @@ export default function NetworkSettings() {
                   {urls.length > 1 ? (
                     <Pressable
                       hitSlop={ACTION_SLOP}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('Remove')}
                       onPress={() => void removeServerUrl(url)}
                       style={({ pressed }) => pressed && { opacity: 0.6 }}
                     >
