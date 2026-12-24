@@ -144,6 +144,15 @@ export function sourceGoesOn(queue: Song[], index: number, repeat: RepeatMode): 
   return false;
 }
 
+/**
+ * Stopped at the very end of its song, which is where a queue that ran out is
+ * left. There is nothing to resume there: `play()` on a finished player sounds
+ * nothing.
+ */
+export function songOver(st: { isPlaying: boolean; positionSec: number; durationSec: number }): boolean {
+  return !st.isPlaying && st.durationSec > 0 && st.positionSec >= st.durationSec - 0.3;
+}
+
 /** Advancing by one consumes one of the block; any other jump dissolves it. */
 export function queuedAfterMove(st: Pick<QueueState, 'index' | 'queuedCount'>, next: number): number {
   if (next === st.index || st.queuedCount === 0) return st.queuedCount;

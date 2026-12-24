@@ -16,6 +16,7 @@ import {
   removeFrom,
   restoreRemoved,
   shuffleOn,
+  songOver,
   sourceGoesOn,
   unshuffled,
   type QueueState,
@@ -169,6 +170,15 @@ describe('sourceGoesOn', () => {
   });
   it('repeating the queue brings it round again', () => {
     assert.equal(sourceGoesOn(q, 5, 'all'), true);
+  });
+});
+
+describe('songOver', () => {
+  it('only when stopped at the end of a song with a length', () => {
+    assert.equal(songOver({ isPlaying: false, positionSec: 240, durationSec: 240.2 }), true);
+    assert.equal(songOver({ isPlaying: true, positionSec: 240, durationSec: 240 }), false);
+    assert.equal(songOver({ isPlaying: false, positionSec: 200, durationSec: 240 }), false);
+    assert.equal(songOver({ isPlaying: false, positionSec: 0, durationSec: 0 }), false);
   });
 });
 

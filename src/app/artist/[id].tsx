@@ -50,11 +50,11 @@ import { useDownloadMessage } from '@/hooks/useDownloadMessage';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { useInsets } from '@/hooks/useInsets';
 import { useT } from '@/i18n';
+import { useIsSource } from '@/hooks/useIsSource';
 import { splitArtistAlbums } from '@/lib/artistAlbums';
 import { knownArtist } from '@/lib/known';
 import { groupArtistAlbums, RELEASE_GROUP_TITLE } from '@/lib/releaseGroups';
 import { listPerf } from '@/lib/listPerf';
-import { sourceGoesOn } from '@/lib/queue';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, groupDownloadState, useDownloads } from '@/store/downloads';
 import { usePlaying } from '@/store/jam';
@@ -126,9 +126,7 @@ export default function ArtistScreen() {
   const playQueue = usePlayerStore((s) => s.playQueue);
   const showListArtwork = useSettings((s) => s.showListArtwork);
   const isPlaying = usePlaying();
-  const isCurrentArtistQueue = usePlayerStore(
-    (s) => s.sourceHref === `/artist/${id}` && sourceGoesOn(s.queue, s.index, s.repeat),
-  );
+  const isCurrentArtistQueue = useIsSource(`/artist/${id}`);
   const togglePlay = usePlayerStore((s) => s.toggle);
   const playerShuffle = usePlayerStore((s) => s.shuffle);
   const [bioExpanded, setBioExpanded] = useState(false);
