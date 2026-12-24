@@ -33,6 +33,7 @@ Releases before 0.2.1 are only listed on the
 - Downloads: two at once with songs in common no longer fetch them twice, and stopping one no longer breaks the other.
 - Downloads: changing profile halfway no longer marks those songs as downloaded in the other profile.
 - Downloads: the marks on what is already downloaded no longer blink while something else downloads.
+- Offline: downloaded playlists no longer look unavailable after opening the app.
 - Removing a profile says which one.
 - Offline: an artist or album that is not on the phone says so, instead of an empty page or a jump back.
 - Covers no longer blink when you come back to a tab or reopen an album.

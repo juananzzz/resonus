@@ -96,7 +96,28 @@ async function loadMirror(): Promise<void> {
     useLibraryMirror.getState().load(),
     useOfflineQueue.getState().load(),
     getDownloadShelf(),
+    downloadsRead(),
   ]);
+}
+
+/**
+ * Waits for the start to have read what is downloaded. A list built before
+ * that marks all of it as not on the phone, and nobody builds it again. Capped:
+ * whoever asks with the app's screens closed (the car) may have nobody reading.
+ */
+function downloadsRead(): Promise<void> {
+  if (useDownloads.getState().hydrated) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(cap);
+      stop();
+      resolve();
+    };
+    const cap = setTimeout(done, 4000);
+    const stop = useDownloads.subscribe((s) => {
+      if (s.hydrated) done();
+    });
+  });
 }
 
 /** Same idea for the downloads, which is the other list walked once per id.

@@ -296,6 +296,11 @@ export default function RootLayout() {
       const downloadsReady = (async () => {
         await useSongCache.getState().hydrate();
         await useDownloads.getState().hydrate();
+        // On a change of profile these may have been built with the other's.
+        if (useAuthStore.getState().offline) {
+          void queryClient.invalidateQueries({ queryKey: ['playlists'] });
+          void queryClient.invalidateQueries({ queryKey: ['starred'] });
+        }
       })();
       // Mirror + outbox for offline. Offline it is the library, so it is opened
       // right away: a query could otherwise resolve before it is readable and
