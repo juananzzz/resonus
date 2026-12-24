@@ -15,6 +15,7 @@ import { useSettings } from '@/store/settings';
 import { useMediaMenu } from '@/store/mediaMenu';
 import { DIM_OPACITY, fontSize, spacing, themed, useTheme } from '@/theme';
 import { Cover } from './Cover';
+import { DownloadSub } from './DownloadSub';
 
 interface Props {
   playlist: Playlist;
@@ -54,9 +55,11 @@ export function PlaylistRow({ playlist, sub, pinned, dimmed, downloaded }: Props
             <View style={styles.subLine}>
               {downloaded ? <Icon name="arrow-down-circle" size={13} color={accent} /> : null}
               {pinned ? <Icon name="pin" size={13} color={accent} /> : null}
-              <Text style={styles.sub} numberOfLines={1}>
-                {sub}
-              </Text>
+              <DownloadSub groupKey={`playlist:${playlist.id}`} style={styles.sub}>
+                <Text style={styles.sub} numberOfLines={1}>
+                  {sub}
+                </Text>
+              </DownloadSub>
             </View>
           </View>
         </Pressable>

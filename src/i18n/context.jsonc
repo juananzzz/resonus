@@ -664,7 +664,7 @@
     "Wrong password": "The password typed to confirm a cover change was not right",
     "Refresh": "Ask the server for this playlist again, in case it changed elsewhere. Also the button under suggested tracks to regenerate them, and on a podcast show the action that reads its feed again from the publisher",
     "Refresh ({when} ago)": "The podcast show's ⋯ sheet, the same action as `Refresh`, wearing the moment of the last feed read in parentheses. `{when}` arrives already coarse — `2 h`, `5 d`, `< 1 min` — so your language only has to put it in brackets and say the equivalent of `ago` the way it does: the words are the whole question, the number and its unit are already settled. The moment is when the show's episodes were written to the device, which is what tells the eye whether pressing is worth it at all. Languages whose word for that goes before the time can move `{when}` to the end.",
-    "{n} of {songs}": "Beside a playlist in the add to playlist sheet, when it holds only some of the songs being added. `{songs}` already reads as a count, so it is like \"3 of 12 songs\"",
+    "{n} of {songs}": "Beside a playlist in the add to playlist sheet, when it holds only some of the songs being added. `{songs}` already reads as a count, so it is like \"3 of 12 songs\". Also under an album or playlist being downloaded, how many are done, with the percentage after it",
     "Added to “{name}”": "Toast. `{name}` is the playlist's name",
     "Suggested tracks": "Section heading at the bottom of a playlist: songs the server recommends based on what is already in the playlist",
     "Based on the tracks in this playlist": "Subtitle under the suggested tracks heading",

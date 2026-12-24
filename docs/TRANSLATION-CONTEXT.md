@@ -1478,7 +1478,7 @@ you are actually typing into, which is easier than reading it here.
 | `{n} episodes deleted` | Toast after clearing a show's downloads: how many files went |
 | `{n} episodes downloaded` | Toast after a show's download: how many episodes landed on the phone |
 | `{n} of {m} songs exported` | Toast when only some of them made it |
-| `{n} of {songs}` | Beside a playlist in the add to playlist sheet, when it holds only some of the songs being added. `{songs}` already reads as a count, so it is like "3 of 12 songs" |
+| `{n} of {songs}` | Beside a playlist in the add to playlist sheet, when it holds only some of the songs being added. `{songs}` already reads as a count, so it is like "3 of 12 songs". Also under an album or playlist being downloaded, how many are done, with the percentage after it |
 | `{n} removed from favorites` | Toast. `{n}` is a count of songs |
 | `{n} songs couldn't be downloaded` | Toast: some failed, the rest are there |
 | `{n} songs deleted` | Toast after deleting downloads. `{n}` is how many files went |
