@@ -1,0 +1,37 @@
+diff --git a/android/src/main/java/org/reactnative/maskedview/RNCMaskedView.java b/android/src/main/java/org/reactnative/maskedview/RNCMaskedView.java
+index b6af9c4b242b4d41a685d74103df377b91db9315..542514812f6bbb5b0f898f124ccb2dffc6e05344 100644
+--- a/android/src/main/java/org/reactnative/maskedview/RNCMaskedView.java
++++ b/android/src/main/java/org/reactnative/maskedview/RNCMaskedView.java
+@@ -15,6 +15,7 @@ public class RNCMaskedView extends ReactViewGroup {
+ 
+   private Bitmap mBitmapMask = null;
+   private boolean mBitmapMaskInvalidated = false;
++  private View mMaskView = null;
+   private Paint mPaint;
+   private PorterDuffXfermode mPorterDuffXferMode;
+   private int mRenderingMode = View.LAYER_TYPE_HARDWARE;
+@@ -46,6 +47,16 @@ public class RNCMaskedView extends ReactViewGroup {
+     }
+   }
+ 
++  /**
++   * The mask is only ever drawn into the bitmap. Being INVISIBLE is not enough:
++   * while a screen closes, its removed children are drawn anyway, and the mask
++   * showed as a black panel.
++   */
++  @Override
++  protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
++    return child != mMaskView && super.drawChild(canvas, child, drawingTime);
++  }
++
+   @Override
+   public void onDescendantInvalidated(View child, View target) {
+     super.onDescendantInvalidated(child, target);
+@@ -80,6 +91,7 @@ public class RNCMaskedView extends ReactViewGroup {
+   private void updateBitmapMask() {
+     View maskView = getChildAt(0);
+     if (maskView != null) {
++      mMaskView = maskView;
+       maskView.setVisibility(View.VISIBLE);
+       if (this.mBitmapMask != null) {
+         this.mBitmapMask.recycle();

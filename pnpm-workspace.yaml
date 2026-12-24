@@ -2,6 +2,7 @@ nodeLinker: hoisted
 allowBuilds:
   unrs-resolver: true
 patchedDependencies:
+  '@react-native-masked-view/masked-view': patches/@react-native-masked-view__masked-view.patch
   expo-audio: patches/expo-audio.patch
   expo-navigation-bar: patches/expo-navigation-bar.patch
   expo-network: patches/expo-network.patch

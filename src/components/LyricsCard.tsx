@@ -173,6 +173,7 @@ export function SyncedLyricsView({
   large,
   nested,
   fadeColor,
+  fadingEdge,
 }: {
   lines: LyricLine[];
   /** Large typography (full screen). */
@@ -181,6 +182,8 @@ export function SyncedLyricsView({
   nested?: boolean;
   /** Color to which the top/bottom edges fade (the background). */
   fadeColor?: string;
+  /** Height the top edge itself fades out over, whatever is behind. Android only. */
+  fadingEdge?: number;
 }) {
   // The line, not the position: the position moves twice a second and the
   // line every few, and only a new line has anything to redraw.
@@ -433,6 +436,7 @@ export function SyncedLyricsView({
       <Animated.ScrollView
         ref={scrollRef}
         nestedScrollEnabled={nested}
+        fadingEdgeLength={fadingEdge ? { start: fadingEdge, end: 0 } : undefined}
         onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
         onScrollBeginDrag={() => {
           userScroll.current = true;
