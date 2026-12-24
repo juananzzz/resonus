@@ -199,7 +199,7 @@ export default function FavoritesScreen() {
         addAction={{ label: t('Add to favorites'), onPress: () => router.push('/favorites-add') }}
         download={
           !offline && displaySongs.length > 0
-            ? { ...download, onPress: onDownloadPress }
+            ? { ...download, groupKey: 'favorites', onPress: onDownloadPress }
             : undefined
         }
         selection={{

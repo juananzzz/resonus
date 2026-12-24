@@ -418,7 +418,7 @@ export default function PlaylistScreen() {
         onSort={data.songs.length > 1 ? openSort : undefined}
         download={
           !offline && data.songs.length > 0
-            ? { ...download, onPress: onDownloadPress }
+            ? { ...download, groupKey: `playlist:${id}`, onPress: onDownloadPress }
             : undefined
         }
         emptyState={

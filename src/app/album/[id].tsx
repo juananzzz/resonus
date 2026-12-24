@@ -238,7 +238,7 @@ export default function AlbumScreen() {
           type: 'album',
           starred: favAlbumIds ? favAlbumIds.has(data.album.id) : !!data.album.starred,
         }}
-        download={!offline && !waiting ? { ...download, onPress: onDownloadPress } : undefined}
+        download={!offline && !waiting ? { ...download, groupKey: `album:${id}`, onPress: onDownloadPress } : undefined}
         footer={
           !waiting && (data.album.artistId || labelText) ? (
             <>

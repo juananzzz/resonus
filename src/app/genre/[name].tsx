@@ -5,6 +5,7 @@
  * can hold songs tagged otherwise, and a song of this genre can sit inside an
  * album that isn't. Albums alone would only ever show half the picture.
  */
+import { DownloadButton, DownloadMeta } from '@/components/HeaderDownload';
 import Icon from '@/components/Icon';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
@@ -394,7 +395,11 @@ export default function GenreScreen() {
           albums from four hundred, which is the first thing worth knowing here
           and the thing that makes "download this" a decision instead of a
           leap. */}
-      {!selecting && meta ? <Text style={styles.meta}>{meta}</Text> : null}
+      {!selecting && meta ? (
+        <DownloadMeta groupKey={`genre:${genre}`} style={styles.meta}>
+          <Text style={styles.meta}>{meta}</Text>
+        </DownloadMeta>
+      ) : null}
 
       {/* The same row an album and a playlist have, in the same order: what you
           do TO this thing on the left, what starts it on the right. It is the
@@ -406,30 +411,12 @@ export default function GenreScreen() {
         <View style={styles.actions}>
           <View style={styles.actionsLeft}>
             {!offline ? (
-              <Pressable
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={t('Download')}
+              <DownloadButton
+                status={download.status}
+                progress={download.progress}
+                gathering={gathering}
                 onPress={() => void onDownloadPress()}
-                style={styles.downloadWrap}
-              >
-                {gathering ? (
-                  <ActivityIndicator size="small" color={colors.textSecondary} />
-                ) : download.status === 'active' ? (
-                  <>
-                    <ActivityIndicator size="small" color={accent} />
-                    <Text style={[styles.downloadProgress, { color: accent }]}>
-                      {Math.round(download.progress * 100)}%
-                    </Text>
-                  </>
-                ) : (
-                  <Icon
-                    name="arrow-down-circle-outline"
-                    size={26}
-                    color={colors.textSecondary}
-                  />
-                )}
-              </Pressable>
+              />
             ) : null}
             {/* Sorts whichever list the tab is showing, which is why it sits
                 here and not next to the tabs: it is an action on this genre,
@@ -766,13 +753,6 @@ const styles = themed((colors) => ({
   actionsLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   // The spinner and the percentage sit side by side where the icon was, so the
   // row doesn't jump when a download starts.
-  downloadWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  downloadProgress: {
-    color: colors.accent,
-    fontSize: fontSize.xs,
-    fontWeight: '500',
-    minWidth: 32,
-  },
   // Same measurements as `TrackListView`, which is what an album and a playlist
   // draw: the button an album starts with cannot be smaller here.
   playButton: {

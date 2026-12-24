@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1153 of them.
+Every string the app can show, under the screen it shows up on. 1154 of them.
 The second column is only filled in where the English is ambiguous on its own
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -242,6 +242,7 @@ you are actually typing into, which is easier than reading it here.
 | `Singles` | Shelf heading: records built around one song |
 | `Soundtracks` | Shelf heading: the music of a film, a series, a play or a game |
 | `Spoken word` | Shelf heading: records of speech rather than music. Not a count, so no plural is needed if yours would be awkward |
+| `Stop download` |  |
 | `View image` | Artist screen: opens the artist photo full screen, since the header crops it |
 
 ## Artist › Discography
@@ -276,6 +277,7 @@ you are actually typing into, which is easier than reading it here.
 | `Export {songs}?` | The same title for a selection instead of a whole album. `{songs}` already reads as a count ("12 songs"), so it comes out like "Export 12 songs?" |
 | `No songs here yet` |  |
 | `Nothing to change` | Answer to favouriting a selection that already is one, or unfavouriting one that isn't |
+| `Stop download` |  |
 | `Try exploring another artist.` |  |
 
 ## Artist radio
@@ -388,6 +390,7 @@ you are actually typing into, which is easier than reading it here.
 | `No albums in this genre` | Empty state heading |
 | `No songs in this genre` | Empty state heading |
 | `Nothing to change` | Answer to favouriting a selection that already is one, or unfavouriting one that isn't |
+| `Stop download` |  |
 | `Try exploring another genre.` | Empty state subtitle on a genre screen |
 
 ## Genres

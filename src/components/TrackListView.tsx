@@ -3,13 +3,13 @@
  * and a collapsing fixed bar) and the song list. Shared by album and playlist
  * screens.
  */
+import { DownloadButton, DownloadMeta } from '@/components/HeaderDownload';
 import Icon from '@/components/Icon';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, usePathname, useRouter } from 'expo-router';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Animated,
   type FlatList,
   Keyboard,
@@ -205,6 +205,8 @@ interface Props {
   episodeInfo?: Map<string, { description?: string; publishedAt?: number; fresh: boolean; played: boolean }>;
   /** Offline download button (album/playlist header). */
   download?: {
+    /** Its key in the store, for the figures in the metadata line. */
+    groupKey: string;
     status: 'none' | 'active' | 'done';
     /** Progress 0..1 while `status` is 'active'. */
     progress: number;
@@ -1232,10 +1234,12 @@ export function TrackListView({
           ) : null}
         </View>
       ) : null}
-      {showExplicit || meta ? (
+      {showExplicit || meta || download?.status === 'active' ? (
         <View style={styles.metaRow}>
           {showExplicit ? <ExplicitBadge status="explicit" /> : null}
-          {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+          <DownloadMeta groupKey={download?.groupKey} style={styles.meta}>
+            {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+          </DownloadMeta>
         </View>
       ) : null}
       {/* Deliberately quiet: same weight as the metadata line above, so
@@ -1271,34 +1275,11 @@ export function TrackListView({
             />
           ) : null}
           {download ? (
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={
-                download.status === 'done' ? t('Remove download') : t('Download')
-              }
+            <DownloadButton
+              status={download.status}
+              progress={download.progress}
               onPress={download.onPress}
-              style={styles.downloadWrap}
-            >
-              {download.status === 'active' ? (
-                <>
-                  <ActivityIndicator size="small" color={colors.accent} />
-                  <Text style={[styles.downloadProgress, { color: colors.accent }]}>
-                    {Math.round(download.progress * 100)}%
-                  </Text>
-                </>
-              ) : (
-                <Icon
-                  name={
-                    download.status === 'done'
-                      ? 'arrow-down-circle'
-                      : 'arrow-down-circle-outline'
-                  }
-                  size={26}
-                  color={download.status === 'done' ? colors.accent : colors.textSecondary}
-                />
-              )}
-            </Pressable>
+            />
           ) : null}
           {onSort ? (
             <Pressable
@@ -1933,17 +1914,6 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.lg,
-  },
-  downloadWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  downloadProgress: {
-    color: colors.accent,
-    fontSize: fontSize.xs,
-    fontWeight: '500',
-    minWidth: 32,
   },
   actionsRight: {
     flexDirection: 'row',

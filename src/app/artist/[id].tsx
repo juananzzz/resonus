@@ -1,4 +1,5 @@
 /** Artist detail, Spotify-style: large header, actions, sections. */
+import { DownloadButton, DownloadMeta } from '@/components/HeaderDownload';
 import Icon from '@/components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
@@ -635,28 +636,12 @@ export default function ArtistScreen() {
           {/* Locally no: what's here is already on the device. Same criteria
               (and same look) as the album and playlist header. */}
           {!offline && albums.length > 0 ? (
-            <Pressable
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={t('Download')}
+            <DownloadButton
+              status={download.status}
+              progress={download.progress}
+              gathering={gathering}
               onPress={onDownloadPress}
-              style={styles.downloadWrap}
-            >
-              {gathering || download.status === 'active' ? (
-                <>
-                  <ActivityIndicator size="small" color={colors.accent} />
-                  {/* Gathering the songs there's no percentage to give yet: progress
-                      only exists when the group is already downloading. */}
-                  {download.status === 'active' ? (
-                    <Text style={[styles.downloadProgress, { color: colors.accent }]}>
-                      {Math.round(download.progress * 100)}%
-                    </Text>
-                  ) : null}
-                </>
-              ) : (
-                <Icon name="arrow-down-circle-outline" size={26} color={colors.textSecondary} />
-              )}
-            </Pressable>
+            />
           ) : null}
           {albums.length > 0 ? (
             <Pressable
@@ -673,6 +658,8 @@ export default function ArtistScreen() {
               <Icon name="ellipsis-horizontal" size={26} color={colors.text} />
             </Pressable>
           ) : null}
+          {/* Last, so nothing moves to make room: there is no line of text up here. */}
+          <DownloadMeta groupKey={`artist:${id}`} style={styles.downloadFigures} short />
           <View style={{ flex: 1 }} />
           {/* Shuffle sits right next to Play, both on the right (Spotify-style). */}
           <Pressable
@@ -1114,15 +1101,6 @@ const styles = themed((colors) => ({
     paddingVertical: spacing.md,
   },
   // Same as the album/playlist header, so the button is the same.
-  downloadWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  downloadProgress: {
-    fontSize: fontSize.xs,
-    fontWeight: '500',
-  },
   playButton: {
     backgroundColor: colors.accent,
     width: PLAY_SIZE,
@@ -1208,4 +1186,5 @@ const styles = themed((colors) => ({
     fontSize: fontSize.md,
     fontWeight: '500',
   },
+  downloadFigures: { fontSize: fontSize.sm, fontWeight: '500' },
 }));

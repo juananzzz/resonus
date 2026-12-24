@@ -249,6 +249,7 @@ export default function PodcastScreen() {
           !isManualOffline()
             ? {
                 ...download,
+                groupKey: `podcast:${data.data?.channel?.id ?? id}`,
                 onPress: onDownloadPress,
               }
             : undefined

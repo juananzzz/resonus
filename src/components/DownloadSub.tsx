@@ -7,11 +7,10 @@
  */
 import type { ReactNode } from 'react';
 import { Text, View, type StyleProp, type TextStyle } from 'react-native';
-import { useShallow } from 'zustand/react/shallow';
 
 import Icon from '@/components/Icon';
+import { useGroupProgress } from '@/hooks/useGroupProgress';
 import { songsLabel, useT } from '@/i18n';
-import { useDownloads } from '@/store/downloads';
 import { useSettings } from '@/store/settings';
 import { radius, themed, useTheme } from '@/theme';
 
@@ -28,15 +27,7 @@ export function DownloadSub({ groupKey, style, short, children }: Props) {
   const t = useT();
   const lang = useSettings((s) => s.language);
   const { accent } = useTheme();
-  // Whole percents: the file under way reports far more often than that shows.
-  const [done, total, pct] = useDownloads(
-    useShallow((s) => {
-      const g = groupKey ? s.active[groupKey] : undefined;
-      if (!g) return [0, 0, 0];
-      const part = (g.done + g.fraction) / Math.max(1, g.total);
-      return [g.done, g.total, Math.min(100, Math.floor(part * 100))];
-    }),
-  );
+  const { done, total, pct } = useGroupProgress(groupKey);
   if (!total) return <>{children}</>;
   return (
     <>

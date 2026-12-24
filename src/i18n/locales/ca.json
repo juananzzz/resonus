@@ -1155,5 +1155,6 @@
   "What you download shows up here until it finishes.": "El que baixis apareix aquí fins que acabi.",
   "Waiting for Wi-Fi": "Esperant el Wi-Fi",
   "Waiting for connection": "Esperant connexió",
-  "All downloaded music will be removed from this device, for every profile, not only this one.": "S'esborrarà tota la música baixada d'aquest dispositiu, la de tots els perfils, no només la d'aquest."
+  "All downloaded music will be removed from this device, for every profile, not only this one.": "S'esborrarà tota la música baixada d'aquest dispositiu, la de tots els perfils, no només la d'aquest.",
+  "Stop download": "Atura la baixada"
 }
