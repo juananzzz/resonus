@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import type { SubsonicAuth } from '@/api/subsonic';
-import { isActiveProfile } from '@/lib/profileIdentity';
+import { accountChanged, isActiveProfile } from '@/lib/profileIdentity';
 import type { Profile } from '@/store/auth';
 
 const juan: SubsonicAuth = { serverUrl: 'https://a.example', username: 'juan', token: 't', salt: 's' };
@@ -38,5 +38,25 @@ describe('isActiveProfile', () => {
   it('signed out, none', () => {
     const s = { auth: null, offline: false, offlineSource: null };
     for (const p of [server, phone, folder]) assert.equal(isActiveProfile(p, s), false);
+  });
+});
+
+describe('accountChanged', () => {
+  const ana: SubsonicAuth = { ...juan, username: 'ana', token: 'ta' };
+  const anas: Profile = { ...ana, _type: 'server' };
+  const change = () => ({ token: 'new' });
+
+  it('changes the session and its profile', () => {
+    const next = accountChanged(juan, [server, anas, phone], juan, change);
+    assert.equal(next.auth?.token, 'new');
+    assert.deepEqual(next.profiles, [{ ...server, token: 'new' }, anas, phone]);
+  });
+  it('leaves the session alone when the profile was switched meanwhile', () => {
+    const next = accountChanged(ana, [anas, server], juan, change);
+    assert.equal(next.auth, ana);
+    assert.deepEqual(next.profiles, [anas, { ...server, token: 'new' }]);
+  });
+  it('and when signed out', () => {
+    assert.equal(accountChanged(null, [server], juan, change).auth, null);
   });
 });

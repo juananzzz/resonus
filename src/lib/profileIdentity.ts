@@ -51,3 +51,20 @@ export function isActiveProfile(
   if (s.auth || !s.offline) return false;
   return !s.offlineSource || sameSource(profile.source, s.offlineSource);
 }
+
+/**
+ * The session and the profiles after changing the account `of`: its entry in
+ * the list, and the session only while it is that account's.
+ */
+export function accountChanged(
+  auth: SubsonicAuth | null,
+  profiles: Profile[],
+  of: SubsonicAuth,
+  change: (a: SubsonicAuth) => Partial<SubsonicAuth>,
+): { auth: SubsonicAuth | null; profiles: Profile[] } {
+  const who: Profile = { ...of, _type: 'server' };
+  return {
+    auth: auth && same({ ...auth, _type: 'server' }, who) ? { ...auth, ...change(auth) } : auth,
+    profiles: profiles.map((p) => (p._type === 'server' && same(p, who) ? { ...p, ...change(p) } : p)),
+  };
+}

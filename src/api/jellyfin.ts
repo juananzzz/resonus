@@ -49,7 +49,7 @@ import {
 // Not the global `fetch`: it never resolves in the background. See the note
 // in `src/api/subsonic.ts`.
 import { fetch } from 'expo/fetch';
-import { untilAborted } from './deadline';
+import { untilAborted, withDeadline } from './deadline';
 import { assertCanRequest } from './netGate';
 import { netTally } from '@/lib/perfLog';
 
@@ -1451,11 +1451,14 @@ export function userImageUrl(auth: SubsonicAuth, size: number, version?: number)
 export async function setUserImage(auth: SubsonicAuth, jpegBase64: string | null): Promise<void> {
   if (!auth.jfUserId) return;
   assertCanRequest();
-  const res = await fetch(buildUrl(auth, '/UserImage', { userId: auth.jfUserId }), {
-    method: jpegBase64 ? 'POST' : 'DELETE',
-    headers: { Authorization: authHeader(auth), ...(jpegBase64 ? { 'Content-Type': 'image/jpeg' } : {}) },
-    body: jpegBase64 ?? undefined,
-  });
+  const res = await withDeadline(REQUEST_TIMEOUT_MS, (signal) =>
+    fetch(buildUrl(auth, '/UserImage', { userId: auth.jfUserId }), {
+      method: jpegBase64 ? 'POST' : 'DELETE',
+      headers: { Authorization: authHeader(auth), ...(jpegBase64 ? { 'Content-Type': 'image/jpeg' } : {}) },
+      body: jpegBase64 ?? undefined,
+      signal,
+    }),
+  );
   if (!res.ok) throw new SubsonicRequestError(`Network error (${res.status})`, false, res.status);
 }
 

@@ -51,6 +51,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Online lyrics no longer take the timing of a live or longer version of the song, and give up if the service doesn't answer.
 - Back online, the app refreshes at once instead of after sending every song played offline.
 - The heart of a playlist no longer goes missing for a while when the connection returns.
+- Changing the password or a server address stays with its profile when switching to another before the server answers.
 - Genres with a "%" in their name open instead of crashing, and local music in such a folder no longer stops the scan.
 - Checking for updates and What's new no longer get stuck when GitHub does not answer.
 - Jukebox: skipping songs quickly no longer leaves the server on an earlier one.
