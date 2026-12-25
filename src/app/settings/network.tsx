@@ -149,6 +149,8 @@ export default function NetworkSettings() {
                 <View style={styles.rowActions}>
                   <Pressable
                     hitSlop={ACTION_SLOP}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Edit server address')}
                     onPress={() => setEditing(url)}
                     style={({ pressed }) => pressed && { opacity: 0.6 }}
                   >

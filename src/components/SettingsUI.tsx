@@ -9,7 +9,18 @@ import type { TabSegment } from '@/lib/tabOrigin';
 import Icon from '@/components/Icon';
 import Slider from '@react-native-community/slider';
 import { useLocalSearchParams } from 'expo-router';
-import { Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Children,
+  createContext,
+  Fragment,
+  isValidElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Animated,
   Modal,
@@ -207,6 +218,15 @@ function useCardBox() {
   return useContext(GroupContext) ? null : settingsStyles.cardBox;
 }
 
+/** The rows, those behind one condition included: a fragment counts as one child. */
+function rowsOf(children: React.ReactNode): React.ReactNode[] {
+  return Children.toArray(children).flatMap((child) =>
+    isValidElement<{ children?: React.ReactNode }>(child) && child.type === Fragment
+      ? rowsOf(child.props.children)
+      : [child],
+  );
+}
+
 /**
  * One card for the rows of a section, with a hairline between them, instead
  * of a box per row: a section of five settings read as five things floating
@@ -214,7 +234,7 @@ function useCardBox() {
  * its own box.
  */
 export function SettingsGroup({ children }: { children: React.ReactNode }) {
-  const rows = Children.toArray(children);
+  const rows = rowsOf(children);
   if (rows.length === 0) return null;
   return (
     <GroupContext.Provider value>
@@ -385,6 +405,9 @@ export function SelectList<T extends string | number | boolean>({
           return (
             <Pressable
               key={String(opt.value)}
+              accessibilityRole="radio"
+              accessibilityLabel={opt.label}
+              accessibilityState={{ checked: isActive }}
               style={({ pressed }) => [
                 settingsStyles.row,
                 i > 0 && settingsStyles.rowBorder,
@@ -490,6 +513,9 @@ export function SelectList<T extends string | number | boolean>({
                 return (
                   <Pressable
                     key={String(opt.value)}
+                    accessibilityRole="menuitem"
+                    accessibilityLabel={opt.label}
+                    accessibilityState={{ selected: isActive }}
                     style={({ pressed }) => [settingsStyles.menuItem, pressed && { opacity: 0.6 }]}
                     onPress={() => {
                       setAnchor(null);

@@ -43,6 +43,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Search: switching profiles quickly no longer shows the other profile's recent searches.
 - Add to a playlist: faster with many playlists.
 - Home uses far less data on large libraries: "Random artists" no longer downloads every artist, and the queue left on another device is not asked for while you play.
+- Settings: some rows had no line between them, and screen readers say which option is chosen.
 - Large text: the names in the bottom bar and the profile buttons in Settings are no longer cut.
 
 ## [0.8.14] - 2026-12-24
