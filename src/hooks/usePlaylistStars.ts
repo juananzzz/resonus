@@ -59,20 +59,12 @@ export function usePlaylistStars(): Set<string> | undefined {
     // updates the cache directly (see `favoritesCache`), so there is nothing
     // to gain from asking again on every mount.
     staleTime: 5 * 60 * 1000,
-    queryFn: async () => {
-      if (!auth) return [];
-      // A failure here is not an error to show anybody: it means the heart is
-      // not available, which is what an empty answer would mean too. Returning
-      // `null` keeps the two apart, so a server that cannot answer hides the
-      // heart instead of drawing every playlist as unstarred.
-      try {
-        return await listStarredPlaylistIds(auth);
-      } catch {
-        return null;
-      }
-    },
+    // A failure is left as one: it keeps the last answer, and with none there
+    // is no heart. Kept as an answer, one request lost while the connection
+    // came back hid the heart for five minutes.
+    queryFn: () => (auth ? listStarredPlaylistIds(auth) : []),
     enabled,
   });
 
-  return data ? new Set(data) : undefined;
+  return enabled && data ? new Set(data) : undefined;
 }

@@ -27,8 +27,10 @@ function lyricsQueryOptions(song: Song, source: LyricsSource, providers: OnlineP
   return {
     // The source and the providers go in the key: changing them triggers a retry.
     queryKey: ['lyrics', song.id, source, providers.join(',')] as const,
-    // A song's lyrics don't change: don't re-fetch for the entire session.
-    staleTime: Infinity,
+    // A song's lyrics don't change: don't re-fetch for the entire session. None
+    // found can be a service that didn't answer, so that is asked again.
+    staleTime: (query: { state: { data?: unknown } }) =>
+      query.state.data ? Infinity : 5 * 60_000,
     queryFn: () => getSongLyrics(song, source, providers),
   };
 }

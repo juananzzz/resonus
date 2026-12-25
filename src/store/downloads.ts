@@ -283,13 +283,18 @@ export async function getDownloadsCatalog(): Promise<DownloadsCatalog> {
     if (!songsReading || songsReading.dir !== dir) {
       songsReading = { dir, work: timed('offline catalog', () => Db.allSongs(dir)) };
     }
+    const reading = songsReading;
     try {
-      cachedSongs = await songsReading.work;
+      const songs = await reading.work;
+      // Changed while it was being read, like the shelf below: not kept.
+      if (songsReading === reading) {
+        cachedSongs = songs;
+        cachedSongsDir = dir;
+        cachedFull = null;
+      } else if (cachedSongs !== songs) return { ...shelf, songs };
     } finally {
-      if (songsReading?.dir === dir) songsReading = null;
+      if (songsReading === reading) songsReading = null;
     }
-    cachedSongsDir = dir;
-    cachedFull = null;
   }
   if (!cachedFull) cachedFull = { ...shelf, songs: cachedSongs };
   return cachedFull;

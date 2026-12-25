@@ -599,12 +599,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // the time we are here, so nothing is lost by saying so first.
     set({ offline: false, autoOffline: false });
     // Best-effort; failed items are kept for the next reconnection.
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      await require('@/api/data').flushOfflineQueue(current);
-    } catch {
-      // Does not block the online transition.
-    }
+    let sent = false;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const flush = (require('@/api/data').flushOfflineQueue(current) as Promise<void>)
+      .catch(() => {})
+      .then(() => {
+        sent = true;
+      });
+    // First, so the screens don't show what was changed offline undone. Not for
+    // long, though: an evening's listens go up one by one, and the whole app
+    // stayed as it was offline until the last of them.
+    await Promise.race([flush, new Promise((resolve) => setTimeout(resolve, 3000))]);
+    void queryClient.invalidateQueries();
+    if (sent) return;
+    await flush;
     void queryClient.invalidateQueries();
   },
 

@@ -541,6 +541,8 @@ interface NdAlbum {
   imageAbsent?: boolean;
   /** This user's rating, 0 when none. */
   rating?: number;
+  starred?: boolean;
+  starredAt?: string;
 }
 
 function toAlbum(a: NdAlbum): Album {
@@ -564,6 +566,7 @@ function toAlbum(a: NdAlbum): Album {
     genre: a.genre,
     explicitStatus: spellExplicit(a.explicitStatus),
     userRating: a.rating || undefined,
+    starred: a.starred ? (a.starredAt ?? new Date().toISOString()) : undefined,
   };
 }
 
