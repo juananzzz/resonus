@@ -16,6 +16,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Saved queues show the song you stopped at and the ones that come next.
 - Stations have square pictures, and a drawing when they have no logo.
+- Artist radios, stations and folders share one set of colors.
 - Home: "Recently played songs" is a list of songs again, so it no longer looks like a row of albums.
 - Albums and playlists open without the cover's color at the top. Turn it back on in Settings › Appearance › Album pages and Lists.
 

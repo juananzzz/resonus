@@ -1,5 +1,7 @@
 /** What a radio's poster is made of: its two inks, and how its name is set. */
 
+import { art } from './artPalette';
+
 export interface PosterInks {
   /** The colour it is printed on, which the photo takes too. */
   paper: string;
@@ -7,17 +9,19 @@ export interface PosterInks {
   ink: string;
 }
 
+/** The order is what gives each radio its colour: change a colour, not its
+ *  place, or everybody's radios swap. */
 export const POSTER_INKS: readonly PosterInks[] = [
-  { paper: '#E8432E', ink: '#F6E7CF' },
-  { paper: '#F2B6C6', ink: '#3A1420' },
-  { paper: '#F3C13A', ink: '#1B1B1B' },
-  { paper: '#2FB5A8', ink: '#0E1D1C' },
-  { paper: '#4F7BE8', ink: '#F6E7CF' },
-  { paper: '#F08A3C', ink: '#2A1206' },
-  { paper: '#B9A2F0', ink: '#22133F' },
-  { paper: '#7CC07A', ink: '#10240F' },
-  { paper: '#EBDDC3', ink: '#C2321F' },
-  { paper: '#8CC9EC', ink: '#0F2438' },
+  { paper: art.brick, ink: art.cream },
+  { paper: art.rose, ink: art.bark },
+  { paper: art.mustard, ink: art.navy },
+  { paper: art.mint, ink: art.ink },
+  { paper: art.blue, ink: art.cream },
+  { paper: art.tangerine, ink: art.bark },
+  { paper: art.lilac, ink: art.navy },
+  { paper: art.sage, ink: art.ink },
+  { paper: art.sand, ink: art.brick },
+  { paper: art.sky, ink: art.navy },
 ];
 
 function hash(key: string): number {

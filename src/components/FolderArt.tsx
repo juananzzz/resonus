@@ -3,11 +3,12 @@ import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
 import { COVER, coverArtUrl, type Playlist } from '@/api/data';
+import { art } from '@/lib/artPalette';
 import { hashText } from '@/lib/hashText';
 import { Cover, useCoverRadius } from './Cover';
 
 const CRATE = require('../../assets/images/placeholders/crate.webp');
-const WALLS = ['#1F5B4C', '#3B3470', '#7A2E3B', '#1D4E7A', '#4A5A22', '#6A2F63'];
+const WALLS = [art.forest, art.plum, art.wine, art.navy, art.olive, art.lagoon];
 
 export function FolderArt({ id, playlists, size }: { id: string; playlists: Playlist[]; size: number }) {
   const corner = useCoverRadius(size);

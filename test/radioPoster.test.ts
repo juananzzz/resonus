@@ -39,3 +39,17 @@ describe('posterName', () => {
     assert.ok(posterName('A Very Long Name '.repeat(9), 136, 56).size >= 13);
   });
 });
+
+describe('POSTER_INKS', () => {
+  const light = (hex: string) =>
+    [0.2126, 0.7152, 0.0722].reduce((sum, w, i) => {
+      const c = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+      return sum + w * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  it('prints a name that reads on its paper', () => {
+    for (const { paper, ink } of POSTER_INKS) {
+      const [a, b] = [light(paper), light(ink)].sort((x, y) => y - x);
+      assert.ok((a + 0.05) / (b + 0.05) >= 3, `${ink} on ${paper}: ${((a + 0.05) / (b + 0.05)).toFixed(2)}`);
+    }
+  });
+});
