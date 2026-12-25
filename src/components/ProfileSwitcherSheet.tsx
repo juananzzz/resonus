@@ -12,6 +12,7 @@ import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { SheetModal } from '@/components/SheetModal';
 import { useT } from '@/i18n';
 import { requestAddProfile } from '@/lib/loginIntent';
+import { isActiveProfile } from '@/lib/profileIdentity';
 import { accountLabel, serverName } from '@/lib/serverLogo';
 import { type Profile, useAuthStore } from '@/store/auth';
 import { avatarKey } from '@/store/avatars';
@@ -25,14 +26,14 @@ export function ProfileSwitcherSheet({ openRef }: { openRef: MutableRefObject<()
   const profiles = useAuthStore((s) => s.profiles);
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
+  const offlineSource = useAuthStore((s) => s.offlineSource);
   const switchProfile = useAuthStore((s) => s.switchProfile);
   const logout = useAuthStore((s) => s.logout);
   const removeProfile = useAuthStore((s) => s.removeProfile);
   const toast = useToast((s) => s.show);
   const [removing, setRemoving] = useState<Profile | null>(null);
 
-  const isCurrent = (p: Profile) =>
-    p._type === 'server' ? !!auth && auth.username === p.username && auth.serverUrl === p.serverUrl : offline && !auth;
+  const isCurrent = (p: Profile) => isActiveProfile(p, { auth, offline, offlineSource });
 
   async function pick(p: Profile) {
     try {

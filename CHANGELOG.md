@@ -14,6 +14,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Home: "Recently played songs" is a list of songs again, so it no longer looks like a row of albums.
 
+### Fixed
+
+- Removing the local profile while you are in it signs you out of it.
+
 ## [0.8.14] - 2026-12-24
 
 ### Added

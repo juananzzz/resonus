@@ -25,7 +25,6 @@ import {
   localCheckedAt,
   localPlaylistFiles,
   loadDeviceSongs,
-  folderSetKey,
   loadFolderSongs,
   normKey,
   refreshSource,
@@ -35,6 +34,7 @@ import {
   UNKNOWN_ARTIST,
 } from './localLibrary';
 import { baseOf, buildM3u, commonRoot, dirOf, folderTree, m3uMatcher, parseM3u, pathOfTree, pathOfUri, type FolderNode } from './localPaths';
+import { folderSetKey } from './profileIdentity';
 
 // Local favorites and playlists are PER PROFILE (each account/profile has its
 // own): stored under `<base>.<profile hash>`. The bare base key is the old

@@ -32,6 +32,7 @@ import * as MediaLibrary from 'expo-media-library/legacy';
 
 import { type Song } from '@/api/subsonic';
 import { bump } from '@/lib/perfLog';
+import { folderSetKey } from '@/lib/profileIdentity';
 import { useScanProgress } from '@/store/scanProgress';
 import { isFlac, isMp4, readFlacTags, readMp4Tags } from './containerTags';
 import { base64ToUint8, parseID3, type ID3Tags } from './id3';
@@ -831,16 +832,6 @@ export async function writeTextToFolder(dirUri: string, name: string, mime: stri
   const file = await StorageAccessFramework.createFileAsync(dirUri, name, mime);
   await FileSystem.writeAsStringAsync(file, text);
   return file;
-}
-
-/**
- * The key a set of folders is cached under. Sorted, so the same folders picked
- * in a different order are the same catalog, and a single folder keys exactly
- * as it did when there could only be one: the catalogs already on disk stay
- * valid.
- */
-export function folderSetKey(uris: string[]): string {
-  return [...uris].sort().join('|');
 }
 
 /**
