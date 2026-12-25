@@ -51,6 +51,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Online lyrics no longer take the timing of a live or longer version of the song, and give up if the service doesn't answer.
 - Back online, the app refreshes at once instead of after sending every song played offline.
 - The heart of a playlist no longer goes missing for a while when the connection returns.
+- Discord shows the song even when its cover takes too long, and asks for a missing cover again later.
 - Searching for a single Chinese, Japanese or Korean character works.
 - Search no longer looks empty offline after filtering by stations.
 - An artist's popular songs leave out the libraries turned off, like the rest of the app.

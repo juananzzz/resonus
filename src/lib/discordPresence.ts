@@ -13,6 +13,7 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 import { Platform } from 'react-native';
 
 import { getPublicAlbumArt } from '@/api/backend';
+import { withDeadline } from '@/api/deadline';
 import { isManualOffline } from '@/api/netGate';
 import type { Song } from '@/api/subsonic';
 import { tg } from '@/i18n';
@@ -123,12 +124,18 @@ function plain(s: string): string {
     .trim();
 }
 
+/** The song waits for its cover to go up, so nobody is waited for longer. */
+const ART_MS = 8000;
+
 /** The front cover from MusicBrainz's archive, as the address it finally lands on. */
 async function coverArchiveArt(releaseId: string): Promise<string | undefined> {
-  const res = await fetch(`https://coverartarchive.org/release/${encodeURIComponent(releaseId)}/front-250`, {
-    method: 'HEAD',
+  return withDeadline(ART_MS, async (signal) => {
+    const res = await fetch(
+      `https://coverartarchive.org/release/${encodeURIComponent(releaseId)}/front-250`,
+      { method: 'HEAD', signal },
+    );
+    return res.ok ? res.url : undefined;
   });
-  return res.ok ? res.url : undefined;
 }
 
 /**
@@ -139,13 +146,17 @@ async function itunesArt(song: Song): Promise<string | undefined> {
   const artist = plain(song.albumArtists?.[0]?.name ?? song.artist ?? '');
   const album = plain(song.album ?? '');
   if (!artist || !album) return undefined;
-  const res = await fetch(
-    `https://itunes.apple.com/search?entity=album&limit=10&term=${encodeURIComponent(`${artist} ${album}`)}`,
-  );
-  if (!res.ok) return undefined;
-  const json = (await res.json()) as {
-    results?: { artistName?: string; collectionName?: string; artworkUrl100?: string }[];
-  };
+  const json = await withDeadline(ART_MS, async (signal) => {
+    const res = await fetch(
+      `https://itunes.apple.com/search?entity=album&limit=10&term=${encodeURIComponent(`${artist} ${album}`)}`,
+      { signal },
+    );
+    // Too many questions in a minute is answered 403: asked again another time.
+    if (!res.ok) throw new Error(`itunes ${res.status}`);
+    return (await res.json()) as {
+      results?: { artistName?: string; collectionName?: string; artworkUrl100?: string }[];
+    };
+  });
   const hit = json.results?.find((r) => {
     const a = plain(r.artistName ?? '');
     const c = plain(r.collectionName ?? '');
@@ -166,21 +177,30 @@ function fits(url: string | undefined): string | undefined {
 async function coverFor(song: Song): Promise<string | undefined> {
   // A podcast's picture is the publisher's own, public already.
   if (song.coverArt && /^https:\/\//i.test(song.coverArt)) return fits(song.coverArt);
-  const key = song.albumId ?? `${song.artist ?? ''}|${song.album ?? ''}`;
+  const a = useAuthStore.getState().auth;
+  // With the server: some number their albums, and two have a number 12.
+  const key = song.albumId
+    ? `${a?.serverUrl ?? ''}|${song.albumId}`
+    : `${song.artist ?? ''}|${song.album ?? ''}`;
   const cached = artCache.get(key);
   if (cached !== undefined) return cached ?? undefined;
   if (isManualOffline()) return undefined;
   let url: string | undefined;
-  const a = useAuthStore.getState().auth;
+  // One that did not answer may the next time: only a real no is remembered.
+  let failed = false;
+  const missed = () => {
+    failed = true;
+    return undefined;
+  };
   if (a && song.albumId && !song.podcastChannelId) {
-    const found = await getPublicAlbumArt(a, song.albumId).catch(() => undefined);
+    const found = await getPublicAlbumArt(a, song.albumId).catch(missed);
     url = fits(found?.url ? publicServerArt(found.url) : undefined);
     if (!url && found?.musicBrainzId) {
-      url = fits(await coverArchiveArt(found.musicBrainzId).catch(() => undefined));
+      url = fits(await coverArchiveArt(found.musicBrainzId).catch(missed));
     }
   }
-  if (!url && !song.podcastChannelId) url = fits(await itunesArt(song).catch(() => undefined));
-  artCache.set(key, url ?? null);
+  if (!url && !song.podcastChannelId) url = fits(await itunesArt(song).catch(missed));
+  if (url || !failed) artCache.set(key, url ?? null);
   return url;
 }
 
