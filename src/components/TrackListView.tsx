@@ -691,7 +691,8 @@ export function TrackListView({
   // Down past the title and the buttons, so the header is the cover's colour
   // and not only the space around the cover. The wide one runs from its own
   // picture's edge instead: the picture is what covers the space above.
-  const gradientH = wideCover ? WIDE_GRADIENT_H : insets.top + TOPBAR_H + cover + 280;
+  // 300 without a cover: at 280 drawing it brings the Android emulator down.
+  const gradientH = wideCover ? WIDE_GRADIENT_H : insets.top + TOPBAR_H + cover + (hideCover ? 300 : 280);
   const band = searchable && !wideCover ? SEARCH_H * 4 : 0;
   const gradientTop = wideCover ? wideH : -band;
   const coverOpacity = scrollY.interpolate({
