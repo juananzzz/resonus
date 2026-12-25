@@ -1,5 +1,5 @@
 /** How an artist's albums split between "Discography" and "Appears on". */
-import { type Album, type GuestAlbum } from '@/api/subsonic';
+import type { Album, Artist, GuestAlbum } from '@/api/subsonic';
 
 const byYear = (a: Album, b: Album) => (b.year ?? 0) - (a.year ?? 0);
 
@@ -25,4 +25,17 @@ export function splitArtistAlbums(
     own: albums.filter((a) => !confirmedIds.has(a.id)).sort(byYear),
     guest: guests.filter((a) => a.confirmed || !ownIds.has(a.id)).sort(byYear),
   };
+}
+
+/** The artists behind some albums, each once and in their order. */
+export function artistsOfAlbums(albums: Album[]): Artist[] {
+  const out = new Map<string, Artist>();
+  for (const album of albums) {
+    const by = album.artists?.length ? album.artists : [{ id: album.artistId, name: album.artist }];
+    for (const { id, name } of by) {
+      if (!id || !name || out.has(id) || name.toLowerCase() === 'various artists') continue;
+      out.set(id, { id, name });
+    }
+  }
+  return [...out.values()];
 }

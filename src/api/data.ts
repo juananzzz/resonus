@@ -22,6 +22,7 @@ import { byArtistSortName } from '@/lib/librarySort';
 import { hashKey } from '@/lib/localLibrary';
 import { canEditTracks, indicesToRemove, missingFrom, needsFetch, presentIn } from '@/lib/playlistMembership';
 import { bump } from '@/lib/perfLog';
+import { artistsOfAlbums } from '@/lib/artistAlbums';
 import { queryClient } from '@/lib/query';
 import { getItem, setItem } from '@/lib/storage';
 import { useLastPlayed } from '@/store/lastPlayed';
@@ -425,6 +426,21 @@ export function getArtists(): Promise<Subsonic.Artist[]> {
     merged.sort(byArtistSortName);
     return merged;
   });
+}
+
+/** Few enough random albums to be a small answer, enough for a shelf of artists. */
+const SHELF_ALBUMS = 60;
+const SHELF_ARTISTS = 10;
+
+/**
+ * Some artists at random, for Home's shelf. Read off random albums: the list of
+ * every artist is several megabytes on a large library, for ten of them. Only
+ * where that does not give enough is it a library small enough to ask it all.
+ */
+export async function getRandomArtists(): Promise<Subsonic.Artist[]> {
+  if (isOffline()) return getArtists();
+  const artists = artistsOfAlbums(await getAlbumList('random', SHELF_ALBUMS));
+  return artists.length >= SHELF_ARTISTS ? artists : getArtists();
 }
 
 /** All local albums (offline mode). Only used offline. */

@@ -3704,7 +3704,12 @@ async function adoptNewerServerQueue(): Promise<void> {
   lastAdoptCheck = Date.now();
   let saved;
   try {
-    saved = await getPlayQueue(auth);
+    // Home's "Left on" card has often just asked for the same one.
+    saved = await queryClient.fetchQuery({
+      queryKey: ['leftQueue'],
+      queryFn: () => getPlayQueue(auth),
+      staleTime: 10_000,
+    });
   } catch {
     return;
   }

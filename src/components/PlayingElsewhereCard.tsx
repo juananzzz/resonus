@@ -16,7 +16,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getNowPlaying, getPlayQueue } from '@/api/backend';
@@ -141,6 +141,12 @@ export function PlayingElsewhereCard() {
   const ownPlaying = usePlayerStore((s) => s.isPlaying);
   const [focused, setFocused] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [playedUntil, setPlayedUntil] = useState(0);
+  // Layout, so an old offer is not drawn for a frame on pausing.
+  useLayoutEffect(() => {
+    if (!ownPlaying) return;
+    return () => setPlayedUntil(Date.now());
+  }, [ownPlaying]);
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -168,13 +174,15 @@ export function PlayingElsewhereCard() {
     queryFn: () => getPlayQueue(auth!),
     // After the live list has answered, or failed to: a server without it can
     // still have a queue somebody left.
-    enabled: serverSide && (!!data || isError) && !live,
+    // Nor while this phone plays, when it is not shown.
+    enabled: serverSide && (!!data || isError) && !live && !ownPlaying,
     staleTime: QUEUE_POLL_MS,
     refetchInterval: focused ? QUEUE_POLL_MS : false,
   });
   // Not while something plays here: that is newer than whatever was left, and
   // the server hears so at the next save.
-  const leftOffer = live || ownPlaying ? null : leftQueue(saved);
+  // An answer from before this phone played is older than what it played.
+  const leftOffer = live || ownPlaying || savedAt < playedUntil ? null : leftQueue(saved);
   const left = leftOffer && !taken.has(offerKey(leftOffer)) ? leftOffer : null;
   const entry: Offer | null = live ?? left;
   const fetchedAt = live ? dataUpdatedAt : savedAt;
