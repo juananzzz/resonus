@@ -82,6 +82,7 @@ import {
   insertNow,
   moveIn,
   nextPlayable,
+  playableTargetAt,
   queuedAfterMove,
   queueKeyFor,
   removeFrom,
@@ -1176,20 +1177,24 @@ async function loadIndex(index: number, autoplay: boolean): Promise<boolean> {
   // notification, the car, a headset. The window is only for the track the
   // saved queue brings back on its own.
   if (autoplay) endBootQuiet();
-  // Offline, a stream-only track cannot play: skip to the next one that can
-  // rather than get stuck. `nextIndex` already avoids this during a normal
-  // advance, so this covers the rest (previous, taps, queue restore).
+  // Offline, a stream-only track cannot play: land on the song that can
+  // (the next one, or the first playable when nothing after it can) rather
+  // than get stuck. `nextIndex` already avoids this during a normal advance,
+  // so this covers the rest (previous, taps, queue restore, removing the
+  // current song). -1 means the queue has nothing on the phone at all: what
+  // the player still holds belongs to the queue that was there before, so it
+  // must stop too or the screen would be paused while that song sounded on.
   if (useAuthStore.getState().offline) {
     const q = usePlayerStore.getState().queue;
     if (q[index] && !playableOffline(q[index])) {
-      let target = -1;
-      for (let i = index + 1; i < q.length; i++) {
-        if (playableOffline(q[i])) {
-          target = i;
-          break;
-        }
-      }
+      const target = playableTargetAt(q, index, playableOffline);
       if (target === -1) {
+        try {
+          activePlayer()?.pause();
+        } catch {
+          // ignore
+        }
+        playerFailed = true;
         usePlayerStore.setState({ isPlaying: false });
         // Only when playing was actually asked for. Restoring the saved queue
         // on a cold start also comes through here, and answering a tap nobody
@@ -5505,7 +5510,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       //  and the entry that was live before would follow it instead.
       if (archive.entries.some((e) => e.id === which.id)) archive.markLive(which.id);
       else void archive.adoptLive(payload);
-      if (get().index !== payload.index) archive.updateLive(payloadOf(get(), Date.now()));
+      // The live entry follows where the queue really came back to: offline
+      // that can be another song than the entry stopped at, and "from the
+      // start" is index 0 even when the entry was at another song or second.
+      const now = get();
+      if (
+        now.index !== which.index ||
+        now.index !== payload.index ||
+        now.positionSec !== which.positionSec ||
+        now.positionSec !== payload.positionSec
+      ) {
+        archive.updateLive(payloadOf(now, Date.now()));
+      }
     }
     queueTakesOver = false;
     return applied;

@@ -11,6 +11,7 @@ import {
   insertNow,
   moveIn,
   nextPlayable,
+  playableTargetAt,
   queuedAfterMove,
   queueKeyFor,
   removeFrom,
@@ -320,5 +321,24 @@ describe('resumableAt', () => {
   });
   it('is -1 when none of it can', () => {
     assert.equal(resumableAt(list('a b c'), 1, here()), -1);
+  });
+});
+
+describe('playableTargetAt', () => {
+  const here = (...have: string[]) => (s: Song) => have.includes(s.id);
+  it('leaves a requested song that can play where it is', () => {
+    assert.equal(playableTargetAt(list('a b c'), 1, here('b')), 1);
+  });
+  it('moves an unplayable request on to the next song that can play', () => {
+    assert.equal(playableTargetAt(list('a b c d'), 1, here('a', 'd')), 3);
+  });
+  it('falls back to the first playable song when nothing after the request can', () => {
+    assert.equal(playableTargetAt(list('a b c d'), 3, here('a', 'c')), 0);
+  });
+  it('says -1 when the queue has nothing playable at all', () => {
+    assert.equal(playableTargetAt(list('a b c'), 0, here()), -1);
+  });
+  it('keeps the index asked for when it is not in the queue', () => {
+    assert.equal(playableTargetAt(list('a b'), 4, here('a')), 4);
   });
 });

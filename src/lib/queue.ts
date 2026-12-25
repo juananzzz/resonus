@@ -168,6 +168,20 @@ export function resumableAt(queue: Song[], index: number, playable: (song: Song)
   return on !== -1 ? on : queue.findIndex(playable);
 }
 
+/**
+ * Where loading the track at `index` really lands when only `playable` songs
+ * can sound. One that can play stays where it is; one that cannot gives way to
+ * the song `resumableAt` chooses, and -1 says nothing in the queue can play.
+ */
+export function playableTargetAt(
+  queue: Song[],
+  index: number,
+  playable: (song: Song) => boolean,
+): number {
+  if (!queue[index] || playable(queue[index])) return index;
+  return resumableAt(queue, index, playable);
+}
+
 /** Null at the end. Repeat all wraps to the current one too, so a lone
  *  playable song repeats. */
 export function nextPlayable(
