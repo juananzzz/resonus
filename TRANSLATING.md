@@ -239,3 +239,4 @@ missing, so it is much better said early than translated around.
 | Français | [Willyflam](https://github.com/Willyflam) |
 | Română | [DevMatei](https://github.com/DevMatei) |
 | Čeština | [johnnyy775](https://github.com/johnnyy775) |
+| Magyar | [ScreamingPotato911](https://github.com/ScreamingPotato911) |

@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Hungarian translation, by @ScreamingPotato911 (#419).
+
 ### Changed
 
 - Home: "Recently played songs" is a list of songs again, so it no longer looks like a row of albums.

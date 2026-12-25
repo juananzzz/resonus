@@ -14,8 +14,9 @@ describe('plurals', () => {
     assert.equal(songsLabel(21, 'ru'), '21 композиция');
     assert.equal(songsLabel(11, 'ru'), '11 композиций');
   });
-  it('Turkish leaves the noun alone after a number', () => {
+  it('Turkish and Hungarian leave the noun alone after a number', () => {
     assert.equal(songsLabel(5, 'tr'), '5 şarkı');
+    assert.equal(songsLabel(5, 'hu'), '5 dal');
   });
   it('counts are not left in English', () => {
     assert.equal(artistsLabel(5, 'de'), '5 Künstler');
