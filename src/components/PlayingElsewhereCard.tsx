@@ -16,7 +16,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getNowPlaying, getPlayQueue } from '@/api/backend';
@@ -142,11 +142,13 @@ export function PlayingElsewhereCard() {
   const [focused, setFocused] = useState(true);
   const [busy, setBusy] = useState(false);
   const [playedUntil, setPlayedUntil] = useState(0);
-  // Layout, so an old offer is not drawn for a frame on pausing.
-  useLayoutEffect(() => {
-    if (!ownPlaying) return;
-    return () => setPlayedUntil(Date.now());
-  }, [ownPlaying]);
+  // While rendering and not in an effect: frozen behind another screen, a
+  // layout effect is undone, and setting state there froze it again for ever.
+  const [wasPlaying, setWasPlaying] = useState(ownPlaying);
+  if (wasPlaying !== ownPlaying) {
+    setWasPlaying(ownPlaying);
+    if (wasPlaying) setPlayedUntil(Date.now());
+  }
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
