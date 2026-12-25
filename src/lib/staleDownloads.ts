@@ -72,7 +72,7 @@ async function known(auth: SubsonicAuth, ids: string[]): Promise<Set<string>> {
 }
 
 export async function fixStaleDownloads(auth: SubsonicAuth): Promise<void> {
-  if (auth.serverType !== 'navidrome' || !(auth.ndPassword ?? auth.password)) return;
+  if (auth.serverType !== 'navidrome' || !(auth.ndPassword || auth.password)) return;
   const key = stampKey(auth);
   if (running.has(key)) return;
   const last = Number(await getItem(key).catch(() => null)) || 0;

@@ -62,7 +62,7 @@ function tokenKey(auth: SubsonicAuth): string {
 async function ndLogin(auth: SubsonicAuth, fresh = false): Promise<string> {
   // `password` is there when the profile authenticates in cleartext, and it is
   // the same password: no reason to ask for it twice.
-  const password = auth.ndPassword ?? auth.password;
+  const password = auth.ndPassword || auth.password;
   if (!password) throw new NavidromeError('No saved password', 'auth');
   // Offline mode stops here, before the socket (see netGate) — and it has to
   // stop above the cached token, not below it. A token is not an answer, it is
@@ -744,7 +744,7 @@ async function ndSelf(auth: SubsonicAuth, password: string): Promise<{ token: st
 
 /** The account's display name and email, as the server has them. */
 export async function getOwnAccount(auth: SubsonicAuth): Promise<{ name: string; email: string }> {
-  const password = auth.ndPassword ?? auth.password;
+  const password = auth.ndPassword || auth.password;
   if (!password) throw new NavidromeError('No saved password', 'auth');
   const { user } = await ndSelf(auth, password);
   return { name: user.name ?? '', email: user.email ?? '' };

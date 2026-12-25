@@ -51,6 +51,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Online lyrics no longer take the timing of a live or longer version of the song, and give up if the service doesn't answer.
 - Back online, the app refreshes at once instead of after sending every song played offline.
 - The heart of a playlist no longer goes missing for a while when the connection returns.
+- Changing a cover and sharing a link no longer ask for a password that is already saved.
 - Covers kept for offline use are not fetched again when the app is closed before they all arrive.
 - Removing downloads no longer touches another account's when switching profiles right after.
 - Changing the password or a server address stays with its profile when switching to another before the server answers.

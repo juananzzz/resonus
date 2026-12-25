@@ -44,7 +44,7 @@ export default function ProfileScreen() {
 
   // Navidrome's name and email for this account, when it can be asked: a
   // saved password to sign in to its own API with, and a connection.
-  const ndPassword = auth?.serverType === 'navidrome' ? (auth.ndPassword ?? auth.password) : undefined;
+  const ndPassword = auth?.serverType === 'navidrome' ? (auth.ndPassword || auth.password) : undefined;
   const { data: account, refetch: refetchAccount } = useQuery({
     queryKey: ['nd-account', auth?.serverUrl, auth?.username],
     queryFn: () => getOwnAccount(auth!),

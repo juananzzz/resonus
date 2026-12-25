@@ -631,7 +631,7 @@ function subsonicGenreAlbums(
  * the Subsonic path has to stitch together.
  */
 function canListNative(a: Subsonic.SubsonicAuth): boolean {
-  return a.serverType === 'navidrome' && !!(a.ndPassword ?? a.password);
+  return a.serverType === 'navidrome' && !!(a.ndPassword || a.password);
 }
 
 /** Our orders in Navidrome's own words. */

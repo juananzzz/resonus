@@ -42,7 +42,7 @@ const PLAYLIST_STARS_SINCE = { major: 0, minor: 64 };
 function canAsk(auth: SubsonicAuth | null, offline: boolean): boolean {
   if (!auth || offline) return false;
   if (auth.serverType !== 'navidrome') return false;
-  if (!(auth.ndPassword ?? auth.password)) return false;
+  if (!(auth.ndPassword || auth.password)) return false;
   // Strictly true: `undefined` is "the version said nothing useful", and the
   // safe reading of that is no.
   return serverAtLeast(auth, PLAYLIST_STARS_SINCE.major, PLAYLIST_STARS_SINCE.minor) === true;

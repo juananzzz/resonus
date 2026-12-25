@@ -297,6 +297,9 @@ export function PlaylistPickerSheet({
   async function toggle(playlistId: string) {
     if (!songs || busy[playlistId]) return;
     const before = present[playlistId] ?? [];
+    // Closed and opened with other songs before the answer: these marks are
+    // about the ones before.
+    const mine = opening.current;
     const removing = membershipOf(before, wanted) === 'all';
     tapped.current.add(playlistId);
     haptic('light');
@@ -310,16 +313,17 @@ export function PlaylistPickerSheet({
         await add(playlistId, songs);
       }
     } catch {
-      setPresent((prev) => ({ ...prev, [playlistId]: before }));
+      if (opening.current === mine) setPresent((prev) => ({ ...prev, [playlistId]: before }));
       toast(removing ? t("Couldn't complete the action") : t("Couldn't add to the playlist"));
     } finally {
-      setBusy((prev) => ({ ...prev, [playlistId]: false }));
+      if (opening.current === mine) setBusy((prev) => ({ ...prev, [playlistId]: false }));
     }
   }
 
   async function createAndAdd(name: string) {
     setCreating(false);
     if (!songs || !name.trim()) return;
+    const mine = opening.current;
     let id: string;
     try {
       id = await createPlaylist(name.trim());
@@ -327,13 +331,15 @@ export function PlaylistPickerSheet({
       toast(t("Couldn't create the playlist"));
       return;
     }
-    asked.current.add(id);
-    tapped.current.add(id);
-    setPresent((prev) => ({ ...prev, [id]: wanted }));
+    if (opening.current === mine) {
+      asked.current.add(id);
+      tapped.current.add(id);
+      setPresent((prev) => ({ ...prev, [id]: wanted }));
+    }
     try {
       await add(id, songs);
     } catch {
-      setPresent((prev) => ({ ...prev, [id]: [] }));
+      if (opening.current === mine) setPresent((prev) => ({ ...prev, [id]: [] }));
       toast(t("Couldn't add to the playlist"));
       refreshAfter(id);
     }
