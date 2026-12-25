@@ -51,6 +51,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Online lyrics no longer take the timing of a live or longer version of the song, and give up if the service doesn't answer.
 - Back online, the app refreshes at once instead of after sending every song played offline.
 - The heart of a playlist no longer goes missing for a while when the connection returns.
+- Searching for a single Chinese, Japanese or Korean character works.
+- Search no longer looks empty offline after filtering by stations.
+- An artist's popular songs leave out the libraries turned off, like the rest of the app.
 - The menu of an album always knows whether it is a favorite.
 - A song removed from a playlist or favorites comes back on screen if the change could not be saved.
 - Emptying a playlist offline reaches the server.

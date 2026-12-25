@@ -99,6 +99,10 @@ export default function SearchScreen() {
   const bottomPad = useScreenBottomPadding();
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebounce(query.trim(), 350);
+  // One letter would match nearly everything, but in Chinese, Japanese or
+  // Korean one character can already be the whole name.
+  const searchable =
+    debouncedQuery.length > 1 || /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(debouncedQuery);
   const playing = usePlayerStore(currentSong);
   const showListArtwork = useSettings((s) => s.showListArtwork);
   const playQueue = usePlayerStore((s) => s.playQueue);
@@ -178,7 +182,7 @@ export default function SearchScreen() {
   const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ['search', debouncedQuery],
     queryFn: () => search(debouncedQuery),
-    enabled: canSearch && debouncedQuery.length > 1,
+    enabled: canSearch && searchable,
   });
 
   const openMediaMenu = useMediaMenu((s) => s.open);
@@ -187,10 +191,10 @@ export default function SearchScreen() {
   const { data: playlists } = useQuery({
     queryKey: ['playlists'],
     queryFn: () => getPlaylists(),
-    enabled: canSearch && debouncedQuery.length > 1,
+    enabled: canSearch && searchable,
   });
   const playlistMatches =
-    debouncedQuery.length > 1
+    searchable
       ? (playlists ?? []).filter((p) => matches(debouncedQuery, p.name))
       : [];
   // Stations, filtered the same way and for the same reason. Server only:
@@ -202,10 +206,10 @@ export default function SearchScreen() {
   const { data: stations } = useQuery({
     queryKey: ['radioStations'],
     queryFn: loadStations,
-    enabled: canSearchStations && debouncedQuery.length > 1,
+    enabled: canSearchStations && searchable,
   });
   const stationMatches =
-    debouncedQuery.length > 1
+    searchable
       ? (stations ?? []).filter((r) => matches(debouncedQuery, r.name))
       : [];
 
@@ -215,7 +219,7 @@ export default function SearchScreen() {
     queryFn: () => listChannels(),
   });
   const podcastMatches =
-    debouncedQuery.length > 1
+    searchable
       ? (podcastChannels ?? []).filter((c) => matches(debouncedQuery, c.title, c.author))
       : [];
 
@@ -227,7 +231,10 @@ export default function SearchScreen() {
    * filter the next search can see: what would be wrong is a narrowing nobody
    * was shown, applied to an answer they were about to read as everything.
    */
-  const [filter, setFilter] = useState<SearchFilter>('all');
+  const [picked, setFilter] = useState<SearchFilter>('all');
+  // Offline the stations chip is gone, and staying on it would hide everything
+  // else with no chip lit to say why.
+  const filter = picked === 'radio' && !canSearchStations ? 'all' : picked;
   /** Whether a kind is on screen: its own chip, or `all`. */
   const shows = (kind: SearchFilter) => filter === 'all' || filter === kind;
   /**
@@ -424,7 +431,7 @@ export default function SearchScreen() {
             text={t("Couldn't reach the server. Check your connection.")}
             onRetry={() => refetch()}
           />
-        ) : data && debouncedQuery.length > 1 && shownCount === 0 ? (
+        ) : data && searchable && shownCount === 0 ? (
           <EmptyState
             icon="search-outline"
             title={t('No results')}

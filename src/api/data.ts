@@ -1053,13 +1053,14 @@ export function getAppearsOn(artistId: string, artistName: string): Promise<Subs
  * works from the names of similar artists and never sees their ids. Offline
  * there is nothing to resolve, the phone's catalog is keyed by name.
  */
-export function getTopSongs(
+export async function getTopSongs(
   artist: string,
   count?: number,
   artistId?: string,
 ): Promise<Subsonic.Song[]> {
   if (isOffline()) return Local.getTopSongs(artist, count);
-  return Subsonic.getTopSongs(auth(), artist, count, artistId);
+  const a = auth();
+  return inEnabledLibraries(a, await Subsonic.getTopSongs(a, artist, count, artistId));
 }
 
 /** Songs similar to a given one (suggestions), without what is rated low
@@ -1072,9 +1073,18 @@ export async function getSimilarSongs(id: string, count?: number): Promise<Subso
 
 async function similarSongs(id: string, count?: number): Promise<Subsonic.Song[]> {
   const a = auth();
-  const songs = await Subsonic.getSimilarSongs(a, id, count);
-  // The server answers from every library; keep to the ones turned on (#408).
-  // Only Navidrome can say where a song lives, and not knowing keeps them all.
+  return inEnabledLibraries(a, await Subsonic.getSimilarSongs(a, id, count));
+}
+
+/**
+ * Without the songs of libraries turned off, for the lists a server answers
+ * from all of them (#408). Only Navidrome can say where a song lives, and not
+ * knowing keeps them all.
+ */
+async function inEnabledLibraries(
+  a: Subsonic.SubsonicAuth,
+  songs: Subsonic.Song[],
+): Promise<Subsonic.Song[]> {
   const ids = enabledFolderIds(a);
   if (!ids || !canListNative(a) || songs.length === 0) return songs;
   try {
