@@ -48,6 +48,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Removing a profile also takes its artist radios and stations off the phone.
 - Reordering or removing songs in a playlist no longer deletes the ones hidden from it (libraries turned off, songs not downloaded).
 - Changing a playlist offline no longer deletes the songs this phone didn't know it had.
+- Online lyrics no longer take the timing of a live or longer version of the song, and give up if the service doesn't answer.
 - Emptying a playlist offline reaches the server.
 - Subsonic servers with several libraries on: Songs and genres list the songs of all of them, not only the first.
 - Favorites from several libraries come newest first, not one library after another.

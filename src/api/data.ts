@@ -1554,8 +1554,9 @@ export function flushOfflineQueue(auth: Subsonic.SubsonicAuth): Promise<void> {
 }
 
 /** The server no longer has what this was about: trying again changes nothing. */
-function goneFromServer(e: unknown): boolean {
-  return e instanceof Subsonic.SubsonicRequestError && e.code === ERR_NOT_FOUND;
+function goneFromServer(a: Subsonic.SubsonicAuth, e: unknown): boolean {
+  const code = a.serverType === 'jellyfin' ? 404 : ERR_NOT_FOUND;
+  return e instanceof Subsonic.SubsonicRequestError && e.code === code;
 }
 
 function noNetwork(e: unknown): boolean {
@@ -1610,7 +1611,7 @@ async function flushOutbox(auth: Subsonic.SubsonicAuth, file: string): Promise<v
       else await Subsonic.unstar(auth, id, op.type);
       favsSent.push([id, op]);
     } catch (e) {
-      if (goneFromServer(e)) favsSent.push([id, op]);
+      if (goneFromServer(auth, e)) favsSent.push([id, op]);
       // The ones behind would each wait out a timeout to learn the same.
       else if (noNetwork(e)) break;
     }
@@ -1626,7 +1627,7 @@ async function flushOutbox(auth: Subsonic.SubsonicAuth, file: string): Promise<v
       await Subsonic.setRating(auth, id, rating);
       ratingsSent.push([id, rating]);
     } catch (e) {
-      if (goneFromServer(e)) ratingsSent.push([id, rating]);
+      if (goneFromServer(auth, e)) ratingsSent.push([id, rating]);
       else if (noNetwork(e)) break;
     }
   }
@@ -1715,7 +1716,7 @@ async function flushOutbox(auth: Subsonic.SubsonicAuth, file: string): Promise<v
     } catch (e) {
       if (!ours()) return;
       // Deleted on the server meanwhile: there is nothing left to change.
-      if (!edit.created && goneFromServer(e)) q.settle('playlists', [[id, edit]]);
+      if (!edit.created && goneFromServer(auth, e)) q.settle('playlists', [[id, edit]]);
       else if (noNetwork(e)) break;
     }
   }
@@ -2033,8 +2034,10 @@ async function writeTracks(
   current: number,
   songIds: string[],
 ): Promise<void> {
-  if (songIds.length > 0) return Subsonic.reorderPlaylist(a, id, songIds);
-  // Rewriting it with nothing changes nothing, so these go one by one.
+  if (songIds.length > 0 || a.serverType === 'jellyfin') {
+    return Subsonic.reorderPlaylist(a, id, songIds);
+  }
+  // Subsonic takes no songs as no change, so these go one by one.
   for (let i = current - 1; i >= 0; i--) await Subsonic.removeFromPlaylist(a, id, i);
 }
 
