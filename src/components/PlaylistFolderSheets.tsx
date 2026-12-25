@@ -23,11 +23,15 @@ import { FolderArt } from '@/components/FolderArt';
 import Icon from '@/components/Icon';
 import { Grabber, SheetModal } from '@/components/SheetModal';
 import { playlistsLabel, songsLabel, useT } from '@/i18n';
+import { useDownloadMessage } from '@/hooks/useDownloadMessage';
+import { folderParts, songsOf, type FolderPart } from '@/lib/folderSongs';
 import { haptic } from '@/lib/haptics';
 import { byCodepoint } from '@/lib/librarySort';
 import { folderOf, type PlaylistFolder } from '@/lib/playlistFolders';
 import { useAuthStore } from '@/store/auth';
+import { useDownloads } from '@/store/downloads';
 import { MAX_PINS, usePins } from '@/store/pins';
+import { usePlayerStore } from '@/store/player';
 import { useFolderSheet, usePlaylistFolders } from '@/store/playlistFolders';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
@@ -254,6 +258,22 @@ function MenuSheet({ folder }: { folder: PlaylistFolder }) {
   const [naming, setNaming] = useState(false);
   const pinned = usePins((s) => !!s.pins[`folder:${folder.id}`]);
   const lists = usePlaylistsIn()(folder);
+  const offline = useAuthStore((s) => s.offline);
+  // What Download would fetch, while the dialog asks.
+  const [parts, setParts] = useState<FolderPart[] | null>(null);
+  const pending = useMemo(() => songsOf(parts ?? []), [parts]);
+  const downloadMsg = useDownloadMessage(pending);
+  const failed = () => toast(t("Couldn't complete the action"));
+  const queue = async (where: 'next' | 'end') => {
+    try {
+      const songs = songsOf(await folderParts(lists));
+      if (songs.length === 0) return;
+      usePlayerStore.getState().queueMany(songs, where);
+      toast(where === 'next' ? t('Playing next') : t('Added to queue'));
+    } catch {
+      failed();
+    }
+  };
   const action = (icon: Parameters<typeof Icon>[0]['name'], label: string, onPress: () => void) => (
     <Pressable
       accessibilityRole="button"
@@ -269,18 +289,35 @@ function MenuSheet({ folder }: { folder: PlaylistFolder }) {
       visible
       onClosed={closeNow}
       overSheet={(close) => (
-        <Dialog
-          visible={naming}
-          title={t('Rename folder')}
-          input={{ placeholder: t('Folder name'), initialValue: folder.name }}
-          confirmLabel={t('Save')}
-          onCancel={() => setNaming(false)}
-          onConfirm={(name) => {
-            setNaming(false);
-            if (name.trim()) usePlaylistFolders.getState().rename(folder.id, name.trim());
-            close();
-          }}
-        />
+        <>
+          <Dialog
+            visible={naming}
+            title={t('Rename folder')}
+            input={{ placeholder: t('Folder name'), initialValue: folder.name }}
+            confirmLabel={t('Save')}
+            onCancel={() => setNaming(false)}
+            onConfirm={(name) => {
+              setNaming(false);
+              if (name.trim()) usePlaylistFolders.getState().rename(folder.id, name.trim());
+              close();
+            }}
+          />
+          <Dialog
+            visible={!!parts}
+            title={t('Download “{name}”?', { name: folder.name })}
+            message={downloadMsg.message}
+            confirmLabel={t('Download')}
+            onCancel={() => setParts(null)}
+            onConfirm={() => {
+              // Each as its own download: they stay playlists offline too.
+              const { downloadPlaylist } = useDownloads.getState();
+              for (const p of parts ?? []) void downloadPlaylist(p.playlist, p.songs);
+              setParts(null);
+              close();
+              toast(t('Downloading…'));
+            }}
+          />
+        </>
       )}
     >
       {(close) => (
@@ -295,6 +332,21 @@ function MenuSheet({ folder }: { folder: PlaylistFolder }) {
             </View>
           </View>
           <View style={styles.divider} />
+          {lists.length > 0 ? (
+            <>
+              {action('play-forward-outline', t('Play next'), () => {
+                close();
+                void queue('next');
+              })}
+              {action('list-outline', t('Add to queue'), () => {
+                close();
+                void queue('end');
+              })}
+              {offline
+                ? null
+                : action('download-outline', t('Download'), () => void folderParts(lists).then(setParts, failed))}
+            </>
+          ) : null}
           {action('add', t('Choose playlists'), () => close(() => open({ kind: 'add', folderId: folder.id })))}
           {action('create-outline', t('Rename'), () => setNaming(true))}
           {action(pinned ? 'pin' : 'pin-outline', pinned ? t('Unpin') : t('Pin to top'), () => {

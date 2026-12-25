@@ -22,6 +22,16 @@ module.exports = defineConfig([
       "react-hooks/purity": "warn",
       "react-hooks/immutability": "warn",
       "react-hooks/static-components": "warn",
+      // A frozen screen runs its layout cleanups, and state set in one makes it
+      // render and freeze again, for ever: a whole core with nothing on screen.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.name='useLayoutEffect'] ReturnStatement > ArrowFunctionExpression CallExpression[callee.name=/^set(?!Timeout|Interval|Immediate)[A-Z]/]",
+          message: "Never set state in a layout effect's cleanup: a frozen screen loops on it.",
+        },
+      ],
     },
   },
 ]);

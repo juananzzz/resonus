@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getPlaylist, getPlaylists, type Song } from '@/api/data';
+import { getPlaylists } from '@/api/data';
 import { BackChevron } from '@/components/BackChevron';
 import { EmptyState } from '@/components/EmptyState';
 import { FolderArt } from '@/components/FolderArt';
@@ -16,10 +16,10 @@ import { useIsSource } from '@/hooks/useIsSource';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useListPadding } from '@/hooks/useScreenSize';
 import { playlistsLabel, songsLabel, useT } from '@/i18n';
+import { folderParts, songsOf } from '@/lib/folderSongs';
 import { byCodepoint, sortItems } from '@/lib/librarySort';
 import { listPerf } from '@/lib/listPerf';
 import { folderHref } from '@/lib/playlistFolders';
-import { queryClient } from '@/lib/query';
 import { useAuthStore } from '@/store/auth';
 import { usePlaying } from '@/store/jam';
 import { useLastPlayed } from '@/store/lastPlayed';
@@ -29,9 +29,6 @@ import { useFolderSheet, usePlaylistFolders } from '@/store/playlistFolders';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed, tracking, useTheme } from '@/theme';
-
-/** Playlists asked for together when the folder plays. */
-const AT_ONCE = 4;
 
 export default function PlaylistFolderScreen() {
   useTheme();
@@ -82,26 +79,9 @@ export default function PlaylistFolderScreen() {
     if (gathering || !folder) return;
     setGathering(true);
     try {
-      const parts: Song[][] = [];
-      let failed = 0;
-      for (let i = 0; i < lists.length; i += AT_ONCE) {
-        const got = await Promise.allSettled(
-          lists.slice(i, i + AT_ONCE).map((p) =>
-            queryClient.fetchQuery({ queryKey: ['playlist', p.id], queryFn: () => getPlaylist(p.id) }),
-          ),
-        );
-        for (const r of got) {
-          if (r.status === 'fulfilled') parts.push(r.value.songs);
-          else failed += 1;
-        }
-      }
-      // One list that does not answer leaves the rest to play.
-      if (failed > 0 && parts.length === 0) throw new Error('no playlist answered');
-      // A song in two of them plays once.
-      const songs = new Map<string, Song>();
-      for (const s of parts.flat()) if (!songs.has(s.id)) songs.set(s.id, s);
-      if (songs.size > 0) {
-        await usePlayerStore.getState().playQueue([...songs.values()], 0, folder.name, folderHref(folder.id), { shuffled });
+      const songs = songsOf(await folderParts(lists));
+      if (songs.length > 0) {
+        await usePlayerStore.getState().playQueue(songs, 0, folder.name, folderHref(folder.id), { shuffled });
       }
     } catch {
       toast(t("Couldn't complete the action"));

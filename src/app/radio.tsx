@@ -19,7 +19,6 @@ import {
 import {
   createRadioStation,
   deleteRadioStation,
-  getRadioStations,
   updateRadioStation,
   type RadioStation,
 } from '@/api/backend';
@@ -32,6 +31,7 @@ import { Message } from '@/components/Message';
 import { RadioEditSheet, type RadioEdit } from '@/components/RadioEditSheet';
 import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import { useT } from '@/i18n';
+import { loadStations } from '@/lib/stations';
 import { playRadio } from '@/lib/playRadio';
 import { queryClient } from '@/lib/query';
 import { stationSubtitle } from '@/lib/stationLabel';
@@ -89,7 +89,7 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['radioStations'],
-    queryFn: () => getRadioStations(auth!),
+    queryFn: loadStations,
     enabled: !!auth,
   });
 

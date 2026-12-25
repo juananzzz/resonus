@@ -418,7 +418,6 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `Clear history` | Throw the listening history away |
-| `History` | The listening history: what was played and when |
 | `History cleared` | Toast |
 | `Nothing played yet` | Empty state: this phone has not played anything yet |
 | `Songs you play will show up here.` | The line under an empty state, saying how to fill it |
@@ -585,7 +584,6 @@ you are actually typing into, which is easier than reading it here.
 | `Faster` | Button that raises the playback speed by 0.01. Read by screen readers only |
 | `Forward {count}` | Read out by the screen reader for the seek button. `{count}` is the seconds it is set to, already with its word: '30 seconds' |
 | `Headphones` | Fallback label for wired headphones the phone is playing through, beside the devices button, when the system gives no name |
-| `History` | The listening history: what was played and when |
 | `Jam` | Name of listening together, from Spotify. Keep it as Jam in every language |
 | `Mix of “{name}”` | What the player calls the queue once it has grown past its album into songs the app picked itself. `{name}` is the song it was grown from |
 | `No devices found` |  |
@@ -712,7 +710,6 @@ you are actually typing into, which is easier than reading it here.
 | `Clear queue` | Menu action: empty the list of what is coming |
 | `Explicit` | A value of `Content`: the recording carries a parental advisory (strong language). Also read out for the E badge next to a title |
 | `Get the server's queue` | Queue screen action: replace what is playing here with the queue the server has, which is the one left on another player |
-| `History` | The listening history: what was played and when |
 | `Mix of “{name}”` | What the player calls the queue once it has grown past its album into songs the app picked itself. `{name}` is the song it was grown from |
 | `Next from {name}` | Heading on the queue screen: what is coming, and where it comes from. `{name}` is an album, a playlist or a mix |
 | `Next, most voted first` | Heading over the Jam's next songs |
@@ -1590,6 +1587,7 @@ you are actually typing into, which is easier than reading it here.
 | `Find a playlist` | The search box's placeholder on that screen |
 | `Find in playlist` | Placeholder of the search box hidden above a tracklist, for finding a song within it |
 | `Hide password` |  |
+| `History` | The listening history: what was played and when |
 | `Hold to go back to {tab}` | The hint on holding the back arrow. `{tab}` is Home, Search or Library |
 | `Home` | The first tab, and a folder in the car |
 | `Jams need a Navidrome server and a connection` | Error |

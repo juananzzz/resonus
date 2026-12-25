@@ -24,6 +24,8 @@ import {
   type QueueListening,
   type SavedQueueEntry,
   type StoredQueue,
+  queueDetail,
+  queueName,
 } from '@/lib/savedQueues';
 
 const song = (id: string, extra: Partial<Song> = {}): Song => ({ id, title: id, ...extra });
@@ -304,5 +306,23 @@ describe('the stamp says when the shelf would look the same', () => {
     const longer = entry('q1', 'a b c d');
     assert.notEqual(shelfStamp([atTop]), shelfStamp([further]));
     assert.notEqual(shelfStamp([atTop]), shelfStamp([longer]));
+  });
+});
+
+describe('What a saved queue is called', () => {
+  const t = (k: string) => `<${k}>`;
+  const make = (source: string | null, index = 0) =>
+    ({ id: 'q', source, index, queue: [{ id: 'a', title: 'One' }, { id: 'b', title: 'Two' }] }) as never;
+
+  it('says favorites and history in words, never the sentinel', () => {
+    assert.equal(queueName(make('@@favorites'), t), '<Favorites>');
+    assert.equal(queueName(make('@@history'), t), '<History>');
+    assert.equal(queueName(make('Discovery'), t), 'Discovery');
+    assert.equal(queueName(make(null, 1), t), 'Two');
+  });
+
+  it('tells two of the same list apart by the song, without repeating the name', () => {
+    assert.equal(queueDetail(make('@@favorites', 1), 'Favorites', '2 songs'), 'Two · 2 songs');
+    assert.equal(queueDetail(make(null, 1), 'Two', '2 songs'), '2 songs');
   });
 });

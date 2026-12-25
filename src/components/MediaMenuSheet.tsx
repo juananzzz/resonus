@@ -21,7 +21,7 @@ import { formatBytes } from '@/lib/format';
 import { pickFolder } from '@/lib/localLibrary';
 import { pushOrReplace } from '@/lib/pushOrReplace';
 import { queryClient } from '@/lib/query';
-import { queueName } from '@/lib/savedQueues';
+import { queueDetail, queueName } from '@/lib/savedQueues';
 import { useArtistPicker } from '@/store/artistPicker';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, useDownloads } from '@/store/downloads';
@@ -147,12 +147,12 @@ export function MediaMenuSheet() {
   // its size and its picture are already on the entry, so nothing below asks
   // the server for them.
   const queue = item.kind === 'queue' ? item.entry : null;
-  const name = album ? album.name : playlist ? playlist.name : queueName(queue!);
+  const name = album ? album.name : playlist ? playlist.name : queueName(queue!, t);
   const subtitle = album
     ? album.artist
     : playlist
       ? songsLabel(playlist.songCount ?? 0, lang)
-      : songsLabel(queue!.queue.length, lang);
+      : queueDetail(queue!, name, songsLabel(queue!.queue.length, lang));
   const cover = queue
     ? undefined
     : coverArtUrl(

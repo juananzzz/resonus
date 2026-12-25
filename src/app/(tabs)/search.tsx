@@ -18,7 +18,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COVER, coverArtUrl, getPlaylists, search } from '@/api/data';
-import { getRadioStations, type Album, type Artist } from '@/api/backend';
+import { type Album, type Artist } from '@/api/backend';
 import { AlbumCard } from '@/components/AlbumCard';
 import { Cover } from '@/components/Cover';
 import { EmptyState } from '@/components/EmptyState';
@@ -31,6 +31,7 @@ import { songsLabel, episodesLabel, useT } from '@/i18n';
 import { listChannels, podcastCover } from '@/api/podcasts';
 import { openPodcastMenu } from '@/components/PodcastMenuSheet';
 import { useAlbumTitle } from '@/hooks/useAlbumTitle';
+import { loadStations } from '@/lib/stations';
 import { playRadio } from '@/lib/playRadio';
 import { haptic } from '@/lib/haptics';
 import { onTabReselect, takeSearchFocus } from '@/lib/tabOrigin';
@@ -200,7 +201,7 @@ export default function SearchScreen() {
   const canSearchStations = !!auth && !offline;
   const { data: stations } = useQuery({
     queryKey: ['radioStations'],
-    queryFn: () => getRadioStations(auth!),
+    queryFn: loadStations,
     enabled: canSearchStations && debouncedQuery.length > 1,
   });
   const stationMatches =

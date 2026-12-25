@@ -8,6 +8,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Playlist folders: download, play next and add to queue, from the folder's menu.
 - Hungarian translation, by @ScreamingPotato911 (#419).
 - Settings › Appearance: "Cover color" for album pages and "Playlist cover color" for playlists, each on its own.
 - Your library: folders to group your playlists in. They stay on the phone.
@@ -16,6 +17,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Artists: the full list is downloaded again only after the server scans.
+- Saved queues: Favorites and History go by their name, with the song each stopped at.
+- Stations: the last list stays when the server is away.
 - Saved queues show the song you stopped at and the ones that come next.
 - Stations have square pictures, and a drawing when they have no logo.
 - Artist radios, stations and folders share one set of colors.

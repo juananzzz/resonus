@@ -21,7 +21,7 @@ import { useMediaMenu } from '@/store/mediaMenu';
 import { songsLabel, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { bump } from '@/lib/perfLog';
-import { queueName, type SavedQueueEntry } from '@/lib/savedQueues';
+import { heardAt, queueDetail, queueName, type SavedQueueEntry } from '@/lib/savedQueues';
 import { useSettings } from '@/store/settings';
 import { fontSize, lineHeight, spacing, themed, useTheme } from '@/theme';
 import { SavedQueueArt } from './SavedQueueArt';
@@ -38,7 +38,7 @@ export const SavedQueueCard = memo(function SavedQueueCard({ entry, width = 150 
   const t = useT();
   const lang = useSettings((s) => s.language);
   const openMenu = useMediaMenu((s) => s.open);
-  const name = queueName(entry);
+  const name = queueName(entry, t);
 
   const carryOn = async () => {
     haptic('light');
@@ -54,7 +54,7 @@ export const SavedQueueCard = memo(function SavedQueueCard({ entry, width = 150 
       style={StyleSheet.flatten([styles.container, { width }])}
       onPress={() => void carryOn()}
       accessibilityRole="button"
-      accessibilityLabel={`${t('Saved queue')}: ${name}. ${t('Continue queue')}`}
+      accessibilityLabel={`${t('Saved queue')}: ${name}. ${heardAt(entry)?.title ?? ''}. ${t('Continue queue')}`}
       onLongPress={() => {
         haptic('light');
         openMenu({ kind: 'queue', entry });
@@ -65,7 +65,7 @@ export const SavedQueueCard = memo(function SavedQueueCard({ entry, width = 150 
         {name}
       </Text>
       <Text style={styles.sub} numberOfLines={1}>
-        {songsLabel(entry.queue.length, lang)}
+        {queueDetail(entry, name, songsLabel(entry.queue.length, lang))}
       </Text>
     </Pressable>
   );

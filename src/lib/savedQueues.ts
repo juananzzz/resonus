@@ -283,7 +283,7 @@ export function shelf(entries: SavedQueueEntry[], n = SHELF): SavedQueueEntry[] 
  */
 export function shelfStamp(entries: SavedQueueEntry[]): string {
   return entries
-    .map((e) => `${e.id}:${e.manual ? 'm' : ''}:${queueName(e)}:${heardAt(e)?.id ?? ''}:${e.queue.length}`)
+    .map((e) => `${e.id}:${e.manual ? 'm' : ''}:${e.source ?? ''}:${heardAt(e)?.id ?? ''}:${e.queue.length}`)
     .join('|');
 }
 
@@ -297,15 +297,22 @@ export function heardAt(entry: SavedQueueEntry): Song | null {
 /**
  * What a saved queue is called on the shelf: the album, playlist or mix it was
  * started as. The player marks favorites and history with a sentinel rather
- * than a name (see `SOURCE_FAVORITES`), and a sentinel is not a word anybody
- * would read on a card, so a queue that has no name of its own gets the song
- * that was playing when the listening stopped — which still tells the cards
- * apart.
+ * than a name (see `SOURCE_FAVORITES`), said here in words. A queue with no
+ * name of its own gets the song the listening stopped at.
  */
-export function queueName(entry: SavedQueueEntry): string {
+export function queueName(entry: SavedQueueEntry, t: (key: 'Favorites' | 'History') => string): string {
   const source = entry.source;
+  if (source === '@@favorites') return t('Favorites');
+  if (source === '@@history') return t('History');
   if (source && !source.startsWith('@@')) return source;
   return heardAt(entry)?.title ?? '';
+}
+
+/** Under the name: the song it stopped at, which tells two shuffles of the
+ *  same list apart, and how many there are. */
+export function queueDetail(entry: SavedQueueEntry, name: string, count: string): string {
+  const song = heardAt(entry)?.title;
+  return song && song !== name ? `${song} · ${count}` : count;
 }
 
 /**

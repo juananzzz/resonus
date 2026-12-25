@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { FlatList as GHFlatList } from 'react-native-gesture-handler';
 
-import { getAlbumList, getArtists, type Album, type Artist } from '@/api/data';
+import { getAlbumList, type Album, type Artist } from '@/api/data';
 import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import * as Local from '@/lib/localQueries';
 import { byArtistSortName } from '@/lib/librarySort';
@@ -38,6 +38,7 @@ import {
   useTheme,
   tracking,
 } from '@/theme';
+import { ALL_ARTISTS, ALL_ARTISTS_GC_MS, loadAllArtists } from '@/lib/allArtists';
 import { listPerf } from '@/lib/listPerf';
 import { BackChevron } from '@/components/BackChevron';
 import { BrowseFrame, useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
@@ -129,8 +130,9 @@ export function ArtistsBrowser({
   const { byArtist } = useHistoryTimes();
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: [downloaded ? 'downloadedArtists' : 'allArtists'],
-    queryFn: () => (downloaded ? Local.getArtists : getArtists)(),
+    queryKey: downloaded ? ['downloadedArtists'] : ALL_ARTISTS,
+    queryFn: () => (downloaded ? Local.getArtists : loadAllArtists)(),
+    gcTime: ALL_ARTISTS_GC_MS,
     enabled: canFetch,
     // Downloads change with no word to this list, and asking costs no network.
     refetchOnMount: downloaded ? 'always' : undefined,
