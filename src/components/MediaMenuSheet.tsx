@@ -9,7 +9,7 @@ import { useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { COVER, coverArtUrl, songCoverUrl, getAlbum, getPlaylist, exportPlaylistFile, star, unstar, type Song } from '@/api/data';
+import { COVER, coverArtUrl, getAlbum, getPlaylist, exportPlaylistFile, star, unstar, type Song } from '@/api/data';
 import { SheetModal } from '@/components/SheetModal';
 import { useAlbumDownloads } from '@/hooks/useAlbumDownloads';
 import { useCanShare } from '@/hooks/useCanShare';
@@ -21,12 +21,13 @@ import { formatBytes } from '@/lib/format';
 import { pickFolder } from '@/lib/localLibrary';
 import { pushOrReplace } from '@/lib/pushOrReplace';
 import { queryClient } from '@/lib/query';
-import { heardAt, queueName } from '@/lib/savedQueues';
+import { queueName } from '@/lib/savedQueues';
 import { useArtistPicker } from '@/store/artistPicker';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, useDownloads } from '@/store/downloads';
 import { useMediaMenu, type MediaMenuItem } from '@/store/mediaMenu';
 import { MAX_PINS, usePins } from '@/store/pins';
+import { useFolderSheet } from '@/store/playlistFolders';
 import { usePlayerStore } from '@/store/player';
 import { usePlaylistPicker } from '@/store/playlistPicker';
 import { useSavedQueues } from '@/store/savedQueues';
@@ -35,6 +36,7 @@ import { useSharePicker } from '@/store/sharePicker';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, spacing, themed } from '@/theme';
 import { Cover } from './Cover';
+import { SavedQueueArt } from './SavedQueueArt';
 import { Dialog } from './Dialog';
 import { StarRating } from './StarRating';
 
@@ -151,13 +153,8 @@ export function MediaMenuSheet() {
     : playlist
       ? songsLabel(playlist.songCount ?? 0, lang)
       : songsLabel(queue!.queue.length, lang);
-  // The song the listening stopped at, so the sheet wears the picture the queue
-  // was left at rather than the one it was started as.
-  const stopped = queue && heardAt(queue);
   const cover = queue
-    ? stopped
-      ? songCoverUrl(stopped, COVER.thumb)
-      : undefined
+    ? undefined
     : coverArtUrl(
         album ? album.coverArt ?? album.id : playlist!.coverArt ?? playlist!.id,
         COVER.thumb,
@@ -331,7 +328,7 @@ export function MediaMenuSheet() {
       {(close) => (
         <>
           <View style={styles.headerRow}>
-            <Cover uri={cover} size={48} />
+            {queue ? <SavedQueueArt entry={queue} size={48} /> : <Cover uri={cover} size={48} />}
             <View style={{ flex: 1 }}>
               <Text style={styles.title} numberOfLines={1}>
                 {name}
@@ -549,6 +546,13 @@ export function MediaMenuSheet() {
               <Icon name="star-outline" size={24} color={colors.text} />
               <Text style={styles.actionText}>{t('Rate')}</Text>
             </Pressable>
+          ) : null}
+          {playlist ? (
+            <Action
+              icon="folder-outline"
+              label={t('Move to a folder')}
+              onPress={() => close(() => useFolderSheet.getState().open({ kind: 'move', playlist }))}
+            />
           ) : null}
           {/* Only makes sense if the item can
               appear in the Library: playlists always do, but albums only if

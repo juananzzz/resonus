@@ -43,12 +43,14 @@ import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
 import { DownloadsIndicator } from '@/components/DownloadsIndicator';
 import { FavoritesArt } from '@/components/FavoritesArt';
+import { FolderArt } from '@/components/FolderArt';
+import { FolderRow } from '@/components/FolderRow';
 import { Message } from '@/components/Message';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
 import { SearchBox } from '@/components/SearchBox';
 import { usePressFeedback } from '@/hooks/usePressFeedback';
 import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
-import { albumsLabel, episodesLabel, songsLabel, useT } from '@/i18n';
+import { albumsLabel, episodesLabel, playlistsLabel, songsLabel, useT } from '@/i18n';
 import {
   episodeToSong,
   listFavoriteChannels,
@@ -64,8 +66,10 @@ import { profileScopeId, useAuthStore } from '@/store/auth';
 import { useLastPlayed } from '@/store/lastPlayed';
 import { useMediaMenu } from '@/store/mediaMenu';
 import { usePins } from '@/store/pins';
+import { useFolderSheet, usePlaylistFolders } from '@/store/playlistFolders';
 import { SORT_LABELS, byCodepoint, byLibraryName, matches, normQ, sortItems } from '@/lib/librarySort';
 import { isMine } from '@/lib/playlistEdits';
+import { filed, folderHref, folderPlayed, type PlaylistFolder } from '@/lib/playlistFolders';
 import { useAlbumTitle } from '@/hooks/useAlbumTitle';
 import { useSettings, type LibrarySort } from '@/store/settings';
 import { useAccent } from '@/hooks/useAccent';
@@ -332,29 +336,42 @@ function PlaylistsTab({
   // returns below because hooks cannot be conditional. Without this the whole
   // list was filtered and sorted again on every render of the tab, which
   // includes every keystroke in its search box (#50).
-  const playlists = useMemo(
-    () =>
-      withPins(
-        sortItems(
-          (data ?? []).filter(
+  const { entries, inFolder } = useFolderEntries(data, query, hideUnavailable);
+  const playlists = useMemo(() => {
+    type Row = { id: string; name: string; playlist?: Playlist; entry?: FolderEntry };
+    const rows: Row[] = [
+      // Narrowed to yours or the public ones, it is playlists by themselves.
+      ...(owner ? [] : entries.map((entry) => ({ id: entry.folder.id, name: entry.folder.name, entry }))),
+      ...(data ?? [])
+          .filter(
             (p) =>
+              (owner || !inFolder.has(p.id)) &&
               matches(query, p.name) &&
               (!owner || keeps(p, owner, username)) &&
               !(hideUnavailable && p.availableOffline === false),
-          ),
-          sort,
-          (p) => p.name,
-          sort === 'recent'
-            ? (p) => times[`/playlist/${p.id}`] ?? 0
-            : (p) => Date.parse(p.created ?? '') || 0,
-          // Code point so "+"-prefixed playlists pin to the top like on the server.
-          byCodepoint,
-        ),
-        (p) => `playlist:${p.id}`,
-        pins,
+          )
+          .map((p) => ({ id: p.id, name: p.name, playlist: p })),
+    ];
+    return withPins(
+      sortItems(
+        rows,
+        sort,
+        (r) => r.name,
+        (r) =>
+          r.entry
+            ? sort === 'recent'
+              ? folderPlayed(r.entry.folder, times)
+              : r.entry.folder.created
+            : sort === 'recent'
+              ? times[`/playlist/${r.id}`] ?? 0
+              : Date.parse(r.playlist?.created ?? '') || 0,
+        // Code point so "+"-prefixed playlists pin to the top like on the server.
+        byCodepoint,
       ),
-    [data, query, owner, username, sort, times, pins, hideUnavailable],
-  );
+      (r) => (r.entry ? `folder:${r.id}` : `playlist:${r.id}`),
+      pins,
+    );
+  }, [data, entries, inFolder, query, owner, username, sort, times, pins, hideUnavailable]);
   if (isLoading) return <Loader />;
   if (isError && !data) {
     return <Message text={t("Couldn't load playlists.")} onRetry={() => refetch()} />;
@@ -364,7 +381,7 @@ function PlaylistsTab({
   // and with no rows it stays a header so the empty state still shows.
   const showFavorites = !query && !owner;
   const favoritesCard = grid && showFavorites && playlists.length > 0;
-  const listData: Playlist[] = favoritesCard ? [{ id: FAVORITES_ID, name: '' }, ...playlists] : playlists;
+  const listData: typeof playlists = favoritesCard ? [{ id: FAVORITES_ID, name: '' }, ...playlists] : playlists;
   return (
     <FlatList
       ref={listRef}
@@ -391,10 +408,16 @@ function PlaylistsTab({
           />
         )
       }
-      renderItem={({ item }: { item: Playlist }) =>
-        item.id === FAVORITES_ID ? (
+      renderItem={({ item: { id, entry, playlist: item } }: { item: (typeof playlists)[number] }) =>
+        id === FAVORITES_ID ? (
           <FavoritesEntry grid />
-        ) : grid ? (
+        ) : entry ? (
+          grid ? (
+            <FolderCard entry={entry} subtitle={playlistsLabel(entry.playlists.length, lang)} pinned={!!pins[`folder:${id}`]} />
+          ) : (
+            <FolderRow {...entry} sub={playlistsLabel(entry.playlists.length, lang)} pinned={!!pins[`folder:${id}`]} />
+          )
+        ) : !item ? null : grid ? (
           <GridCard
             href={`/playlist/${item.id}`}
             uri={coverArtUrl(item.coverArt ?? item.id, COVER.card)}
@@ -676,6 +699,55 @@ function PodcastsTab({ query }: { query: string }) {
   );
 }
 
+/** A folder and the playlists in it that are there to show. */
+interface FolderEntry {
+  folder: PlaylistFolder;
+  playlists: Playlist[];
+}
+
+/**
+ * The folders to list, and what is in them. A search looks inside: it lists the
+ * playlists by themselves, and a folder only when its own name matches.
+ */
+function useFolderEntries(lists: Playlist[] | undefined, query: string, hideUnavailable: boolean) {
+  const folders = usePlaylistFolders((s) => s.folders);
+  return useMemo(() => {
+    const byId = new Map((lists ?? []).map((p) => [p.id, p]));
+    const entries: FolderEntry[] = folders
+      .map((folder) => ({
+        folder,
+        playlists: folder.playlists.flatMap((id) => {
+          const p = byId.get(id);
+          return p && !(hideUnavailable && p.availableOffline === false) ? [p] : [];
+        }),
+      }))
+      .filter(
+        (e) =>
+          matches(query, e.folder.name) &&
+          // Everything in it hidden for being offline: the folder goes too.
+          !(e.playlists.length === 0 && e.folder.playlists.some((id) => byId.has(id))),
+      );
+    return { entries, inFolder: query ? new Set<string>() : filed(folders) };
+  }, [folders, lists, query, hideUnavailable]);
+}
+
+function FolderCard({ entry, subtitle, pinned }: { entry: FolderEntry; subtitle: string; pinned: boolean }) {
+  const { card } = useGridMetrics();
+  return (
+    <GridCard
+      href={folderHref(entry.folder.id)}
+      art={<FolderArt id={entry.folder.id} playlists={entry.playlists} size={card} />}
+      title={entry.folder.name}
+      subtitle={subtitle}
+      pinned={pinned}
+      onLongPress={() => {
+        haptic('light');
+        useFolderSheet.getState().open({ kind: 'menu', folderId: entry.folder.id });
+      }}
+    />
+  );
+}
+
 /** Nothing matched the filter (as opposed to "you have none yet"). */
 function NoResults({ query }: { query: string }) {
   const t = useT();
@@ -801,7 +873,7 @@ function AlbumsTab({ query }: { query: string }) {
  * from.
  */
 interface LibItem {
-  kind: 'playlist' | 'album' | 'artist' | 'podcast' | 'episode';
+  kind: 'playlist' | 'folder' | 'album' | 'artist' | 'podcast' | 'episode';
   id: string;
   name: string;
   /** What it files under, where that isn't its name. */
@@ -814,6 +886,7 @@ interface LibItem {
   recent: number;
   added: number;
   playlist?: Playlist;
+  folder?: FolderEntry;
   album?: Album;
   artist?: Artist;
   /** The objects a podcast row's tap/menu need. */
@@ -833,6 +906,7 @@ function AllTab({ query, onNew }: { query: string; onNew?: () => void }) {
   useScrollTopOnReselect('library', listRef);
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const t = useT();
+  const lang = useSettings((s) => s.language);
   const albumTitle = useAlbumTitle();
   const sort = useSettings((s) => s.librarySort);
   const times = useLastPlayed((s) => s.times);
@@ -866,8 +940,19 @@ function AllTab({ query, onNew }: { query: string; onNew?: () => void }) {
   const { channels: podcastsQ, episodes: episodesQ } = useFavoritePodcasts();
   const pull = usePullRefresh(lists, starred, podcastsQ, episodesQ);
 
+  const { entries, inFolder } = useFolderEntries(lists.data, query, hideUnavailable);
   const items = useMemo(() => {
     const all: LibItem[] = [
+      ...entries.map((entry) => ({
+        kind: 'folder' as const,
+        id: entry.folder.id,
+        name: entry.folder.name,
+        by: playlistsLabel(entry.playlists.length, lang),
+        href: folderHref(entry.folder.id),
+        recent: folderPlayed(entry.folder, times),
+        added: entry.folder.created,
+        folder: entry,
+      })),
       ...(podcastsQ.data ?? []).map((c) => ({
         kind: 'podcast' as const,
         id: c.id,
@@ -891,7 +976,7 @@ function AllTab({ query, onNew }: { query: string; onNew?: () => void }) {
         episode: r.episode,
         channel: r.channel,
       })),
-      ...(lists.data ?? []).map((p) => ({
+      ...(lists.data ?? []).filter((p) => !inFolder.has(p.id)).map((p) => ({
         kind: 'playlist' as const,
         id: p.id,
         name: p.name,
@@ -947,13 +1032,15 @@ function AllTab({ query, onNew }: { query: string; onNew?: () => void }) {
       (i) => `${i.kind}:${i.id}`,
       pins,
     );
-  }, [lists.data, starred.data, podcastsQ.data, episodesQ.data, query, sort, times, byAlbum, byArtist, pins, offline, files, hideUnavailable, availability]);
+  }, [entries, inFolder, lang, lists.data, starred.data, podcastsQ.data, episodesQ.data, query, sort, times, byAlbum, byArtist, pins, offline, files, hideUnavailable, availability]);
 
   /** "Playlist · juan", "Album · Rojuu", "Podcast · Ada", "Artist". */
   const label = (i: LibItem): string => {
     const kind =
       i.kind === 'playlist'
         ? t('Playlist')
+        : i.kind === 'folder'
+        ? t('Folder')
         : i.kind === 'album'
           ? t('Album')
           : i.kind === 'podcast'
@@ -1031,6 +1118,12 @@ function AllTab({ query, onNew }: { query: string; onNew?: () => void }) {
       renderItem={({ item }: { item: LibItem }) =>
         item.id === FAVORITES_ID ? (
           <FavoritesEntry grid />
+        ) : item.folder ? (
+          grid ? (
+            <FolderCard entry={item.folder} subtitle={label(item)} pinned={!!pins[`folder:${item.id}`]} />
+          ) : (
+            <FolderRow {...item.folder} sub={label(item)} pinned={!!pins[`folder:${item.id}`]} />
+          )
         ) : grid ? (
           <GridCard
             href={item.kind === 'episode' ? '' : item.href}
@@ -1270,6 +1363,8 @@ export default function LibraryScreen() {
   const listPad = useListPadding(spacing.lg);
   const headerPad = useSettings((s) => s.libraryLayout) === 'grid' ? spacing.lg : listPad;
   const [creating, setCreating] = useState(false);
+  const [creatingFolder, setCreatingFolder] = useState(false);
+  const addRef = useRef<() => void>(() => {});
   const [sortOpen, setSortOpen] = useState(false);
   // Filter over what the Library already has in memory (your favourites and
   // your lists): no server round-trip, unlike browsing the whole collection.
@@ -1439,8 +1534,8 @@ export default function LibraryScreen() {
           <Pressable
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel={t('New playlist')}
-            onPress={() => setCreating(true)}
+            accessibilityLabel={t('Create')}
+            onPress={() => addRef.current()}
           >
             <Icon name="add" size={28} color={colors.text} />
           </Pressable>
@@ -1467,6 +1562,38 @@ export default function LibraryScreen() {
         confirmLabel={t('Create')}
         onCancel={() => setCreating(false)}
         onConfirm={onCreate}
+      />
+      <SheetModal openRef={addRef}>
+        {(close) => (
+          <>
+            <Pressable
+              style={({ pressed }) => [styles.sheetRow, pressed && { opacity: 0.6 }]}
+              onPress={() => close(() => setCreating(true))}
+            >
+              <Icon name="list-outline" size={24} color={colors.text} />
+              <Text style={styles.sheetRowText}>{t('New playlist')}</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.sheetRow, pressed && { opacity: 0.6 }]}
+              onPress={() => close(() => setCreatingFolder(true))}
+            >
+              <Icon name="folder-outline" size={24} color={colors.text} />
+              <Text style={styles.sheetRowText}>{t('New folder')}</Text>
+            </Pressable>
+          </>
+        )}
+      </SheetModal>
+      <Dialog
+        visible={creatingFolder}
+        title={t('New folder')}
+        input={{ placeholder: t('Folder name') }}
+        confirmLabel={t('Create')}
+        onCancel={() => setCreatingFolder(false)}
+        onConfirm={(name) => {
+          setCreatingFolder(false);
+          if (!name.trim()) return;
+          router.push(folderHref(usePlaylistFolders.getState().create(name.trim())));
+        }}
       />
 
       {/* With a chip pressed the row is that chip and what narrows it further,

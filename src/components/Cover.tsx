@@ -29,6 +29,9 @@ export function useCoverRadius(size: number): number {
   return coverRadius(useSettings((s) => s.coverCorners), size);
 }
 
+/** Drawn in place of a station's logo that is not there. */
+const RADIO_ART = require('../../assets/images/placeholders/radio.webp');
+
 interface Props {
   uri?: string;
   size: number;
@@ -36,7 +39,7 @@ interface Props {
   rounded?: boolean;
   /** Fade when loading/switching the image (ms). 0 for instant changes. */
   transition?: number;
-  /** Placeholder icon when no image (e.g. radio). */
+  /** Placeholder icon when no image. A station (`radio`) gets a drawing. */
   placeholderIcon?: keyof typeof Icon.glyphMap;
   /**
    * How the artwork fills its square. Defaults to `cover` (fills and crops),
@@ -405,6 +408,8 @@ export function Cover({
     };
   }, [uri]);
   const shown = cacheOnly ? (cached && cached.uri === uri ? cached.path : undefined) : uri;
+  /** Still asking the cache: a drawing now would flash before the cover. */
+  const looking = cacheOnly && !failed && cached?.uri !== uri;
   const imageRef = useRef<Image>(null);
   const redraw = useRedrawOnReturn(imageRef, shown);
   const faded = useFadedOnce(transition > 0 ? shown : undefined);
@@ -426,6 +431,7 @@ export function Cover({
             backgroundColor: colors.surfaceHighlight,
             alignItems: 'center',
             justifyContent: 'center',
+            overflow: 'hidden',
           },
           style as StyleProp<ViewStyle>,
         ]}
@@ -434,7 +440,11 @@ export function Cover({
             grey as a Home tile or a sheet, so on those it is the icon or
             nothing, and dimmer than this it read as a picture that had failed
             rather than one that was never there. */}
-        <Icon name={placeholderIcon} size={size * 0.4} color={colors.textSecondary} />
+        {placeholderIcon !== 'radio' ? (
+          <Icon name={placeholderIcon} size={size * 0.4} color={colors.textSecondary} />
+        ) : looking ? null : (
+          <Image source={RADIO_ART} style={StyleSheet.absoluteFill} contentFit="cover" />
+        )}
       </View>
     );
   }

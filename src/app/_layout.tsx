@@ -28,6 +28,7 @@ import { GlobalMiniPlayer } from '@/components/GlobalMiniPlayer';
 import { GlobalTabBar } from '@/components/GlobalTabBar';
 import { ArtistMenuSheet } from '@/components/ArtistMenuSheet';
 import { MediaMenuSheet } from '@/components/MediaMenuSheet';
+import { PlaylistFolderSheets } from '@/components/PlaylistFolderSheets';
 import { PodcastMenuSheet } from '@/components/PodcastMenuSheet';
 import { GlobalPlaylistPicker } from '@/components/PlaylistPickerSheet';
 import { GlobalShareSheet } from '@/components/ShareSheet';
@@ -60,6 +61,7 @@ import { useLibraryMirror } from '@/store/libraryMirror';
 import { initNetworkType } from '@/store/networkType';
 import { useOfflineQueue } from '@/store/offlineQueue';
 import { usePins } from '@/store/pins';
+import { usePlaylistFolders } from '@/store/playlistFolders';
 import { usePlayCounts } from '@/store/playCounts';
 import { checkBackgroundDeath, initRemoteIntegration, usePlayerStore } from '@/store/player';
 import { usePlayHistory } from '@/store/playHistory';
@@ -286,6 +288,7 @@ export default function RootLayout() {
       void useLastPlayed.getState().hydrate();
       void useRecentPlaylists.getState().hydrate();
       void usePins.getState().hydrate();
+      void usePlaylistFolders.getState().hydrate();
       void useAutoDownloads.getState().hydrate();
       // The queues that were listened to: Home draws its shelf from these, so
       // they are read with the rest of what belongs to the profile.
@@ -461,6 +464,7 @@ export default function RootLayout() {
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="album/[id]" />
                 <Stack.Screen name="playlist/[id]" />
+                <Stack.Screen name="playlist-folder/[id]" />
                 <Stack.Screen name="artist/[id]" />
                 <Stack.Screen name="artist/discography/[id]" />
                 <Stack.Screen name="artist/songs/[id]" />
@@ -549,6 +553,7 @@ export default function RootLayout() {
             {auth || offline ? <ArtistPickerSheet /> : null}
             {auth || offline ? <RadioMenuSheet /> : null}
             {auth || offline ? <MediaMenuSheet /> : null}
+            {auth || offline ? <PlaylistFolderSheets /> : null}
             {auth || offline ? <ArtistMenuSheet /> : null}
             {/* Not behind the profile guard: a show has no server, so its menu
                 opens with no account and offline too, like the Library's shelf. */}

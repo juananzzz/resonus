@@ -1,0 +1,40 @@
+/** A playlist folder's picture: a crate with the covers of its first two. */
+import { Image } from 'expo-image';
+import { StyleSheet, View } from 'react-native';
+
+import { COVER, coverArtUrl, type Playlist } from '@/api/data';
+import { hashText } from '@/lib/hashText';
+import { Cover, useCoverRadius } from './Cover';
+
+const CRATE = require('../../assets/images/placeholders/crate.webp');
+const WALLS = ['#1F5B4C', '#3B3470', '#7A2E3B', '#1D4E7A', '#4A5A22', '#6A2F63'];
+
+export function FolderArt({ id, playlists, size }: { id: string; playlists: Playlist[]; size: number }) {
+  const corner = useCoverRadius(size);
+  // The ones with a picture first: a crate of blanks says nothing.
+  const [front, back] = [...playlists].sort((a, b) => Number(!!b.coverArt) - Number(!!a.coverArt));
+  const record = (p: Playlist, side: number, left: number, top: number, turn: string) => (
+    <View style={{ position: 'absolute', left: left * size, top: top * size, transform: [{ rotate: turn }] }}>
+      <Cover
+        uri={coverArtUrl(p.coverArt ?? p.id, size > 100 ? COVER.card : COVER.thumb)}
+        size={side * size}
+        style={{ borderRadius: 0, borderWidth: 0 }}
+      />
+    </View>
+  );
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: corner,
+        overflow: 'hidden',
+        backgroundColor: WALLS[hashText(id) % WALLS.length],
+      }}
+    >
+      {back ? record(back, 0.53, 0.29, 0.09, '5deg') : null}
+      {front ? record(front, 0.56, 0.16, 0.19, '-4deg') : null}
+      <Image source={CRATE} style={StyleSheet.absoluteFill} contentFit="cover" />
+    </View>
+  );
+}

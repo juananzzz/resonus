@@ -41,6 +41,7 @@ import { useAuthStore } from '@/store/auth';
 import { useAutoDownloads } from '@/store/autoDownloads';
 import { groupDownloadState, useDownloads } from '@/store/downloads';
 import { usePins } from '@/store/pins';
+import { useFolderSheet, usePlaylistFolders } from '@/store/playlistFolders';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
 import { showUndoToast, useToast } from '@/store/toast';
@@ -207,7 +208,10 @@ export default function PlaylistScreen() {
     showUndoToast(t('Playlist deleted'), t('Undo'), {
       commit: () =>
         deletePlaylist(id)
-          .then(() => usePins.getState().unpin(`playlist:${id}`))
+          .then(() => {
+            usePins.getState().unpin(`playlist:${id}`);
+            usePlaylistFolders.getState().move(id, null);
+          })
           .catch(() => useToast.getState().show(t("Couldn't complete the action"))),
       refresh: () => void queryClient.invalidateQueries({ queryKey: ['playlists'] }),
       undo: () => {
@@ -566,6 +570,15 @@ export default function PlaylistScreen() {
             >
               <Icon name="create-outline" size={24} color={colors.text} />
               <Text style={styles.actionText}>{t('Edit playlist')}</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+              onPress={() =>
+                close(() => useFolderSheet.getState().open({ kind: 'move', playlist: data.playlist }))
+              }
+            >
+              <Icon name="folder-outline" size={24} color={colors.text} />
+              <Text style={styles.actionText}>{t('Move to a folder')}</Text>
             </Pressable>
             {hasOrder && data.songs.length > 1 ? (
               <Pressable

@@ -1160,5 +1160,21 @@
   "Waiting for Wi-Fi": "Esperant el Wi-Fi",
   "Waiting for connection": "Esperant connexió",
   "All downloaded music will be removed from this device, for every profile, not only this one.": "S'esborrarà tota la música baixada d'aquest dispositiu, la de tots els perfils, no només la d'aquest.",
-  "Stop download": "Atura la baixada"
+  "Stop download": "Atura la baixada",
+  "Move to a folder": "Mou a una carpeta",
+  "New folder": "Carpeta nova",
+  "Folder name": "Nom de la carpeta",
+  "Rename": "Canvia el nom",
+  "Rename folder": "Canvia el nom de la carpeta",
+  "Choose playlists": "Tria llistes",
+  "Delete folder": "Elimina la carpeta",
+  "Folder deleted. Its playlists are in your library.": "Carpeta eliminada. Les seves llistes són a la teva biblioteca.",
+  "Move “{name}” to": "Mou «{name}» a",
+  "Moved to “{name}”": "Moguda a «{name}»",
+  "Take out of “{name}”": "Treu de «{name}»",
+  "Back in your library": "De nou a la teva biblioteca",
+  "Playlists in this folder": "Llistes d'aquesta carpeta",
+  "In “{name}”": "A «{name}»",
+  "This folder is empty": "Aquesta carpeta és buida",
+  "Put playlists in it to keep them together.": "Posa-hi llistes per tenir-les juntes."
 }

@@ -1156,5 +1156,21 @@
   "Waiting for Wi-Fi": "Waiting for Wi-Fi",
   "Waiting for connection": "Waiting for connection",
   "All downloaded music will be removed from this device, for every profile, not only this one.": "All downloaded music will be removed from this device, for every profile, not only this one.",
-  "Stop download": "Stop download"
+  "Stop download": "Stop download",
+  "Move to a folder": "Move to a folder",
+  "New folder": "New folder",
+  "Folder name": "Folder name",
+  "Rename": "Rename",
+  "Rename folder": "Rename folder",
+  "Choose playlists": "Choose playlists",
+  "Delete folder": "Delete folder",
+  "Folder deleted. Its playlists are in your library.": "Folder deleted. Its playlists are in your library.",
+  "Move “{name}” to": "Move “{name}” to",
+  "Moved to “{name}”": "Moved to “{name}”",
+  "Take out of “{name}”": "Take out of “{name}”",
+  "Back in your library": "Back in your library",
+  "Playlists in this folder": "Playlists in this folder",
+  "In “{name}”": "In “{name}”",
+  "This folder is empty": "This folder is empty",
+  "Put playlists in it to keep them together.": "Put playlists in it to keep them together."
 }

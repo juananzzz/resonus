@@ -38,6 +38,7 @@ import { useAutoDownloads } from '@/store/autoDownloads';
 import { useOfflineQueue } from '@/store/offlineQueue';
 import { remapQueueIds } from '@/store/player';
 import { usePins } from '@/store/pins';
+import { usePlaylistFolders } from '@/store/playlistFolders';
 import { clearSongCacheFor } from '@/store/songCache';
 import { hashKey } from '@/lib/localLibrary';
 import { primaryUrl } from '@/lib/serverUrls';
@@ -271,6 +272,7 @@ export async function repairIfMigrated(auth: SubsonicAuth): Promise<Verdict> {
     if (useAuthStore.getState().auth === auth) {
       remapQueueIds(canonicalId);
       usePins.getState().remapIds(canonicalId);
+      usePlaylistFolders.getState().remapIds(canonicalId);
       useAutoDownloads.getState().remapIds(canonicalId);
     }
 

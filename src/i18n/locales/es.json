@@ -1159,5 +1159,21 @@
   "Waiting for Wi-Fi": "Esperando al Wi-Fi",
   "Waiting for connection": "Esperando conexión",
   "All downloaded music will be removed from this device, for every profile, not only this one.": "Se borrará toda la música descargada de este dispositivo, la de todos los perfiles, no solo la de este.",
-  "Stop download": "Detener descarga"
+  "Stop download": "Detener descarga",
+  "Move to a folder": "Mover a una carpeta",
+  "New folder": "Nueva carpeta",
+  "Folder name": "Nombre de la carpeta",
+  "Rename": "Cambiar nombre",
+  "Rename folder": "Cambiar nombre de la carpeta",
+  "Choose playlists": "Elegir listas",
+  "Delete folder": "Eliminar carpeta",
+  "Folder deleted. Its playlists are in your library.": "Carpeta eliminada. Sus listas están en tu biblioteca.",
+  "Move “{name}” to": "Mover «{name}» a",
+  "Moved to “{name}”": "Movida a «{name}»",
+  "Take out of “{name}”": "Sacar de «{name}»",
+  "Back in your library": "De vuelta en tu biblioteca",
+  "Playlists in this folder": "Listas de esta carpeta",
+  "In “{name}”": "En «{name}»",
+  "This folder is empty": "Esta carpeta está vacía",
+  "Put playlists in it to keep them together.": "Mete listas para tenerlas juntas."
 }

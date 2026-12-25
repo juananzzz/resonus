@@ -255,7 +255,6 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
                 <Cover
                   uri={coverArtUrl(item.coverArt, COVER.thumb)}
                   size={52}
-                  rounded
                   placeholderIcon="radio"
                 />
                 <View style={{ flex: 1 }}>
