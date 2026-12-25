@@ -229,3 +229,20 @@ describe('parseFeed: the episode number', () => {
     assert.equal(parseFeed(RSS, 'c1').items[0].episode, undefined);
   });
 });
+
+describe('parseFeed: names and pictures', () => {
+  const feed = parseFeed(
+    `<rss><channel><title>&Eacute;poca de Espa&ntilde;a, &iquest;qu&eacute;?</title>
+      <image><url>https://example.org/small.jpg</url></image>
+      <itunes:image href="https://example.org/large.jpg"/></channel></rss>`,
+    'c',
+  );
+
+  it('reads accented letters written by name, capitals included', () =>
+    assert.equal(feed.title, 'Época de España, ¿qué?'));
+
+  it('prefers the large picture to the thumbnail', () =>
+    assert.equal(feed.imageUrl, 'https://example.org/large.jpg'));
+
+  it('reads a length of more than 99 minutes', () => assert.equal(parseDuration('125:30'), 7530));
+});

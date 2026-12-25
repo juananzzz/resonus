@@ -43,6 +43,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Downloading a compilation gives every song its own cover, also the ones that arrive first.
 - Offline, "Most played" counts new songs again once 300 have been played.
 - Exporting a song with a very long name, or one in Japanese or Cyrillic, no longer fails.
+- Podcasts: a show that changes its picture shows the new one, and the large one when it has two.
+- Podcasts: accented letters no longer show as codes in titles, and shows with odd addresses open.
+- Removing a profile also takes its artist radios and stations off the phone.
 - Very short podcast episodes are not marked as played as soon as they start.
 - Deleting a folder, or changing profile, no longer closes the screen you are on.
 - With the phone sideways, grids fit more covers across instead of making them huge.

@@ -31,7 +31,7 @@ import {
 import {
   getChannel,
   getStoredChannel,
-  isFeedUrl,
+  feedUrlOf,
   listNextEpisodes,
   listRecentEpisodes,
   podcastCover,
@@ -188,9 +188,8 @@ function QuickGrid() {
         // straight from its feed carries the feed's address, with its own
         // slashes, as the id.
         const id = href.slice('/podcast/'.length);
-        const ch = isFeedUrl(id)
-          ? await getStoredChannel(decodeURIComponent(id))
-          : await getChannel(id);
+        const feedUrl = feedUrlOf(id);
+        const ch = feedUrl ? await getStoredChannel(feedUrl) : await getChannel(id);
         if (ch?.imageUrl) {
           const art = podcastCover(ch);
           if (art) out[href] = art;

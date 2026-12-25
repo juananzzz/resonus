@@ -46,7 +46,31 @@ const ENTITIES: Record<string, string> = {
   lsquo: '‘',
   ldquo: '“',
   rdquo: '”',
+  iexcl: '¡',
+  iquest: '¿',
+  laquo: '«',
+  raquo: '»',
+  middot: '·',
+  aacute: 'á',
   eacute: 'é',
+  iacute: 'í',
+  oacute: 'ó',
+  uacute: 'ú',
+  ntilde: 'ñ',
+  acirc: 'â',
+  ecirc: 'ê',
+  icirc: 'î',
+  ocirc: 'ô',
+  ucirc: 'û',
+  atilde: 'ã',
+  otilde: 'õ',
+  igrave: 'ì',
+  ograve: 'ò',
+  ugrave: 'ù',
+  iuml: 'ï',
+  aring: 'å',
+  aelig: 'æ',
+  oslash: 'ø',
   egrave: 'è',
   agrave: 'à',
   ccedil: 'ç',
@@ -65,7 +89,9 @@ function decode(text: string): string {
         ? String.fromCodePoint(code)
         : all;
     }
-    return ENTITIES[e.toLowerCase()] ?? all;
+    const char = ENTITIES[e] ?? ENTITIES[e.toLowerCase()];
+    // `&Eacute;` is É: the names of capitals start with one.
+    return !char ? all : !ENTITIES[e] && /^[A-Z][a-z]/.test(e) ? char.toUpperCase() : char;
   });
 }
 
@@ -208,7 +234,7 @@ export function parseFeedDate(value: string | undefined): number | undefined {
 export function parseDuration(value: string | undefined): number | undefined {
   if (!value) return undefined;
   const v = value.trim();
-  const clock = v.match(/^(?:(\d+):)?(\d{1,2}):(\d{2})(?:\.\d+)?$/);
+  const clock = v.match(/^(?:(\d+):)?(\d+):(\d{2})(?:\.\d+)?$/);
   if (clock) {
     const [, h, m, s] = clock;
     return h === undefined
@@ -251,8 +277,12 @@ function feedAuthor(header: string): string | undefined {
 
 /** The channel's artwork: `itunes:image`, RSS `<image><url>`, Atom logo. */
 function feedImage(header: string): string | undefined {
+  // Whichever comes first, the one with an `href`: RSS's own is a thumbnail.
+  const large = [...header.matchAll(/<(?:[\w.-]+:)?image(\s[^>]*?)\/?>/gi)]
+    .map((m) => attr(m[1], 'href'))
+    .find(Boolean);
   return (
-    attr(openTag(header, 'image'), 'href') ??
+    large ??
     text(inner(header, 'image') ?? '', 'url') ??
     text(header, 'logo', 'icon')
   );

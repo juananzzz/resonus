@@ -87,7 +87,9 @@ export function podcastDbDir(scope: string): string {
  *  next to the database, not in the downloads folder — the picture belongs
  *  to the kept show, and "delete all downloads" must not take it away. */
 function podcastArtFile(scope: string, channelId: string, imageUrl: string): string {
-  return `${podcastDbDir(scope)}art/${hashKey(channelId)}.${urlExtension(imageUrl, 'jpg')}`;
+  // The address too: a show that changes its picture needs a new path, or the
+  // old one stays, on disk and in the image cache.
+  return `${podcastDbDir(scope)}art/${hashKey(channelId)}-${hashKey(imageUrl)}.${urlExtension(imageUrl, 'jpg')}`;
 }
 
 /** Files a show's picture, once: the feed read that brought the address brings
@@ -111,7 +113,11 @@ export async function savePodcastArt(
   const res = await FileSystem.downloadAsync(imageUrl, file).catch(() => undefined);
   if (!res || res.status !== 200) {
     await FileSystem.deleteAsync(file, { idempotent: true }).catch(() => {});
-    return undefined;
+    // The one from before is better than none.
+    return known && (await FileSystem.getInfoAsync(known)).exists ? known : undefined;
+  }
+  if (known && known !== file) {
+    await FileSystem.deleteAsync(known, { idempotent: true }).catch(() => {});
   }
   return file;
 }

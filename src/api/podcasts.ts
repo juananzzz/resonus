@@ -183,7 +183,7 @@ async function resolveFeed(read: FeedRead, hops = 0): Promise<FeedRead> {
     if (!/(^|\s)rel\s*=\s*["']?alternate/i.test(attrs)) continue;
     const href = attrs.match(/href\s*=\s*["']([^"']+)["']/i)?.[1];
     if (!href) continue;
-    const next = new URL(href, read.url).toString();
+    const next = new URL(href.replace(/&amp;/gi, '&'), read.url).toString();
     return resolveFeed(await get(next, FEED_ACCEPT), hops + 1);
   }
 
@@ -388,9 +388,12 @@ export async function setChannelAutoDownload(id: string, on: boolean): Promise<v
   invalidatePodcastLists();
 }
 
-/** The route id is either a stored channel id or a percent-encoded feed URL. */
-export function isFeedUrl(id: string): boolean {
-  return /^https?:\/\//i.test(decodeURIComponent(id));
+/** The feed address in a route id, which is a stored show's id or that. As it
+ *  comes when the router already decoded it: twice would break an address with
+ *  escapes of its own. */
+export function feedUrlOf(id: string): string | undefined {
+  if (/^https?:/i.test(id)) return id;
+  return /^https?%3A/i.test(id) ? decodeURIComponent(id) : undefined;
 }
 
 /** Every episode of a channel, pages read to the end. */

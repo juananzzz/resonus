@@ -19,7 +19,7 @@ import {
   getStoredChannel,
   listAllEpisodes,
   refreshChannel,
-  isFeedUrl,
+  feedUrlOf,
   podcastCover,
   type PodcastChannel,
 } from '@/api/podcasts';
@@ -68,8 +68,8 @@ export default function PodcastScreen() {
     queryFn: async () => {
       let ch: PodcastChannel | undefined;
       let feedUrl: string | undefined;
-      if (isFeedUrl(id)) {
-        feedUrl = decodeURIComponent(id);
+      feedUrl = feedUrlOf(id);
+      if (feedUrl) {
         ch = await getStoredChannel(feedUrl);
         if (!ch) ch = await refreshChannel(feedUrl);
       } else {
