@@ -19,6 +19,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Stations: a grid, each one with a color of its own when it has no logo.
 - Favorites and the genre cards use the app's own colors.
+- Playlist folders look like folders, each with a color of its own.
 - The title sits in the middle on genre, artist songs and discography screens, like everywhere else.
 - Artists: the full list is downloaded again only after the server scans.
 - Saved queues: Favorites and History go by their name, with the song each stopped at.

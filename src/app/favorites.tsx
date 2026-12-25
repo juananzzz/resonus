@@ -1,6 +1,6 @@
 /** Favorites screen: starred songs, Spotify-style. */
 import Icon from '@/components/Icon';
-import { FavoritesArt } from '@/components/FavoritesArt';
+import { AddFavoriteArt, FavoritesArt } from '@/components/FavoritesArt';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -194,7 +194,11 @@ export default function FavoritesScreen() {
         searchPlaceholder={t('Find in favorites')}
         onMenu={displaySongs.length > 0 ? () => menuRef.current() : undefined}
         onSort={displaySongs.length > 1 ? openSort : undefined}
-        addAction={{ label: t('Add to favorites'), onPress: () => router.push('/favorites-add') }}
+        addAction={{
+          label: t('Add to favorites'),
+          art: <AddFavoriteArt size={48} />,
+          onPress: () => router.push('/favorites-add'),
+        }}
         download={
           !offline && displaySongs.length > 0
             ? { ...download, groupKey: 'favorites', onPress: onDownloadPress }

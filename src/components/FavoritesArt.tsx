@@ -23,3 +23,37 @@ export function FavoritesArt({ size, square }: { size: number; square?: boolean 
     </View>
   );
 }
+
+/** The row that adds songs to Favorites: the heart with a plus on it. */
+export function AddFavoriteArt({ size }: { size: number }) {
+  const corner = useCoverRadius(size);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: corner,
+        backgroundColor: art.wine,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name="heart" size={size * 0.56} color={art.cream} />
+      <View
+        style={{
+          position: 'absolute',
+          right: size * 0.09,
+          bottom: size * 0.09,
+          width: size * 0.36,
+          height: size * 0.36,
+          borderRadius: size * 0.18,
+          backgroundColor: art.brick,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name="add" size={size * 0.3} color="#fff" />
+      </View>
+    </View>
+  );
+}

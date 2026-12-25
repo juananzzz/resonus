@@ -230,11 +230,9 @@ interface Props {
   /** If provided, shows a sort button to the left of ⋯. */
   onSort?: () => void;
   /**
-   * Action row below the others (Spotify style), e.g. "+ Add…" in Favorites.
-   * The icon is "+" unless another is specified (the mix screen uses it to
-   * reshuffle).
+   * Action row below the others, with a picture of its own: "Add to favorites".
    */
-  addAction?: { label: string; icon?: keyof typeof Icon.glyphMap; onPress: () => void };
+  addAction?: { label: string; art: ReactNode; onPress: () => void };
   /** Extra content at the bottom of the list (e.g. "More from this artist"). */
   footer?: ReactNode;
   /** What to show below the header when there are no songs (e.g. empty playlist). */
@@ -1391,13 +1389,7 @@ export function TrackListView({
           onPress={addAction.onPress}
           style={({ pressed }) => [styles.addRow, pressed && { opacity: 0.6 }]}
         >
-          <View style={styles.addBox}>
-            <Icon
-              name={addAction.icon ?? 'add'}
-              size={26}
-              color={colors.textSecondary}
-            />
-          </View>
+          {addAction.art}
           <Text style={styles.addLabel}>{addAction.label}</Text>
         </Pressable>
       ) : null}
@@ -1813,13 +1805,6 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     gap: spacing.md,
     marginTop: spacing.md,
-  },
-  addBox: {
-    width: 48,
-    height: 48,
-    backgroundColor: colors.cardHighlight,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   addLabel: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
   discHeader: {

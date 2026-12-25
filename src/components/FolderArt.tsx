@@ -1,47 +1,74 @@
-/** A playlist folder's picture: a crate with the covers of its first two. */
+/** A playlist folder's picture: a folder with the covers of its first three sticking out. */
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
 import { COVER, coverArtUrl, type Playlist } from '@/api/data';
-import { art } from '@/lib/artPalette';
-import { hashText } from '@/lib/hashText';
+import { folderColors } from '@/lib/folderColors';
 import { usePlaylistFolders } from '@/store/playlistFolders';
-import { Cover, useCoverRadius } from './Cover';
+import { Cover } from './Cover';
 
-const CRATE = require('../../assets/images/placeholders/crate.webp');
-const WALLS = [art.forest, art.plum, art.wine, art.navy, art.olive, art.lagoon];
+/** The back with its tab, in white: each folder tints it. */
+const BACK = require('../../assets/images/placeholders/folder.webp');
 
 export function FolderArt({ id, playlists, size }: { id: string; playlists: Playlist[]; size: number }) {
-  const corner = useCoverRadius(size);
   const order = usePlaylistFolders((s) => s.folders.find((f) => f.id === id)?.playlists);
   const place = (p: Playlist) => order?.indexOf(p.id) ?? 0;
-  // The ones with a picture first: a crate of blanks says nothing. Then as they
+  // The ones with a picture first: a folder of blanks says nothing. Then as they
   // were put in, whatever way the screen sorts them: one folder, one picture.
-  const [front, back] = [...playlists].sort(
+  const [first, second, third] = [...playlists].sort(
     (a, b) => Number(!!b.coverArt) - Number(!!a.coverArt) || place(a) - place(b),
   );
-  const record = (p: Playlist, side: number, left: number, top: number, turn: string) => (
-    <View style={{ position: 'absolute', left: left * size, top: top * size, transform: [{ rotate: turn }] }}>
-      <Cover
-        uri={coverArtUrl(p.coverArt ?? p.id, size > 100 ? COVER.card : COVER.thumb)}
-        size={side * size}
-        style={{ borderRadius: 0, borderWidth: 0 }}
-      />
+  const { front, back, sleeves } = folderColors(id);
+  const u = size / 100;
+  const at = (left: number, top: number, width: number, height: number) => ({
+    position: 'absolute' as const,
+    left: left * u,
+    top: top * u,
+    width: width * u,
+    height: height * u,
+  });
+  // With fewer than three, a plain sleeve takes the place: no half-empty folder.
+  const cover = (p: Playlist | undefined, sleeve: string, side: number, left: number, top: number, turn: string) => (
+    <View
+      style={[
+        at(left, top, side, side),
+        { transform: [{ rotate: turn }], borderRadius: 2.5 * u, backgroundColor: sleeve },
+      ]}
+    >
+      {p ? (
+        <Cover
+          uri={coverArtUrl(p.coverArt ?? p.id, size > 100 ? COVER.card : COVER.thumb)}
+          size={side * u}
+          style={{ borderRadius: 2.5 * u, borderWidth: 0 }}
+        />
+      ) : null}
     </View>
   );
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: corner,
-        overflow: 'hidden',
-        backgroundColor: WALLS[hashText(id) % WALLS.length],
-      }}
-    >
-      {back ? record(back, 0.53, 0.29, 0.09, '5deg') : null}
-      {front ? record(front, 0.56, 0.16, 0.19, '-4deg') : null}
-      <Image source={CRATE} style={StyleSheet.absoluteFill} contentFit="cover" />
+    <View style={{ width: size, height: size }}>
+      <Image source={BACK} style={StyleSheet.absoluteFill} contentFit="fill" tintColor={back} />
+      {cover(second, sleeves[0], 40, 8, 17, '-7deg')}
+      {cover(third, sleeves[1], 40, 52, 17, '7deg')}
+      {first ? cover(first, sleeves[0], 46, 27, 9, '-2deg') : null}
+      {/* The front's shadow on what is inside. */}
+      <View style={[at(4, 44, 92, 8), styles.shade]} />
+      <View
+        style={[
+          at(4, 48, 92, 45),
+          {
+            backgroundColor: front,
+            borderTopLeftRadius: 5 * u,
+            borderTopRightRadius: 5 * u,
+            borderBottomLeftRadius: 7 * u,
+            borderBottomRightRadius: 7 * u,
+          },
+        ]}
+      />
+      <View style={[at(40, 68, 20, 5), { borderRadius: 2.5 * u, backgroundColor: back }]} />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  shade: { backgroundColor: '#000', opacity: 0.22 },
+});
