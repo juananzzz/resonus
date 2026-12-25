@@ -584,7 +584,7 @@ export default function SearchScreen() {
                 <Cover
                   uri={coverArtUrl(r.coverArt, COVER.thumb)}
                   size={48}
-                  placeholderIcon="radio"
+                  station={r.id}
                 />
                 <View style={styles.recentInfo}>
                   <Text

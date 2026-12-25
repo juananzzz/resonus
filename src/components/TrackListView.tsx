@@ -162,6 +162,8 @@ interface Props {
   onCoverPress?: () => void;
   /** Hides the header cover and reclaims that space (e.g. Favorites). */
   hideCover?: boolean;
+  /** With `hideCover`: a small picture beside the title and its line. */
+  titleArt?: ReactNode;
   /**
    * Full-bleed cover across the top (the radio's): edge to edge from the very
    * top of the display, cropped to `height`, with the gradient starting at
@@ -300,6 +302,7 @@ export function TrackListView({
   renderCover,
   onCoverPress,
   hideCover,
+  titleArt,
   wideCover,
   accentColor,
   accentKnown = true,
@@ -676,6 +679,15 @@ export function TrackListView({
   const albumPadTop = insets.top + TOPBAR_H + spacing.md;
   const [wideVisible, setWideVisible] = useState(true);
   const wideH = wideCover ? wideCover.preserveHeight ? wideCover.height : Math.min(wideCover.height, albumPadTop + art - 24) : 0;
+  const metaLine =
+    showExplicit || meta || download?.status === 'active' ? (
+      <View style={styles.metaRow}>
+        {showExplicit ? <ExplicitBadge status="explicit" /> : null}
+        <DownloadMeta groupKey={download?.groupKey} style={styles.meta}>
+          {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+        </DownloadMeta>
+      </View>
+    ) : null;
   const cover = wideCover || hideCover ? 0 : art;
   const collapse = wideCover ? wideH : hideCover ? 120 : art;
   // Down past the title and the buttons, so the header is the cover's colour
@@ -1203,9 +1215,21 @@ export function TrackListView({
           </View>
         </Animated.View>
       )}
-      <Text style={styles.title} numberOfLines={2}>
-        {title}
-      </Text>
+      {titleArt ? (
+        <View style={styles.titleRow}>
+          {titleArt}
+          <View style={styles.titleSide}>
+            <Text style={styles.title} numberOfLines={2}>
+              {title}
+            </Text>
+            {metaLine}
+          </View>
+        </View>
+      ) : (
+        <Text style={styles.title} numberOfLines={2}>
+          {title}
+        </Text>
+      )}
       {titleNote ? (
         <Text style={styles.titleNote} numberOfLines={2}>
           {titleNote}
@@ -1258,14 +1282,7 @@ export function TrackListView({
           ) : null}
         </View>
       ) : null}
-      {showExplicit || meta || download?.status === 'active' ? (
-        <View style={styles.metaRow}>
-          {showExplicit ? <ExplicitBadge status="explicit" /> : null}
-          <DownloadMeta groupKey={download?.groupKey} style={styles.meta}>
-            {meta ? <Text style={styles.meta}>{meta}</Text> : null}
-          </DownloadMeta>
-        </View>
-      ) : null}
+      {titleArt ? null : metaLine}
       {/* Deliberately quiet: same weight as the metadata line above, so
           it reads as one more piece of album info and not as a control.
           Horizontal because an album with eight tags shouldn't push the
@@ -1843,6 +1860,8 @@ const styles = themed((colors) => ({
     overflow: 'hidden',
     marginBottom: spacing.lg,
   },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginBottom: spacing.sm },
+  titleSide: { flex: 1, minWidth: 0 },
   title: {
     color: colors.text,
     fontSize: fontSize.xxl,

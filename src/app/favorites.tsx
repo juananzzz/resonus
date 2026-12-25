@@ -1,5 +1,6 @@
 /** Favorites screen: starred songs, Spotify-style. */
 import Icon from '@/components/Icon';
+import { FavoritesArt } from '@/components/FavoritesArt';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -26,12 +27,8 @@ import { useSettings } from '@/store/settings';
 import { showUndoToast, useToast } from '@/store/toast';
 import { colors, fontSize, spacing, themed, useThemeMode } from '@/theme';
 
-// Indigo header (Spotify's "Liked Songs" style), taken from the Favorites art's
-// indigo (#450af5, see FavoritesArt) and moved into the same band
-// `useDominantColor` clamps an album's tint to, so this screen's header sits
-// exactly where every other one does: darkened for the dark appearance, washed
-// out for the light one.
-const HEADER_COLOR = { dark: '#290693', light: '#D7CDF8' };
+// The palette's wine behind the brick heart, washed out on a light page.
+const HEADER_COLOR = { dark: '#6B2432', light: '#F6D9D2' };
 
 export default function FavoritesScreen() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
@@ -188,6 +185,7 @@ export default function FavoritesScreen() {
         title={t('Favorites')}
         meta={metaParts.join(' · ')}
         hideCover
+        titleArt={<FavoritesArt size={104} />}
         accentColor={HEADER_COLOR[mode]}
         songs={displaySongs}
         currentId={playing?.id}

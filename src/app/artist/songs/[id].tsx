@@ -202,6 +202,7 @@ export default function ArtistSongsScreen() {
           <Text style={styles.title} numberOfLines={1}>
             {name ?? ''}
           </Text>
+          <View style={styles.headerSide} />
         </View>
         {isError ? (
           <Message text={t("Couldn't load songs.")} onRetry={() => void refetch()} />
@@ -234,24 +235,26 @@ export default function ArtistSongsScreen() {
         <Text style={styles.title} numberOfLines={1}>
           {selecting ? t(selectedIds.size === 1 ? '{n} selected::one' : '{n} selected', { n: selectedIds.size }) : (name ?? '')}
         </Text>
-        {selecting ? (
-          <Pressable
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={t('Select all')}
-            onPress={() =>
-              setSelectedIds(
-                selectedIds.size === shown.length ? new Set() : new Set(shown.map((s) => s.id)),
-              )
-            }
-          >
-            <Icon
-              name="checkmark-done"
-              size={24}
-              color={shown.length > 0 && selectedIds.size === shown.length ? accent : colors.text}
-            />
-          </Pressable>
-        ) : null}
+        <View style={styles.headerSide}>
+          {selecting ? (
+            <Pressable
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('Select all')}
+              onPress={() =>
+                setSelectedIds(
+                  selectedIds.size === shown.length ? new Set() : new Set(shown.map((s) => s.id)),
+                )
+              }
+            >
+              <Icon
+                name="checkmark-done"
+                size={24}
+                color={shown.length > 0 && selectedIds.size === shown.length ? accent : colors.text}
+              />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {!selecting ? (
@@ -455,7 +458,9 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  title: { flex: 1, color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
+  title: { flex: 1, color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500', textAlign: 'center' },
+  // As wide as the chevron, so the title stays centred.
+  headerSide: { width: 26, alignItems: 'flex-end' },
   meta: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,

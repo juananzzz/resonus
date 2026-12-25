@@ -17,11 +17,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Stations: a grid, each one with a color of its own when it has no logo.
+- Favorites and the genre cards use the app's own colors.
+- The title sits in the middle on genre, artist songs and discography screens, like everywhere else.
 - Artists: the full list is downloaded again only after the server scans.
 - Saved queues: Favorites and History go by their name, with the song each stopped at.
 - Stations: the last list stays when the server is away.
 - Saved queues show the song you stopped at and the ones that come next.
-- Stations have square pictures, and a drawing when they have no logo.
 - Artist radios, stations and folders share one set of colors.
 - New installs have Settings in the bar at the bottom.
 - New installs start with a mint accent color. Yours stays as it is, and the green is still in Settings › Appearance › Accent color.

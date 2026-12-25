@@ -36,7 +36,7 @@ import { listPerf } from '@/lib/listPerf';
 import { useAuthStore } from '@/store/auth';
 import { usePlayHistory } from '@/store/playHistory';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+import { colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
 
 type Tab = 'most' | 'recent' | 'suggested';
 
@@ -286,7 +286,8 @@ const styles = themed((colors) => ({
   title: {
     flex: 1,
     color: colors.text,
-    fontSize: fontSize.md,
+    fontSize: fontSize.lg,
+    letterSpacing: tracking.heading,
     fontWeight: '500',
     textAlign: 'center',
   },

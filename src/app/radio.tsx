@@ -34,24 +34,28 @@ import { useT } from '@/i18n';
 import { loadStations } from '@/lib/stations';
 import { playRadio } from '@/lib/playRadio';
 import { queryClient } from '@/lib/query';
-import { stationSubtitle } from '@/lib/stationLabel';
+import { stationHost } from '@/lib/stationLabel';
 import { useAuthStore } from '@/store/auth';
 import { MAX_PINS, usePins } from '@/store/pins';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, markedText, SCREEN_BOTTOM_PADDING, spacing, themed, useTheme, tracking } from '@/theme';
+import { colors, fontSize, markedText, radius, SCREEN_BOTTOM_PADDING, spacing, themed, useTheme, tracking } from '@/theme';
 import { BackChevron } from '@/components/BackChevron';
 import { BrowseFrame, useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
 import { SearchBox } from '@/components/SearchBox';
 import { SheetModal } from '@/components/SheetModal';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
-import { useListPadding } from '@/hooks/useScreenSize';
+import { columnsFor, useScreenSize } from '@/hooks/useScreenSize';
 import { listPerf } from '@/lib/listPerf';
 
 const EMPTY_EDIT: RadioEdit = { name: '', streamUrl: '', homePageUrl: '' };
 
 /** Stations from which the list stops being read at a glance. */
 const SEARCH_FROM = 8;
+/** How wide a station wants to be, in dp: two across on a phone. */
+const CARD_IDEAL = 180;
+/** The last square of the grid, which is not a station. */
+const ADD = { id: 'add', name: '' } as RadioStation;
 
 export default function RadioScreen() {
   return <RadioBrowser />;
@@ -64,8 +68,9 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
   const bottomPad = useScreenBottomPadding();
-  // Rows stop growing at a reading measure and centre themselves (#131).
-  const listPad = useListPadding(spacing.lg);
+  const { width } = useScreenSize();
+  const columns = columnsFor(width, CARD_IDEAL, 2, 6);
+  const cardW = (width - spacing.lg * 2 - spacing.md * (columns - 1)) / columns;
   const t = useT();
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
@@ -235,57 +240,61 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
           {...listPerf}
           // With the filter box open, a tap opens the row instead of only closing the keyboard.
           keyboardShouldPersistTaps="handled"
-          data={stations}
-          keyExtractor={(item) => item.id}
+          key={columns}
+          numColumns={columns}
+          columnWrapperStyle={{ gap: spacing.md }}
+          data={canManage && stations.length > 0 && !query.trim() ? [...stations, ADD] : stations}
+          keyExtractor={(item) => (item === ADD ? 'add' : item.id)}
           contentContainerStyle={[
             styles.list,
-            { paddingBottom: bottomPad, paddingHorizontal: listPad },
+            { paddingBottom: bottomPad },
           ]}
           refreshControl={
             <RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.accent} />
           }
-          renderItem={({ item }: { item: RadioStation }) => {
+          renderItem={({ item }) => {
+            if (item === ADD) {
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.add, { width: cardW, height: cardW }, pressed && { opacity: 0.6 }]}
+                  onPress={() => setEditForm({ station: null })}
+                >
+                  <Icon name="add" size={30} color={colors.textSecondary} />
+                  <Text style={styles.addText}>{t('Add station')}</Text>
+                </Pressable>
+              );
+            }
             const playing = playingId === item.id;
+            const host = stationHost(item.homePageUrl);
             return (
               <Pressable
-                style={styles.row}
+                style={{ width: cardW }}
+                accessibilityRole="button"
                 onPress={() => void playRadio(item)}
                 onLongPress={() => showMenu(item)}
               >
-                <Cover
-                  uri={coverArtUrl(item.coverArt, COVER.thumb)}
-                  size={52}
-                  placeholderIcon="radio"
-                />
-                <View style={{ flex: 1 }}>
-                  <View style={styles.rowTitleLine}>
-                    {pins[`radio:${item.id}`] ? (
-                      <Icon
-                        name="pin"
-                        size={13}
-                        color={colors.accent}
-                      />
+                <Cover uri={coverArtUrl(item.coverArt, COVER.card)} size={cardW} station={item.id} />
+                <View style={styles.under}>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.titleLine}>
+                      {pins[`radio:${item.id}`] ? <Icon name="pin" size={13} color={colors.accent} /> : null}
+                      <Text style={[styles.name, playing && markedText()]} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                    </View>
+                    {host ? (
+                      <Text style={styles.host} numberOfLines={1}>
+                        {host}
+                      </Text>
                     ) : null}
-                    <Text
-                      style={[styles.rowTitle, playing && markedText()]}
-                      numberOfLines={1}
-                    >
-                      {item.name}
-                    </Text>
                   </View>
-                  {/* Where it comes from, as a person would say it: the web
-                      page's host, or the stream's when it has no page. */}
-                  {stationSubtitle(item.homePageUrl, item.streamUrl) ? (
-                    <Text style={styles.rowSub} numberOfLines={1}>
-                      {stationSubtitle(item.homePageUrl, item.streamUrl)}
-                    </Text>
-                  ) : null}
+                  {/* Always: pinning is ours and works on any server, so there is
+                      always something in the menu even where editing is not. */}
+                  <Pressable hitSlop={8} onPress={() => showMenu(item)} accessibilityLabel={t('More')}>
+                    <Icon name="ellipsis-horizontal" size={20} color={colors.textSecondary} />
+                  </Pressable>
                 </View>
-                {/* Always: pinning is ours and works on any server, so there is
-                    always something in the menu even where editing is not. */}
-                <Pressable hitSlop={8} onPress={() => showMenu(item)} accessibilityLabel={t('More')}>
-                  <Icon name="ellipsis-horizontal" size={22} color={colors.textSecondary} />
-                </Pressable>
               </Pressable>
             );
           }}
@@ -384,13 +393,21 @@ const styles = themed((colors) => ({
     paddingVertical: spacing.md,
   },
   title: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: SCREEN_BOTTOM_PADDING, gap: spacing.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  rowTitle: { color: colors.text, fontSize: fontSize.md, fontWeight: '500', flexShrink: 1 },
-  // The MCI pin comes vertical; rotated 45° it looks like Spotify's, which is
-  // how it is drawn everywhere else in the app.
-  rowSub: { color: colors.textSecondary, fontSize: fontSize.xs, marginTop: 2 },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: SCREEN_BOTTOM_PADDING, gap: spacing.lg },
+  add: {
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  addText: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
+  under: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginTop: spacing.sm },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  name: { color: colors.text, fontSize: fontSize.md, fontWeight: '500', flexShrink: 1 },
+  host: { color: colors.textSecondary, fontSize: fontSize.xs, marginTop: 2 },
   sheetTitle: {
     color: colors.text,
     fontSize: fontSize.lg,

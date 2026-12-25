@@ -28,6 +28,7 @@ import {
   useTheme,
   tracking,
 } from '@/theme';
+import { GENRE_COLORS, genreTints } from '@/lib/genreTints';
 import { listPerf } from '@/lib/listPerf';
 import { BackChevron } from '@/components/BackChevron';
 import { BrowseFrame, useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
@@ -71,16 +72,20 @@ export function GenresBrowser({ embedded, searchOpen }: BrowserProps) {
   // Embedded, whether the box is there is the tab's answer.
   const showSearch = useSearchBox(embedded, searchOpen, () => setQuery(''));
 
+  const all = useMemo(() => [...(data ?? [])].sort((a, b) => a.value.localeCompare(b.value)), [data]);
   const genres = useMemo(() => {
-    const all = [...(data ?? [])].sort((a, b) => a.value.localeCompare(b.value));
     const q = query.trim().toLowerCase();
     return q ? all.filter((g) => g.value.toLowerCase().includes(q)) : all;
-  }, [data, query]);
+  }, [all, query]);
+  // Off the whole list, so a card keeps its color while you filter.
+  const tints = useMemo(() => genreTints(all.map((g) => g.value), columns), [all, columns]);
 
   // Stable, with the cards memoised: a new one per render redrew every card.
   const renderGenre = useCallback(
-    ({ item }: { item: Genre }) => <GenreCard name={item.value} albumCount={item.albumCount} />,
-    [],
+    ({ item }: { item: Genre }) => (
+      <GenreCard name={item.value} tint={tints.get(item.value) ?? GENRE_COLORS[0]} albumCount={item.albumCount} />
+    ),
+    [tints],
   );
 
   return (

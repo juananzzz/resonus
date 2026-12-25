@@ -9,6 +9,7 @@ import { cacheWrite } from '@/lib/boundedCache';
 import { bump } from '@/lib/perfLog';
 import { useSettings, type CoverCorners } from '@/store/settings';
 import { colors, radius, useThemeMode } from '@/theme';
+import { StationArt } from './StationArt';
 
 /**
  * The corner of a cover of this size (Settings › Appearance › Cover corners).
@@ -29,9 +30,6 @@ export function useCoverRadius(size: number): number {
   return coverRadius(useSettings((s) => s.coverCorners), size);
 }
 
-/** Drawn in place of a station's logo that is not there. */
-const RADIO_ART = require('../../assets/images/placeholders/radio.webp');
-
 interface Props {
   uri?: string;
   size: number;
@@ -39,8 +37,10 @@ interface Props {
   rounded?: boolean;
   /** Fade when loading/switching the image (ms). 0 for instant changes. */
   transition?: number;
-  /** Placeholder icon when no image. A station (`radio`) gets a drawing. */
+  /** Placeholder icon when no image. */
   placeholderIcon?: keyof typeof Icon.glyphMap;
+  /** A station's id: with no logo it gets its drawing, not an icon. */
+  station?: string;
   /**
    * How the artwork fills its square. Defaults to `cover` (fills and crops),
    * which is what every list, card and grid wants. The player can ask for
@@ -362,6 +362,7 @@ export function Cover({
   rounded,
   transition = 200,
   placeholderIcon = 'musical-notes',
+  station,
   contentFit = 'cover',
   autoplay = true,
   style,
@@ -440,10 +441,10 @@ export function Cover({
             grey as a Home tile or a sheet, so on those it is the icon or
             nothing, and dimmer than this it read as a picture that had failed
             rather than one that was never there. */}
-        {placeholderIcon !== 'radio' ? (
+        {station == null ? (
           <Icon name={placeholderIcon} size={size * 0.4} color={colors.textSecondary} />
         ) : looking ? null : (
-          <Image source={RADIO_ART} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <StationArt id={station} size={size} />
         )}
       </View>
     );

@@ -127,7 +127,9 @@ export default function DiscographyScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <BackChevron label={t('Close')} />
+        <View style={styles.headerSide}>
+          <BackChevron label={t('Close')} />
+        </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} numberOfLines={1}>
             {data?.artist.name ?? what}
@@ -140,26 +142,28 @@ export default function DiscographyScreen() {
             </Text>
           ) : null}
         </View>
-        {/* Beside the one that changes the view, since both are about how this
-            same list is laid out. Nothing to order with a single album. */}
-        {albums.length > 1 ? (
+        <View style={[styles.headerSide, { justifyContent: 'flex-end' }]}>
+          {/* Beside the one that changes the view, since both are about how this
+              same list is laid out. Nothing to order with a single album. */}
+          {albums.length > 1 ? (
+            <Pressable
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('Sort')}
+              onPress={openSort}
+            >
+              <Icon name="swap-vertical" size={20} color={colors.textSecondary} />
+            </Pressable>
+          ) : null}
           <Pressable
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel={t('Sort')}
-            onPress={openSort}
+            accessibilityLabel={t('View')}
+            onPress={openGridMenu}
           >
-            <Icon name="swap-vertical" size={20} color={colors.textSecondary} />
+            <Icon name={grid ? 'grid-outline' : 'list'} size={20} color={colors.textSecondary} />
           </Pressable>
-        ) : null}
-        <Pressable
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={t('View')}
-          onPress={openGridMenu}
-        >
-          <Icon name={grid ? 'grid-outline' : 'list'} size={20} color={colors.textSecondary} />
-        </Pressable>
+        </View>
       </View>
 
       {loading ? (
@@ -234,8 +238,10 @@ const styles = themed((colors) => ({
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },
-  title: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
-  subtitle: { color: colors.textSecondary, fontSize: fontSize.xs, fontWeight: '500' },
+  title: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500', textAlign: 'center' },
+  subtitle: { color: colors.textSecondary, fontSize: fontSize.xs, fontWeight: '500', textAlign: 'center' },
+  // Room for both buttons, on each side, so the title stays centred.
+  headerSide: { width: 40 + spacing.md, flexDirection: 'row', gap: spacing.md },
   list: {
     paddingHorizontal: spacing.lg,
     paddingBottom: SCREEN_BOTTOM_PADDING,

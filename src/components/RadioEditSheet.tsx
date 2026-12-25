@@ -165,7 +165,7 @@ export function RadioEditSheet({
                 accessibilityLabel={t('Change cover')}
                 style={({ pressed }) => pressed && { opacity: 0.7 }}
               >
-                <Cover uri={shownCover} size={160} placeholderIcon="radio" />
+                <Cover uri={shownCover} size={160} station={coverId ?? 'new'} />
                 {coverBusy ? (
                   <View style={styles.coverOverlay}>
                     <ActivityIndicator color={colors.onArtwork} />
