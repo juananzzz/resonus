@@ -47,6 +47,8 @@ export function SavedQueueArt({ entry, size }: { entry: SavedQueueEntry; size: n
   const gap = Math.max(1, size * 0.02);
   // One album from start to end has nothing for a strip.
   const strip = next.length > 0 ? size * 0.25 : 0;
+  // On a drawn radio the arrow sits in its left speaker, not across it.
+  const drawn = !strip && !!stationOf(stopped) && !songCoverUrl(stopped!, COVER.card);
   const tile = (size - gap * (next.length - 1)) / Math.max(1, next.length);
   return (
     <View
@@ -62,8 +64,14 @@ export function SavedQueueArt({ entry, size }: { entry: SavedQueueEntry; size: n
     >
       <View>
         <Crop song={stopped} w={strip ? size - strip - gap : size} h={size} />
-        <View style={{ position: 'absolute', left: size * 0.05, bottom: size * 0.04 }}>
-          <Icon name="play" size={size * 0.2} color="#fff" />
+        <View
+          style={
+            drawn
+              ? { position: 'absolute', left: size * 0.18, top: size * 0.695 }
+              : { position: 'absolute', left: size * 0.05, bottom: size * 0.04 }
+          }
+        >
+          <Icon name="play" size={size * (drawn ? 0.13 : 0.2)} color="#fff" />
         </View>
       </View>
       {strip ? (

@@ -1701,21 +1701,17 @@ export function TrackListView({
               <TopBarBackground color={headerColor} opacity={barBgOpacity} />
             )}
             <BackChevron size={28} label={t('Close')} />
-            <Animated.Text
+            <Animated.View
+              pointerEvents="none"
               style={[
-                styles.barTitleCentered,
-                {
-                  top: insets.top + 10,
-                  opacity: barContentOpacity,
-                  left: titleInset,
-                  right: titleInset,
-                },
+                styles.barTitleBox,
+                { top: insets.top, opacity: barContentOpacity, left: titleInset, right: titleInset },
               ]}
-              numberOfLines={1}
-              ellipsizeMode="tail"
             >
-              {title}
-            </Animated.Text>
+              <Text style={styles.barTitleCentered} numberOfLines={1} ellipsizeMode="tail">
+                {title}
+              </Text>
+            </Animated.View>
           </>
         )}
       </View>
@@ -1982,11 +1978,8 @@ const styles = themed((colors) => ({
     fontSize: fontSize.md,
     fontWeight: '500',
   },
+  barTitleBox: { position: 'absolute', bottom: 0, justifyContent: 'center' },
   barTitleCentered: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    justifyContent: 'center',
     // Both ends come with each render (they need the screen's width): the same
     // clearance either side is what puts the name in the middle of the screen.
     textAlign: 'center',

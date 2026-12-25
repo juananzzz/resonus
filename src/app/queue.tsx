@@ -780,7 +780,7 @@ const styles = themed((colors) => ({
   headerAction: { width: HEADER_ACTION_W, alignItems: 'center' },
   headerTitle: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
   headerSub: { color: colors.textSecondary, fontSize: fontSize.xs, marginTop: 2 },
-  list: { flexGrow: 1, paddingBottom: spacing.sm },
+  list: { paddingTop: spacing.md, flexGrow: 1, paddingBottom: spacing.sm },
   addSongs: {
     position: 'absolute',
     alignSelf: 'center',

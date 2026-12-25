@@ -1219,7 +1219,7 @@ function LayoutToggle() {
       accessibilityLabel={grid ? t('List view') : t('Grid view')}
       onPress={() => setLayout(grid ? 'list' : 'grid')}
     >
-      <Icon name={grid ? 'list' : 'grid-outline'} size={20} color={colors.textSecondary} />
+      <Icon name={grid ? 'grid-outline' : 'list'} size={20} color={colors.textSecondary} />
     </Pressable>
   );
 }

@@ -33,6 +33,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Your library: the view button shows the view in use, as in the other lists.
+- Song information no longer says BPM 0 when it isn't known.
 - Switches that are off and sliders show their track again.
 - Home, Next episode: the text reads well on any cover.
 - Artists with no photo show a person, not a musical note.
