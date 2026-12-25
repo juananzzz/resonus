@@ -95,12 +95,17 @@ export const useAutoDownloads = create<AutoDownloadsState>((set, get) => ({
 
   reconcile: async (playlistId, background = false) => {
     if (!get().ids[playlistId] || !canRun(background)) return;
+    // Another profile may come in while the list is read, and these songs are
+    // not on its server.
+    const key = storeKey();
     try {
       if (playlistId === FAVORITES_AUTODL_ID) {
         const { songs } = await getStarred();
+        if (key !== storeKey()) return;
         await useDownloads.getState().downloadFavorites(songs);
       } else {
         const { playlist, songs } = await getPlaylist(playlistId);
+        if (key !== storeKey()) return;
         await useDownloads.getState().downloadPlaylist(playlist, songs);
       }
     } catch {
