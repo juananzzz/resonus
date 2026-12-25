@@ -1,0 +1,34 @@
+{
+  "highlights": [
+    {
+      "image": "playlist-folders.webp",
+      "title": "Playlist folders",
+      "body": "Group your playlists in folders in Your library. You can play, download or queue a whole folder from its menu. Folders are saved on your phone, not on the server."
+    },
+    {
+      "image": "stations.webp",
+      "title": "Stations as a grid",
+      "body": "Show your stations in a grid or as rows, from the button at the top. Those with no logo get a drawing in their own color, also in the notification and the car."
+    },
+    {
+      "image": "accent-colors.webp",
+      "title": "New accent colors",
+      "body": "A new row of colors made for Resonus, and white, which is black in the light theme. The row is there for the background too. In Settings › Appearance."
+    },
+    {
+      "image": "genres.webp",
+      "title": "New genre colors",
+      "body": "Genres, Favorites, stations, folders and artist radios now share the same colors."
+    },
+    {
+      "image": "artist-radio.webp",
+      "title": "Artist radio pages",
+      "body": "An artist radio now opens with the same poster as its card on Home."
+    },
+    {
+      "image": "cover-color.webp",
+      "title": "Cover color is optional",
+      "body": "Albums and playlists now open without the color of the cover at the top. You can turn it back on for each in Settings › Appearance."
+    }
+  ]
+}
