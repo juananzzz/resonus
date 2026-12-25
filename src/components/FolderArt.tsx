@@ -18,7 +18,7 @@ export function FolderArt({ id, playlists, size }: { id: string; playlists: Play
   const [first, second, third] = [...playlists].sort(
     (a, b) => Number(!!b.coverArt) - Number(!!a.coverArt) || place(a) - place(b),
   );
-  const { front, back, sleeves } = folderColors(id);
+  const { front, back } = folderColors(id);
   const u = size / 100;
   const at = (left: number, top: number, width: number, height: number) => ({
     position: 'absolute' as const,
@@ -27,29 +27,23 @@ export function FolderArt({ id, playlists, size }: { id: string; playlists: Play
     width: width * u,
     height: height * u,
   });
-  // With fewer than three, a plain sleeve takes the place: no half-empty folder.
-  const cover = (p: Playlist | undefined, sleeve: string, side: number, left: number, top: number, turn: string) => (
-    <View
-      style={[
-        at(left, top, side, side),
-        { transform: [{ rotate: turn }], borderRadius: 2.5 * u, backgroundColor: sleeve },
-      ]}
-    >
-      {p ? (
+  const cover = (p: Playlist | undefined, side: number, left: number, top: number, turn: string) =>
+    p ? (
+      <View style={[at(left, top, side, side), { transform: [{ rotate: turn }] }]}>
         <Cover
           uri={coverArtUrl(p.coverArt ?? p.id, size > 100 ? COVER.card : COVER.thumb)}
           size={side * u}
           style={{ borderRadius: 2.5 * u, borderWidth: 0 }}
         />
-      ) : null}
-    </View>
-  );
+      </View>
+    ) : null;
   return (
     <View style={{ width: size, height: size }}>
       <Image source={BACK} style={StyleSheet.absoluteFill} contentFit="fill" tintColor={back} />
-      {cover(second, sleeves[0], 40, 8, 17, '-7deg')}
-      {cover(third, sleeves[1], 40, 52, 17, '7deg')}
-      {first ? cover(first, sleeves[0], 46, 27, 9, '-2deg') : null}
+      {/* It fills up from the left, one playlist at a time. */}
+      {cover(third, 38, 53, 16, '8deg')}
+      {cover(second, 41, 31, 13, '2deg')}
+      {cover(first, 42, 9, 12, '-5deg')}
       {/* The front's shadow on what is inside. */}
       <View style={[at(4, 44, 92, 8), styles.shade]} />
       <View

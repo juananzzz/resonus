@@ -20,15 +20,8 @@ function shaded(hex: string): string {
   return `#${((part(16) << 16) | (part(8) << 8) | part(0)).toString(16).padStart(6, '0')}`;
 }
 
-/**
- * A folder's front, its back in shade, and the plain sleeves inside when there
- * are not enough covers: the same for the same folder, always.
- */
-export function folderColors(id: string): { front: string; back: string; sleeves: [string, string] } {
-  const i = hashText(id) % FRONTS.length;
-  return {
-    front: FRONTS[i],
-    back: shaded(FRONTS[i]),
-    sleeves: [art.cream, FRONTS[(i + 4) % FRONTS.length]],
-  };
+/** A folder's front, and its back in shade: the same for the same folder, always. */
+export function folderColors(id: string): { front: string; back: string } {
+  const front = FRONTS[hashText(id) % FRONTS.length];
+  return { front, back: shaded(front) };
 }
