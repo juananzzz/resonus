@@ -45,6 +45,25 @@ let consecutiveFails = 0;
  * current one is done.
  */
 let again = false;
+/** What the phone last said about its network; until it speaks, there is one. */
+let connected = true;
+/**
+ * How long until the next try while offline on its own, the last one repeating.
+ *
+ * The probe that follows a network change often goes out before the Wi-Fi has
+ * its DNS or the VPN is up, and it was the only one: the app then stayed
+ * offline, with the network back, until it was opened again.
+ */
+const RETURN_RETRY_MS = [3000, 6000, 12_000, 30_000, 60_000];
+let returnTries = 0;
+
+/** Asks again for a server that did not answer. Only while somebody looks:
+ *  opening the app probes by itself. */
+function retryReturn(): void {
+  if (!connected || AppState.currentState !== 'active') return;
+  schedule(RETURN_RETRY_MS[Math.min(returnTries, RETURN_RETRY_MS.length - 1)]);
+  returnTries += 1;
+}
 
 /**
  * Probes the active profile's URLs and acts: switches to the first reachable
@@ -105,6 +124,7 @@ async function check(): Promise<void> {
     if (!autoSwitch) bump('offline · switching turned off');
     if (up) {
       consecutiveFails = 0;
+      returnTries = 0;
       if (now.autoOffline && autoSwitch) {
         // Not held back by the cooldown: coming back is the direction worth
         // being eager about, and the fall being gated already bounds the
@@ -142,6 +162,8 @@ async function check(): Promise<void> {
         // is not free to follow yet. Ask again when it is.
         retryAfterCooldown();
       }
+    } else if (now.autoOffline && autoSwitch) {
+      retryReturn();
     }
   } finally {
     checking = false;
@@ -251,6 +273,8 @@ export function initAutoUrl(): void {
     const key = `${state.type}|${state.isConnected}|${state.isInternetReachable}`;
     if (key === last) return;
     last = key;
+    connected = state.isConnected !== false;
+    returnTries = 0;
     schedule();
   });
   // And whenever the app is opened again, which is not the same event. What
@@ -262,7 +286,9 @@ export function initAutoUrl(): void {
   // server that is not there: the spinner, and then the message saying it could
   // not be reached, with the downloads sitting right there (#122).
   AppState.addEventListener('change', (state) => {
-    if (state === 'active') schedule();
+    if (state !== 'active') return;
+    returnTries = 0;
+    schedule();
   });
   // Initial check (when opening the app we may already not be at home).
   schedule();

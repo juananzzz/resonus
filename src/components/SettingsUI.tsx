@@ -669,6 +669,7 @@ function FineTunePad({
   onChange: (value: number) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const accent = useAccent();
   const [draft, setDraft] = useState(value);
   /** The same value, readable from inside the repeat timer. */
@@ -754,6 +755,14 @@ function FineTunePad({
     return (
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={direction > 0 ? t('More') : t('Less')}
+        accessibilityState={{ disabled: spent }}
+        // A screen reader's tap never presses in: one step for each.
+        accessibilityActions={[{ name: 'activate' }]}
+        onAccessibilityAction={() => {
+          nudge(direction, step);
+          release();
+        }}
         style={({ pressed }) => [settingsStyles.padArrow, pressed && { opacity: 0.6 }]}
         onPressIn={() => hold(direction)}
         onPressOut={release}
@@ -775,7 +784,7 @@ function FineTunePad({
         <View style={settingsStyles.padCard}>
           <Text style={settingsStyles.padTitle}>{title}</Text>
           {arrow(1, 'chevron-up')}
-          <Text style={settingsStyles.padValue}>{formatValue(draft)}</Text>
+          <Text style={settingsStyles.padValue} accessibilityLiveRegion="polite">{formatValue(draft)}</Text>
           {arrow(-1, 'chevron-down')}
           <Pressable hitSlop={8} style={settingsStyles.padDone} onPress={close}>
             <Text style={[settingsStyles.padDoneLabel, { color: accent }]}>{doneLabel}</Text>

@@ -123,7 +123,6 @@ you are actually typing into, which is easier than reading it here.
 | `Leading` | Under the name of who controls the Jam |
 | `Leave` | Button: leave somebody else's Jam |
 | `Leave, the others go on` | Button: the user leaves the Jam and somebody else leads it |
-| `Less` | Sleep timer stepper: the minus button, one step fewer minutes or songs. |
 | `Let {name} lead` | Gives control of the Jam to that person |
 | `Library` | The settings section, and a folder in the car |
 | `Library updated` | Toast after the phone finished going through its own files |
@@ -1594,6 +1593,7 @@ you are actually typing into, which is easier than reading it here.
 | `Hold to go back to {tab}` | The hint on holding the back arrow. `{tab}` is Home, Search or Library |
 | `Home` | The first tab, and a folder in the car |
 | `Jams need a Navidrome server and a connection` | Error |
+| `Less` | Sleep timer stepper: the minus button, one step fewer minutes or songs. |
 | `List` | An option in that menu: one row per item, instead of cards |
 | `Lost the connection to {name}` | Toast: the speaker or TV stopped answering while casting, so playback came back to the phone, paused. `{name}` is the device |
 | `Lyrics` | The words of the song. Also a line of the storage bar, where it is their size on the phone |
