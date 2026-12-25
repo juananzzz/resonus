@@ -72,6 +72,17 @@ export const ART_OPTIONS: { name: string; color: string }[] = [
   { name: 'Cream', color: art.cream },
 ];
 
+/** The deep ones, for a plain background in the dark theme: the bright ones
+ *  darkened to where text reads on them come out as mud. */
+export const ART_DEEP_OPTIONS: { name: string; color: string }[] = [
+  { name: 'Forest', color: art.forest },
+  { name: 'Lagoon', color: art.lagoon },
+  { name: 'Navy', color: art.navy },
+  { name: 'Plum', color: art.plum },
+  { name: 'Wine', color: art.wine },
+  { name: 'Olive', color: art.olive },
+];
+
 // Base settings key. Settings are PER PROFILE: each one stores under
 // `resonus.settings.<profile id>`. The bare base key (`resonus.settings`)
 // is the old (shared) version; it is used as a fallback/migration: a profile

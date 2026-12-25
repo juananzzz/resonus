@@ -22,6 +22,7 @@ import { systemAccentAvailable } from '@/lib/materialYou';
 import {
   ACCENT_OPTIONS,
   APP_FONT_LABELS,
+  ART_DEEP_OPTIONS,
   ART_OPTIONS,
   type AppFont,
   BACKDROP_BLUR_MAX,
@@ -218,7 +219,7 @@ export function BackgroundSettings() {
   const setIntensity = useSettings((s) => s.setBackdropIntensity);
   const [picking, setPicking] = useState(false);
   const [mixing, setMixing] = useState(false);
-  const preset = [...ACCENT_OPTIONS, ...ART_OPTIONS].some((o) => o.color.toLowerCase() === color.toLowerCase());
+  const preset = [...ACCENT_OPTIONS, ...ART_OPTIONS, ...ART_DEEP_OPTIONS].some((o) => o.color.toLowerCase() === color.toLowerCase());
 
   async function choose() {
     if (picking) return;
@@ -279,7 +280,7 @@ export function BackgroundSettings() {
               <Swatches value={color} onPick={setColor} paint={colorStyle === 'plain' ? groundOf : undefined} />
               <Text style={[styles.subLabel, styles.secondSubLabel]}>Resonus</Text>
               <Swatches
-                options={ART_OPTIONS}
+                options={mode !== 'light' && colorStyle === 'plain' ? ART_DEEP_OPTIONS : ART_OPTIONS}
                 value={color}
                 onPick={setColor}
                 paint={colorStyle === 'plain' ? groundOf : undefined}
