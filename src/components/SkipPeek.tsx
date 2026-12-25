@@ -4,6 +4,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { COVER, songCoverUrl, type Song } from '@/api/data';
 import { useT } from '@/i18n';
+import { stationOf } from '@/lib/stationLook';
 import { fontSize, radius, spacing, themed, useTheme } from '@/theme';
 import { Cover } from './Cover';
 
@@ -22,7 +23,7 @@ export function SkipPeek({ song, dir }: Props) {
         exiting={FadeOut.duration(120)}
         style={[styles.card, dir === 'next' ? styles.right : styles.left]}
       >
-        <Cover uri={songCoverUrl(song, COVER.thumb)} size={44} />
+        <Cover uri={songCoverUrl(song, COVER.thumb)} size={44} station={stationOf(song)} />
         <View style={styles.text}>
           <Text style={styles.label} numberOfLines={1}>
             {dir === 'next' ? t('Next') : t('Previous')}

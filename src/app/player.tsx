@@ -1,4 +1,5 @@
 /** Full-screen player (modal): cover art, progress and controls. */
+import { stationLook, stationOf } from '@/lib/stationLook';
 import { albumHref } from '@/lib/albumHref';
 import { inkOnArtwork } from '@/lib/artworkColors';
 import { playerArtworkLayout } from '@/lib/artworkLayout';
@@ -61,7 +62,7 @@ import { useArtworkEdgeColor, useWarmArtworkEdges } from '@/hooks/useArtworkEdge
 import { useAnimatedCover } from '@/hooks/useAnimatedCover';
 import { useAnimatedArtwork } from '@/hooks/useAnimatedArtwork';
 import { useAudioRoute } from '@/hooks/useAudioRoute';
-import { toneOf, useCoverWash, useDominantColor } from '@/hooks/useDominantColor';
+import { tintForMode, toneOf, useCoverWash, useDominantColor } from '@/hooks/useDominantColor';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { useLocalProfile } from '@/hooks/useLocalProfile';
 import { useLyrics } from '@/hooks/useLyrics';
@@ -543,10 +544,13 @@ export default function PlayerScreen() {
   // background setting says: the gradient under it fades into that colour.
   // And under the blurred cover: it paints the frames before the picture has
   // decoded, so the screen opens on the cover's colour rather than on grey.
-  const dominant = useDominantColor(
+  const coverTint = useDominantColor(
     colorBackground || background === 'cover' || isAnimatedCover || !!animatedVideoBackground ? cover : undefined,
   );
   const lightMode = useThemeMode() === 'light';
+  // A station with no logo: the color of its drawing.
+  const drawn = cover ? undefined : stationOf(song);
+  const dominant = drawn ? tintForMode(stationLook(drawn).body, lightMode ? 'light' : 'dark') : coverTint;
   // Play, the played part of the bar and, on light, the controls: pale with a
   // deep icon on dark, deep with a pale icon on light. Neutral whatever
   // background shade is picked, so they never pick up its hue.
@@ -1586,7 +1590,7 @@ export default function PlayerScreen() {
                               transition={0}
                               autoplay={false}
                               onAnimatedDetected={rel === 0 ? onCoverLoad : undefined}
-                              placeholderIcon={paneSong.url ? 'radio' : 'musical-notes'}
+                              station={stationOf(paneSong)}
                             />
                           )}
                           // Without motion the record stays out of its sleeve.
@@ -1608,7 +1612,7 @@ export default function PlayerScreen() {
                           // a second animation behind (or through) it.
                           autoplay={rel === 0 && !animatedClips?.square}
                           onAnimatedDetected={rel === 0 ? onCoverLoad : undefined}
-                          placeholderIcon={paneSong.url ? 'radio' : 'musical-notes'}
+                          station={stationOf(paneSong)}
                         />
                         {rel === 0 && animatedClips?.square ? (
                           <AnimatedArtworkView
@@ -1693,7 +1697,7 @@ export default function PlayerScreen() {
                 contentFit={fitCoverArt ? 'contain' : 'cover'}
                 transition={0}
                 autoplay={false}
-                placeholderIcon={song?.url ? 'radio' : 'musical-notes'}
+                station={stationOf(song)}
               />
             ) : null}
             <View style={{ flex: 1 }}>

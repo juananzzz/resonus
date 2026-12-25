@@ -18,6 +18,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { COVER, songCoverUrl } from '@/api/data';
 import { Grabber, SheetModal } from '@/components/SheetModal';
 import { useT } from '@/i18n';
+import { stationOf } from '@/lib/stationLook';
 import { albumHref } from '@/lib/albumHref';
 import { artistTargets } from '@/lib/artistNav';
 import { qualityLabel, sampleLabel, transcodeTarget } from '@/lib/audioQuality';
@@ -250,7 +251,7 @@ export function SongInfoSheet() {
                     accessibilityRole="button"
                     accessibilityLabel={t('Cover art')}
                   >
-                    <Cover uri={songCoverUrl(song, COVER.thumb)} size={48} />
+                    <Cover uri={songCoverUrl(song, COVER.thumb)} size={48} station={stationOf(song)} />
                   </Pressable>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.title} numberOfLines={2}>

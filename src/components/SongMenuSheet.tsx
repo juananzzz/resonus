@@ -14,6 +14,7 @@ import {
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { Grabber, SheetModal } from '@/components/SheetModal';
+import { stationOf } from '@/lib/stationLook';
 import { useScreenSize } from '@/hooks/useScreenSize';
 import { albumHref } from '@/lib/albumHref';
 import { usePodcastFavoriteIds } from '@/lib/podcastFavorites';
@@ -410,7 +411,7 @@ export function SongMenuSheet() {
                     dragged down to dismiss. */}
                 <Grabber />
                 <View style={styles.headerRow}>
-                  <Cover uri={songCoverUrl(song, COVER.thumb)} size={48} />
+                  <Cover uri={songCoverUrl(song, COVER.thumb)} size={48} station={stationOf(song)} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.title} numberOfLines={1}>
                       {song.title}

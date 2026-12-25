@@ -40,6 +40,7 @@ import { PlayingBars } from '@/components/PlayingBars';
 import { EmptyState } from '@/components/EmptyState';
 import { ExplicitBadge, useExplicitBadge } from '@/components/ExplicitBadge';
 import { SheetModal } from '@/components/SheetModal';
+import { stationOf } from '@/lib/stationLook';
 import { useListPadding } from '@/hooks/useScreenSize';
 import { songsLabel, useT } from '@/i18n';
 import { guestsLine } from '@/lib/artistSeparators';
@@ -137,7 +138,7 @@ const QueueRow = memo(function QueueRow({
       >
         {showListArtwork ? (
           <View style={styles.artwork}>
-            <Cover uri={songCoverUrl(item, COVER.thumb)} size={44} />
+            <Cover uri={songCoverUrl(item, COVER.thumb)} size={44} station={stationOf(item)} />
           </View>
         ) : null}
         <View style={styles.info}>

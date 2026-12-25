@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { COVER, songCoverUrl, type Song } from '@/api/data';
 import Icon from '@/components/Icon';
+import { stationOf } from '@/lib/stationLook';
 import { heardAt, type SavedQueueEntry } from '@/lib/savedQueues';
 import { Cover, useCoverRadius } from './Cover';
 
@@ -32,6 +33,7 @@ function Crop({ song, w, h, opacity }: { song?: Song; w: number; h: number; opac
       <Cover
         uri={song ? songCoverUrl(song, w > 100 ? COVER.card : COVER.thumb) : undefined}
         size={Math.max(w, h)}
+        station={stationOf(song)}
         style={{ borderRadius: 0, borderWidth: 0 }}
       />
     </View>

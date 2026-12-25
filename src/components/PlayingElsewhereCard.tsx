@@ -25,6 +25,7 @@ import { CLIENT_NAME, type NowPlayingEntry, type SavedQueue } from '@/api/subson
 import { Cover } from '@/components/Cover';
 import Icon from '@/components/Icon';
 import { useT } from '@/i18n';
+import { stationOf } from '@/lib/stationLook';
 import { haptic } from '@/lib/haptics';
 import { ownReports } from '@/lib/ownReports';
 import { queryClient } from '@/lib/query';
@@ -244,7 +245,7 @@ export function PlayingElsewhereCard() {
           />
         ) : null}
         {cover ? <View style={styles.shade} /> : null}
-        <Cover uri={cover} size={COVER_SIZE} style={styles.cover} />
+        <Cover uri={cover} size={COVER_SIZE} station={stationOf(entry?.song)} style={styles.cover} />
         <View style={styles.info}>
           <Text style={styles.heading} numberOfLines={1}>
             {heading}

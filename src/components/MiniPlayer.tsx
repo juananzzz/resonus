@@ -18,8 +18,9 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { COVER, canGoIntoPlaylist, songCoverUrl, type Song } from '@/api/data';
 import { episodeHeart, heartedSong } from '@/api/podcasts';
+import { stationLook, stationOf } from '@/lib/stationLook';
 import { usePodcastFavoriteIds } from '@/lib/podcastFavorites';
-import { useDominantColor } from '@/hooks/useDominantColor';
+import { tintForMode, useDominantColor } from '@/hooks/useDominantColor';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { usePlayGlyph } from '@/hooks/usePlayGlyph';
 import { useT } from '@/i18n';
@@ -33,7 +34,7 @@ import { usePlaylistPicker } from '@/store/playlistPicker';
 import { CONTENT_MAX_WIDTH, useScreenSize } from '@/hooks/useScreenSize';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, PILL_RADIUS, radius, restyled, spacing, themed } from '@/theme';
+import { colors, fontSize, PILL_RADIUS, radius, restyled, spacing, themed, useThemeMode } from '@/theme';
 import { motion } from '@/theme/motion';
 import { BarBlur, useBarBlur } from './BarBlur';
 import { Cover } from './Cover';
@@ -191,7 +192,11 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
   const colorSource = song
     ? songCoverUrl(song, COVER.card)
     : undefined;
-  const dominant = useDominantColor(miniColor ? colorSource : undefined);
+  const coverTint = useDominantColor(miniColor ? colorSource : undefined);
+  const mode = useThemeMode();
+  // A station with no logo: the color of its drawing.
+  const drawn = cover ? undefined : stationOf(song);
+  const dominant = drawn ? tintForMode(stationLook(drawn).body, mode) : coverTint;
   const bg = miniColor ? dominant : colors.surfaceHighlight;
   const blur = useBarBlur('miniPlayer');
   const pills = useSettings((s) => s.miniPlayerPills);
@@ -236,7 +241,7 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
         >
           {blur ? <BarBlur tint={bg} alpha={0.55} /> : null}
       <Animated.View style={[styles.details, detailsStyle]}>
-        <Cover uri={cover} size={44} autoplay={active} placeholderIcon={song.url ? 'radio' : 'musical-notes'} />
+        <Cover uri={cover} size={44} autoplay={active} station={stationOf(song)} />
         <View style={styles.info}>
           <MarqueeText
             text={live?.title ?? song.title}

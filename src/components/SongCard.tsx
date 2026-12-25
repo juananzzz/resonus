@@ -12,6 +12,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { COVER, songCoverUrl, type Song } from '@/api/data';
 import { useT } from '@/i18n';
+import { stationOf } from '@/lib/stationLook';
 import { useAuthStore } from '@/store/auth';
 import { useDownloads } from '@/store/downloads';
 import { useToast } from '@/store/toast';
@@ -69,7 +70,7 @@ export const SongCard = memo(function SongCard({
       accessibilityState={selecting ? { selected: !!selected } : undefined}
     >
       <View>
-        <Cover uri={songCoverUrl(song, COVER.card)} size={width} />
+        <Cover uri={songCoverUrl(song, COVER.card)} size={width} station={stationOf(song)} />
         {/* Only while selecting: a tick on every cover the rest of the time
             would be noise on top of the artwork. */}
         {selecting ? (

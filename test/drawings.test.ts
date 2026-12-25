@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { folderColors } from '@/lib/folderColors';
 import { GENRE_COLORS, genreTints } from '@/lib/genreTints';
-import { stationLook } from '@/lib/stationLook';
+import { stationLook, stationOf } from '@/lib/stationLook';
 
 describe('genreTints', () => {
   const names = Array.from({ length: 300 }, (_, i) => `Genre ${i}`);
@@ -24,6 +24,15 @@ describe('stationLook', () => {
     assert.deepEqual(stationLook('a1'), stationLook('a1'));
     const looks = new Set(Array.from({ length: 40 }, (_, i) => stationLook(`s${i}`).body));
     assert.ok(looks.size >= 6);
+  });
+});
+
+describe('stationOf', () => {
+  it('is only for live stations', () => {
+    assert.equal(stationOf({ id: 'r', url: 'http://a/live' }), 'r');
+    assert.equal(stationOf({ id: 'e', url: 'http://a/e.mp3', vod: true, podcastChannelId: 'c' }), undefined);
+    assert.equal(stationOf({ id: 's' }), undefined);
+    assert.equal(stationOf(null), undefined);
   });
 });
 
