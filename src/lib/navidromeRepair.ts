@@ -269,7 +269,7 @@ export async function repairIfMigrated(auth: SubsonicAuth): Promise<Verdict> {
     // The three that are only visible, after the three that hold data. Each is
     // in memory as well as on disk and each belongs to whichever profile is
     // loaded, so they are only right to touch when that is this one.
-    if (useAuthStore.getState().auth === auth) {
+    if (isSignedIn(auth)) {
       remapQueueIds(canonicalId);
       usePins.getState().remapIds(canonicalId);
       usePlaylistFolders.getState().remapIds(canonicalId);
@@ -287,6 +287,12 @@ export async function repairIfMigrated(auth: SubsonicAuth): Promise<Verdict> {
   return run;
 }
 
+/** Compared by account: a switch of address makes another object of the same one. */
+function isSignedIn(auth: SubsonicAuth): boolean {
+  const now = useAuthStore.getState().auth;
+  return !!now && now.username === auth.username && primaryUrl(now) === primaryUrl(auth);
+}
+
 /**
  * Ids held twice, under the old id and the new: what an album downloaded again
  * after the server migrated leaves behind. The remap cannot put two rows on
@@ -300,8 +306,7 @@ export async function repairIfMigrated(auth: SubsonicAuth): Promise<Verdict> {
  * else is left to fail as before, and to be retried when it is loaded.
  */
 async function settleCollisions(auth: SubsonicAuth, e: CatalogCollisionError): Promise<number> {
-  const now = useAuthStore.getState().auth;
-  if (!now || now.username !== auth.username || primaryUrl(now) !== primaryUrl(auth)) throw e;
+  if (!isSignedIn(auth)) throw e;
   const dir = serverDir(auth);
   const from = e.pairs.map((p) => p.from);
   const { songs, albums } = await catalogKinds(dir, from);
