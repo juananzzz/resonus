@@ -31,7 +31,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - New installs have Settings in the bar at the bottom.
 - New installs start with a mint accent color. Yours stays as it is, and the green is still in Settings › Appearance › Accent color.
 - Home: "Recently played songs" is a list of songs again, so it no longer looks like a row of albums.
-- Albums and playlists open without the cover's color at the top. Turn it back on in Settings › Appearance › Album pages and Lists.
+- New installs open albums and playlists without the cover's color at the top. Yours stays as it is, and can be turned off in Settings › Appearance › Album pages and Lists.
 
 ### Fixed
 

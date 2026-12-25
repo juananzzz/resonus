@@ -1904,6 +1904,8 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     const value: unknown = parsed[key];
     if (typeof DEFAULTS[key] === 'boolean' && typeof value === 'boolean') flags[key] = value;
   }
+  // Saved before these two existed: the color was always there, and it stays.
+  for (const key of ['albumCoverColor', 'playlistCoverColor'] as const) flags[key] ??= true;
   set(flags as Partial<SettingsState>);
   const motionMode = savedAnimatedArtworkMode(parsed);
   if (motionMode) set({ animatedArtworkMode: motionMode, animatedCoverBackground: motionMode === 'background' });
