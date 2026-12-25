@@ -21,7 +21,8 @@ import { formatBytes } from '@/lib/format';
 import { pickFolder } from '@/lib/localLibrary';
 import { pushOrReplace } from '@/lib/pushOrReplace';
 import { queryClient } from '@/lib/query';
-import { queueDetail, queueName } from '@/lib/savedQueues';
+import { heardAt, queueDetail, queueName } from '@/lib/savedQueues';
+import { stationOf } from '@/lib/stationLook';
 import { useArtistPicker } from '@/store/artistPicker';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, useDownloads } from '@/store/downloads';
@@ -152,7 +153,7 @@ export function MediaMenuSheet() {
     ? album.artist
     : playlist
       ? songsLabel(playlist.songCount ?? 0, lang)
-      : queueDetail(queue!, name, songsLabel(queue!.queue.length, lang));
+      : queueDetail(queue!, name, stationOf(heardAt(queue!)) ? t('Radio') : songsLabel(queue!.queue.length, lang));
   const cover = queue
     ? undefined
     : coverArtUrl(

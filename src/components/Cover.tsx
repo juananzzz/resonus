@@ -361,7 +361,8 @@ export function Cover({
   size,
   rounded,
   transition = 200,
-  placeholderIcon = 'musical-notes',
+  // A circle is an artist.
+  placeholderIcon = rounded ? 'person' : 'musical-notes',
   station,
   contentFit = 'cover',
   autoplay = true,

@@ -26,7 +26,7 @@ import { COVER, coverArtUrl } from '@/api/data';
 import { uploadCoverImage } from '@/api/navidrome';
 import { Cover } from '@/components/Cover';
 import { Dialog } from '@/components/Dialog';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState, emptyListStyle } from '@/components/EmptyState';
 import { Message } from '@/components/Message';
 import { RadioEditSheet, type RadioEdit } from '@/components/RadioEditSheet';
 import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
@@ -265,6 +265,7 @@ export function RadioBrowser({ embedded, actionRef, viewRef, searchOpen }: Brows
             styles.list,
             { paddingBottom: bottomPad },
             grid ? null : { paddingHorizontal: listPad, gap: spacing.md },
+            stations.length === 0 && emptyListStyle,
           ]}
           refreshControl={
             <RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.accent} />

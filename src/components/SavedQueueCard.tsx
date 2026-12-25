@@ -22,6 +22,7 @@ import { songsLabel, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { bump } from '@/lib/perfLog';
 import { heardAt, queueDetail, queueName, type SavedQueueEntry } from '@/lib/savedQueues';
+import { stationOf } from '@/lib/stationLook';
 import { useSettings } from '@/store/settings';
 import { fontSize, lineHeight, spacing, themed, useTheme } from '@/theme';
 import { SavedQueueArt } from './SavedQueueArt';
@@ -65,7 +66,7 @@ export const SavedQueueCard = memo(function SavedQueueCard({ entry, width = 150 
         {name}
       </Text>
       <Text style={styles.sub} numberOfLines={1}>
-        {queueDetail(entry, name, songsLabel(entry.queue.length, lang))}
+        {queueDetail(entry, name, stationOf(heardAt(entry)) ? t('Radio') : songsLabel(entry.queue.length, lang))}
       </Text>
     </Pressable>
   );

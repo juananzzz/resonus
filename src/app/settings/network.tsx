@@ -129,7 +129,7 @@ export default function NetworkSettings() {
                       <Text
                         style={
                           health === 'ok'
-                            ? { color: colors.success }
+                            ? { color: colors.accent }
                             : health === 'down'
                               ? { color: colors.danger }
                               : null

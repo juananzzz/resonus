@@ -13,7 +13,7 @@ import {
 
 import { type Genre } from '@/api/backend';
 import { getGenres } from '@/api/data';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState, emptyListStyle } from '@/components/EmptyState';
 import { GenreCard } from '@/components/GenreCard';
 import { GenreGridSkeleton } from '@/components/GenreGridSkeleton';
 import { Message } from '@/components/Message';
@@ -131,7 +131,7 @@ export function GenresBrowser({ embedded, searchOpen }: BrowserProps) {
           key={columns}
           numColumns={columns}
           columnWrapperStyle={{ gap: spacing.sm }}
-          contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
+          contentContainerStyle={[styles.list, { paddingBottom: bottomPad }, genres.length === 0 && emptyListStyle]}
           renderItem={renderGenre}
           ListEmptyComponent={
             <EmptyState

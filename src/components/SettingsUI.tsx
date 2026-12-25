@@ -630,8 +630,9 @@ export function SliderRow({
           onChange(v);
         }}
         minimumTrackTintColor={accent}
-        maximumTrackTintColor={colors.control}
-        thumbTintColor={colors.knob}
+        // Android fades a disabled track until it is gone, and the knobs floated.
+        maximumTrackTintColor={disabled ? colors.textSecondary : colors.control}
+        thumbTintColor={disabled ? colors.textMuted : colors.knob}
       />
     </View>
   );
@@ -1034,6 +1035,7 @@ export const settingsStyles = themed((colors) => ({
   sectionDescription: {
     color: colors.textMuted,
     fontSize: fontSize.xs,
+    marginLeft: spacing.xs,
     marginBottom: spacing.xs,
   },
   // A division inside a section, for when the same settings come in more than

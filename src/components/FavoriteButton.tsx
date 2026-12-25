@@ -18,6 +18,8 @@ interface Props {
   type?: StarType;
   starred?: boolean;
   size?: number;
+  /** The empty heart's, over a picture. */
+  color?: string;
   /** Song lists only: take the favourite off behind an «Undo» toast (#98). */
   undo?: boolean;
   /**
@@ -41,7 +43,7 @@ interface Props {
   podcast?: { kind: 'channel' | 'episode'; channelId: string };
 }
 
-export function FavoriteButton({ id, type = 'song', starred, size = 22, undo, podcast, hold: onHold }: Props) {
+export function FavoriteButton({ id, type = 'song', starred, size = 22, color, undo, podcast, hold: onHold }: Props) {
   const auth = useAuthStore((s) => s.auth);
   const offline = useAuthStore((s) => s.offline);
   const t = useT();
@@ -136,7 +138,7 @@ export function FavoriteButton({ id, type = 'song', starred, size = 22, undo, po
       <Icon
         name={fav ? 'heart' : 'heart-outline'}
         size={size}
-        color={fav ? colors.accent : colors.textSecondary}
+        color={fav ? colors.accent : color ?? colors.textSecondary}
       />
     </Pressable>
   );

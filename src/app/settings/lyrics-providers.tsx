@@ -100,7 +100,8 @@ const styles = themed((colors) => ({
   hint: {
     color: colors.textMuted,
     fontSize: fontSize.xs,
-    paddingHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    marginHorizontal: spacing.lg + spacing.xs,
     marginBottom: spacing.sm,
   },
   list: { paddingHorizontal: spacing.lg, paddingBottom: SCREEN_BOTTOM_PADDING },

@@ -33,6 +33,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Switches that are off and sliders show their track again.
+- Home, Next episode: the text reads well on any cover.
+- Artists with no photo show a person, not a musical note.
 - Offline after losing the network: it could stay offline once the network was back, until the app was opened again.
 - Screen readers: the arrows that set a number in Settings could not be used.
 - Removing the local profile while you are in it signs you out of it.

@@ -11,7 +11,7 @@ import { COVER, coverArtUrl } from '@/api/data';
 import { BackChevron } from '@/components/BackChevron';
 import { Cover } from '@/components/Cover';
 import { DownloadSub } from '@/components/DownloadSub';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState, emptyListStyle } from '@/components/EmptyState';
 import { FavoritesArt } from '@/components/FavoritesArt';
 import Icon from '@/components/Icon';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
@@ -140,7 +140,10 @@ export default function ActiveDownloadsScreen() {
       <FlatList
         data={jobs}
         keyExtractor={(j) => j.key}
-        contentContainerStyle={{ paddingBottom: bottomPad, paddingHorizontal: listPad }}
+        contentContainerStyle={[
+          { paddingBottom: bottomPad, paddingHorizontal: listPad },
+          jobs.length === 0 && emptyListStyle,
+        ]}
         renderItem={({ item }) => <JobRow job={item} />}
         ListEmptyComponent={
           <EmptyState
