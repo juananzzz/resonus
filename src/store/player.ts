@@ -86,6 +86,7 @@ import {
   queueKeyFor,
   removeFrom,
   restoreRemoved,
+  resumableAt,
   shuffleOn,
   songOver,
   unshuffled,
@@ -4474,11 +4475,22 @@ async function applySavedQueue(
 ): Promise<boolean> {
   const songs = payload.queue;
   if (songs.length === 0) return false;
-  const index = Math.min(Math.max(0, payload.index ?? 0), songs.length - 1);
+  const stoppedAt = Math.min(Math.max(0, payload.index ?? 0), songs.length - 1);
+  let index = stoppedAt;
+  if (useAuthStore.getState().offline) {
+    const at = resumableAt(songs, stoppedAt, playableOffline);
+    // Asked for by hand, the queue on screen and what it plays stay as they are.
+    if (at === -1 && !yieldToPlaying) {
+      useToast.getState().show(tg('Nothing here is downloaded'));
+      return false;
+    }
+    if (at !== -1) index = at;
+  }
   // An episode's own record is newer: the queue is rewritten far less often.
   const positionSec =
     (await storedEpisodeResume(songs[index])) ??
-    (typeof payload.positionSec === 'number' && Number.isFinite(payload.positionSec)
+    // The second is the song's it stopped at, not that of one played instead.
+    (index === stoppedAt && typeof payload.positionSec === 'number' && Number.isFinite(payload.positionSec)
       ? Math.max(0, payload.positionSec)
       : 0);
   // A queue that started during the lookup above owns the player now: what was
@@ -4517,11 +4529,23 @@ async function applySavedQueue(
       : {}),
   });
   // Load the track (without playing) and leave the position ready.
-  await loadIndex(index, false);
+  const loaded = await loadIndex(index, false);
   // A tap that landed while this was loading owns the player now. What is left
   // here belongs to the queue being restored, and running it against another
   // one would drop somebody else's song at the position this one was left at.
   if (usePlayerStore.getState().queue !== songs) return true;
+  if (!loaded) {
+    // What the player still holds is another queue's song: Play loads this one
+    // instead of sounding that (#420).
+    try {
+      activePlayer()?.pause();
+    } catch {
+      // ignore
+    }
+    playerFailed = true;
+    usePlayerStore.setState({ positionSec, isPlaying: false });
+    return true;
+  }
   if (positionSec > 0) seekActive(positionSec);
   usePlayerStore.setState({ positionSec, isPlaying: false });
   return true;
@@ -5443,6 +5467,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     // on. Only once it came in — the archive keeps what the device really has.
     if (applied && usePlayerStore.getState().queue === saved.queue) {
       useSavedQueues.getState().adoptLive(saved);
+      // Offline it may have come back on another song: its entry goes there too,
+      // or the next opening would take the two for different queues.
+      if (get().index !== saved.index) useSavedQueues.getState().updateLive(payloadOf(get(), Date.now()));
     }
     return applied;
   },
@@ -5478,6 +5505,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       //  and the entry that was live before would follow it instead.
       if (archive.entries.some((e) => e.id === which.id)) archive.markLive(which.id);
       else void archive.adoptLive(payload);
+      if (get().index !== payload.index) archive.updateLive(payloadOf(get(), Date.now()));
     }
     queueTakesOver = false;
     return applied;

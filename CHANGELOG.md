@@ -23,6 +23,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Full-bleed artwork in the player: no grey flash between songs, softer edges, and the title and the status bar always readable.
 - Full-bleed artwork in the player: covers that are not square fill the width, unless "Fit cover art" is on.
 - Settings: the player preview shows the full-bleed cover as the player does.
+- Offline, a saved queue no longer shows one song and plays another when its song is not downloaded (#420).
 
 ## [0.8.14] - 2026-12-24
 

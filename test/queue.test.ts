@@ -15,6 +15,7 @@ import {
   queueKeyFor,
   removeFrom,
   restoreRemoved,
+  resumableAt,
   shuffleOn,
   songOver,
   sourceGoesOn,
@@ -303,5 +304,21 @@ describe('queueKeyFor: the queue belongs to a profile, not to a mode', () => {
       scopeUrl: 'https://one.example.com:8443',
     };
     assert.equal(queueKeyFor(moved, false), queueKeyFor(one, false));
+  });
+});
+
+describe('resumableAt', () => {
+  const here = (...have: string[]) => (s: Song) => have.includes(s.id);
+  it('stays on the song it stopped at when that one can play', () => {
+    assert.equal(resumableAt(list('a b c d'), 2, here('a', 'c')), 2);
+  });
+  it('goes on to the next one that can', () => {
+    assert.equal(resumableAt(list('a b c d'), 1, here('a', 'd')), 3);
+  });
+  it('goes back when nothing after it can (#420)', () => {
+    assert.equal(resumableAt(list('a b c d'), 2, here('b')), 1);
+  });
+  it('is -1 when none of it can', () => {
+    assert.equal(resumableAt(list('a b c'), 1, here()), -1);
   });
 });

@@ -159,6 +159,15 @@ export function queuedAfterMove(st: Pick<QueueState, 'index' | 'queuedCount'>, n
   return next === st.index + 1 ? st.queuedCount - 1 : 0;
 }
 
+/**
+ * Where a queue brought back offline carries on: the song it stopped at, or the
+ * next one that can play, or the first that can. -1 when none of it can.
+ */
+export function resumableAt(queue: Song[], index: number, playable: (song: Song) => boolean): number {
+  const on = queue.findIndex((s, i) => i >= index && playable(s));
+  return on !== -1 ? on : queue.findIndex(playable);
+}
+
 /** Null at the end. Repeat all wraps to the current one too, so a lone
  *  playable song repeats. */
 export function nextPlayable(
