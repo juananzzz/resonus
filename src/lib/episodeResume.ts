@@ -4,7 +4,8 @@ const END_SEC = 30;
 
 /** Left this close to its end, an episode counts as played. */
 export function episodePlayed(positionSec: number, durationSec: number): boolean {
-  return durationSec > 0 && positionSec >= durationSec - END_SEC;
+  // A trailer is shorter than that: its last quarter.
+  return durationSec > 0 && positionSec >= durationSec - Math.min(END_SEC, durationSec / 4);
 }
 
 /** The second to pick an episode up at, given where it was left. */

@@ -43,10 +43,16 @@ interface PlayCountsState {
 }
 
 /** The `MAX` most played: what is dropped can no longer reach a screen. */
-function keepMostPlayed(counts: Record<string, number>): Record<string, number> {
+function keepMostPlayed(counts: Record<string, number>, justPlayed?: string): Record<string, number> {
   const entries = Object.entries(counts);
   if (entries.length <= MAX) return counts;
-  return Object.fromEntries(entries.sort((a, b) => b[1] - a[1]).slice(0, MAX));
+  // The one just played stays whatever its count: a new song starts at one, and
+  // with the list full it would be the one dropped every time.
+  return Object.fromEntries(
+    entries
+      .sort((a, b) => Number(b[0] === justPlayed) - Number(a[0] === justPlayed) || b[1] - a[1])
+      .slice(0, MAX),
+  );
 }
 
 const scope = profileScopeGuard();
@@ -70,7 +76,10 @@ export const usePlayCounts = create<PlayCountsState>((set, get) => ({
   hydrated: false,
 
   bump: (songId) => {
-    const counts = keepMostPlayed({ ...get().counts, [songId]: (get().counts[songId] ?? 0) + 1 });
+    const counts = keepMostPlayed(
+      { ...get().counts, [songId]: (get().counts[songId] ?? 0) + 1 },
+      songId,
+    );
     set({ counts });
     scheduleSave(counts);
   },

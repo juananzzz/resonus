@@ -26,16 +26,10 @@ import * as Sharing from 'expo-sharing';
 
 import type { Song } from '@/api/subsonic';
 
+import { clipBytes } from './clipBytes';
+
 /** Read at a time when the destination cannot take a native copy. */
 const CHUNK = 4 * 1024 * 1024;
-
-/**
- * Longest base name we build. The limit is 255 bytes on every filesystem worth
- * naming, and accented characters spend two of them, so this leaves room for
- * the extension and for the " (1)" a document provider adds by itself when the
- * name is taken.
- */
-const MAX_NAME = 100;
 
 /**
  * Extension to MIME type, for the formats a server can hand over. Anything
@@ -68,14 +62,14 @@ const MIME: Record<string, string> = {
  * not as "ACDC". Trailing dots and spaces go too, which Windows drops silently
  * on its own, turning a name into one it did not agree to.
  */
-function sanitize(part: string): string {
-  return part
+function sanitize(part: string, maxBytes: number): string {
+  const clean = part
     .replace(/[/\\]/g, '-')
     .replace(/[:*?"<>|]/g, '')
     .replace(/[\x00-\x1f\x7f]/g, '')
     .replace(/\s+/g, ' ')
-    .replace(/^[\s.]+|[\s.]+$/g, '')
-    .slice(0, MAX_NAME);
+    .replace(/^[\s.]+|[\s.]+$/g, '');
+  return clipBytes(clean, maxBytes).replace(/[\s.]+$/, '');
 }
 
 /** The extension of what is on disk, which is the container it really is. */
@@ -91,8 +85,8 @@ function extensionOf(uri: string): string {
  */
 function exportFileName(song: Song, uri: string): string {
   const ext = extensionOf(uri);
-  const title = sanitize(song.title) || 'track';
-  const artist = sanitize(song.artist ?? '');
+  const title = sanitize(song.title, 120) || 'track';
+  const artist = sanitize(song.artist ?? '', 90);
   return `${artist ? `${artist} - ${title}` : title}.${ext}`;
 }
 
@@ -182,7 +176,7 @@ export async function exportManyToFolder(
   subfolder: string,
 ): Promise<{ saved: number; failed: number }> {
   const parent = new Directory(folderUri);
-  const name = sanitize(subfolder);
+  const name = sanitize(subfolder, 200);
   const dir = name ? parent.createDirectory(name) : parent;
   let saved = 0;
   let failed = 0;

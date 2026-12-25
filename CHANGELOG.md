@@ -41,6 +41,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Explore, playlists as a grid: covers fill the width on tablets and with the phone sideways.
 - A cover cut off while downloading is fetched again instead of staying half drawn.
 - Downloading a compilation gives every song its own cover, also the ones that arrive first.
+- Offline, "Most played" counts new songs again once 300 have been played.
+- Exporting a song with a very long name, or one in Japanese or Cyrillic, no longer fails.
+- Very short podcast episodes are not marked as played as soon as they start.
 - Deleting a folder, or changing profile, no longer closes the screen you are on.
 - With the phone sideways, grids fit more covers across instead of making them huge.
 - Your library: the view button shows the view in use, as in the other lists.
