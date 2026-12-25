@@ -1265,8 +1265,8 @@ export const useDownloads = create<DownloadsState>((set, get) => {
           if (track.coverArt && track.coverArt !== albumCoverId) own.add(track.coverArt);
         }
         // Kept from an earlier download of this album, which replacing the
-        // row would otherwise forget.
-        const [existing] = own.size > 0 ? await Db.albumsByIds(dir, [album.id]) : [];
+        // row would otherwise forget, also when these songs bring none.
+        const [existing] = await Db.albumsByIds(dir, [album.id]);
         const trackCovers: Record<string, string> = { ...existing?.trackCovers };
         let artBytes = 0;
         for (const coverId of own) {
@@ -1691,6 +1691,8 @@ export const useDownloads = create<DownloadsState>((set, get) => {
    *  come from — one from a screen, one from the record itself. */
   async function removeEpisodeDownloads(ids: string[]): Promise<number> {
     if (ids.length === 0) return 0;
+    // Whose they are, read before waiting: the profile may change meanwhile.
+    const scope = podcastScope();
     const paths = ids.map((id) => get().files[id]).filter(Boolean);
     set((st) => {
       const files = { ...st.files };
@@ -1699,7 +1701,7 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     });
     await locked(async () => {
       for (const p of paths) await FileSystem.deleteAsync(p, { idempotent: true }).catch(() => {});
-      await dropDownloads(podcastScope(), ids);
+      await dropDownloads(scope, ids);
     });
     invalidate();
     queryClient.invalidateQueries({ queryKey: ['podcastDownloads'] });
@@ -1921,6 +1923,11 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     },
 
     deleteSongs: async (songIds) => {
+      // The signed in profile's, or all of them if there isn't one: opening
+      // another account's database has a cost and nothing to find. Read before
+      // the wait below: two accounts of one server share their song ids, and
+      // switching meanwhile deleted the other one's.
+      const active = activeServerDir();
       // The state goes first, before touching the disk: deleting used to show
       // nothing at all until the files were gone, and behind an ongoing
       // download that could be a very long while — long enough to look broken
@@ -1940,9 +1947,6 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       // one at the end, once the songs are actually gone, is the real one.
       resetCatalogCache();
       await locked(async () => {
-        // The signed in profile's, or all of them if there isn't one: opening
-        // another account's database has a cost and nothing to find.
-        const active = activeServerDir();
         for (const dir of active ? [active] : await serverDirs()) {
           // The rows go first and tell us what they pointed at, so the files
           // are deleted knowing the catalog no longer claims to have them.
