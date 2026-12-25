@@ -125,7 +125,7 @@ export function ProfileCard() {
           onPress={() => switcher.current()}
         >
           <Icon name="swap-horizontal" size={18} color={colors.text} />
-          <Text style={styles.actionText}>{t('Switch profile')}</Text>
+          <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t('Switch profile')}</Text>
         </Pressable>
         {auth && (serverOffline || hasDownloads) ? (
           <Pressable
@@ -142,7 +142,7 @@ export function ProfileCard() {
             }}
           >
             <Icon name={serverOffline ? 'cloud-outline' : 'cloud-offline-outline'} size={18} color={colors.text} />
-            <Text style={styles.actionText}>{serverOffline ? t('Go online') : t('Go offline')}</Text>
+            <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{serverOffline ? t('Go online') : t('Go offline')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -188,6 +188,7 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
-  actionText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
+  actionText: { flexShrink: 1, color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
 }));

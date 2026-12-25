@@ -221,7 +221,11 @@ function MenuSheet({ folder }: { folder: PlaylistFolder }) {
   const pinned = usePins((s) => !!s.pins[`folder:${folder.id}`]);
   const lists = usePlaylistsIn()(folder);
   const action = (icon: Parameters<typeof Icon>[0]['name'], label: string, onPress: () => void) => (
-    <Pressable style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]} onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+      onPress={onPress}
+    >
       <Icon name={icon} size={24} color={colors.text} />
       <Text style={styles.name}>{label}</Text>
     </Pressable>
@@ -270,7 +274,15 @@ function MenuSheet({ folder }: { folder: PlaylistFolder }) {
             close(() => {
               const undo = usePlaylistFolders.getState().remove(folder.id);
               usePins.getState().unpin(`folder:${folder.id}`);
-              toast(t('Folder deleted. Its playlists are in your library.'), { label: t('Undo'), run: undo });
+              toast(t('Folder deleted. Its playlists are in your library.'), {
+                label: t('Undo'),
+                run: () => {
+                  undo();
+                  if (pinned && !usePins.getState().pins[`folder:${folder.id}`]) {
+                    usePins.getState().toggle(`folder:${folder.id}`);
+                  }
+                },
+              });
             }),
           )}
         </>

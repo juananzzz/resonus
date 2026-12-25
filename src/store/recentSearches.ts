@@ -110,6 +110,8 @@ export const useRecentSearches = create<RecentSearchesState>((set, get) => ({
       }
       currentKey = key;
       const raw = await getItem(key);
+      // Changed profile again while reading: these are not its searches.
+      if (currentKey !== key) return;
       if (raw) {
         const parsed = JSON.parse(raw);
         // Discard old format (list of strings).

@@ -28,6 +28,9 @@ import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed, tracking, useTheme } from '@/theme';
 
+/** Playlists asked for together when the folder plays. */
+const AT_ONCE = 4;
+
 export default function PlaylistFolderScreen() {
   useTheme();
   const t = useT();
@@ -73,15 +76,24 @@ export default function PlaylistFolderScreen() {
     if (gathering || !folder) return;
     setGathering(true);
     try {
-      const songs = new Map<string, Song>();
-      for (const p of lists) {
-        const full = await queryClient.fetchQuery({
-          queryKey: ['playlist', p.id],
-          queryFn: () => getPlaylist(p.id),
-        });
-        // A song in two of them plays once.
-        for (const s of full.songs) if (!songs.has(s.id)) songs.set(s.id, s);
+      const parts: Song[][] = [];
+      let failed = 0;
+      for (let i = 0; i < lists.length; i += AT_ONCE) {
+        const got = await Promise.allSettled(
+          lists.slice(i, i + AT_ONCE).map((p) =>
+            queryClient.fetchQuery({ queryKey: ['playlist', p.id], queryFn: () => getPlaylist(p.id) }),
+          ),
+        );
+        for (const r of got) {
+          if (r.status === 'fulfilled') parts.push(r.value.songs);
+          else failed += 1;
+        }
       }
+      // One list that does not answer leaves the rest to play.
+      if (failed > 0 && parts.length === 0) throw new Error('no playlist answered');
+      // A song in two of them plays once.
+      const songs = new Map<string, Song>();
+      for (const s of parts.flat()) if (!songs.has(s.id)) songs.set(s.id, s);
       if (songs.size > 0) {
         await usePlayerStore.getState().playQueue([...songs.values()], 0, folder.name, folderHref(folder.id), { shuffled });
       }

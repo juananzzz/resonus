@@ -234,7 +234,14 @@ export function GlobalTabBar() {
               />
             </View>
             {showLabels ? (
-              <Text style={[styles.label, compact && styles.labelCompact, { color }]} numberOfLines={1}>
+              // Five tabs leave a name little room: it shrinks before it is cut.
+              <Text
+                style={[styles.label, compact && styles.labelCompact, { color }]}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.3}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
                 {t(tab.bar ?? tab.label)}
               </Text>
             ) : null}
@@ -271,7 +278,7 @@ const styles = themed((colors) => ({
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.highlight,
   },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', padding: 5 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingVertical: 5, paddingHorizontal: 2 },
   itemIconOnly: { justifyContent: 'center', paddingBottom: 11 },
   // A short screen (#131): the name beside the icon, the row centred in the
   // shorter bar.

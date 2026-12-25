@@ -35,6 +35,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Queue: dragging the first song of a section no longer drags its title along (#418).
 - Wrapped: the posters are in the app's language.
 - Lists and artist pages: the play button no longer flickers when it reaches the top bar.
+- Android Auto: the progress bar no longer jumps back while the phone is locked.
+- Android Auto: songs in playlists and artists play right after connecting, without waiting for the library to load.
+- Android Auto: opening the app no longer reloads the whole car library every time, only once a day.
+- Playlist folders: playing a folder starts sooner, and one playlist that fails no longer stops the rest.
+- Playlist folders: undoing a delete also brings its pin back.
+- Search: switching profiles quickly no longer shows the other profile's recent searches.
+- Large text: the names in the bottom bar and the profile buttons in Settings are no longer cut.
 
 ## [0.8.14] - 2026-12-24
 

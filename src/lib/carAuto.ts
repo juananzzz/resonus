@@ -56,6 +56,8 @@ export interface CarTree {
   /** The account it was built from, so one profile's tree is never merged
    *  into another's. `profileScopeId()`. */
   profile?: string;
+  /** Something in it could not be fetched. Only read on this side. */
+  failed?: boolean;
 }
 
 export interface CarTrack {
