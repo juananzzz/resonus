@@ -58,8 +58,8 @@ export const ACCENT_OPTIONS: { name: string; color: string }[] = [
   { name: 'Gray', color: '#C3C8D2' },
 ];
 
-/** The app's own colours (see `artPalette`), the ones that work as an accent. */
-export const ART_ACCENTS: { name: string; color: string }[] = [
+/** The app's own colours (see `artPalette`), the bright ones. */
+export const ART_OPTIONS: { name: string; color: string }[] = [
   { name: 'Teal', color: art.teal },
   { name: 'Mint', color: art.mint },
   { name: 'Sky', color: art.sky },
@@ -70,16 +70,6 @@ export const ART_ACCENTS: { name: string; color: string }[] = [
   { name: 'Mustard', color: art.mustard },
   { name: 'Sage', color: art.sage },
   { name: 'Cream', color: art.cream },
-];
-
-/** And the deep ones, for behind the screens. */
-export const ART_BACKDROPS: { name: string; color: string }[] = [
-  { name: 'Forest', color: art.forest },
-  { name: 'Lagoon', color: art.lagoon },
-  { name: 'Navy', color: art.navy },
-  { name: 'Plum', color: art.plum },
-  { name: 'Wine', color: art.wine },
-  { name: 'Olive', color: art.olive },
 ];
 
 // Base settings key. Settings are PER PROFILE: each one stores under
