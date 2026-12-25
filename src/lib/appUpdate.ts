@@ -15,6 +15,8 @@ import Constants from 'expo-constants';
 import { Directory, File, Paths } from 'expo-file-system';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
+import { withDeadline } from '@/api/deadline';
+
 import { parseReleaseNotes, type ReleaseNotes } from './releaseNotes';
 import { getItem, setItem } from './storage';
 
@@ -37,6 +39,8 @@ export const RELEASES_PAGE = 'https://github.com/juananzzz/resonus/releases/late
  */
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 const LAST_CHECK_KEY = 'update_last_check';
+/** How long GitHub gets to answer. */
+export const GITHUB_MS = 15_000;
 
 export interface Release {
   /** Without the leading `v`, to compare with the app's own version. */
@@ -117,16 +121,21 @@ function comparePre(a: string, b: string): -1 | 0 | 1 {
  * worse than no answer.
  */
 async function fetchLatest(): Promise<Release | null> {
-  const res = await fetch(RELEASES_API, {
-    headers: { Accept: 'application/vnd.github+json' },
+  // With a limit: one that never answers kept the button on "checking", and
+  // no other check could start until the app was closed.
+  const body = await withDeadline(GITHUB_MS, async (signal) => {
+    const res = await fetch(RELEASES_API, {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal,
+    });
+    if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+    return (await res.json()) as {
+      tag_name?: string;
+      html_url?: string;
+      body?: string;
+      assets?: { name?: string; browser_download_url?: string; size?: number }[];
+    };
   });
-  if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
-  const body = (await res.json()) as {
-    tag_name?: string;
-    html_url?: string;
-    body?: string;
-    assets?: { name?: string; browser_download_url?: string; size?: number }[];
-  };
   const tag = body.tag_name;
   if (!tag) return null;
   // Never a build for PCs (x86), should one ever sit next to the phones' one.

@@ -12,7 +12,8 @@
  * In English only, like the changelog: news written per release would never
  * be translated into every language in time.
  */
-import { currentVersion } from '@/lib/appUpdate';
+import { withDeadline } from '@/api/deadline';
+import { currentVersion, GITHUB_MS } from '@/lib/appUpdate';
 import { parseReleaseNotes, type ReleaseNotes } from '@/lib/releaseNotes';
 import { getItem, setItem } from '@/lib/storage';
 
@@ -35,24 +36,46 @@ const REPO = 'juananzzz/resonus';
 const RAW = `https://raw.githubusercontent.com/${REPO}`;
 const API = `https://api.github.com/repos/${REPO}/releases/tags`;
 
-/** The highlights and notes of one release, or null when it has neither. */
+/** A JSON file, or null when it is not there. */
+function read<T>(url: string, headers?: Record<string, string>): Promise<T | null> {
+  return withDeadline(GITHUB_MS, async (signal) => {
+    const res = await fetch(url, { headers, signal });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+    return (await res.json()) as T;
+  });
+}
+
+/**
+ * The highlights and notes of one release, or null when it has neither. Throws
+ * when there is nothing to show because GitHub did not answer: that is not to
+ * be remembered as a release without news.
+ */
 export async function fetchWhatsNew(version: string): Promise<WhatsNew | null> {
   const tag = `v${version}`;
+  let failed: unknown = null;
   const [highlights, notes] = await Promise.all([
-    fetch(`${RAW}/${tag}/release-notes/${version}/highlights.json`)
-      .then((r) => (r.ok ? (r.json() as Promise<{ highlights?: Highlight[] }>) : null))
+    read<{ highlights?: Highlight[] }>(`${RAW}/${tag}/release-notes/${version}/highlights.json`)
       .then((j) =>
         (j?.highlights ?? [])
           .filter((h) => typeof h.image === 'string' && typeof h.title === 'string' && typeof h.body === 'string')
           .map((h) => ({ ...h, image: `${RAW}/${tag}/release-notes/${version}/${h.image}` })),
       )
-      .catch(() => [] as Highlight[]),
-    fetch(`${API}/${tag}`, { headers: { Accept: 'application/vnd.github+json' } })
-      .then((r) => (r.ok ? (r.json() as Promise<{ body?: string }>) : null))
+      .catch((e: unknown) => {
+        failed = e;
+        return [] as Highlight[];
+      }),
+    read<{ body?: string }>(`${API}/${tag}`, { Accept: 'application/vnd.github+json' })
       .then((j) => parseReleaseNotes(j?.body))
-      .catch(() => undefined),
+      .catch((e: unknown) => {
+        failed = e;
+        return undefined;
+      }),
   ]);
-  if (!highlights.length && !notes) return null;
+  if (!highlights.length && !notes) {
+    if (failed) throw failed;
+    return null;
+  }
   return { version, highlights, notes, pageUrl: `https://github.com/${REPO}/releases/tag/${tag}` };
 }
 
