@@ -6,22 +6,22 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.15] - 2026-12-25
+
 ### Added
 
+- Your library: folders to group your playlists in, with play, download, play next and add to queue in their menu. They stay on the phone.
+- Stations: a grid or rows, from the button at the top, each one with a color of its own when it has no logo.
 - A station with no logo shows its drawing in the notification, the lock screen, the widget and the car too.
-- Playlist folders: download, play next and add to queue, from the folder's menu.
-- Hungarian translation, by @ScreamingPotato911 (#419).
 - Settings › Appearance: "Cover color" for album pages and "Playlist cover color" for playlists, each on its own.
-- Your library: folders to group your playlists in. They stay on the phone.
 - Settings › Appearance: a "Resonus" row of colors for the accent and the background, the same ones the app's drawings use.
 - Settings › Appearance › Accent color: white, which is black in the light theme.
+- Hungarian translation, by @ScreamingPotato911 (#419).
 
 ### Changed
 
 - An artist radio opens with the same poster as its card on Home.
-- Stations: a grid or rows, from the button at the top, each one with a color of its own when it has no logo.
 - Favorites and the genre cards use the app's own colors.
-- Playlist folders look like folders, each with a color of its own.
 - The title sits in the middle on genre, artist songs and discography screens, like everywhere else.
 - Artists: the full list is downloaded again only after the server scans.
 - Saved queues: Favorites and History go by their name, with the song each stopped at.

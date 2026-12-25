@@ -1,0 +1,7 @@
+Added
+
+- Your library: folders to group your playlists in, with play, download, play next and add to queue in their menu. They stay on the phone.
+- Stations: a grid or rows, from the button at the top, each one with a color of its own when it has no logo.
+- A station with no logo shows its drawing in the notification, the lock screen, the widget and the car too.
+…
+https://github.com/juananzzz/resonus/releases/tag/v0.8.15
