@@ -206,12 +206,11 @@ export default function PlaylistScreen() {
     router.back();
     showUndoToast(t('Playlist deleted'), t('Undo'), {
       commit: () =>
-        deletePlaylist(id)
-          .then(() => {
-            usePins.getState().unpin(`playlist:${id}`);
-            usePlaylistFolders.getState().move(id, null);
-          })
-          .catch(() => useToast.getState().show(t("Couldn't complete the action"))),
+        deletePlaylist(id).then(() => {
+          usePins.getState().unpin(`playlist:${id}`);
+          usePlaylistFolders.getState().move(id, null);
+        }),
+      failed: t("Couldn't complete the action"),
       refresh: () => void queryClient.invalidateQueries({ queryKey: ['playlists'] }),
       undo: () => {
         if (prev) queryClient.setQueryData(['playlists'], prev);
@@ -241,6 +240,7 @@ export default function PlaylistScreen() {
     pendingOrder.current = songIds;
     if (writingOrder.current) return;
     writingOrder.current = true;
+    const before = prev;
     try {
       while (pendingOrder.current) {
         const next = pendingOrder.current;
@@ -249,6 +249,8 @@ export default function PlaylistScreen() {
       }
     } catch {
       pendingOrder.current = null;
+      // Without a connection the re-read below brings nothing back.
+      if (before) queryClient.setQueryData(key, before);
       toast(t("Couldn't complete the action"));
     } finally {
       writingOrder.current = false;
@@ -328,17 +330,13 @@ export default function PlaylistScreen() {
       t('Undo'),
       {
         commit: async () => {
-          try {
-            // The final state rather than indices: it means the same online and
-            // offline, wherever the deferred commit falls.
-            if (prev) {
-              const shown = prev.songs.map((s) => s.id);
-              await reorderPlaylist(id, shown.filter((_, i) => !drop.has(i)), shown);
-            }
-          } catch {
-            useToast.getState().show(t("Couldn't complete the action"));
-          }
+          // The final state rather than indices: it means the same online and
+          // offline, wherever the deferred commit falls.
+          if (!prev) return;
+          const shown = prev.songs.map((s) => s.id);
+          await reorderPlaylist(id, shown.filter((_, i) => !drop.has(i)), shown);
         },
+        failed: t("Couldn't complete the action"),
         refresh: () => {
           void queryClient.invalidateQueries({ queryKey: key });
           void queryClient.invalidateQueries({ queryKey: ['playlists'] });

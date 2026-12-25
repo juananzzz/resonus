@@ -114,11 +114,11 @@ export function unstarWithUndo(type: StarType, id: string, revert?: () => void):
   applyStarChange(type, id, false);
   showUndoToast(tg('Removed from favorites'), tg('Undo'), {
     commit: () =>
-      unstar(id, type).catch(() => {
-        revert?.();
+      unstar(id, type).catch((e) => {
         resyncFavorites();
-        useToast.getState().show(tg("Couldn't complete the action"));
+        throw e;
       }),
+    failed: tg("Couldn't complete the action"),
     undo: () => {
       if (prev) queryClient.setQueryData<Starred>(KEY, prev);
       else resyncFavorites();

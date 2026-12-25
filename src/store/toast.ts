@@ -19,6 +19,8 @@ interface ToastState {
 // one pending action at a time: the new one consolidates the previous one.
 interface Pending {
   commit: () => Promise<unknown>;
+  undo: () => void;
+  failed: string;
   refresh?: () => void;
 }
 let pending: Pending | null = null;
@@ -38,13 +40,19 @@ function refreshIfSettled() {
 /** Executes (and clears) the pending commit, if any. */
 function commitPendingUndo() {
   if (!pending) return;
-  const { commit, refresh } = pending;
+  const { commit, undo, failed, refresh } = pending;
   pending = null;
   // Started right here when nothing is being written: the request has to leave
   // before the app is put to sleep or the profile changes.
   const work = writing ? writing.then(commit) : commit();
   const mine: Promise<void> = work
-    .catch(() => {})
+    .catch(() => {
+      // Not done, so it comes back on screen: with no connection the refresh
+      // below brings nothing, and it stayed gone until who knows when. Unless
+      // another removal is on screen by now, which this would undo as well.
+      if (!pending) undo();
+      useToast.getState().show(failed);
+    })
     .then(() => {
       if (refresh) refreshes.push(refresh);
       if (writing === mine) writing = null;
@@ -73,8 +81,10 @@ export function showUndoToast(
   opts: {
     /** Performs the actual deletion (when the toast expires or another arrives). */
     commit: () => Promise<unknown>;
-    /** Restores the optimistic UI on undo tap. */
+    /** Restores the optimistic UI, on undo tap or if `commit` fails. */
     undo: () => void;
+    /** What to say if `commit` fails. */
+    failed: string;
     /** Reads the result back from the server, once no other removal is waiting. */
     refresh?: () => void;
   },
@@ -87,7 +97,7 @@ export function showUndoToast(
       refreshIfSettled();
     },
   });
-  pending = { commit: opts.commit, refresh: opts.refresh };
+  pending = { commit: opts.commit, undo: opts.undo, failed: opts.failed, refresh: opts.refresh };
 }
 
 export const useToast = create<ToastState>((set) => ({

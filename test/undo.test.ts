@@ -9,14 +9,19 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 describe('undo toast', () => {
   let log: string[];
   let finish: Record<string, () => void>;
+  let fail: Record<string, () => void>;
 
   function remove(name: string) {
     showUndoToast(name, 'Undo', {
       commit: () => {
         log.push(`write ${name}`);
-        return new Promise<void>((done) => (finish[name] = done));
+        return new Promise<void>((done, no) => {
+          finish[name] = done;
+          fail[name] = () => no(new Error('no network'));
+        });
       },
       undo: () => log.push(`undo ${name}`),
+      failed: `failed ${name}`,
       refresh: () => log.push(`refresh ${name}`),
     });
   }
@@ -24,6 +29,7 @@ describe('undo toast', () => {
   beforeEach(() => {
     log = [];
     finish = {};
+    fail = {};
   });
 
   it('writes when the toast goes, then reads back', async () => {
@@ -34,6 +40,16 @@ describe('undo toast', () => {
     finish.a();
     await tick();
     assert.deepEqual(log, ['write a', 'refresh a']);
+  });
+
+  it('puts back what could not be written, and says so', async () => {
+    remove('a');
+    useToast.getState().hide();
+    fail.a();
+    await tick();
+    assert.deepEqual(log, ['write a', 'undo a', 'refresh a']);
+    assert.equal(useToast.getState().message, 'failed a');
+    useToast.getState().hide();
   });
 
   it('does not read back while another removal waits', async () => {

@@ -13,6 +13,7 @@ import { COVER, coverArtUrl, getAlbum, getPlaylist, exportPlaylistFile, star, un
 import { SheetModal } from '@/components/SheetModal';
 import { useAlbumDownloads } from '@/hooks/useAlbumDownloads';
 import { useCanShare } from '@/hooks/useCanShare';
+import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { useDownloadMessage } from '@/hooks/useDownloadMessage';
 import { songsLabel, useT } from '@/i18n';
 import { artistTargets } from '@/lib/artistNav';
@@ -126,6 +127,7 @@ export function MediaMenuSheet() {
   const deleteDownloadsOnDisk = useDownloads((s) => s.deleteDownloadsOnDisk);
   const files = useDownloads((s) => s.files);
   const canShare = useCanShare();
+  const favAlbumIds = useFavoriteIds(item?.kind === 'album', 'album');
   // Before the early return: hooks can't be conditional. For an album this is
   // exact; a playlist can't be answered without fetching its songs, so there
   // it stays on "the profile has downloads" and its own screen, which does
@@ -143,6 +145,8 @@ export function MediaMenuSheet() {
   if (!item) return null;
 
   const album = item.kind === 'album' ? item.album : null;
+  // Not only what the list it came from says: that one is not told of a change.
+  const starred = !!album && (favAlbumIds ? favAlbumIds.has(album.id) : !!album.starred);
   const playlist = item.kind === 'playlist' ? item.playlist : null;
   // A queue is the one thing opened here that brings its own songs: its name,
   // its size and its picture are already on the entry, so nothing below asks
@@ -246,7 +250,7 @@ export function MediaMenuSheet() {
     if (!album) return;
     close();
     try {
-      if (album.starred) {
+      if (starred) {
         await unstar(album.id, 'album');
         // Without favorite the album no longer appears in the Library, so its
         // pin would be orphaned taking up a slot: we release it on unfavorite.
@@ -534,8 +538,8 @@ export function MediaMenuSheet() {
           ) : null}
           {album ? (
             <Action
-              icon={album.starred ? 'heart' : 'heart-outline'}
-              label={album.starred ? t('Remove from favorites') : t('Add to favorites')}
+              icon={starred ? 'heart' : 'heart-outline'}
+              label={starred ? t('Remove from favorites') : t('Add to favorites')}
               onPress={() => void toggleFavorite(close)}
             />
           ) : null}
@@ -558,7 +562,7 @@ export function MediaMenuSheet() {
           {/* Only makes sense if the item can
               appear in the Library: playlists always do, but albums only if
               favorited (the list comes from getStarred). */}
-          {playlist || album?.starred ? (
+          {playlist || starred ? (
             <Pressable
               style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
               onPress={() => {

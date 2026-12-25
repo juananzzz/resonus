@@ -309,17 +309,13 @@ export function SongMenuSheet() {
     }
     showUndoToast(t('Removed from playlist'), t('Undo'), {
       commit: async () => {
-        try {
-          // The final state rather than an index: it means the same online and
-          // offline, wherever the deferred commit falls.
-          if (prev) {
-            const shown = prev.songs.map((s) => s.id);
-            await reorderPlaylist(playlistId, shown.filter((_, i) => i !== index), shown);
-          }
-        } catch {
-          useToast.getState().show(t("Couldn't complete the action"));
-        }
+        // The final state rather than an index: it means the same online and
+        // offline, wherever the deferred commit falls.
+        if (!prev) return;
+        const shown = prev.songs.map((s) => s.id);
+        await reorderPlaylist(playlistId, shown.filter((_, i) => i !== index), shown);
       },
+      failed: t("Couldn't complete the action"),
       refresh: () => {
         void queryClient.invalidateQueries({ queryKey: key });
         void queryClient.invalidateQueries({ queryKey: ['playlists'] });
