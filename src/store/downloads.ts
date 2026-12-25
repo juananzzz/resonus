@@ -965,6 +965,8 @@ async function downloadArt(
     }
     return { uri: file, bytes: Number(header(res.headers, 'content-length')) || (await fileSize(file)) };
   } catch {
+    // Cut halfway: what got written would pass for the cover from then on.
+    await FileSystem.deleteAsync(file, { idempotent: true }).catch(() => {});
     return undefined;
   }
 }

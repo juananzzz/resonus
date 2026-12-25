@@ -16,7 +16,7 @@ import { FlatList as GHFlatList } from 'react-native-gesture-handler';
 import { getAlbumList, type Album, type Artist } from '@/api/data';
 import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import * as Local from '@/lib/localQueries';
-import { byArtistSortName } from '@/lib/librarySort';
+import { normQ, byArtistSortName } from '@/lib/librarySort';
 import { ArtistCard } from '@/components/ArtistCard';
 import { ArtistGridSkeleton } from '@/components/ArtistGridSkeleton';
 import { ArtistListSkeleton } from '@/components/ArtistListSkeleton';
@@ -192,10 +192,13 @@ export function ArtistsBrowser({
   const playedByArtist = useMemo(() => scoreByBestAlbum(frequentAlbums), [frequentAlbums]);
   const addedByArtist = useMemo(() => scoreByBestAlbum(newestAlbums), [newestAlbums]);
 
+  // Read once per list, and only when somebody filters: there can be thousands.
+  const filtering = query.trim() !== '';
+  const plainNames = useMemo(() => (filtering ? (data ?? []).map((a) => normQ(a.name)) : []), [data, filtering]);
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? (data ?? []).filter((a) => a.name.toLowerCase().includes(q)) : (data ?? []);
-  }, [data, query]);
+    const q = normQ(query.trim());
+    return q ? (data ?? []).filter((_, i) => plainNames[i]?.includes(q)) : (data ?? []);
+  }, [data, plainNames, query]);
 
   // Shuffled in its own memo, NOT depending on times/byArtist: the history
   // records every song that starts, so with music playing those deps change

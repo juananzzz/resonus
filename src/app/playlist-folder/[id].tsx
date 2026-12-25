@@ -1,7 +1,7 @@
 /** A playlist folder: what is in it, and all of it played as one. */
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -66,11 +66,14 @@ export default function PlaylistFolderScreen() {
     return [...sorted.filter(pin).sort((a, b) => pin(a) - pin(b)), ...sorted.filter((p) => !pin(p))];
   }, [folder, data, sort, times, pins, hideUnavailable]);
 
-  // Deleted from its own menu.
+  // Deleted from its own menu. Under another screen, or in another tab, it
+  // waits to be seen: going back from there would close that one.
   const gone = !folder;
-  useEffect(() => {
-    if (gone && router.canGoBack()) router.back();
-  }, [gone, router]);
+  useFocusEffect(
+    useCallback(() => {
+      if (gone && router.canGoBack()) router.back();
+    }, [gone, router]),
+  );
   if (!folder) return <View style={styles.safe} />;
 
   const songCount = lists.reduce((n, p) => n + (p.songCount ?? 0), 0);

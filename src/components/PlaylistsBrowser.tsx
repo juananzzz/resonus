@@ -156,7 +156,7 @@ export function PlaylistsBrowser({
             columnWrapperStyle: { gap: GAP },
             contentContainerStyle: [
               styles.grid,
-              { paddingBottom: bottomPad, paddingHorizontal: listPad },
+              { paddingBottom: bottomPad },
             ],
           }
         : {

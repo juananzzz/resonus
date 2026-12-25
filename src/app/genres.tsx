@@ -30,6 +30,7 @@ import {
 } from '@/theme';
 import { GENRE_COLORS, genreTints } from '@/lib/genreTints';
 import { listPerf } from '@/lib/listPerf';
+import { matches } from '@/lib/librarySort';
 import { BackChevron } from '@/components/BackChevron';
 import { BrowseFrame, useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
 import { SearchBox } from '@/components/SearchBox';
@@ -74,8 +75,7 @@ export function GenresBrowser({ embedded, searchOpen }: BrowserProps) {
 
   const all = useMemo(() => [...(data ?? [])].sort((a, b) => a.value.localeCompare(b.value)), [data]);
   const genres = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? all.filter((g) => g.value.toLowerCase().includes(q)) : all;
+    return query.trim() ? all.filter((g) => matches(query, g.value)) : all;
   }, [all, query]);
   // Off the whole list, so a card keeps its color while you filter.
   const tints = useMemo(() => genreTints(all.map((g) => g.value), columns), [all, columns]);
@@ -134,11 +134,19 @@ export function GenresBrowser({ embedded, searchOpen }: BrowserProps) {
           contentContainerStyle={[styles.list, { paddingBottom: bottomPad }, genres.length === 0 && emptyListStyle]}
           renderItem={renderGenre}
           ListEmptyComponent={
-            <EmptyState
-              icon="pricetags-outline"
-              title={t('No genres yet')}
-              subtitle={t("Genres come from your music's tags.")}
-            />
+            query.trim() ? (
+              <EmptyState
+                icon="search-outline"
+                title={t('No results')}
+                subtitle={t('No results for “{q}”', { q: query.trim() })}
+              />
+            ) : (
+              <EmptyState
+                icon="pricetags-outline"
+                title={t('No genres yet')}
+                subtitle={t("Genres come from your music's tags.")}
+              />
+            )
           }
         />
       )}

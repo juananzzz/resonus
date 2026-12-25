@@ -128,11 +128,25 @@ export function fileName(scope: string): string {
   return `saved-queues-${scope}.json`;
 }
 
+/** The most songs one queue is kept with. */
+const MAX_SONGS = 500;
+
+/**
+ * Which song a long queue is kept from, so the one playing is always in it with
+ * more ahead than behind. In steps of a hundred: moving with every song would
+ * make each one look like another queue.
+ */
+function keptFrom(length: number, index: number): number {
+  const from = Math.floor(index / 100) * 100 - 100;
+  return Math.max(0, Math.min(from, length - MAX_SONGS));
+}
+
 /** What the player has on screen, as a queue that can be kept. */
 export function payloadOf(state: QueueListening, savedAt: number): StoredQueue {
+  const start = keptFrom(state.queue.length, state.index);
   return {
-    queue: state.queue.slice(0, 500),
-    index: Math.min(state.index, 499),
+    queue: state.queue.slice(start, start + MAX_SONGS),
+    index: state.index - start,
     positionSec: state.positionSec,
     radioMode: state.radioMode,
     radioSeed: state.radioSeed,

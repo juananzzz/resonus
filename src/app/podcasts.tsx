@@ -42,7 +42,7 @@ import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import { episodesLabel, useT } from '@/i18n';
 import type { Language } from '@/i18n/languages';
 import { listPerf } from '@/lib/listPerf';
-import { sortItems } from '@/lib/librarySort';
+import { matches, sortItems } from '@/lib/librarySort';
 import { usePodcastAddedIds, usePodcastFavoriteIds } from '@/lib/podcastFavorites';
 import { invalidatePodcastCaches } from '@/lib/query';
 import { useSettings } from '@/store/settings';
@@ -139,15 +139,9 @@ export function PodcastsBrowser({ embedded, actionRef, searchOpen }: BrowserProp
   }
 
   const channels = useMemo(() => {
-    const q = query.trim().toLowerCase();
     // Opening a show stores it too, so only the added ones are listed.
     const all = (data ?? []).filter((c) => addedSet.has(c.id));
-    const filtered = q
-      ? all.filter(
-          (c) =>
-            c.title.toLowerCase().includes(q) || (c.author ?? '').toLowerCase().includes(q),
-        )
-      : all;
+    const filtered = all.filter((c) => matches(query, c.title, c.author));
     return sortItems(
       filtered,
       sort,

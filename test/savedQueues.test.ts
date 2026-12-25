@@ -85,17 +85,13 @@ describe('payloadOf', () => {
     assert.equal(saved.speed, 1.5);
   });
 
-  it('holds at most 500 songs and moves the cursor back inside them', () => {
-    const saved = payloadOf(
-      {
-        ...listening,
-        queue: range(640).map((i) => song(`s${i}`)),
-        index: 639,
-      },
-      1,
-    );
-    assert.equal(saved.queue.length, 500);
-    assert.equal(saved.index, 499);
+  it('holds at most 500 songs, always with the one playing', () => {
+    const queue = range(1200).map((i) => song(`s${i}`));
+    for (const index of [0, 99, 450, 499, 500, 639, 1199]) {
+      const saved = payloadOf({ ...listening, queue, index }, 1);
+      assert.equal(saved.queue.length, 500);
+      assert.equal(saved.queue[saved.index].id, `s${index}`);
+    }
   });
 });
 

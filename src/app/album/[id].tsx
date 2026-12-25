@@ -1,7 +1,7 @@
 /** Album detail with its songs. */
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -90,12 +90,13 @@ export default function AlbumScreen() {
   // screen simply slides out as it was.
   const lastGood = useRef(fresh);
   if (fresh && fresh.songs.length > 0) lastGood.current = fresh;
-  useEffect(() => {
+  // Only while it is on screen: from under another one, that one would close.
+  useFocusEffect(useCallback(() => {
     if (!vanished) return;
     // Never there to begin with: a tap that only bounced back said nothing.
     if (!lastGood.current?.songs.length) toast(t('Not available offline'));
     if (router.canGoBack()) router.back();
-  }, [vanished, router, toast, t]);
+  }, [vanished, router, toast, t]));
   // Until it answers, what the list it was opened from already said: the
   // header is up from the first frame and only the songs are waited for.
   const [preview] = useState(() => {

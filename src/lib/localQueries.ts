@@ -1536,13 +1536,9 @@ export async function searchAlbums(query: string, count = 50): Promise<Album[]> 
   }
   const c = await ensureCatalog();
   if (!c) return [];
-  const q = query.toLowerCase();
+  const q = norm(query.trim()) ?? '';
   return c.albums
-    .filter(
-      (a) =>
-        (a.name?.toLowerCase() ?? '').includes(q) ||
-        (a.artist?.toLowerCase() ?? '').includes(q),
-    )
+    .filter((a) => rank(a.name, q) !== null || rank(a.artist, q) !== null)
     .slice(0, count)
     .map(toAlbum);
 }
@@ -1567,14 +1563,9 @@ export async function searchSongs(query: string, count = 50): Promise<Song[]> {
   }
   const c = await ensureCatalog();
   if (!c) return [];
-  const q = query.toLowerCase();
+  const q = norm(query.trim()) ?? '';
   return c.songs
-    .filter(
-      (s) =>
-        s.title.toLowerCase().includes(q) ||
-        (s.artist?.toLowerCase() ?? '').includes(q) ||
-        (s.album?.toLowerCase() ?? '').includes(q),
-    )
+    .filter((s) => rank(s.title, q) !== null || rank(s.artist, q) !== null || rank(s.album, q) !== null)
     .slice(0, count);
 }
 

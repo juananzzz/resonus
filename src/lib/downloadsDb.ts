@@ -22,6 +22,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as SQLite from 'expo-sqlite';
 
 import type { Album, Song } from '@/api/subsonic';
+import { normQ } from './librarySort';
 import type { Remap, RemapPair } from './navidromeRemap';
 import { planRemap, remapAlbum, remapSong } from './navidromeRemap';
 import { timed } from './perfLog';
@@ -531,29 +532,55 @@ export async function songsPage(
 /** Songs whose title or artist contains the text. */
 export async function searchSongs(dir: string, text: string, limit: number): Promise<Song[]> {
   const db = await catalogDb(dir);
-  const like = `%${text}%`;
-  const rows = await timed('catalog search songs', () =>
-    db.getAllAsync<{ data: string }>(
-      `SELECT data FROM songs WHERE title LIKE ? OR artist LIKE ?
-        ORDER BY title COLLATE NOCASE LIMIT ?`,
-      [like, like, limit],
-    ),
+  const rows = await timed('catalog search songs', async () => {
+    const all = await db.getAllAsync<Named>(
+      'SELECT id, title AS name, artist FROM songs ORDER BY title COLLATE NOCASE',
+    );
+    return rowsOf(db, 'songs', holding(all, text, limit));
+  });
+  return rows.map((r) => JSON.parse(r) as Song);
+}
+
+type Named = { id: string; name: string | null; artist: string | null };
+
+/** The ids of the rows holding the text. Here and not with LIKE, which knows
+ *  nothing of accents: "nino" has to find "Niño". */
+function holding(rows: Named[], text: string, limit: number): string[] {
+  const q = normQ(text);
+  const out: string[] = [];
+  for (const r of rows) {
+    if (out.length >= limit) break;
+    if (normQ(r.name ?? '').includes(q) || normQ(r.artist ?? '').includes(q)) out.push(r.id);
+  }
+  return out;
+}
+
+/** What those rows hold, in the order asked for. */
+async function rowsOf(
+  db: SQLite.SQLiteDatabase,
+  table: 'songs' | 'albums',
+  ids: string[],
+): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await db.getAllAsync<{ id: string; data: string }>(
+    `SELECT id, data FROM ${table} WHERE id IN (${ids.map(() => '?').join(',')})`,
+    ids,
   );
-  return rows.map((r) => JSON.parse(r.data) as Song);
+  const byId = new Map(rows.map((r) => [r.id, r.data]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 /** Albums whose name or artist contains the text. */
 export async function searchAlbums(dir: string, text: string, limit: number): Promise<DlAlbum[]> {
   const db = await catalogDb(dir);
-  const like = `%${text}%`;
-  const rows = await timed('catalog search albums', () =>
-    db.getAllAsync<{ data: string }>(
-      `SELECT data FROM albums WHERE (name LIKE ? OR artist LIKE ?) AND EXISTS (SELECT 1 FROM songs s WHERE s.album_id = albums.id)
-        ORDER BY name COLLATE NOCASE LIMIT ?`,
-      [like, like, limit],
-    ),
-  );
-  return rows.map((r) => JSON.parse(r.data) as DlAlbum);
+  const rows = await timed('catalog search albums', async () => {
+    const all = await db.getAllAsync<Named>(
+      `SELECT id, name, artist FROM albums WHERE EXISTS (SELECT 1 FROM songs s WHERE s.album_id = albums.id)
+        ORDER BY name COLLATE NOCASE`,
+    );
+    return rowsOf(db, 'albums', holding(all, text, limit));
+  });
+  return rows.map((r) => JSON.parse(r) as DlAlbum);
 }
 
 /**

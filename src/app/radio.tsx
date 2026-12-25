@@ -49,6 +49,7 @@ import { useGridColumns } from '@/hooks/useGridColumns';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useListPadding, useScreenSize } from '@/hooks/useScreenSize';
 import { listPerf } from '@/lib/listPerf';
+import { matches } from '@/lib/librarySort';
 
 const EMPTY_EDIT: RadioEdit = { name: '', streamUrl: '', homePageUrl: '' };
 
@@ -115,14 +116,11 @@ export function RadioBrowser({ embedded, actionRef, viewRef, searchOpen }: Brows
    * editing a station is what needs Navidrome behind it.
    */
   const stations = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const matches = q
-      ? (data ?? []).filter((s) => s.name.toLowerCase().includes(q))
-      : (data ?? []);
-    const pinnedFirst = matches
+    const found = (data ?? []).filter((s) => matches(query, s.name));
+    const pinnedFirst = found
       .filter((s) => pins[`radio:${s.id}`])
       .sort((a, b) => pins[`radio:${a.id}`] - pins[`radio:${b.id}`]);
-    return [...pinnedFirst, ...matches.filter((s) => !pins[`radio:${s.id}`])];
+    return [...pinnedFirst, ...found.filter((s) => !pins[`radio:${s.id}`])];
   }, [data, query, pins]);
 
   // A handful of stations is read at a glance, and a search box over three rows
@@ -327,7 +325,13 @@ export function RadioBrowser({ embedded, actionRef, viewRef, searchOpen }: Brows
               </Pressable>
             );
           }}
-          ListEmptyComponent={
+          ListEmptyComponent={query.trim() ? (
+            <EmptyState
+              icon="search-outline"
+              title={t('No results')}
+              subtitle={t('No results for “{q}”', { q: query.trim() })}
+            />
+          ) : (
             <EmptyState
               icon="radio-outline"
               title={t('No radio stations')}
@@ -341,7 +345,7 @@ export function RadioBrowser({ embedded, actionRef, viewRef, searchOpen }: Brows
                     : t("Add internet radio stations on your server and they'll show up here.")
               }
             />
-          }
+          )}
         />
       )}
 
