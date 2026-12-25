@@ -60,3 +60,35 @@ export function canEditTracks(
   if (playlist.readonly) return false;
   return !playlist.owner || sameUser(playlist.owner, username);
 }
+
+/**
+ * The tracklist to write when a screen showing `shown` turns it into `next`.
+ * The songs it was not showing (a library turned off, one not downloaded) keep
+ * their place, instead of being deleted with the rewrite.
+ */
+export function withHidden(
+  whole: readonly string[],
+  shown: readonly string[],
+  next: readonly string[],
+): string[] {
+  const visible = new Map<string, number>();
+  const removed = new Map<string, number>();
+  const add = (m: Map<string, number>, id: string, n: number) => m.set(id, (m.get(id) ?? 0) + n);
+  for (const id of shown) {
+    add(visible, id, 1);
+    add(removed, id, 1);
+  }
+  for (const id of next) add(removed, id, -1);
+  const out: string[] = [];
+  let at = 0;
+  for (const id of whole) {
+    if (!((visible.get(id) ?? 0) > 0)) {
+      out.push(id);
+      continue;
+    }
+    add(visible, id, -1);
+    if ((removed.get(id) ?? 0) > 0) add(removed, id, -1);
+    else if (at < next.length) out.push(next[at++]);
+  }
+  return [...out, ...next.slice(at)];
+}

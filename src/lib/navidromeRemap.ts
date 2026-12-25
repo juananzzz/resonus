@@ -115,7 +115,7 @@ export interface OutboxShape {
   /** Song id → wanted rating. */
   ratings?: Record<string, number>;
   /** Playlist id, or a `tmp_…` for one made offline → its wanted state. */
-  playlists?: Record<string, { songIds?: string[] }>;
+  playlists?: Record<string, { songIds?: string[]; base?: string[] }>;
   /** Song id → the whole song, kept so offline playlist edits can show it. */
   songMeta?: Record<string, Song>;
   /** Listens waiting to go up, each with when it happened. */
@@ -151,10 +151,14 @@ export function remapOutbox<T extends OutboxShape>(data: T, f: Remap): T {
     out.songMeta = songs;
   }
   if (data.playlists) {
-    const lists: Record<string, { songIds?: string[] }> = {};
+    const lists: Record<string, { songIds?: string[]; base?: string[] }> = {};
     for (const [id, list] of Object.entries(data.playlists)) {
       lists[map(id, f) as string] = list.songIds
-        ? { ...list, songIds: remapIds(list.songIds, f) }
+        ? {
+            ...list,
+            songIds: remapIds(list.songIds, f),
+            ...(list.base ? { base: remapIds(list.base, f) } : {}),
+          }
         : list;
     }
     out.playlists = lists;

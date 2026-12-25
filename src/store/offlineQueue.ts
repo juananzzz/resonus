@@ -45,6 +45,9 @@ interface QueuePlaylist {
   public?: boolean;
   /** Desired final tracklist (song ids); undefined = no change. */
   songIds?: string[];
+  /** The tracklist `songIds` was made from, as this phone knew it: what the
+   *  server has besides it is not this edit's to remove. */
+  base?: string[];
 }
 
 /**

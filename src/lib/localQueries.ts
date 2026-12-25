@@ -1149,13 +1149,6 @@ export async function addToPlaylist(playlistId: string, songId: string): Promise
   );
 }
 
-export async function removeFromPlaylist(id: string, index: number): Promise<void> {
-  const list = await loadPlaylists();
-  await savePlaylists(
-    list.map((p) => (p.id === id ? { ...p, songIds: p.songIds.filter((_, i) => i !== index) } : p)),
-  );
-}
-
 /** Every local playlist's song ids, including songs no longer in the source. */
 export async function playlistTracklists(): Promise<Map<string, string[]>> {
   return new Map((await loadPlaylists()).map((p) => [p.id, p.songIds]));

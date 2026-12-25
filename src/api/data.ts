@@ -21,7 +21,7 @@ import {
 import { chainedPages } from '@/lib/chainedPages';
 import { byArtistSortName } from '@/lib/librarySort';
 import { hashKey } from '@/lib/localLibrary';
-import { canEditTracks, indicesToRemove, missingFrom, needsFetch, presentIn } from '@/lib/playlistMembership';
+import { canEditTracks, indicesToRemove, missingFrom, needsFetch, presentIn, withHidden } from '@/lib/playlistMembership';
 import { bump } from '@/lib/perfLog';
 import { artistsOfAlbums } from '@/lib/artistAlbums';
 import { queryClient } from '@/lib/query';
@@ -186,6 +186,14 @@ async function currentPlaylistSongIds(id: string): Promise<string[]> {
   if (edited) return edited;
   const d = await useLibraryMirror.getState().playlistDetail(id);
   return (d?.songs ?? []).map((s) => s.id);
+}
+
+/** Queues a tracklist changed offline. `before` is what it was changed from. */
+function queueTracks(id: string, before: string[], songIds: string[]) {
+  const q = useOfflineQueue.getState();
+  const edit = q.data.playlists?.[id];
+  const base = edit?.created ? undefined : edit?.songIds ? edit.base : before;
+  q.setPlaylist(id, { songIds, base });
 }
 
 export type { Album, AlbumListType, Artist, ArtistInfo, FolderContents, FolderEntry, MusicFolder, Playlist, PodcastChannel, PodcastEpisode, RadioStation, SearchResult, Song, StarType, Starred, SubsonicAuth } from './subsonic';
@@ -1693,7 +1701,14 @@ async function flushOutbox(auth: Subsonic.SubsonicAuth, file: string): Promise<v
             public: edit.public,
           });
         }
-        if (edit.songIds) await Subsonic.reorderPlaylist(auth, id, edit.songIds);
+        if (edit.songIds) {
+          const now = (await Subsonic.getPlaylist(auth, id)).songs.map((s) => s.id);
+          // The same already: a flush that got there but never heard back.
+          if (now.join() !== edit.songIds.join()) {
+            const songIds = edit.base ? withHidden(now, edit.base, edit.songIds) : edit.songIds;
+            await writeTracks(auth, id, now.length, songIds);
+          }
+        }
       }
       if (!ours()) return;
       q.settle('playlists', [[id, edit]]);
@@ -1884,7 +1899,7 @@ export async function addToPlaylist(playlistId: string, songId: string): Promise
   if (isOffline()) {
     if (!serverOffline()) return Local.addToPlaylist(playlistId, songId);
     const ids = await currentPlaylistSongIds(playlistId);
-    useOfflineQueue.getState().setPlaylist(playlistId, { songIds: [...ids, songId] });
+    queueTracks(playlistId, ids, [...ids, songId]);
     // Save the song's metadata so it can be displayed in the offline playlist.
     const song = await resolveSong(songId);
     if (song) useOfflineQueue.getState().rememberSongs([song]);
@@ -2011,24 +2026,39 @@ export async function updatePlaylist(
   return Subsonic.updatePlaylist(auth(), id, changes);
 }
 
-export async function removeFromPlaylist(id: string, index: number): Promise<void> {
-  if (isOffline()) {
-    if (!serverOffline()) return Local.removeFromPlaylist(id, index);
-    const ids = await currentPlaylistSongIds(id);
-    useOfflineQueue.getState().setPlaylist(id, { songIds: ids.filter((_, i) => i !== index) });
-    return;
-  }
-  return Subsonic.removeFromPlaylist(auth(), id, index);
+/** Writes a tracklist to the server, an empty one included. */
+async function writeTracks(
+  a: Subsonic.SubsonicAuth,
+  id: string,
+  current: number,
+  songIds: string[],
+): Promise<void> {
+  if (songIds.length > 0) return Subsonic.reorderPlaylist(a, id, songIds);
+  // Rewriting it with nothing changes nothing, so these go one by one.
+  for (let i = current - 1; i >= 0; i--) await Subsonic.removeFromPlaylist(a, id, i);
 }
 
-/** Reorder a playlist's tracks (drag and drop). */
-export async function reorderPlaylist(id: string, songIds: string[]): Promise<void> {
+/**
+ * Leaves a playlist's tracks as `songIds`, whether reordered or with some taken
+ * out. `shown` is what the screen had before: what it was not showing stays.
+ */
+export async function reorderPlaylist(
+  id: string,
+  songIds: string[],
+  shown: string[] = songIds,
+): Promise<void> {
   if (isOffline()) {
-    if (!serverOffline()) return Local.reorderPlaylist(id, songIds);
-    useOfflineQueue.getState().setPlaylist(id, { songIds });
+    if (!serverOffline()) {
+      const whole = (await Local.playlistTracklists()).get(id) ?? shown;
+      return Local.reorderPlaylist(id, withHidden(whole, shown, songIds));
+    }
+    const whole = await currentPlaylistSongIds(id);
+    queueTracks(id, whole.length > 0 ? whole : shown, withHidden(whole, shown, songIds));
     return;
   }
-  return Subsonic.reorderPlaylist(auth(), id, songIds);
+  const a = auth();
+  const whole = (await Subsonic.getPlaylist(a, id)).songs.map((s) => s.id);
+  await writeTracks(a, id, whole.length, withHidden(whole, shown, songIds));
 }
 
 /** Whether the active profile can change this playlist's tracks. */
@@ -2118,7 +2148,7 @@ export async function removeSongsFromPlaylist(id: string, songIds: string[]): Pr
     const current = serverOffline()
       ? await currentPlaylistSongIds(id)
       : ((await Local.playlistTracklists()).get(id) ?? []);
-    await reorderPlaylist(id, current.filter((sid) => !drop.has(sid)));
+    await reorderPlaylist(id, current.filter((sid) => !drop.has(sid)), current);
     return;
   }
   const a = auth();

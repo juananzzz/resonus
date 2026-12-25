@@ -10,7 +10,6 @@ import {
   coverArtUrl,
   deletePlaylist,
   getPlaylist,
-  removeFromPlaylist,
   reorderPlaylist,
   updatePlaylist,
   addToPlaylist,
@@ -330,20 +329,11 @@ export default function PlaylistScreen() {
       {
         commit: async () => {
           try {
-          // We rewrite the list to the final state (the original minus the
-          // removed ones) instead of removing by index: it's a "set", identical
-          // online and offline, so there's no index mismatch or double delete
-          // if the deferred commit falls in offline mode. If the result is an
-          // empty list, the index method is the proven one.
+            // The final state rather than indices: it means the same online and
+            // offline, wherever the deferred commit falls.
             if (prev) {
-              const finalIds = prev.songs.filter((_, i) => !drop.has(i)).map((s) => s.id);
-              if (finalIds.length > 0) {
-                await reorderPlaylist(id, finalIds);
-              } else {
-                for (const i of [...indices].sort((a, b) => b - a)) {
-                  await removeFromPlaylist(id, i);
-                }
-              }
+              const shown = prev.songs.map((s) => s.id);
+              await reorderPlaylist(id, shown.filter((_, i) => !drop.has(i)), shown);
             }
           } catch {
             useToast.getState().show(t("Couldn't complete the action"));

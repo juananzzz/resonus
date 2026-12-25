@@ -22,7 +22,6 @@ import { usePodcastPlayedIds } from '@/lib/podcastPlayed';
 import {
   canGoIntoPlaylist,
   songCoverUrl,
-  removeFromPlaylist,
   reorderPlaylist,
   star,
   unstar,
@@ -311,15 +310,11 @@ export function SongMenuSheet() {
     showUndoToast(t('Removed from playlist'), t('Undo'), {
       commit: async () => {
         try {
-            // We rewrite the list to the final state (without the removed song)
-            // instead of removing by index: it's a "set", identical online and
-            // offline, so there's no double deletion if the deferred commit
-            // falls already in offline mode. If it was the last song (list at
-            // 0), the index method is the proven one.
+          // The final state rather than an index: it means the same online and
+          // offline, wherever the deferred commit falls.
           if (prev) {
-            const finalIds = prev.songs.filter((_, i) => i !== index).map((s) => s.id);
-            if (finalIds.length > 0) await reorderPlaylist(playlistId, finalIds);
-            else await removeFromPlaylist(playlistId, index);
+            const shown = prev.songs.map((s) => s.id);
+            await reorderPlaylist(playlistId, shown.filter((_, i) => i !== index), shown);
           }
         } catch {
           useToast.getState().show(t("Couldn't complete the action"));

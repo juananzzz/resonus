@@ -9,6 +9,7 @@ import {
   missingFrom,
   needsFetch,
   presentIn,
+  withHidden,
 } from '@/lib/playlistMembership';
 
 const song = (id: string) => ({ id }) as Song;
@@ -56,4 +57,20 @@ test('the owner the server stores is you in another case (#373)', () => {
   assert.equal(canEditTracks({ owner: 'JUAN ' }, 'juan'), true);
   assert.equal(canEditTracks({ owner: 'José' }, 'Jose'), false);
   assert.equal(canEditTracks({ owner: 'juan' }, undefined), false);
+});
+
+test('withHidden keeps what the screen was not showing', () => {
+  const w = (whole: string, shown: string, next: string) =>
+    withHidden([...whole], [...shown], [...next]).join('');
+  assert.equal(w('abc', 'abc', 'cab'), 'cab');
+  assert.equal(w('aXbYc', 'abc', 'cba'), 'cXbYa');
+  assert.equal(w('aXbYc', 'abc', 'bc'), 'XbYc');
+  assert.equal(w('aXbYc', 'abc', ''), 'XY');
+  // Two copies, one taken out.
+  assert.equal(w('aXab', 'aab', 'ab'), 'Xab');
+  // Nothing known of the list: only added to.
+  assert.equal(w('abc', '', 'X'), 'abcX');
+  // Added elsewhere meanwhile, or nothing stored yet.
+  assert.equal(w('abN', 'ab', 'ba'), 'baN');
+  assert.equal(w('', 'ab', 'ba'), 'ba');
 });
