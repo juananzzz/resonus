@@ -27,6 +27,7 @@ import {
   type CarTrack,
 } from '@/lib/carAuto';
 import { buildAlbumChildren, buildBrowseTree, buildLatestRecent, handleBrowsePlay } from '@/lib/carAutoTree';
+import { RESTORE_WAIT_MS, waitFor } from '@/lib/homeWidget';
 import { bump } from '@/lib/perfLog';
 import { getItem, setItem } from '@/lib/storage';
 import { profileScopeId, useAuthStore } from '@/store/auth';
@@ -280,7 +281,13 @@ export function CarAutoSync() {
       // the tree in now rather than at the end of the delay. Once per drive, like
       // a connect: every tap in the car was a full rebuild.
       if (Date.now() - lastDeepAt > DEEP_MIN_INTERVAL_MS) scheduleDeep(0);
-      void handleBrowsePlay(e.mediaId, e.parentId);
+      // The car can start the app itself, and be tapped before the session is back.
+      void waitFor(() => {
+        const { auth, offline, hydrating } = useAuthStore.getState();
+        return !hydrating && (!!auth || offline);
+      }, RESTORE_WAIT_MS).then((ready) => {
+        if (ready && !cancelled) void handleBrowsePlay(e.mediaId, e.parentId);
+      });
     });
     const transportSub = onTransport((e) => {
       const store = usePlayerStore.getState();

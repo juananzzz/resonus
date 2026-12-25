@@ -552,7 +552,10 @@ export async function handleBrowsePlay(mediaId: string, parentId?: string): Prom
     // Native children can survive a process restart while the JS tap maps do
     // not. Resolve that list before selecting a track from its saved one.
     const profile = profileScopeId();
-    if (profile !== mapsProfile) return;
+    // Tapped before the first build: the car draws the tree it kept from last
+    // time, and the tap did nothing.
+    if (mapsProfile === null) await buildBrowseTree(false).catch(() => null);
+    if (profile !== mapsProfile || profile !== profileScopeId()) return;
     if (parent && !parentTracks.has(parent)) {
       if (parent.startsWith('album:')) await buildAlbumChildren(parent, profile).catch(() => null);
       else if (parent.startsWith('playlist:')) await fillPlaylist({}, parent.slice('playlist:'.length), profile);

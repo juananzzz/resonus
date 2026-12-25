@@ -18,7 +18,7 @@
  * steps, so it stood still for a couple of seconds and then jumped.
  */
 import Slider from '@react-native-community/slider';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   PixelRatio,
   Platform,
@@ -39,7 +39,7 @@ import Animated, {
 import { usePositionClock } from '@/hooks/usePositionClock';
 import { useT } from '@/i18n';
 import { formatDuration } from '@/lib/format';
-import { usePlayerStore } from '@/store/player';
+import { currentSong, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
 import { colors, fontSize, themed, useTheme } from '@/theme';
 import { motion } from '@/theme/motion';
@@ -115,6 +115,8 @@ export function SeekBar({
   // Null while nobody is touching it, which is when the song is in charge.
   const [held, setHeld] = useState<number | null>(null);
   const shown = held ?? positionSec;
+  /** The song the finger went down on. */
+  const heldSong = useRef<string | undefined>(undefined);
   // Tapping the right-hand time switches it between the length and what is
   // left, and the choice is kept.
   const remaining = useSettings((s) => s.showRemainingTime);
@@ -134,13 +136,17 @@ export function SeekBar({
           value={shown}
           // Held down without moving yet: the thumb is already the finger's, so
           // the position stops being sent to it from here on.
-          onSlidingStart={() => setHeld(positionSec)}
+          onSlidingStart={() => {
+            heldSong.current = currentSong(usePlayerStore.getState())?.id;
+            setHeld(positionSec);
+          }}
           onValueChange={setHeld}
           onSlidingComplete={(value) => {
             // Let go before the store is told, since `seekTo` writes the new
             // position straight away: there is no moment showing the old one.
             setHeld(null);
-            seekTo(value);
+            // It ended while the finger was down: the place was in that one.
+            if (currentSong(usePlayerStore.getState())?.id === heldSong.current) seekTo(value);
           }}
           minimumTrackTintColor={DRAWN ? 'transparent' : color}
           maximumTrackTintColor={DRAWN ? 'transparent' : colors.mediaTrack}
