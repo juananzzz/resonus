@@ -12,6 +12,7 @@ import { FolderArt } from '@/components/FolderArt';
 import Icon from '@/components/Icon';
 import { PlaylistRow } from '@/components/PlaylistRow';
 import { useDownloadedPlaylists } from '@/hooks/useDownloadedPlaylists';
+import { useIsSource } from '@/hooks/useIsSource';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useListPadding } from '@/hooks/useScreenSize';
 import { playlistsLabel, songsLabel, useT } from '@/i18n';
@@ -20,6 +21,7 @@ import { listPerf } from '@/lib/listPerf';
 import { folderHref } from '@/lib/playlistFolders';
 import { queryClient } from '@/lib/query';
 import { useAuthStore } from '@/store/auth';
+import { usePlaying } from '@/store/jam';
 import { useLastPlayed } from '@/store/lastPlayed';
 import { usePins } from '@/store/pins';
 import { usePlayerStore } from '@/store/player';
@@ -48,6 +50,10 @@ export default function PlaylistFolderScreen() {
   const bottomPad = useScreenBottomPadding();
   const listPad = useListPadding(spacing.lg);
   const [gathering, setGathering] = useState(false);
+  // As in the other lists: this folder in the player is paused and carried on.
+  const current = useIsSource(folderHref(id));
+  const dealt = usePlayerStore((s) => s.shuffle || s.queueDealt);
+  const showPause = usePlaying() && current;
   const { data } = useQuery({ queryKey: ['playlists'], queryFn: () => getPlaylists(), enabled: canFetch });
 
   const lists = useMemo(() => {
@@ -144,13 +150,13 @@ export default function PlaylistFolderScreen() {
                   <Pressable
                     style={[styles.play, { backgroundColor: colors.accent }]}
                     accessibilityRole="button"
-                    accessibilityLabel={t('Play')}
-                    onPress={() => void play(false)}
+                    accessibilityLabel={showPause ? t('Pause') : t('Play')}
+                    onPress={() => (current ? usePlayerStore.getState().toggle() : void play(false))}
                   >
                     {gathering ? (
                       <ActivityIndicator color={colors.onAccent} />
                     ) : (
-                      <Icon name="play" size={24} color={colors.onAccent} />
+                      <Icon name={showPause ? 'pause' : 'play'} size={24} color={colors.onAccent} />
                     )}
                   </Pressable>
                   <Pressable
@@ -159,7 +165,7 @@ export default function PlaylistFolderScreen() {
                     accessibilityLabel={t('Shuffle')}
                     onPress={() => void play(true)}
                   >
-                    <Icon name="shuffle" size={26} color={colors.textSecondary} />
+                    <Icon name="shuffle" size={26} color={current && dealt ? colors.accent : colors.textSecondary} />
                   </Pressable>
                 </View>
               ) : null}

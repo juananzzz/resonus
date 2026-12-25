@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { COVER, coverArtUrl, type Playlist } from '@/api/data';
 import { art } from '@/lib/artPalette';
 import { hashText } from '@/lib/hashText';
+import { usePlaylistFolders } from '@/store/playlistFolders';
 import { Cover, useCoverRadius } from './Cover';
 
 const CRATE = require('../../assets/images/placeholders/crate.webp');
@@ -12,8 +13,13 @@ const WALLS = [art.forest, art.plum, art.wine, art.navy, art.olive, art.lagoon];
 
 export function FolderArt({ id, playlists, size }: { id: string; playlists: Playlist[]; size: number }) {
   const corner = useCoverRadius(size);
-  // The ones with a picture first: a crate of blanks says nothing.
-  const [front, back] = [...playlists].sort((a, b) => Number(!!b.coverArt) - Number(!!a.coverArt));
+  const order = usePlaylistFolders((s) => s.folders.find((f) => f.id === id)?.playlists);
+  const place = (p: Playlist) => order?.indexOf(p.id) ?? 0;
+  // The ones with a picture first: a crate of blanks says nothing. Then as they
+  // were put in, whatever way the screen sorts them: one folder, one picture.
+  const [front, back] = [...playlists].sort(
+    (a, b) => Number(!!b.coverArt) - Number(!!a.coverArt) || place(a) - place(b),
+  );
   const record = (p: Playlist, side: number, left: number, top: number, turn: string) => (
     <View style={{ position: 'absolute', left: left * size, top: top * size, transform: [{ rotate: turn }] }}>
       <Cover

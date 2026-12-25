@@ -38,8 +38,6 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Android Auto: the progress bar no longer jumps back while the phone is locked.
 - Android Auto: songs in playlists and artists play right after connecting, without waiting for the library to load.
 - Android Auto: opening the app no longer reloads the whole car library every time, only once a day.
-- Playlist folders: playing a folder starts sooner, and one playlist that fails no longer stops the rest.
-- Playlist folders: undoing a delete also brings its pin back.
 - Search: switching profiles quickly no longer shows the other profile's recent searches.
 - Add to a playlist: faster with many playlists.
 - Home uses far less data on large libraries: "Random artists" no longer downloads every artist, and the queue left on another device is not asked for while you play.
