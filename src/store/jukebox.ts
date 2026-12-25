@@ -69,6 +69,8 @@ let serverIndex = 0;
 /** Bumped whenever the server's playlist changes: a poll sent before is stale. */
 let generation = 0;
 let syncing = false;
+/** The load being sent to the server, for the next one to wait for. */
+let lastLoad: Promise<void> = Promise.resolve();
 
 /** The server only plays by id from its own library: no radios, no local files. */
 const playsOnServer = (s: Song) => !s.url && !s.localUri;
@@ -219,7 +221,7 @@ export async function jukeboxLoad(
   if (!a || !isJukeboxActive()) return false;
   if (!playsOnServer(song)) return false;
   loading = true;
-  generation++;
+  const gen = ++generation;
   finishedFired = false;
   intendedPlaying = autoplay;
   lastPlaying = null;
@@ -228,16 +230,27 @@ export async function jukeboxLoad(
   const list = [song, ...upcomingFor(song, upcoming)];
   serverSongs = list;
   serverIndex = 0;
-  try {
-    await jukeboxSet(a, list.map((s) => s.id));
-    if (startSec > 0) await jukeboxSkip(a, 0, startSec);
-    if (autoplay) await jukeboxStart(a);
+  // Skipping fast, one load starts before the last has ended. In turn, or the
+  // server could be left with the older list; and one with another behind it
+  // has nothing more to say.
+  const before = lastLoad;
+  const work = (async () => {
+    await before.catch(() => {});
+    if (gen === generation) await jukeboxSet(a, list.map((s) => s.id));
+    if (gen === generation && startSec > 0) await jukeboxSkip(a, 0, startSec);
+    if (gen !== generation) return;
+    // Not `autoplay`: it may have been paused while this was on its way.
+    if (intendedPlaying) await jukeboxStart(a);
     else await jukeboxStop(a);
-    loading = false;
+  })();
+  lastLoad = work;
+  try {
+    await work;
     return true;
   } catch {
-    loading = false;
-    return false;
+    return gen !== generation;
+  } finally {
+    if (gen === generation) loading = false;
   }
 }
 
@@ -319,9 +332,5 @@ export async function jukeboxSeek(sec: number): Promise<void> {
 export function jukeboxSetVolume(volume: number): void {
   const a = auth();
   if (!a) return;
-  try {
-    void jukeboxSetGain(a, Math.max(0, Math.min(1, volume)));
-  } catch {
-    // ignore
-  }
+  void jukeboxSetGain(a, Math.max(0, Math.min(1, volume))).catch(() => {});
 }

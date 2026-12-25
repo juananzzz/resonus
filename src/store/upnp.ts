@@ -655,10 +655,10 @@ export async function upnpSyncQueue(
   playMode: string,
 ): Promise<boolean> {
   if (!native || !isUpnpConnected()) return false;
-  await ensureLocalFilesServed(queue);
-  const payload = buildUpnpQueuePayload(queue);
-  if (!payload) return false;
   try {
+    await ensureLocalFilesServed(queue);
+    const payload = buildUpnpQueuePayload(queue);
+    if (!payload) return false;
     return (await native.syncQueue(
       JSON.stringify({
         tracks: payload,
