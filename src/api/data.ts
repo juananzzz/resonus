@@ -18,6 +18,7 @@ import {
   readAlbumCache,
   writeAlbumCache,
 } from '@/store/libraries';
+import { chainedPages } from '@/lib/chainedPages';
 import { byArtistSortName } from '@/lib/librarySort';
 import { hashKey } from '@/lib/localLibrary';
 import { canEditTracks, indicesToRemove, missingFrom, needsFetch, presentIn } from '@/lib/playlistMembership';
@@ -379,12 +380,21 @@ async function byYearPage(
   return all.slice(offset, offset + size);
 }
 
+/** Whether the profile that asked is still in: what a slow server answers after
+ *  a switch is not the new profile's to keep. */
+function sameProfile(): () => boolean {
+  const asked = profileScopeId();
+  return () => profileScopeId() === asked;
+}
+
 export function getAlbum(
   id: string,
   viaSong?: string,
 ): Promise<{ album: Subsonic.Album; songs: Subsonic.Song[] }> {
   if (isOffline()) return offlineAlbum(id, viaSong);
+  const mine = sameProfile();
   return Subsonic.getAlbum(auth(), id).then((res) => {
+    if (!mine()) return res;
     useLibraryMirror.getState().saveAlbum(id, res.album, res.songs, useDownloads.getState());
     void noteDownloadedAlbum(auth(), res.album, res.songs);
     return res;
@@ -595,9 +605,9 @@ function subsonicGenreAlbums(
  * Songs tagged with a genre. Not the same list as its albums: tags live per
  * file, so a genre's songs can sit inside albums tagged as something else.
  *
- * With several libraries each is asked for the same page and the results are
- * concatenated: this list has no meaningful global order to merge by (the
- * server returns them however it stores them), so there's nothing to sort.
+ * With several libraries they come one after another: this list has no
+ * meaningful global order to merge by (the server returns them however it
+ * stores them), so there's nothing to sort.
  */
 /**
  * Can Navidrome itself be asked for a page of songs on this profile?
@@ -743,6 +753,8 @@ export async function playedSongsPage(
   return { songs: await Subsonic.getSongList(a, 'server', count, offset), ordered: false };
 }
 
+const songPages = chainedPages<Subsonic.Song>();
+
 /** What a Subsonic server can do about listing songs, orders included. */
 function subsonicSongList(
   a: Subsonic.SubsonicAuth,
@@ -762,10 +774,11 @@ function subsonicSongList(
   const ids = enabledFolderIds(a);
   if (!ids) return Subsonic.getSongList(a, sort, count, offset);
   if (ids.length === 1) return Subsonic.getSongList(a, sort, count, offset, ids[0]);
-  // Several libraries: the same page from each, concatenated. Like the songs of
-  // a genre, this listing has no global order to merge by.
-  return Promise.all(ids.map((id) => Subsonic.getSongList(a, sort, count, offset, id))).then(
-    (lists) => dedupeById(lists.flat()).slice(0, count),
+  if (sort === 'random') return randomSongs(count);
+  // Several libraries, one after another. Like the songs of a genre, this
+  // listing has no global order to merge by.
+  return songPages(`${profileKeyOf(a)}|${ids.join()}|${sort}`, ids, count, offset, (id, n, from) =>
+    Subsonic.getSongList(a, sort, n, from, id),
   );
 }
 
@@ -925,9 +938,9 @@ function subsonicGenreSongs(
   if (ids.length === 1) {
     return Subsonic.getSongsByGenre(a, genre, count, offset, ids[0], sort, dir);
   }
-  return Promise.all(
-    ids.map((id) => Subsonic.getSongsByGenre(a, genre, count, offset, id, sort, dir)),
-  ).then((lists) => dedupeById(lists.flat()).slice(0, count));
+  return songPages(`${profileKeyOf(a)}|${ids.join()}|genre ${genre}`, ids, count, offset, (id, n, from) =>
+    Subsonic.getSongsByGenre(a, genre, n, from, id, sort, dir),
+  );
 }
 
 // ── Folder navigation (Subsonic servers only; the UI hides it on
@@ -954,6 +967,7 @@ export function getArtist(id: string): Promise<{ artist: Subsonic.Artist; albums
     if (serverOffline()) return mirrorArtist(id);
     return Local.getArtist(id);
   }
+  const mine = sameProfile();
   return Subsonic.getArtist(auth(), id)
     .catch(async (e: unknown) => {
       // An id the server does not know, which happens with an artist opened
@@ -966,6 +980,7 @@ export function getArtist(id: string): Promise<{ artist: Subsonic.Artist; albums
       return Subsonic.getArtist(auth(), mapped);
     })
     .then((res) => {
+      if (!mine()) return res;
       useLibraryMirror.getState().saveArtist(res.artist.id, res.artist, res.albums);
       // Their picture, for the downloads, while there is a connection to get
       // it with. Only if their music is on the phone; it decides that itself.
@@ -1121,8 +1136,9 @@ export function getPlaylists(): Promise<Subsonic.Playlist[]> {
   // Whose list this is, read before asking rather than when the answer lands:
   // a profile switch while the request is in flight would otherwise measure the
   // new profile's recents against the old one's playlists and delete the lot.
-  const asked = profileScopeId();
+  const mine = sameProfile();
   return Subsonic.getPlaylists(auth()).then((list) => {
+    if (!mine()) return list;
     useLibraryMirror.getState().savePlaylists(list);
     // These are all of them, so a playlist recorded as played and not in here
     // was deleted on the server. Its record outlived it and kept drawing a tile
@@ -1130,12 +1146,10 @@ export function getPlaylists(): Promise<Subsonic.Playlist[]> {
     // was written down when it played rather than from any list: that is what
     // let it survive clearing the cache. Only on the way back from the server,
     // never from the mirror or the local files, which are not the whole story.
-    if (profileScopeId() === asked) {
-      useLastPlayed.getState().forgetMissing(
-        'playlist',
-        list.map((p) => p.id),
-      );
-    }
+    useLastPlayed.getState().forgetMissing(
+      'playlist',
+      list.map((p) => p.id),
+    );
     // Cache each playlist's tracklist in the background so they are
     // available offline without opening them one by one (non-blocking).
     void prefetchPlaylistDetails(list);
@@ -1166,6 +1180,7 @@ async function prefetchStarredAlbums(albums: Subsonic.Album[]): Promise<void> {
   if (Date.now() - lastAlbumPrefetch < PREFETCH_COOLDOWN_MS) return;
   const a = useAuthStore.getState().auth;
   if (!a || albums.length === 0) return;
+  const mine = sameProfile();
   prefetchingAlbums = true;
   lastAlbumPrefetch = Date.now();
   try {
@@ -1175,6 +1190,7 @@ async function prefetchStarredAlbums(albums: Subsonic.Album[]): Promise<void> {
     for (const al of missing) {
       try {
         const res = await Subsonic.getAlbum(a, al.id);
+        if (!mine()) return;
         useLibraryMirror.getState().saveAlbum(al.id, res.album, res.songs, dl);
       } catch {
         // Best effort: whatever fails is tried again on the next run.
@@ -1220,6 +1236,7 @@ async function prefetchPlaylistDetails(list: Subsonic.Playlist[]): Promise<void>
   if (Date.now() - lastPlaylistPrefetch < PREFETCH_COOLDOWN_MS) return;
   const a = useAuthStore.getState().auth;
   if (!a) return;
+  const mine = sameProfile();
   prefetchingPlaylists = true;
   lastPlaylistPrefetch = Date.now();
   try {
@@ -1248,6 +1265,7 @@ async function prefetchPlaylistDetails(list: Subsonic.Playlist[]): Promise<void>
       );
       for (const r of settled) if (r) results.push(r);
     }
+    if (!mine()) return;
     useLibraryMirror.getState().savePlaylistDetails(results);
     // And the covers of what is already stored, which no fetch would ever reach
     // again: a playlist kept since before covers were saved at all is skipped
@@ -1375,6 +1393,11 @@ export function starredByDate(): boolean {
   return useAuthStore.getState().auth?.serverType !== 'jellyfin';
 }
 
+/** Newest favorite first, across libraries that each came in that order. */
+function byStarred(a: { starred?: string }, b: { starred?: string }): number {
+  return (Date.parse(b.starred ?? '') || 0) - (Date.parse(a.starred ?? '') || 0);
+}
+
 export function getStarred(): Promise<Subsonic.Starred> {
   if (isOffline()) {
     if (serverOffline()) return mirrorStarred();
@@ -1387,12 +1410,14 @@ export function getStarred(): Promise<Subsonic.Starred> {
     : ids.length === 1
       ? Subsonic.getStarred(a, ids[0])
       : Promise.all(ids.map((id) => Subsonic.getStarred(a, id))).then((parts) => ({
-          songs: dedupeById(parts.flatMap((x) => x.songs)),
-          albums: dedupeById(parts.flatMap((x) => x.albums)),
-          artists: dedupeById(parts.flatMap((x) => x.artists)),
+          songs: dedupeById(parts.flatMap((x) => x.songs)).sort(byStarred),
+          albums: dedupeById(parts.flatMap((x) => x.albums)).sort(byStarred),
+          artists: dedupeById(parts.flatMap((x) => x.artists)).sort(byStarred),
         }));
+  const mine = sameProfile();
   // Copy for offline mode (Library as server mirror).
   return p.then((s) => {
+    if (!mine()) return s;
     useLibraryMirror.getState().saveStarred(s);
     // And, in the background, the tracklists of the favourited albums, so they
     // open offline instead of being listed and then coming up empty.
@@ -1899,8 +1924,9 @@ export function getPlaylist(id: string): Promise<{ playlist: Subsonic.Playlist; 
     return Local.getPlaylist(id);
   }
   const a = auth();
+  const mine = sameProfile();
   return Subsonic.getPlaylist(a, id).then(async (res) => {
-    useLibraryMirror.getState().savePlaylistDetail(id, res.playlist, res.songs);
+    if (mine()) useLibraryMirror.getState().savePlaylistDetail(id, res.playlist, res.songs);
     return { ...res, songs: await keepToLibraries(a, id, res.songs) };
   });
 }

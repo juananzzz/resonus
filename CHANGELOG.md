@@ -46,6 +46,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Podcasts: a show that changes its picture shows the new one, and the large one when it has two.
 - Podcasts: accented letters no longer show as codes in titles, and shows with odd addresses open.
 - Removing a profile also takes its artist radios and stations off the phone.
+- Subsonic servers with several libraries on: Songs and genres list the songs of all of them, not only the first.
+- Favorites from several libraries come newest first, not one library after another.
+- Changing profile while something loads no longer leaves the old profile's playlists in the new one offline.
 - Very short podcast episodes are not marked as played as soon as they start.
 - Deleting a folder, or changing profile, no longer closes the screen you are on.
 - With the phone sideways, grids fit more covers across instead of making them huge.

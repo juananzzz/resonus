@@ -722,6 +722,8 @@ async function mirrorAlbumTracklists(auth: SubsonicAuth, songs: Song[]): Promise
     if (await mirror.albumDetail(id)) continue;
     try {
       const res = await getAlbum(auth, id);
+      // A download outlives a change of profile, and this is the old one's.
+      if (activeServerDir() !== dir) return;
       mirror.saveAlbum(id, res.album, res.songs, useDownloads.getState());
       if (dir) refreshed = (await refreshCatalogAlbum(auth, dir, res.album)) || refreshed;
     } catch {
