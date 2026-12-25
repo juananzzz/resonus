@@ -43,7 +43,7 @@ export function SavedQueueArt({ entry, size }: { entry: SavedQueueEntry; size: n
   const stopped = heardAt(entry) ?? undefined;
   const next = upNext(entry, stopped);
   const gap = Math.max(1, size * 0.02);
-    // One album from start to end has nothing for a strip.
+  // One album from start to end has nothing for a strip.
   const strip = next.length > 0 ? size * 0.25 : 0;
   const tile = (size - gap * (next.length - 1)) / Math.max(1, next.length);
   return (

@@ -10,8 +10,8 @@
  */
 import Icon from '@/components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import Animated, {
@@ -99,6 +99,60 @@ function Mark({ state, tapped }: { state: Membership; tapped: boolean }) {
   );
 }
 
+/** A row of the list: a heading or a playlist. */
+type Entry = { title: 'Recents' | 'Playlists' } | { playlist: Playlist };
+
+const PlaylistRow = memo(function PlaylistRow({
+  playlist: p,
+  ids,
+  wanted,
+  busy,
+  onToggle,
+}: {
+  playlist: Playlist;
+  /** The songs of the batch it holds; absent until known. */
+  ids?: string[];
+  wanted: string[];
+  busy: boolean;
+  onToggle: (id: string) => void;
+}) {
+  const t = useT();
+  const lang = useSettings((s) => s.language);
+  const state = ids ? membershipOf(ids, wanted) : null;
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+      disabled={!ids}
+      accessibilityRole="checkbox"
+      accessibilityState={{
+        checked: state === 'some' ? 'mixed' : state === 'all',
+        disabled: !ids,
+      }}
+      onPress={() => onToggle(p.id)}
+    >
+      <Cover uri={coverArtUrl(p.coverArt ?? p.id, COVER.thumb)} size={40} />
+      <View style={styles.rowBody}>
+        <Text style={styles.rowName} numberOfLines={1}>
+          {p.name}
+        </Text>
+        {state === 'some' ? (
+          <Text style={styles.rowCount} numberOfLines={1}>
+            {t('{n} of {songs}', {
+              n: ids!.length,
+              songs: songsLabel(wanted.length, lang),
+            })}
+          </Text>
+        ) : null}
+      </View>
+      {!ids ? (
+        <ActivityIndicator size="small" color={colors.textMuted} />
+      ) : (
+        <Mark state={state ?? 'none'} tapped={busy} />
+      )}
+    </Pressable>
+  );
+});
+
 /** Global instance (mounted once in the root layout): any place can open it
  *  via `usePlaylistPicker.open(songs)` without rendering its own sheet. */
 export function GlobalPlaylistPicker() {
@@ -123,7 +177,6 @@ export function PlaylistPickerSheet({
   const queryClient = useQueryClient();
   const toast = useToast((s) => s.show);
   const t = useT();
-  const lang = useSettings((s) => s.language);
   const visible = !!songs && songs.length > 0;
   // The list is scrolled to the top: only then does a downward drag belong to
   // the sheet, so pulling down mid-list scrolls instead of dismissing.
@@ -136,6 +189,8 @@ export function PlaylistPickerSheet({
   // A row the user has tapped knows better than a fetch still on its way.
   const tapped = useRef(new Set<string>());
   const opening = useRef(0);
+  const toggleNow = useRef<(id: string) => Promise<void>>(async () => {});
+  const onToggle = useCallback((id: string) => void toggleNow.current(id), []);
   const insets = useInsets();
   const [query, setQuery] = useState('');
   /** As they were on opening: a tap must not move the rows under the finger. */
@@ -156,7 +211,17 @@ export function PlaylistPickerSheet({
     () => playlistChoice(targets, recentIds, query),
     [targets, recentIds, query],
   );
+  const entries = useMemo<Entry[]>(
+    () => [
+      ...(recent.length > 0 ? [{ title: 'Recents' as const }] : []),
+      ...recent.map((playlist) => ({ playlist })),
+      ...(recent.length > 0 && rest.length > 0 ? [{ title: 'Playlists' as const }] : []),
+      ...rest.map((playlist) => ({ playlist })),
+    ],
+    [recent, rest],
+  );
   const wanted = useMemo(() => [...new Set((songs ?? []).map((s) => s.id))], [songs]);
+  const marks = useMemo(() => ({ present, busy }), [present, busy]);
 
   useEffect(() => {
     setPresent({});
@@ -206,6 +271,12 @@ export function PlaylistPickerSheet({
       setKeyboard(0);
     };
   }, [visible]);
+
+  // The rows get one function for good, so an answer about one playlist does
+  // not redraw the rest.
+  useEffect(() => {
+    toggleNow.current = toggle;
+  });
 
   if (!songs || songs.length === 0) return null;
 
@@ -266,44 +337,6 @@ export function PlaylistPickerSheet({
       toast(t("Couldn't add to the playlist"));
       refreshAfter(id);
     }
-  }
-
-  function row(p: Playlist) {
-    const ids = present[p.id];
-    const state = ids ? membershipOf(ids, wanted) : null;
-    return (
-      <Pressable
-        key={p.id}
-        style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
-        disabled={!ids}
-        accessibilityRole="checkbox"
-        accessibilityState={{
-          checked: state === 'some' ? 'mixed' : state === 'all',
-          disabled: !ids,
-        }}
-        onPress={() => toggle(p.id)}
-      >
-        <Cover uri={coverArtUrl(p.coverArt ?? p.id, COVER.thumb)} size={40} />
-        <View style={styles.rowBody}>
-          <Text style={styles.rowName} numberOfLines={1}>
-            {p.name}
-          </Text>
-          {state === 'some' ? (
-            <Text style={styles.rowCount} numberOfLines={1}>
-              {t('{n} of {songs}', {
-                n: ids!.length,
-                songs: songsLabel(wanted.length, lang),
-              })}
-            </Text>
-          ) : null}
-        </View>
-        {!ids ? (
-          <ActivityIndicator size="small" color={colors.textMuted} />
-        ) : (
-          <Mark state={state ?? 'none'} tapped={!!busy[p.id]} />
-        )}
-      </Pressable>
-    );
   }
 
   // Of one height while searching, or the sheet would jump with every letter.
@@ -380,21 +413,33 @@ export function PlaylistPickerSheet({
                 {isLoading ? (
                   <ActivityIndicator style={{ marginVertical: spacing.lg }} color={colors.accent} />
                 ) : (
-                  <ScrollView
+                  <FlatList
+                    data={entries}
+                    extraData={marks}
+                    keyExtractor={(e) => ('title' in e ? e.title : e.playlist.id)}
+                    renderItem={({ item }) =>
+                      'title' in item ? (
+                        <Text style={styles.section}>{item.title === 'Recents' ? t('Recents') : t('Playlists')}</Text>
+                      ) : (
+                        <PlaylistRow
+                          playlist={item.playlist}
+                          ids={present[item.playlist.id]}
+                          wanted={wanted}
+                          busy={!!busy[item.playlist.id]}
+                          onToggle={onToggle}
+                        />
+                      )
+                    }
+                    ListEmptyComponent={
+                      query.trim() ? (
+                        <Text style={styles.none}>{t('No results for “{q}”', { q: query.trim() })}</Text>
+                      ) : null
+                    }
+                    initialNumToRender={12}
                     keyboardShouldPersistTaps="handled"
                     scrollEventThrottle={16}
                     onScroll={(e) => setAtTop(e.nativeEvent.contentOffset.y <= 0)}
-                  >
-                    {recent.length > 0 ? <Text style={styles.section}>{t('Recents')}</Text> : null}
-                    {recent.map(row)}
-                    {recent.length > 0 && rest.length > 0 ? (
-                      <Text style={styles.section}>{t('Playlists')}</Text>
-                    ) : null}
-                    {rest.map(row)}
-                    {query.trim() && rest.length === 0 ? (
-                      <Text style={styles.none}>{t('No results for “{q}”', { q: query.trim() })}</Text>
-                    ) : null}
-                  </ScrollView>
+                  />
                 )}
               </View>
             </GestureDetector>
