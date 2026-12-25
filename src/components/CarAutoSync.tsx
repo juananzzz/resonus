@@ -7,6 +7,7 @@
  *
  * Renders nothing. On platforms without the native module it is a no-op.
  */
+import { stationArtUrl } from '@/lib/stationArtFile';
 import { useEffect } from 'react';
 
 import { CACHED_COVER, COVER, songCoverUrl, type Song } from '@/api/data';
@@ -83,7 +84,7 @@ function toCarTrack(song: Song, live?: StreamInfo | null): CarTrack {
     title: live?.title ?? song.title ?? undefined,
     artist: live?.artist ?? song.artist ?? undefined,
     album: song.album || undefined,
-    artworkUrl: carArtwork(songCoverUrl(song, COVER.card)),
+    artworkUrl: carArtwork(songCoverUrl(song, COVER.card)) ?? stationArtUrl(song),
     durationMs: Math.round((song.duration ?? 0) * 1000),
   };
 }

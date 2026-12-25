@@ -53,6 +53,7 @@ import { CLIENT_NAME, streamReachable } from '@/api/subsonic';
 // filter and asks each library for its share (the rest of the mix cannot be
 // filtered, see `radioCandidates`), and `coverArtUrl` hands back the file on
 // disk when the album is downloaded instead of an address on the server.
+import { stationArtUrl } from '@/lib/stationArtFile';
 import { CACHED_COVER, COVER, coverArtUrl, getRandomSongs } from '@/api/data';
 import { prefetchLyrics } from '@/hooks/useLyrics';
 import {
@@ -690,7 +691,9 @@ export function artworkUrlFor(song: Song): string | undefined {
   const url = coverArtUrl(song.coverArt ?? (song.url ? undefined : song.albumId), COVER.card);
   // Offline, a cover only in the image cache is no address at all, and the
   // media session throws on what it cannot parse as a URL.
-  return url?.startsWith(CACHED_COVER) ? undefined : url;
+  if (url && !url.startsWith(CACHED_COVER)) return url;
+  // A station with no logo: the drawing the app shows for it.
+  return stationArtUrl(song);
 }
 
 /** How many tracks behind the current one get their covers warmed this way. */

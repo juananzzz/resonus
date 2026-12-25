@@ -8,6 +8,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A station with no logo shows its drawing in the notification, the lock screen, the widget and the car too.
 - Playlist folders: download, play next and add to queue, from the folder's menu.
 - Hungarian translation, by @ScreamingPotato911 (#419).
 - Settings › Appearance: "Cover color" for album pages and "Playlist cover color" for playlists, each on its own.
