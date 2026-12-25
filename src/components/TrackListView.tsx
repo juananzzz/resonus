@@ -791,9 +791,10 @@ export function TrackListView({
   // (which moves no offset, so nothing driven by the offset can follow it)
   // takes it along with the buttons beside it. From there the copy over the
   // bar, sitting on exactly the same spot at the switch. Both on the native
-  // driver, so the swap lands on one frame.
+  // driver. The copy is whole before the other starts to go: a scroll can rest
+  // between the two, and two half-faded circles let the page through.
   const slotOpacity = scrollY.interpolate({
-    inputRange: [behindAt - 1, behindAt],
+    inputRange: [behindAt, behindAt + 1],
     outputRange: [1, 0],
     extrapolate: 'clamp',
   });

@@ -250,9 +250,10 @@ export default function ArtistScreen() {
   });
   // Which circle shows: the actions row's own until the bar reaches it, so
   // Android's overscroll stretch takes it along with the row, then the copy
-  // over the bar, on the same spot at the switch (see TrackListView).
+  // over the bar, on the same spot at the switch and whole before
+  // the other starts to go (see TrackListView).
   const slotOpacity = scrollY.interpolate({
-    inputRange: [behindAt - 1, behindAt],
+    inputRange: [behindAt, behindAt + 1],
     outputRange: [1, 0],
     extrapolate: 'clamp',
   });
