@@ -524,7 +524,7 @@ export default function LoginScreen() {
                             value={apiKey}
                             onValueChange={setApiKey}
                             trackColor={{ false: colors.control, true: colors.accent }}
-                            thumbColor={colors.knob}
+                            thumbColor={apiKey ? colors.knobOn : colors.knob}
                           />
                         </View>
                       ) : null}
@@ -542,7 +542,7 @@ export default function LoginScreen() {
                             value={plainAuth}
                             onValueChange={setPlainAuth}
                             trackColor={{ false: colors.control, true: colors.accent }}
-                            thumbColor={colors.knob}
+                            thumbColor={plainAuth ? colors.knobOn : colors.knob}
                           />
                         </View>
                       ) : null}

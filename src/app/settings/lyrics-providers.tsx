@@ -56,7 +56,7 @@ function ProviderRow({ provider }: { provider: LyricsProvider }) {
         value={provider.enabled}
         onValueChange={(v) => setLyricsProvider(provider.key, v)}
         trackColor={{ false: colors.control, true: accent }}
-        thumbColor={colors.knob}
+        thumbColor={provider.enabled ? colors.knobOn : colors.knob}
       />
     </View>
   );

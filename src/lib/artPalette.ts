@@ -1,25 +1,26 @@
 /**
  * The colours of everything the app draws itself: radio posters, folders, the
  * station's dial. Five that carry it, like inks on an old gig poster, and the
- * ones that go with them. The app's own accent is another matter: that one is
- * whoever uses it who picks.
+ * ones that go with them. The accent starts as the mint, and from
+ * there it is whoever uses the app who picks.
  */
 export const art = {
   navy: '#17324D',
-  cream: '#F6E9CF',
-  mustard: '#F3AE24',
-  brick: '#D94A26',
-  teal: '#2E8B7A',
+  cream: '#F7EAD0',
+  mustard: '#FFB52E',
+  brick: '#E8502A',
+  /** The one the app comes in, as its accent. */
+  mint: '#35C2A5',
 
   // Lighter company, for paper a photo is printed on.
-  rose: '#F0B3A6',
-  tangerine: '#EE8A3A',
-  sage: '#8DB87C',
-  mint: '#3BA896',
-  sky: '#8FC3DB',
-  blue: '#3F6FA8',
-  lilac: '#B9A5DC',
-  sand: '#EFE0C2',
+  teal: '#2E8B7A',
+  rose: '#F6B1A3',
+  tangerine: '#F68E3A',
+  sage: '#93C47D',
+  sky: '#8CCBE8',
+  blue: '#4377BC',
+  lilac: '#BDA5EB',
+  sand: '#F1E1C0',
 
   // Deep, for a background behind something bright, or for writing on paper.
   forest: '#1F5B4C',

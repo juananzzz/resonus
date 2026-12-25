@@ -12,12 +12,15 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Settings › Appearance: "Cover color" for album pages and "Playlist cover color" for playlists, each on its own.
 - Your library: folders to group your playlists in. They stay on the phone.
 - Settings › Appearance: a "Resonus" row of colors for the accent and the background, the same ones the app's drawings use.
+- Settings › Appearance › Accent color: white, which is black in the light theme.
 
 ### Changed
 
 - Saved queues show the song you stopped at and the ones that come next.
 - Stations have square pictures, and a drawing when they have no logo.
 - Artist radios, stations and folders share one set of colors.
+- New installs have Settings in the bar at the bottom.
+- New installs start with a mint accent color. Yours stays as it is, and the green is still in Settings › Appearance › Accent color.
 - Home: "Recently played songs" is a list of songs again, so it no longer looks like a row of albums.
 - Albums and playlists open without the cover's color at the top. Turn it back on in Settings › Appearance › Album pages and Lists.
 

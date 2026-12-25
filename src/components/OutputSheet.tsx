@@ -35,7 +35,7 @@ import {
   useUpnp,
   type UpnpDevice,
 } from '@/store/upnp';
-import { colors, fontSize, spacing, themed } from '@/theme';
+import { colors, fontSize, markedText, spacing, themed } from '@/theme';
 
 /**
  * One output. The tick and the accent name the one that is playing, which is
@@ -63,7 +63,7 @@ function Row({
       onPress={onPress}
     >
       {icon}
-      <Text style={[styles.actionText, active && { color: colors.accent }]} numberOfLines={1}>
+      <Text style={[styles.actionText, active && markedText()]} numberOfLines={1}>
         {label}
       </Text>
       <View style={styles.trailing}>

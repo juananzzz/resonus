@@ -15,7 +15,7 @@ import { useT } from '@/i18n';
 import { useAuthStore } from '@/store/auth';
 import { useDownloads } from '@/store/downloads';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, lineHeight, radius, spacing, themed, useTheme } from '@/theme';
+import { colors, fontSize, markedText, lineHeight, radius, spacing, themed, useTheme } from '@/theme';
 import { bump } from '@/lib/perfLog';
 import { Cover, useCoverRadius } from './Cover';
 import { ExplicitBadge, useExplicitBadge } from './ExplicitBadge';
@@ -83,7 +83,7 @@ export const SongCard = memo(function SongCard({
           <View style={[styles.veil, { width, height: width, borderRadius: corner }]} />
         ) : null}
       </View>
-      <Text style={[styles.title, isCurrent && { color: accent }]} numberOfLines={1}>
+      <Text style={[styles.title, isCurrent && markedText()]} numberOfLines={1}>
         {song.title}
       </Text>
       {explicit || song.artist ? (

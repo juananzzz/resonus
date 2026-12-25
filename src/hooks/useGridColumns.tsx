@@ -25,7 +25,7 @@ import {
   type GridKey,
   type ListLayout,
 } from '@/store/settings';
-import { colors, fontSize, spacing, themed, useTheme } from '@/theme';
+import { colors, fontSize, markedText, spacing, themed, useTheme } from '@/theme';
 
 /**
  * For a screen that can also be drawn as rows. Given one, the menu carries the
@@ -75,7 +75,7 @@ const GridSheet = memo(function GridSheet({
       style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
       onPress={pick}
     >
-      <Text style={[styles.actionText, active && { color: colors.accent }]}>{label}</Text>
+      <Text style={[styles.actionText, active && markedText()]}>{label}</Text>
       {active ? (
         <Icon
           name="checkmark"

@@ -56,7 +56,7 @@ import { usePlaylistPicker } from '@/store/playlistPicker';
 import { useSavedQueues } from '@/store/savedQueues';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
+import { colors, fontSize, markedText, radius, spacing, themed, useTheme, tracking } from '@/theme';
 
 function SectionHeader({ title, gap }: { title: string; gap?: boolean }) {
   return <Text style={[styles.sectionHeader, gap && styles.sectionGap]}>{title}</Text>;
@@ -141,7 +141,7 @@ const QueueRow = memo(function QueueRow({
           </View>
         ) : null}
         <View style={styles.info}>
-          <Text style={[styles.title, current && { color: colors.accent }]} numberOfLines={1}>
+          <Text style={[styles.title, current && markedText()]} numberOfLines={1}>
             {item.title}
           </Text>
           {jamBy ? (

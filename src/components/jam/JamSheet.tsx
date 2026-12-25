@@ -232,7 +232,7 @@ function RuleList({ value, onChange }: { value: JamOptions; onChange: (v: Partia
           value={value.open}
           onValueChange={(open) => onChange({ open })}
           trackColor={{ false: colors.control, true: colors.accent }}
-          thumbColor={colors.knob}
+          thumbColor={value.open ? colors.knobOn : colors.knob}
         />
       </Pressable>
     </>

@@ -24,7 +24,7 @@ import { currentSong, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
 import { cacheBytes, useSongCache } from '@/store/songCache';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, spacing, themed, tracking, useTheme } from '@/theme';
+import { colors, fontSize, markedText, spacing, themed, tracking, useTheme } from '@/theme';
 
 function shortDate(at: number, lang: string): string {
   const d = new Date(at);
@@ -128,7 +128,7 @@ export default function CachedSongsScreen() {
                 ) : null}
                 <View style={styles.info}>
                   <Text
-                    style={[styles.title, current && { color: colors.accent }]}
+                    style={[styles.title, current && markedText()]}
                     numberOfLines={1}
                   >
                     {item.song.title}

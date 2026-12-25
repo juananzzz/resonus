@@ -24,9 +24,13 @@ import { Appearance, AppState, Platform } from 'react-native';
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
 import { setTextScale } from '@/lib/appFont';
+import { art } from '@/lib/artPalette';
 
-/** Default accent (Spotify green). */
-export const DEFAULT_ACCENT = '#1DB954';
+/** The accent the app comes in. */
+export const DEFAULT_ACCENT: string = art.mint;
+
+/** No colour at all: white, and black in the light appearance. */
+export const PLAIN_ACCENT = '#FFFFFF';
 
 /** The two appearances. Dark is what the app has always looked like. */
 export type ThemeMode = 'dark' | 'light';
@@ -85,6 +89,11 @@ export interface Palette {
   textTime: string;
   /** The accent, for fills (play button, active dot, switch track). */
   accent: string;
+  /** The accent is black or white, so it says nothing by colour: what only the
+   *  accent marks needs something else too (see `markedText` and `OnDot`). */
+  accentPlain: boolean;
+  /** The knob of a switch that is on. */
+  knobOn: string;
   /** The accent while pressed. */
   accentPressed: string;
   /**
@@ -94,7 +103,7 @@ export interface Palette {
    */
   accentVivid: string;
   /**
-   * The app's own green, independent of whatever accent is picked. The login
+   * The app's own mint, independent of whatever accent is picked. The login
    * screen uses it, because there the accent may still be the one belonging to
    * a profile that is not open yet. Darkened for the light appearance by the
    * same rule as the accent.
@@ -174,7 +183,7 @@ export interface Palette {
 /** The colours each appearance sets; the accent-derived ones come from `rebuild`. */
 type BasePalette = Omit<
   Palette,
-  'accent' | 'accentPressed' | 'accentVivid' | 'onAccent' | 'brand' | 'page' | 'card' | 'cardHighlight'
+  'accent' | 'accentPlain' | 'knobOn' | 'accentPressed' | 'accentVivid' | 'onAccent' | 'brand' | 'page' | 'card' | 'cardHighlight'
 >;
 
 /** The dark appearance, on greys with a touch of blue: a neutral grey reads flat. */
@@ -582,6 +591,8 @@ export const colors: Palette = {
   card: DARK.surface,
   cardHighlight: DARK.surfaceHighlight,
   accent: DEFAULT_ACCENT,
+  accentPlain: false,
+  knobOn: DARK.knob,
   accentPressed: darken(DEFAULT_ACCENT),
   accentVivid: DEFAULT_ACCENT,
   brand: DEFAULT_ACCENT,
@@ -634,7 +645,8 @@ function rebuild(): void {
   // a palette colour is already fine as picked, and a dark custom one is
   // lifted. `onAccent` follows from that: black on the vivid accent, white on
   // the darkened one.
-  const accent = readableOn(picked, light ? LIGHT.background : base.background);
+  const plain = picked.toUpperCase() === PLAIN_ACCENT;
+  const accent = plain ? base.text : readableOn(picked, light ? LIGHT.background : base.background);
   Object.assign(colors, base, backdrop ? overBackdrop(base, light) : {
     page: base.background,
     card: base.surface,
@@ -643,6 +655,8 @@ function rebuild(): void {
     // See `playerPlain`: the page itself under the dark appearances.
     playerPlain: light ? base.playerPlain : base.background,
     accent,
+    accentPlain: plain,
+    knobOn: plain && !light ? '#6B6E78' : base.knob,
     accentPressed: darken(accent),
     accentVivid: picked,
     brand: light ? readableOn(DEFAULT_ACCENT, LIGHT.background) : DEFAULT_ACCENT,
@@ -650,6 +664,11 @@ function rebuild(): void {
   });
   version += 1;
   for (const listener of listeners) listener();
+}
+
+/** How a title says it is the one playing, or a choice the one taken. */
+export function markedText(): TextStyle {
+  return colors.accentPlain ? { color: colors.accent, fontWeight: '700' } : { color: colors.accent };
 }
 
 /** Hot-swaps both accents (accent + its "pressed" variant). Both at once, so

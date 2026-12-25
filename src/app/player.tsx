@@ -4,6 +4,7 @@ import { inkOnArtwork } from '@/lib/artworkColors';
 import { playerArtworkLayout } from '@/lib/artworkLayout';
 import { useArtworkAnimationAllowed } from '@/hooks/useArtworkMotionAllowed';
 import Icon from '@/components/Icon';
+import { OnDot } from '@/components/OnDot';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -265,6 +266,7 @@ function SleepButton({ onPress, color }: { onPress: () => void; color: string })
       style={styles.bottomButton}
     >
       <Icon name="moon-outline" size={26} color={on ? colors.accent : color} />
+      <OnDot on={on} />
       {endsAt ? (
         <Text style={styles.speedText}>
           {`${Math.max(1, Math.ceil((endsAt - Date.now()) / 60_000))}′`}
@@ -1271,6 +1273,7 @@ export default function PlayerScreen() {
             style={styles.bottomButton}
           >
             <Icon name="people-outline" size={26} color={jamRole === 'off' ? ink : colors.accent} />
+            <OnDot on={jamRole !== 'off'} />
           </Pressable>
         ) : null;
       case 'queue':
@@ -1816,6 +1819,7 @@ export default function PlayerScreen() {
                     size={26}
                     color={shuffle ? colors.accent : ink}
                   />
+                  <OnDot on={shuffle} />
                 </Pressable>
                 <Pressable
                   hitSlop={10}
@@ -1947,6 +1951,7 @@ export default function PlayerScreen() {
                     size={26}
                     color={repeatActive ? colors.accent : ink}
                   />
+                  <OnDot on={repeatActive} />
                 </Pressable>
               </>
             )}

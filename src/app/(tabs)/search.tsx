@@ -43,7 +43,7 @@ import { useSettings } from '@/store/settings';
 import { commaArtists } from '@/lib/artistSeparators';
 import { matches } from '@/lib/librarySort';
 import { useAccent } from '@/hooks/useAccent';
-import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, markedText, radius, spacing, themed, useTheme, tracking } from '@/theme';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { centredPadding, columnsFor, useScreenSize } from '@/hooks/useScreenSize';
 
@@ -587,7 +587,7 @@ export default function SearchScreen() {
                 />
                 <View style={styles.recentInfo}>
                   <Text
-                    style={[styles.recentTitle, playing?.id === r.id && { color: colors.accent }]}
+                    style={[styles.recentTitle, playing?.id === r.id && markedText()]}
                     numberOfLines={1}
                   >
                     {r.name}

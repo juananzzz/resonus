@@ -25,7 +25,7 @@ import { useSettings, type SwipeAction } from '@/store/settings';
 import { haptic } from '@/lib/haptics';
 import { useToast } from '@/store/toast';
 import { useT } from '@/i18n';
-import { colors, DIM_OPACITY, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+import { colors, DIM_OPACITY, fontSize, markedText, radius, spacing, themed, useTheme } from '@/theme';
 import { Cover, useCoverRadius } from './Cover';
 import { usePressFeedback } from '@/hooks/usePressFeedback';
 import { bump } from '@/lib/perfLog';
@@ -360,7 +360,7 @@ function TrackRowBase({
 
       <View style={styles.info}>
         <Text
-          style={[styles.title, isCurrent && { color: colors.accent }]}
+          style={[styles.title, isCurrent && markedText()]}
           // An episode's title is a sentence, so it gets the two lines it needs;
           // a track's is short and stays on one.
           numberOfLines={episode ? 2 : 1}

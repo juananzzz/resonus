@@ -20,6 +20,7 @@ import { pickBackdrop } from '@/lib/backdrop';
 import { importCustomFont, removeCustomFontFiles } from '@/lib/customFont';
 import { systemAccentAvailable } from '@/lib/materialYou';
 import {
+  ACCENT_CHOICES,
   ACCENT_OPTIONS,
   APP_FONT_LABELS,
   ART_DEEP_OPTIONS,
@@ -38,6 +39,7 @@ import {
   BACKGROUND_TINTS,
   fontSize,
   groundOf,
+  PLAIN_ACCENT,
   radius,
   spacing,
   themed,
@@ -449,8 +451,10 @@ export function AccentSettings() {
         ) : null}
         <Text style={styles.subLabel}>{t('Palette')}</Text>
         <Swatches
+          options={ACCENT_CHOICES}
           value={accent}
           onPick={(hex) => setAccentColor(hex, mode)}
+          paint={(hex) => (hex === PLAIN_ACCENT && mode === 'light' ? '#000000' : hex)}
           disabled={usingSystem}
         />
         <Text style={[styles.subLabel, styles.secondSubLabel]}>Resonus</Text>

@@ -25,6 +25,7 @@ import {
   applyThemePreference,
   applyThemeSchedule,
   DEFAULT_ACCENT,
+  PLAIN_ACCENT,
   isThemePreference,
   type BackgroundTint,
   type BorderStyle,
@@ -38,10 +39,10 @@ import { profileScopeId, useAuthStore } from './auth';
 // excessively when it sees any `.value` inside an inline style, even if it's
 // not a shared value. Using `color` avoids that false positive in the Theme
 // picker.
-/** Selectable accent colors (same vibrant palette; green by default). */
+/** Selectable accent colors (same vibrant palette; the default is in `ART_OPTIONS`). */
 export const ACCENT_OPTIONS: { name: string; color: string }[] = [
-  // Sorted by hue (rainbow), with the default green first.
-  { name: 'Green', color: DEFAULT_ACCENT },
+  // Sorted by hue (rainbow), from the green the app used to come in.
+  { name: 'Green', color: '#1DB954' },
   { name: 'Teal', color: '#1FC7B6' },
   { name: 'Cyan', color: '#2CC4E0' },
   { name: 'Blue', color: '#4E9BF5' },
@@ -58,10 +59,13 @@ export const ACCENT_OPTIONS: { name: string; color: string }[] = [
   { name: 'Gray', color: '#C3C8D2' },
 ];
 
+/** The palette, plus no colour at all, which only an accent can be. */
+export const ACCENT_CHOICES = [{ name: 'White', color: PLAIN_ACCENT }, ...ACCENT_OPTIONS];
+
 /** The app's own colours (see `artPalette`), the bright ones. */
 export const ART_OPTIONS: { name: string; color: string }[] = [
-  { name: 'Teal', color: art.teal },
   { name: 'Mint', color: art.mint },
+  { name: 'Teal', color: art.teal },
   { name: 'Sky', color: art.sky },
   { name: 'Lilac', color: art.lilac },
   { name: 'Rose', color: art.rose },
@@ -738,9 +742,7 @@ export const DEFAULT_BOTTOM_TABS: BottomTab[] = [
   { key: 'search', enabled: true },
   { key: 'explore', enabled: true },
   { key: 'library', enabled: true },
-  // Settings, for whoever goes there often enough to want it one tap away. Off:
-  // the gear on Home already leads there.
-  { key: 'options', enabled: false },
+  { key: 'options', enabled: true },
   // Explore's sections, for whoever wants one a tap away. Off: Explore has them all.
   { key: 'browse-albums', enabled: false },
   { key: 'browse-artists', enabled: false },

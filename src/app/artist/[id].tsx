@@ -1,6 +1,7 @@
 /** Artist detail, Spotify-style: large header, actions, sections. */
 import { DownloadButton, DownloadMeta } from '@/components/HeaderDownload';
 import Icon from '@/components/Icon';
+import { OnDot } from '@/components/OnDot';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -670,7 +671,10 @@ export default function ArtistScreen() {
             {shuffling ? (
               <ActivityIndicator size="small" color={colors.text} />
             ) : (
-              <Icon name="shuffle" size={26} color={shuffleActive ? colors.accent : colors.text} />
+              <>
+                <Icon name="shuffle" size={26} color={shuffleActive ? colors.accent : colors.text} />
+                <OnDot on={shuffleActive} />
+              </>
             )}
           </Pressable>
           {/* What the button does while it is still in the header: laid out

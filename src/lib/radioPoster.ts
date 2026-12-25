@@ -20,7 +20,7 @@ export const POSTER_INKS: readonly PosterInks[] = [
   { paper: art.tangerine, ink: art.bark },
   { paper: art.lilac, ink: art.navy },
   { paper: art.sage, ink: art.ink },
-  { paper: art.sand, ink: art.brick },
+  { paper: art.sand, ink: art.wine },
   { paper: art.sky, ink: art.navy },
 ];
 

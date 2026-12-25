@@ -75,7 +75,7 @@ import { useSettings, type LibrarySort } from '@/store/settings';
 import { useAccent } from '@/hooks/useAccent';
 import { episodeUnavailable } from '@/hooks/useEpisodeUnavailable';
 import { useToast } from '@/store/toast';
-import { CHIP_PAD_H, CHIP_PAD_V, colors, DIM_OPACITY, fontSize, lineHeight, radius, spacing, themed, useTheme, tracking } from '@/theme';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, DIM_OPACITY, fontSize, markedText, lineHeight, radius, spacing, themed, useTheme, tracking } from '@/theme';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { columnsFor, useListPadding, useScreenSize } from '@/hooks/useScreenSize';
 import { listPerf } from '@/lib/listPerf';
@@ -194,7 +194,7 @@ function SortSheet({ visible, onClose }: { visible: boolean; onClose: () => void
                   close();
                 }}
               >
-                <Text style={[styles.sheetRowText, active && { color: colors.accent }]}>
+                <Text style={[styles.sheetRowText, active && markedText()]}>
                   {t(SORT_LABELS[key])}
                 </Text>
                 {active ? (

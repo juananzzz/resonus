@@ -31,7 +31,7 @@ import { useAccent } from '@/hooks/useAccent';
 import { useT } from '@/i18n';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { CONTENT_MAX_WIDTH } from '@/hooks/useScreenSize';
-import { colors, fontSize, radius, spacing, themed, tracking } from '@/theme';
+import { colors, fontSize, markedText, radius, spacing, themed, tracking } from '@/theme';
 import { BackChevron } from './BackChevron';
 
 /**
@@ -496,7 +496,7 @@ export function SelectList<T extends string | number | boolean>({
                       if (!isActive) onChange(opt.value);
                     }}
                   >
-                    <Text style={[settingsStyles.menuItemText, isActive && { color: accent }]}>
+                    <Text style={[settingsStyles.menuItemText, isActive && markedText()]}>
                       {opt.label}
                     </Text>
                     {isActive ? <Icon name="checkmark" size={18} color={accent} /> : null}
@@ -816,7 +816,7 @@ export function SwitchList({
             onValueChange={opt.onChange}
             disabled={opt.disabled}
             trackColor={{ false: colors.control, true: accent }}
-            thumbColor={colors.knob}
+            thumbColor={opt.value ? colors.knobOn : colors.knob}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           />

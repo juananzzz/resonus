@@ -39,7 +39,7 @@ import { useAuthStore } from '@/store/auth';
 import { MAX_PINS, usePins } from '@/store/pins';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, SCREEN_BOTTOM_PADDING, spacing, themed, useTheme, tracking } from '@/theme';
+import { colors, fontSize, markedText, SCREEN_BOTTOM_PADDING, spacing, themed, useTheme, tracking } from '@/theme';
 import { BackChevron } from '@/components/BackChevron';
 import { BrowseFrame, useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
 import { SearchBox } from '@/components/SearchBox';
@@ -267,7 +267,7 @@ export function RadioBrowser({ embedded, actionRef, searchOpen }: BrowserProps) 
                       />
                     ) : null}
                     <Text
-                      style={[styles.rowTitle, playing && { color: colors.accent }]}
+                      style={[styles.rowTitle, playing && markedText()]}
                       numberOfLines={1}
                     >
                       {item.name}

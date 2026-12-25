@@ -206,7 +206,7 @@ export function PlaylistEditSheet({
                   value={isPublic}
                   onValueChange={setIsPublic}
                   trackColor={{ true: colors.accent, false: colors.control }}
-                  thumbColor={colors.knob}
+                  thumbColor={isPublic ? colors.knobOn : colors.knob}
                 />
               </Pressable>
             )}

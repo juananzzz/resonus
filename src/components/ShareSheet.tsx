@@ -196,7 +196,7 @@ export function GlobalShareSheet() {
                   value={downloads}
                   onValueChange={setDownloads}
                   trackColor={{ false: colors.control, true: accent }}
-                  thumbColor={colors.knob}
+                  thumbColor={downloads ? colors.knobOn : colors.knob}
                 />
               </Pressable>
               {/* What the songs are converted to on the way out (#276).
