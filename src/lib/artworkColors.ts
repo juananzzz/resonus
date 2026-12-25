@@ -13,3 +13,10 @@ export function readableArtworkColor(hex: string, mode: 'light' | 'dark'): strin
   }
   return '#' + result.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
 }
+
+/** Text and icons over a colour taken as it is from a cover: dark on a light one. */
+export function inkOnArtwork(hex: string): string {
+  if (!/^#[\da-f]{6}$/i.test(hex)) return '#ffffff';
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 > 155 ? '#171717' : '#ffffff';
+}

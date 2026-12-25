@@ -13,6 +13,7 @@
  * screen has neither. The song is the one playing, or a stand-in.
  */
 import { ABSTRACT_ART, abstractArtAt } from '@/lib/abstractArt';
+import { inkOnArtwork } from '@/lib/artworkColors';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import type { Song } from '@/api/subsonic';
@@ -34,10 +35,12 @@ import { useQuery } from '@tanstack/react-query';
 import { CACHED_COVER, COVER, coverArtUrl, getAlbum, getAlbumList, getArtistInfo, getRandomSongs, songCoverUrl } from '@/api/data';
 import { useLyricsLineStyle } from '@/components/LyricsCard';
 import { FRAMELESS, useFrameless, useInZoom, useZoneReport, ZoomStage } from '@/components/PreviewZoom';
+import { BleedFades } from '@/components/BleedArtwork';
 import { StyledCover } from '@/components/StyledCover';
 import { MarqueeText } from '@/components/MarqueeText';
 import { useBarBlur } from '@/components/BarBlur';
 import Icon from '@/components/Icon';
+import { useArtworkEdgeColor } from '@/hooks/useArtworkEdgeColor';
 import { useDominantColor } from '@/hooks/useDominantColor';
 import { useLyrics } from '@/hooks/useLyrics';
 import { useT } from '@/i18n';
@@ -47,7 +50,7 @@ import { useAuthStore } from '@/store/auth';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useSavedQueues } from '@/store/savedQueues';
 import { type PlayerButtonKey, useSettings } from '@/store/settings';
-import { colors, fontSize, PILL_RADIUS, radius, spacing, themed, useTheme } from '@/theme';
+import { colors, fontSize, PILL_RADIUS, radius, spacing, themed, transparentOf, useTheme } from '@/theme';
 import { useAccent } from '@/hooks/useAccent';
 
 /** A phone, in points: the previews are drawn at this size and then scaled. */
@@ -55,6 +58,8 @@ export const PHONE_W = 392;
 export const PHONE_H = 850;
 /** The status bar the real screen keeps clear of. */
 const STATUS_H = 36;
+/** The header's own height: its padding and its 40-point buttons. */
+const BLEED_TOP = STATUS_H + 2 * spacing.md + 40;
 /** The cover's width on the player: the screen less its side margins. */
 const COVER_SIZE = PHONE_W - 2 * spacing.xl;
 
@@ -439,7 +444,14 @@ function PlayerScreen(zones: ZoneProps) {
   const mayBleed = fullBleed || animatedMode === 'fullBleed';
   const colorSource = song ? songCoverUrl(song, mayBleed ? COVER.full : COVER.card) : cover;
   const dominant = usePreviewTint(colorSource, background === 'color' || fullBleed || coverStyle === 'cassette');
-  const base = background === 'color' || fullBleed ? dominant : colors.background;
+  // As the player: the cover hangs under the header, between the colours of its own edges.
+  const bleeds = fullBleed && !!cover;
+  const edgeSource = bleeds && typeof colorSource === 'string' ? colorSource : undefined;
+  const bottomEdge = useArtworkEdgeColor(edgeSource);
+  const topEdge = useArtworkEdgeColor(edgeSource, 'top', true);
+  const bleedTop = edgeSource ? topEdge : dominant;
+  const base = bleeds ? (edgeSource ? bottomEdge : dominant) : background === 'color' || fullBleed ? dominant : colors.background;
+  const headerInk = bleeds ? inkOnArtwork(bleedTop) : colors.text;
   const [coverRoom, setCoverRoom] = useState(COVER_SIZE);
   const coverSize = Math.max(120, Math.min(COVER_SIZE, coverRoom));
 
@@ -471,10 +483,16 @@ function PlayerScreen(zones: ZoneProps) {
         </>
       ) : null}
       {fullBleed && cover ? (
-        <Image source={source(cover)} style={styles.bleed} contentFit="cover" />
+        <>
+          <View style={[styles.bleedBand, { backgroundColor: bleedTop }]} />
+          <View style={styles.bleed}>
+            <Image source={source(cover)} style={StyleSheet.absoluteFill} contentFit={fitCover ? 'contain' : 'cover'} />
+            <BleedFades height={PHONE_W} color={base} topColor={bleedTop} />
+          </View>
+        </>
       ) : null}
       <LinearGradient
-        colors={[colors.background + '00', colors.background + 'B3']}
+        colors={bleeds ? [transparentOf(base), base] : [colors.background + '00', colors.background + 'B3']}
         locations={[0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -484,14 +502,14 @@ function PlayerScreen(zones: ZoneProps) {
       <Zone id="header" zones={zones} style={styles.topBar}>
         <Flash on={region === 'swap'} nonce={nonce} />
         <View style={styles.circle}>
-          <Icon name="chevron-down" size={28} color={colors.text} />
+          <Icon name="chevron-down" size={28} color={headerInk} />
         </View>
         <View style={styles.topTitleWrap}>
-          <Text style={styles.topLabel}>{t('PLAYING FROM')}</Text>
-          <Text style={styles.topSource} numberOfLines={1}>{song?.album ?? t('Album')}</Text>
+          <Text style={[styles.topLabel, { color: headerInk }]}>{t('PLAYING FROM')}</Text>
+          <Text style={[styles.topSource, { color: headerInk }]} numberOfLines={1}>{song?.album ?? t('Album')}</Text>
         </View>
         <View style={styles.circle}>
-          <Icon name={swap ? 'heart-outline' : 'ellipsis-horizontal'} size={swap ? 24 : 22} color={colors.text} />
+          <Icon name={swap ? 'heart-outline' : 'ellipsis-horizontal'} size={swap ? 24 : 22} color={headerInk} />
         </View>
       </Zone>
 
@@ -956,7 +974,8 @@ const styles = themed((colors) => ({
     overflow: 'hidden',
     paddingTop: STATUS_H,
   },
-  bleed: { position: 'absolute', top: 0, left: 0, width: PHONE_W, height: PHONE_W },
+  bleedBand: { position: 'absolute', top: 0, left: 0, width: PHONE_W, height: BLEED_TOP },
+  bleed: { position: 'absolute', top: BLEED_TOP, left: 0, width: PHONE_W, height: PHONE_W },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',

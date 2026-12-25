@@ -18,6 +18,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Removing the local profile while you are in it signs you out of it.
 - Downloads count over the whole list, not only over the songs that were missing.
+- Full-bleed artwork in the player: no grey flash between songs, softer edges, and the title and the status bar always readable.
+- Full-bleed artwork in the player: covers that are not square fill the width, unless "Fit cover art" is on.
+- Settings: the player preview shows the full-bleed cover as the player does.
 
 ## [0.8.14] - 2026-12-24
 
