@@ -324,5 +324,7 @@ describe('What a saved queue is called', () => {
   it('tells two of the same list apart by the song, without repeating the name', () => {
     assert.equal(queueDetail(make('@@favorites', 1), 'Favorites', '2 songs'), 'Two · 2 songs');
     assert.equal(queueDetail(make(null, 1), 'Two', '2 songs'), '2 songs');
+    const arabic = { index: 0, queue: [{ id: 'a', title: '\u0641\u064a\u0643' }] } as never;
+    assert.equal(queueDetail(arabic, 'Favorites', '2 songs'), '\u2068\u0641\u064a\u0643\u2069 · 2 songs');
   });
 });

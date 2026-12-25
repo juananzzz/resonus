@@ -1,9 +1,7 @@
 /**
- * One radio: what its Home card opens, in the shape its siblings use - the
- * picture edge to edge from the very top of the display, artwork only (the
- * name lives in the title underneath); the radio's colour fading out
- * of it under the title and the buttons; the tracks below; and a short set
- * of suggestions at their foot.
+ * One radio: what its Home card opens, in the shape of an album: the card's
+ * own poster for a cover, its colour behind it, the tracks below, and a short
+ * set of suggestions at their foot.
  *
  * The definition comes from what Home saved when it has it, and is built
  * here when it doesn't (a deep link, or the section turned off). Its list is
@@ -18,11 +16,10 @@ import { View } from 'react-native';
 import { getArtist } from '@/api/data';
 import { AlbumRowsSkeleton } from '@/components/AlbumRowsSkeleton';
 import { Message } from '@/components/Message';
-import { RadioHeader, radioPage, useRadioInks } from '@/components/RadioCard';
+import { RadioPoster, radioPage, useRadioInks } from '@/components/RadioCard';
 import { openRadioMenu } from '@/components/RadioMenuSheet';
 import { SuggestedTracks } from '@/components/SuggestedTracks';
 import { TrackListView } from '@/components/TrackListView';
-import { useScreenSize } from '@/hooks/useScreenSize';
 import { songsLabel, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { buildRadioDef, radioShown, radioTracks, radioWanted } from '@/lib/radioBuild';
@@ -31,7 +28,7 @@ import { useRadios, type RadioDef } from '@/store/radios';
 import { useUnwantedKey } from '@/store/ratings';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { themed, useTheme, useThemeMode } from '@/theme';
+import { radius, themed, useTheme, useThemeMode } from '@/theme';
 
 /** Fisher–Yates, so shuffle plays this radio's own list in another order
  *  (the queue shows exactly what is playing, which a mode flag wouldn't). */
@@ -48,7 +45,6 @@ export default function ArtistRadioScreen() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
-  const { width } = useScreenSize();
   // The colour was read in whichever appearance the radio was built under;
   // the header takes it in this one, as an album's does.
   const mode = useThemeMode();
@@ -121,11 +117,6 @@ export default function ArtistRadioScreen() {
     .slice(0, 3)
     .map((a) => a.name)
     .join(', ');
-  // The picture takes the top of the display: 80% of its width, which the
-  // list clamps so it always ends a little above where a square cover would
-  // have, on any screen there is.
-  const coverH = Math.round(width * 0.8);
-
   const play = (index: number, opts?: { shuffled?: boolean }) => {
     if (tracks.length === 0) return;
     haptic('medium');
@@ -154,15 +145,13 @@ export default function ArtistRadioScreen() {
       songs={tracks}
       currentId={playing?.id}
       showArtwork={showListArtwork}
-      wideCover={{
-        height: coverH,
-        render: (w, h) =>
-          shown ? (
-            <RadioHeader def={shown} width={w} height={h} />
-          ) : (
-            <View style={[styles.placeholder, { width: w, height: h }]} />
-          ),
-      }}
+      renderCover={(size) =>
+        shown ? (
+          <RadioPoster def={shown} width={size} />
+        ) : (
+          <View style={[styles.placeholder, { width: size, height: size }]} />
+        )
+      }
       emptyState={emptyState}
       footer={
         tracks.length > 0 && shown ? (
@@ -187,5 +176,6 @@ export default function ArtistRadioScreen() {
 const styles = themed((t) => ({
   placeholder: {
     backgroundColor: t.surface,
+    borderRadius: radius.md,
   },
 }));

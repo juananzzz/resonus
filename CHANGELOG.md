@@ -17,6 +17,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- An artist radio opens with the same poster as its card on Home.
 - Stations: a grid or rows, from the button at the top, each one with a color of its own when it has no logo.
 - Favorites and the genre cards use the app's own colors.
 - Playlist folders look like folders, each with a color of its own.

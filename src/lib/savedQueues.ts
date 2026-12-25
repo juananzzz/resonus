@@ -312,7 +312,9 @@ export function queueName(entry: SavedQueueEntry, t: (key: 'Favorites' | 'Histor
  *  same list apart, and how many there are. */
 export function queueDetail(entry: SavedQueueEntry, name: string, count: string): string {
   const song = heardAt(entry)?.title;
-  return song && song !== name ? `${song} · ${count}` : count;
+  if (!song || song === name) return count;
+  // An Arabic or Hebrew title is kept apart, or it turns the whole line round.
+  return `${/[\u0590-\u08ff]/.test(song) ? `\u2068${song}\u2069` : song} · ${count}`;
 }
 
 /**

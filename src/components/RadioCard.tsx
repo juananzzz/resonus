@@ -1,12 +1,10 @@
 /** Radio card for the Home shelf: the radio's picture, its name and who
  *  else plays in it underneath. */
-import { LinearGradient } from 'expo-linear-gradient';
 import { Link } from 'expo-router';
 import { memo, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Cover } from './Cover';
-import { COVER } from '@/api/data';
 import { songsLabel, useT } from '@/i18n';
 import { useAccent } from '@/hooks/useAccent';
 import { haptic } from '@/lib/haptics';
@@ -79,9 +77,10 @@ function PrintedPhoto({
  * The radio's picture, like a gig poster in two inks: the name as large as it
  * goes, the seed's photo in the bottom right corner and RADIO beside it.
  */
-function RadioPoster({ def, width }: { def: RadioDef; width: number }) {
+export function RadioPoster({ def, width }: { def: RadioDef; width: number }) {
   const { paper, ink } = useRadioInks(def.seed.id);
   const pad = Math.round(width * 0.05);
+  const kicker = Math.round(width * 0.067);
   const name = posterName(def.seed.name, width - pad * 2, width * 0.37);
   return (
     <View style={[styles.poster, { width, height: width, backgroundColor: paper }]}>
@@ -119,7 +118,7 @@ function RadioPoster({ def, width }: { def: RadioDef; width: number }) {
           </Text>
         ))}
       </View>
-      <Text allowFontScaling={false} style={[styles.kicker, { color: ink, left: pad, bottom: pad }]}>
+      <Text allowFontScaling={false} style={[styles.kicker, { color: ink, left: pad, bottom: pad, fontSize: kicker, lineHeight: kicker * 1.2 }]}>
         RADIO
       </Text>
     </View>
@@ -129,36 +128,12 @@ function RadioPoster({ def, width }: { def: RadioDef; width: number }) {
 /** Height of a line's own box, in ems: room for an accent on a capital. */
 const NAME_BOX = 1.2;
 
-/** The page under a radio's header: its paper, deep enough in the dark theme
- *  for the grey text on it, which the yellow and the pink were not. */
+/** The colour behind a radio's poster: its paper, deep enough in the dark theme
+ *  for the grey text on it. The sand one goes almost grey, or it is mud. */
 export function radioPage(paper: string, mode: ThemeMode): string {
   if (mode === 'light') return tintForMode(paper, mode, true);
-  const [h, s] = toHsl(paper);
-  return hslToHex(h, Math.min(s, 60), 18);
-}
-
-/** The radio screen's header: the poster's photo from edge to edge in the
- *  same ink, melting into the page. The name is in the title under it. */
-export function RadioHeader({ def, width, height }: { def: RadioDef; width: number; height: number }) {
-  const mode = useThemeMode();
-  const { paper } = useRadioInks(def.seed.id);
-  const page = radioPage(paper, mode);
-  return (
-    <View style={{ width, height, overflow: 'hidden', backgroundColor: paper }}>
-      <PrintedPhoto uri={collageCovers(def, COVER.full)[0]} paper={paper} width={width} height={height} />
-      {/* For the bar's buttons, which are dark in the light theme. */}
-      <LinearGradient
-        colors={mode === 'light' ? [`${page}E6`, `${page}00`] : ['rgba(0,0,0,0.35)', 'rgba(0,0,0,0)']}
-        locations={mode === 'light' ? [0.1, 0.5] : [0, 0.4]}
-        style={StyleSheet.absoluteFill}
-      />
-      <LinearGradient
-        colors={[`${page}00`, page]}
-        locations={[0.55, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-    </View>
-  );
+  const [h, s, l] = toHsl(paper);
+  return hslToHex(h, l > 80 ? 12 : Math.min(s, 60), 22);
 }
 
 export const RadioCard = memo(function RadioCard({
@@ -235,5 +210,5 @@ const styles = themed((t) => ({
   print: { mixBlendMode: 'multiply' },
   lift: { mixBlendMode: 'screen', opacity: 0.14 },
   name: { fontWeight: '900', includeFontPadding: false },
-  kicker: { position: 'absolute', fontSize: 10, lineHeight: 12, fontWeight: '800' },
+  kicker: { position: 'absolute', fontWeight: '800' },
 }));
