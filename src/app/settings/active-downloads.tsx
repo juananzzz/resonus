@@ -53,7 +53,7 @@ function JobRow({ job }: { job: DownloadJob }) {
 
   const items: { id: string; title?: string }[] = job.episodes ?? job.songs;
   const title =
-    job.title ?? (job.key === 'favorites' ? t('Favorites') : songsLabel(items.length, lang));
+    job.title ?? (job.key === 'favorites' ? t('Favorites') : songsLabel(job.total ?? items.length, lang));
   const href = hrefOf(job.key);
   const onData = cellular && (wifiOnly || !!job.wifiOnly);
   const status = job.failed

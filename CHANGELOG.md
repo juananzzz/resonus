@@ -17,6 +17,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Removing the local profile while you are in it signs you out of it.
+- Downloads count over the whole list, not only over the songs that were missing.
 
 ## [0.8.14] - 2026-12-24
 

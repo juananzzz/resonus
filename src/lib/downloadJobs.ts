@@ -21,6 +21,8 @@ export interface DownloadJob {
   /** What was missing when it started; those that failed, once it has ended. */
   songs: Song[];
   albums: Album[];
+  /** Songs in the whole list, those already here included: what it counts over. */
+  total?: number;
   /** A playlist's own entry in the local profile, written when it ends. */
   playlist?: { id: string; name: string; comment?: string; songIds: string[] };
   /** Podcast episodes, instead of songs. */
@@ -32,6 +34,31 @@ export interface DownloadJob {
 }
 
 export type DownloadJobs = Record<string, DownloadJob>;
+
+/**
+ * What a list still has to download, and its count: over the whole list, each
+ * item once, so one with 102 of 120 already here starts at 102. `whole` is that
+ * list's size when `items` is only the rest of it, in a download taken up again.
+ */
+export function planDownload<T extends { id: string }>(
+  items: T[],
+  /** null for one that is not downloaded at all, such as a radio. */
+  isHere: (item: T) => boolean | null,
+  whole = 0,
+): { pending: T[]; done: number; total: number } {
+  const seen = new Set<string>();
+  const pending: T[] = [];
+  let here = 0;
+  for (const item of items) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    const is = isHere(item);
+    if (is) here++;
+    else if (is === false) pending.push(item);
+  }
+  const total = Math.max(whole, here + pending.length);
+  return { pending, done: total - pending.length, total };
+}
 
 /** What a download still owes, or null when that is nothing. */
 export function jobAfter(

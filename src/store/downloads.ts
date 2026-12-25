@@ -67,7 +67,7 @@ import { useLibraryMirror } from './libraryMirror';
 import { useNetworkType } from './networkType';
 import { useSettings } from './settings';
 import { useToast } from './toast';
-import type { DownloadJob } from '@/lib/downloadJobs';
+import { type DownloadJob, planDownload } from '@/lib/downloadJobs';
 import {
   clearDownloadRecords,
   downloadedBytes,
@@ -159,6 +159,7 @@ class TransferError extends Error {
 }
 
 interface GroupProgress {
+  /** Over the whole list, with the songs that were already on the phone. */
   done: number;
   total: number;
   /** Fraction (0..1) of the current file, so the progress bar advances between songs. */
@@ -1172,7 +1173,7 @@ export const useDownloads = create<DownloadsState>((set, get) => {
 
   async function runJob(job: DownloadJob): Promise<void> {
     if (job.episodes) {
-      await downloadPodcastGroup(job.key, job.episodes, job.title, job.wifiOnly);
+      await downloadPodcastGroup(job.key, job.episodes, job.title, job.wifiOnly, job.total);
       queryClient.invalidateQueries({ queryKey: ['podcastDownloads'] });
       return;
     }
@@ -1185,7 +1186,7 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     groupKey: string,
     songs: Song[],
     albums: Album[],
-    about: Pick<DownloadJob, 'title' | 'cover' | 'playlist'> = {},
+    about: Pick<DownloadJob, 'title' | 'cover' | 'playlist' | 'total'> = {},
   ): Promise<void> {
     const { auth, offline } = useAuthStore.getState();
     if (!auth) return;
@@ -1198,12 +1199,12 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     if (get().active[groupKey] || claimed.has(groupKey)) return; // already in progress
     // No duplicates (a playlist may have the same song twice) nor
     // already downloaded, radio songs (url), or songs already local.
-    const seen = new Set<string>();
-    const pending = songs.filter((s) => {
-      if (get().files[s.id] || s.url || s.localUri || seen.has(s.id)) return false;
-      seen.add(s.id);
-      return true;
-    });
+    const { files } = get();
+    const { pending, done, total } = planDownload(
+      songs,
+      (s) => (s.url ? null : !!files[s.id] || !!s.localUri),
+      about.total,
+    );
     if (pending.length === 0) {
       dropJob(jobScope(), groupKey); // it owed songs that have arrived some other way
       return;
@@ -1226,7 +1227,7 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     const jobs = hashKey(`${primaryUrl(auth)}|${auth.username}`);
     const failed = new Set<string>();
     let onData = false;
-    set((st) => ({ active: { ...st.active, [groupKey]: { done: 0, total: pending.length, fraction: 0 } } }));
+    set((st) => ({ active: { ...st.active, [groupKey]: { done, total, fraction: 0 } } }));
 
     try {
       const albumIds = new Set(pending.map((s) => s.albumId));
@@ -1235,6 +1236,7 @@ export const useDownloads = create<DownloadsState>((set, get) => {
         ...about,
         cover: about.cover ?? pending[0].coverArt ?? pending[0].albumId,
         songs: pending,
+        total,
         albums: albums.filter((a) => albumIds.has(a.id)),
       });
       await FileSystem.makeDirectoryAsync(`${dir}files/`, { intermediates: true }).catch(() => {});
@@ -1516,6 +1518,7 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     episodes: EpisodeSource[],
     title?: string,
     wifiOnly = false,
+    whole?: number,
   ): Promise<void> {
     // A podcast download never touches the server: the bytes come from the
     // publisher. Automatic offline (server down) may still download; only a
@@ -1525,12 +1528,12 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     // `claimed`, not `active`, answers "already in progress" — see `downloadGroup`.
     if (get().active[groupKey] || claimed.has(groupKey)) return; // already in progress
     // No duplicates, nothing already on disk, nothing without an address.
-    const seen = new Set<string>();
-    const pending = episodes.filter((e) => {
-      if (get().files[e.id] || !e.url || seen.has(e.id)) return false;
-      seen.add(e.id);
-      return true;
-    });
+    const { files } = get();
+    const { pending, done, total } = planDownload(
+      episodes,
+      (e) => (files[e.id] ? true : e.url ? false : null),
+      whole,
+    );
     if (pending.length === 0) {
       dropJob(podcastScope(), groupKey);
       return;
@@ -1554,13 +1557,14 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     const jobs = scope;
     const failed = new Set<string>();
     let onData = false;
-    set((st) => ({ active: { ...st.active, [groupKey]: { done: 0, total: pending.length, fraction: 0 } } }));
+    set((st) => ({ active: { ...st.active, [groupKey]: { done, total, fraction: 0 } } }));
 
     try {
       await startJob(jobs, {
         key: groupKey,
         title,
         songs: [],
+        total,
         albums: [],
         episodes: pending.map((e) => ({ id: e.id, url: e.url, channelId: e.channelId, title: e.title })),
         wifiOnly,
