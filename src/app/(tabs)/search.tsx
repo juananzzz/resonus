@@ -655,7 +655,7 @@ const styles = themed((colors) => ({
   },
   recentHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
   },
   clearAll: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
