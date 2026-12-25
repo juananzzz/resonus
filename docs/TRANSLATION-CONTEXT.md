@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1155 of them.
+Every string the app can show, under the screen it shows up on. 1158 of them.
 The second column is only filled in where the English is ambiguous on its own.
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -62,7 +62,6 @@ you are actually typing into, which is easier than reading it here.
 | `Allow downloads` | Whether whoever gets the link can download the music, not only listen to it |
 | `Android may stop playback in the background, interrupt downloads or delay the sleep timer. Allowing unrestricted battery use fixes it.` |  |
 | `Animated cover` | Album menu: the moving version of the cover some albums have, and the screen to set its address |
-| `Artists` | A heading over a list of them, never a count |
 | `Ask for the code, or open the link you were sent. It has to be on the same server as you.` | In the sheet to join; "it" is the Jam |
 | `Back online` | The toast shown when the server answers again and the app comes out of offline mode |
 | `Battery optimization is on` | Title of the card warning that Android may cut playback off |
@@ -314,7 +313,6 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `A-Z` | Sort option: the order of a list |
-| `Artists` | A heading over a list of them, never a count |
 | `Couldn't load artists.` | Error on the screen, with a Retry button |
 | `Filter artists` | Search box that narrows the list as you type, rather than a filter you set |
 | `No artists yet` | Empty state heading |
@@ -748,7 +746,6 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `All` | Search filter chip: every kind of result (songs, artists, albums…) |
-| `Artists` | A heading over a list of them, never a count |
 | `Clear all` | Throw away the whole list: the history, the queue, or what you searched for |
 | `Couldn't reach the server. Check your connection.` | Error on Home when the server does not answer at all |
 | `Podcast` | The kind word: a search result's type and a show's metadata line. A noun, not the verb 'to broadcast' |
@@ -1458,7 +1455,10 @@ you are actually typing into, which is easier than reading it here.
 | `Listening type` | Small heading over the kind of listener the year makes you |
 | `Looking for your song of the year…` | One of the playful lines that take turns while the Wrapped reads the year off the server. Light, a bit funny, short |
 | `Loyal Fan` | One end of a scale (Explorer to Loyal Fan) under the listening type |
+| `Minutes` | Sleep timer: heading over the 15/30/45/60 min buttons. |
+| `minutes listened` | Wrapped poster: under a big number, the year's minutes, when the genre is not known |
 | `Minutes listened` |  |
+| `minutes, mostly {genre}` | Wrapped poster: under a big number, the year's minutes. {genre} is the most played one |
 | `Mute` | Button: silences the music of the story |
 | `New in your library` |  |
 | `Next story` |  |
@@ -1475,6 +1475,7 @@ you are actually typing into, which is easier than reading it here.
 | `The latest: {title} · {artist}` | The most recent song given a heart this year: its title and artist |
 | `The Loyal Fan` | Listening type: most plays went to a few artists. Title case, like a character name |
 | `Top artist` |  |
+| `Top artists` | Wrapped poster: heading over the five most played of the year |
 | `Top genre` |  |
 | `Top songs` | The user's most played songs of the year |
 | `Unmute` | Button: brings back the music of the story |
@@ -1523,6 +1524,7 @@ you are actually typing into, which is easier than reading it here.
 | `and the rest wait their turn` | Fourth line of the example lyrics: it follows `The line being sung is the lit one` |
 | `are the ones you choose below` | Last line of the example lyrics: it follows `Size, weight and alignment` |
 | `Artist` | In search results, the little word under a result saying what kind of thing it is |
+| `Artists` | A heading over a list of them, never a count |
 | `Ascending` | Sort option: the order of a list |
 | `Asked {name} to add it` | Notice: the song waits for the leader's yes |
 | `Auto-download off` | The toast that says it was turned off |

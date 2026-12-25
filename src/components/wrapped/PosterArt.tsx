@@ -15,8 +15,11 @@ import { createContext, useContext, useRef, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import { CACHED_COVER, coverArtUrl } from '@/api/data';
+import { useT } from '@/i18n';
+import { formatCount } from '@/lib/format';
 import { fitSize, slantParts, twoLines } from '@/lib/posterFit';
 import type { WrappedStats } from '@/lib/wrapped';
+import { useSettings } from '@/store/settings';
 
 export const POSTER_W = 1080;
 export const POSTER_H = 1920;
@@ -264,6 +267,7 @@ interface Facts {
 
 /** The picture on top, the year's title across and the numbers under it. */
 function Tide({ year, minutes, genre, artists, songs, art }: Facts) {
+  const t = useT();
   return (
     <>
       <Picture x={0} y={0} w={POSTER_W} h={POSTER_H} source={TIDE} />
@@ -271,17 +275,17 @@ function Tide({ year, minutes, genre, artists, songs, art }: Facts) {
       <Slanted x={98} y={905} size={126} spacing={-0.063} degrees={-10} tall={1.32}>
         {`${year} WRAPPED`}
       </Slanted>
-      <Label x={80} y={1130}>Minutes listened</Label>
+      <Label x={80} y={1130} w={460}>{t('Minutes listened')}</Label>
       <Words x={80} y={1180} w={450} size={104}>{minutes}</Words>
       {genre ? (
         <>
-          <Label x={572} y={1130}>Top genre</Label>
+          <Label x={572} y={1130} w={430}>{t('Top genre')}</Label>
           <Genre x={572} y={1180} w={430} size={104}>{genre}</Genre>
         </>
       ) : null}
-      <Label x={80} y={1390}>Top artists</Label>
+      <Label x={80} y={1390} w={460}>{t('Top artists')}</Label>
       <List x={80} y={1456} w={460} names={artists} size={42} line={62} number={CORAL} />
-      <Label x={572} y={1390}>Top songs</Label>
+      <Label x={572} y={1390} w={440}>{t('Top songs')}</Label>
       <List x={572} y={1456} w={440} names={songs} size={42} line={62} number={CORAL} />
       <Label x={80} y={1810} size={28} color={GREY}>Resonus</Label>
     </>
@@ -290,6 +294,7 @@ function Tide({ year, minutes, genre, artists, songs, art }: Facts) {
 
 /** The picture inside a planet of contour lines, everything centred. */
 function Globe({ year, minutes, genre, artists, songs, art }: Facts) {
+  const t = useT();
   return (
     <>
       <Picture x={0} y={0} w={POSTER_W} h={POSTER_H} source={GLOBE} />
@@ -302,11 +307,11 @@ function Globe({ year, minutes, genre, artists, songs, art }: Facts) {
       <Label x={0} y={62} w={POSTER_W} size={34} align="center">{`${year} Wrapped`}</Label>
       <Words x={60} y={1125} w={960} size={190} align="center" spacing={-0.058}>{minutes}</Words>
       <Label x={60} y={1332} w={960} size={38} align="center">
-        {genre ? `minutes, mostly ${genre}` : 'minutes listened'}
+        {genre ? t('minutes, mostly {genre}', { genre }) : t('minutes listened')}
       </Label>
-      <Label x={60} y={1444} w={460} align="center" color={CORAL}>Top artists</Label>
+      <Label x={60} y={1444} w={460} align="center" color={CORAL}>{t('Top artists')}</Label>
       <List x={60} y={1502} w={460} names={artists} size={40} line={60} />
-      <Label x={560} y={1444} w={460} align="center" color={CORAL}>Top songs</Label>
+      <Label x={560} y={1444} w={460} align="center" color={CORAL}>{t('Top songs')}</Label>
       <List x={560} y={1502} w={460} names={songs} size={40} line={60} />
     </>
   );
@@ -326,6 +331,7 @@ function Disc({ x, y, size }: { x: number; y: number; size: number }) {
 
 /** A trading card of the year's top artist, over the whole field of colour. */
 function Card({ year, minutes, genre, artists, songs, art }: Facts) {
+  const t = useT();
   const { scale } = useContext(Canvas);
   return (
     <>
@@ -350,22 +356,22 @@ function Card({ year, minutes, genre, artists, songs, art }: Facts) {
         <Words x={52} y={59} w={290} size={32} color={INK} align="center" spacing={-0.01}>
           {`${year} Wrapped`}
         </Words>
-        <Label x={52} y={716}>Top artist</Label>
+        <Label x={52} y={716} w={800}>{t('Top artist')}</Label>
         <Words x={48} y={762} w={800} size={124} color="#fff" spacing={-0.056}>
           {artists[0] ?? ''}
         </Words>
         <Picture x={52} y={930} w={796} h={176} round={32} source={STRIP} />
-        <Label x={88} y={954} size={28} color={INK}>Minutes</Label>
+        <Label x={88} y={954} w={380} size={28} color={INK}>{t('Minutes')}</Label>
         <Words x={86} y={996} w={380} size={84} color={INK}>{minutes}</Words>
         {genre ? (
           <>
-            <Label x={500} y={954} size={28} color={INK}>Top genre</Label>
+            <Label x={500} y={954} w={326} size={28} color={INK}>{t('Top genre')}</Label>
             <Words x={498} y={996} w={326} size={84} color={INK}>{genre}</Words>
           </>
         ) : null}
-        <Label x={52} y={1172}>Artists</Label>
+        <Label x={52} y={1172} w={390}>{t('Artists')}</Label>
         <List x={52} y={1232} w={390} names={artists} size={39} line={58} gap={44} number={GREY} />
-        <Label x={470} y={1172}>Songs</Label>
+        <Label x={470} y={1172} w={390}>{t('Songs')}</Label>
         <List x={470} y={1232} w={390} names={songs} size={39} line={58} gap={44} number={GREY} />
         <Label x={52} y={1572} size={26} color={GREY}>Resonus</Label>
       </View>
@@ -375,6 +381,7 @@ function Card({ year, minutes, genre, artists, songs, art }: Facts) {
 
 /** The year in huge figures over neon contour lines, the lists in large type. */
 function Contours({ year, minutes, genre, artists, songs, art }: Facts) {
+  const t = useT();
   return (
     <>
       <Picture x={0} y={0} w={POSTER_W} h={POSTER_H} source={LINES} />
@@ -382,17 +389,17 @@ function Contours({ year, minutes, genre, artists, songs, art }: Facts) {
         {year}
       </Slanted>
       {art ? <Picture x={690} y={440} w={310} h={310} round={32} tilt="6deg" source={art} /> : null}
-      <Label x={80} y={600}>Minutes listened</Label>
+      <Label x={80} y={600} w={580}>{t('Minutes listened')}</Label>
       <Words x={76} y={646} w={580} size={150} spacing={-0.06}>{minutes}</Words>
       {genre ? (
         <>
-          <Label x={700} y={894}>Top genre</Label>
+          <Label x={700} y={894} w={330}>{t('Top genre')}</Label>
           <Genre x={698} y={944} w={330} size={110}>{genre}</Genre>
         </>
       ) : null}
-      <Label x={80} y={894}>Top artists</Label>
+      <Label x={80} y={894} w={600}>{t('Top artists')}</Label>
       <List x={80} y={954} w={600} names={artists} size={56} line={76} gap={66} number="#9a8cff" />
-      <Label x={80} y={1380}>Top songs</Label>
+      <Label x={80} y={1380} w={920}>{t('Top songs')}</Label>
       <List x={80} y={1440} w={920} names={songs} size={56} line={76} gap={66} number="#9a8cff" />
     </>
   );
@@ -424,6 +431,7 @@ export function PosterArt({
   const { Draw, pictures } = DESIGNS[design];
   const uri = posterArtwork(stats);
   const missing = useRef(pictures + (uri ? 1 : 0));
+  const lang = useSettings((st) => st.language);
   const settled = () => {
     missing.current -= 1;
     if (missing.current === 0) onReady?.();
@@ -440,7 +448,7 @@ export function PosterArt({
       >
         <Draw
           year={String(stats.year)}
-          minutes={stats.minutes.toLocaleString('en-US')}
+          minutes={formatCount(stats.minutes, lang)}
           genre={stats.genre}
           artists={stats.artists.map((a) => a.name)}
           songs={stats.tracks.map((s) => s.title)}

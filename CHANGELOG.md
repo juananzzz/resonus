@@ -25,6 +25,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Settings: the player preview shows the full-bleed cover as the player does.
 - Offline, a saved queue no longer shows one song and plays another when its song is not downloaded (#420).
 - Queue: dragging the first song of a section no longer drags its title along (#418).
+- Wrapped: the posters are in the app's language.
 
 ## [0.8.14] - 2026-12-24
 
