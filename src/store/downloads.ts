@@ -44,6 +44,7 @@ import {
   urlExtension,
   UNKNOWN_ARTIST,
 } from '@/lib/localLibrary';
+import { header, isErrorBody } from '@/lib/errorBody';
 import { serializeLrc } from '@/lib/lrc';
 import { siblingLrcUri } from '@/lib/localLyrics';
 import * as Db from '@/lib/downloadsDb';
@@ -601,37 +602,6 @@ function invalidate() {
 }
 
 // ── File download ─────────────────────────────────────────────────────────
-
-/** Reads a header case-insensitively (casing varies by platform). */
-export function header(headers: Record<string, string> | undefined, name: string): string {
-  if (!headers) return '';
-  const key = Object.keys(headers).find((k) => k.toLowerCase() === name);
-  return key ? headers[key] : '';
-}
-
-/**
- * Is the response an error disguised as a file?
- *
- * Subsonic signals errors with **HTTP 200 and an error body** (`status:
- * "failed"`), not with an HTTP code, so checking `res.status` is not enough.
- * Tested against Navidrome 0.63.2: requesting `/rest/stream` or `/rest/download`
- * with a nonexistent id returns 200 and 182 bytes of JSON. Without this filter
- * that would be saved as .mp3, the song would be marked as downloaded, and it
- * would never be retried (`pending` skips what's already in `files`); you'd find
- * out when there's no coverage, which is exactly why you downloaded it.
- *
- * Uses a blocklist on purpose, not requiring `audio/*`: `/rest/download`
- * returns the raw file and some servers send it as
- * `application/octet-stream`. Requiring audio/* would leave those unable to
- * download anything — we'd replace a rare bug with a constant one. Here only
- * what cannot possibly be audio is rejected: the API's own JSON/XML, and
- * incidentally the HTML from a proxy or a wifi captive portal.
- */
-export function isErrorBody(headers: Record<string, string> | undefined): boolean {
-  return /^\s*(application\/json|application\/xml|text\/xml|text\/html)/i.test(
-    header(headers, 'content-type'),
-  );
-}
 
 // File extension the server returns when transcoding to each codec.
 // '' = default transcoder (MP3 in Navidrome). AAC: Navidrome outputs raw
@@ -1260,6 +1230,8 @@ export const useDownloads = create<DownloadsState>((set, get) => {
        * without anything counting them.
        */
       const trackArt = new Map<string, string>();
+      /** Songs that landed before their own cover did. */
+      const uncovered: Song[] = [];
       /** Who the record is by, once per artist while this group runs. */
       const ensureArtist = async (album: Album): Promise<void> => {
         const key = normKey(album.artist || UNKNOWN_ARTIST);
@@ -1355,6 +1327,7 @@ export const useDownloads = create<DownloadsState>((set, get) => {
           const bytes = Number(header(res.headers, 'content-length')) || (await fileSize(file));
           // Each song is persisted on completion: if the app dies mid-album,
           // already downloaded items survive a restart.
+          if (song.coverArt && !trackArt.has(song.coverArt)) uncovered.push(song);
           await Db.addToCatalog(dir, {
             songs: [
               toLocalSong(song, file, dlBitRate, bytes, song.coverArt ? trackArt.get(song.coverArt) : undefined),
@@ -1467,6 +1440,15 @@ export const useDownloads = create<DownloadsState>((set, get) => {
         }
       });
       await Promise.all(workers);
+
+      const late = new Map<string, { id: string; cover: string }[]>();
+      for (const { id, albumId, coverArt } of uncovered) {
+        if (!albumId || !coverArt || !trackArt.has(coverArt)) continue;
+        late.set(albumId, [...(late.get(albumId) ?? []), { id, cover: coverArt }]);
+      }
+      for (const [albumId, own] of late) {
+        await keepTrackCovers(auth, dir, albumId, own).catch(() => false);
+      }
 
       invalidate();
       // In the background: mirrors the complete tracklist of touched albums,

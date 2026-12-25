@@ -17,12 +17,13 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { create } from 'zustand';
 
 import type { Song, SubsonicAuth } from '@/api/backend';
+import { header, isErrorBody } from '@/lib/errorBody';
 import { hashKey } from '@/lib/localLibrary';
 import { bump, netTally } from '@/lib/perfLog';
 import { primaryUrl } from '@/lib/serverUrls';
 import * as Db from '@/lib/songCacheDb';
 import { useAuthStore } from './auth';
-import { fileSize, fileUrlFor, header, isErrorBody, useDownloads } from './downloads';
+import { fileSize, fileUrlFor, useDownloads } from './downloads';
 import { useNetworkType } from './networkType';
 import { useSettings } from './settings';
 

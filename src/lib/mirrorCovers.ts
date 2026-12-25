@@ -24,6 +24,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 import { COVER, coverArtUrl, type SubsonicAuth } from '@/api/backend';
 import { isOfflineMode } from '@/api/netGate';
+import { isErrorBody } from '@/lib/errorBody';
 import { whenIdle } from '@/lib/idle';
 import { speculationOpen } from '@/lib/speculation';
 import { bump, netTally } from '@/lib/perfLog';
@@ -327,7 +328,7 @@ function runCovers(
           const res = await FileSystem.downloadAsync(url, file);
           // A server that answers an error writes that error to the file, and a
           // broken file on disk would pass for a cover for good.
-          if (res.status !== 200) {
+          if (res.status !== 200 || isErrorBody(res.headers)) {
             await FileSystem.deleteAsync(file, { idempotent: true }).catch(() => {});
             bump('cover refused by server');
             return;

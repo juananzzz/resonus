@@ -40,6 +40,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Stations, genres, podcasts and artists: the search box ignores accents too, and says so when nothing matches.
 - Explore, playlists as a grid: covers fill the width on tablets and with the phone sideways.
 - A cover cut off while downloading is fetched again instead of staying half drawn.
+- Downloading a compilation gives every song its own cover, also the ones that arrive first.
 - Deleting a folder, or changing profile, no longer closes the screen you are on.
 - With the phone sideways, grids fit more covers across instead of making them huge.
 - Your library: the view button shows the view in use, as in the other lists.
