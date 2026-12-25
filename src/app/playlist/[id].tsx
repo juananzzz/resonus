@@ -537,7 +537,7 @@ export default function PlaylistScreen() {
                 toast(t('Playing next'));
               }}
             >
-              <Icon name="play-forward" size={24} color={colors.text} />
+              <Icon name="play-forward-outline" size={24} color={colors.text} />
               <Text style={styles.actionText}>{t('Play next')}</Text>
             </Pressable>
             <Pressable

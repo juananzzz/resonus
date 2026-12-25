@@ -135,7 +135,7 @@ export function useGridColumns(key: GridKey, layout?: LayoutOption): GridColumns
   // A tablet remembers its own answer, and opens on one worked out from the
   // width rather than on the phone's, which would be two covers the size of a
   // hand (#131).
-  const { width, wide } = useScreenSize();
+  const { width, height, wide, landscape } = useScreenSize();
   const storeKey = wide ? (`${key}:wide` as const) : key;
   const stored = useSettings((s) => s.gridColumns[storeKey]);
   const setGridColumns = useSettings((s) => s.setGridColumns);
@@ -147,8 +147,12 @@ export function useGridColumns(key: GridKey, layout?: LayoutOption): GridColumns
       ? columnsFor(width, WIDE_CARD, choices[0], choices[choices.length - 1])
       : GRID_DEFAULT_COLUMNS[key]);
 
+  // A phone on its side fits more cards of the size that was chosen, not
+  // two covers taller than the screen.
+  const across = landscape && !wide ? Math.round((columns * width) / height) : columns;
+
   return {
-    columns,
+    columns: across,
     openGridMenu: () => openRef.current(),
     gridSheet: (
       <GridSheet

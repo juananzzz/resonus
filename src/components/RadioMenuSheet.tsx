@@ -96,7 +96,7 @@ export function RadioMenuSheet() {
             <Text style={styles.title} numberOfLines={1}>
               {title}
             </Text>
-            {row('play-forward', t('Play next'), () => {
+            {row('play-forward-outline', t('Play next'), () => {
               close();
               queueMany(songs, 'next');
               toast(t('Playing next'));

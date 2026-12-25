@@ -33,6 +33,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- With the phone sideways, grids fit more covers across instead of making them huge.
 - Your library: the view button shows the view in use, as in the other lists.
 - Song information no longer says BPM 0 when it isn't known.
 - Switches that are off and sliders show their track again.
