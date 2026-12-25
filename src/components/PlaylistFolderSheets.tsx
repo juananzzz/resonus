@@ -3,8 +3,17 @@
  * menu, where to move a playlist, and which ones to put in a folder.
  */
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { GestureDetector, type GestureType } from 'react-native-gesture-handler';
 
 import { COVER, coverArtUrl, getPlaylists, type Playlist } from '@/api/data';
@@ -78,10 +87,22 @@ function IconBox({ name }: { name: 'add' | 'exit-outline' }) {
   );
 }
 
+type OnScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+
 /** A title and a list under it, each with its own drag (see `PlaylistPickerSheet`). */
-function ListSheet({ title, makePan, children }: { title: string; makePan: () => GestureType; children: ReactNode }) {
+function ListSheet({
+  title,
+  makePan,
+  children,
+}: {
+  title: string;
+  makePan: () => GestureType;
+  /** The rows, or a list of its own that reports its scroll. */
+  children: ReactNode | ((onScroll: OnScroll) => ReactNode);
+}) {
   const [atTop, setAtTop] = useState(true);
   const { height } = useWindowDimensions();
+  const onScroll: OnScroll = (e) => setAtTop(e.nativeEvent.contentOffset.y <= 0);
   return (
     <>
       <GestureDetector gesture={makePan()}>
@@ -94,9 +115,13 @@ function ListSheet({ title, makePan, children }: { title: string; makePan: () =>
       </GestureDetector>
       <GestureDetector gesture={makePan().enabled(atTop)}>
         <View style={{ maxHeight: height * 0.55 }}>
-          <ScrollView scrollEventThrottle={16} onScroll={(e) => setAtTop(e.nativeEvent.contentOffset.y <= 0)}>
-            {children}
-          </ScrollView>
+          {typeof children === 'function' ? (
+            children(onScroll)
+          ) : (
+            <ScrollView scrollEventThrottle={16} onScroll={onScroll}>
+              {children}
+            </ScrollView>
+          )}
         </View>
       </GestureDetector>
     </>
@@ -182,30 +207,39 @@ function AddSheet({ folderId }: { folderId: string }) {
   const move = usePlaylistFolders((s) => s.move);
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const { data } = useQuery({ queryKey: ['playlists'], queryFn: () => getPlaylists(), enabled: canFetch });
-  const lists = [...(data ?? [])].sort((a, b) => byCodepoint(a.name, b.name));
+  const lists = useMemo(() => [...(data ?? [])].sort((a, b) => byCodepoint(a.name, b.name)), [data]);
   return (
     <SheetModal visible onClosed={closeNow} sheetDrag={false}>
       {(_close, makePan) => (
         <ListSheet title={t('Playlists in this folder')} makePan={makePan}>
-          {lists.map((p) => {
-            const where = folderOf(folders, p.id);
-            const here = where?.id === folderId;
-            return (
-              <Row
-                key={p.id}
-                role="checkbox"
-                checked={here}
-                art={<Cover uri={coverArtUrl(p.coverArt ?? p.id, COVER.thumb)} size={48} />}
-                title={p.name}
-                sub={where && !here ? t('In “{name}”', { name: where.name }) : songsLabel(p.songCount ?? 0, lang)}
-                onPress={() => {
-                  haptic('light');
-                  move(p.id, here ? null : folderId);
-                }}
-              />
-            );
-          })}
-          {data && lists.length === 0 ? <Text style={styles.none}>{t('No playlists yet')}</Text> : null}
+          {(onScroll) => (
+            <FlatList
+              data={lists}
+              extraData={folders}
+              keyExtractor={(p) => p.id}
+              initialNumToRender={12}
+              scrollEventThrottle={16}
+              onScroll={onScroll}
+              renderItem={({ item: p }) => {
+                const where = folderOf(folders, p.id);
+                const here = where?.id === folderId;
+                return (
+                  <Row
+                    role="checkbox"
+                    checked={here}
+                    art={<Cover uri={coverArtUrl(p.coverArt ?? p.id, COVER.thumb)} size={48} />}
+                    title={p.name}
+                    sub={where && !here ? t('In “{name}”', { name: where.name }) : songsLabel(p.songCount ?? 0, lang)}
+                    onPress={() => {
+                      haptic('light');
+                      move(p.id, here ? null : folderId);
+                    }}
+                  />
+                );
+              }}
+              ListEmptyComponent={data ? <Text style={styles.none}>{t('No playlists yet')}</Text> : null}
+            />
+          )}
         </ListSheet>
       )}
     </SheetModal>
