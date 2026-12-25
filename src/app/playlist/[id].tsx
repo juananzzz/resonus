@@ -58,6 +58,7 @@ export default function PlaylistScreen() {
   const lang = useSettings((s) => s.language);
   const showListArtwork = useSettings((s) => s.showListArtwork);
   const showPlaylistDescription = useSettings((s) => s.showPlaylistDescription);
+  const playlistCoverColor = useSettings((s) => s.playlistCoverColor);
   const queryClient = useQueryClient();
   const toast = useToast((s) => s.show);
   const canShare = useCanShare();
@@ -390,6 +391,7 @@ export default function PlaylistScreen() {
         description={showPlaylistDescription ? data.playlist.comment : undefined}
         meta={metaParts.join(' · ')}
         coverUri={coverArtUrl(data.playlist.coverArt ?? data.playlist.id, COVER.card)}
+        coverColor={playlistCoverColor}
         onCoverPress={
           data.playlist.coverArt || data.songs.length > 0 ? () => setCoverOpen(true) : undefined
         }

@@ -18,6 +18,7 @@ import { COVER, coverArtUrl, getAlbum, songCoverUrl } from '@/api/data';
 import type { Song } from '@/api/subsonic';
 import { Backdrop } from '@/components/Backdrop';
 import { Cover, useCoverRadius } from '@/components/Cover';
+import { BleedFades } from '@/components/BleedArtwork';
 import { ExplicitBadge } from '@/components/ExplicitBadge';
 import Icon from '@/components/Icon';
 import { FRAMELESS } from '@/components/PreviewZoom';
@@ -35,7 +36,9 @@ import {
   sampleCover,
 } from '@/components/PlayerPreview';
 import { useAccent } from '@/hooks/useAccent';
+import { useArtworkEdgeColor } from '@/hooks/useArtworkEdgeColor';
 import { useDominantColor } from '@/hooks/useDominantColor';
+import { easedFade } from '@/lib/fade';
 import { songsLabel, useT } from '@/i18n';
 import { albumTitle, splitAlbumVersion } from '@/lib/albumVersion';
 import { albumGenres, discHeadersFor } from '@/lib/albumHeader';
@@ -132,6 +135,8 @@ export function AlbumPagePreview({
   const versionDisplay = useSettings((s) => s.albumVersion);
   const fullBleed = useSettings((s) => s.albumFullBleed);
   const blurred = useSettings((s) => s.albumBlurredCover);
+  const albumCoverColor = useSettings((s) => s.albumCoverColor);
+  const playlistCoverColor = useSettings((s) => s.playlistCoverColor);
   const coverCorners = useSettings((s) => s.coverCorners);
   const borderStyle = useSettings((s) => s.borderStyle);
   const swipeRight = useSettings((s) => s.swipeAction);
@@ -161,8 +166,13 @@ export function AlbumPagePreview({
   const albumArtist = data?.album.artist ?? song?.artist ?? t('Artist');
   const artistId = data?.album.artistId ?? song?.artistId;
   const cover: string | number | undefined = song ? songCoverUrl(song, COVER.card) : SAMPLE_COVER;
-  const tint = useDominantColor(typeof cover === 'string' ? cover : undefined);
+  const coverColor = album ? albumCoverColor : playlistCoverColor;
+  const tint = useDominantColor(coverColor && typeof cover === 'string' ? cover : undefined);
   const dominant = sample ? SAMPLE_TINT : tint;
+  const bleeds = album && fullBleed && !!cover;
+  const edge = useArtworkEdgeColor(bleeds && coverColor && typeof cover === 'string' ? cover : undefined);
+  /** What the wide cover fades into. */
+  const bleedInto = coverColor && sample ? SAMPLE_TINT : edge;
   const year = data?.album.year ?? song?.year;
   const totalSec = songs.reduce((acc, s) => acc + (s.duration ?? 0), 0);
   const meta = [album ? t('Album') : t('Playlist'), album && year ? String(year) : null, songsLabel(songs.length || 1, lang), totalSec > 0 ? formatTotalDuration(totalSec) : null]
@@ -179,7 +189,7 @@ export function AlbumPagePreview({
 
   const { region, nonce } = useChangedRegion({
     cover: `${coverCorners}|${fullBleed}|${blurred}|${borderStyle}`,
-    header: `${showArtistPhoto}|${showGenres}|${showDescription}|${versionDisplay}`,
+    header: `${coverColor}|${showArtistPhoto}|${showGenres}|${showDescription}|${versionDisplay}`,
     rows: `${showArtwork}|${showDuration}|${showRating}|${showExplicit}|${showDiscs}|${density}`,
     swipes: `${swipeRight}|${swipeLeft}`,
   });
@@ -269,7 +279,7 @@ export function AlbumPagePreview({
           />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.coverWash }]} />
         </>
-      ) : (
+      ) : !coverColor || bleeds ? null : (
         <LinearGradient
           colors={[dominant, colors.page === 'transparent' ? transparentOf(dominant) : colors.page]}
           locations={[0, 0.55]}
@@ -279,11 +289,8 @@ export function AlbumPagePreview({
       {album && fullBleed && cover ? (
         <Zone id="cover" zones={zones} style={styles.bleedBox}>
           <Image source={typeof cover === 'number' ? cover : { uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <LinearGradient
-            colors={[colors.background + '00', colors.background]}
-            locations={[0.55, 1]}
-            style={StyleSheet.absoluteFill}
-          />
+          <BleedFades height={PHONE_W} color={bleedInto} />
+          <LinearGradient {...easedFade(bleedInto, colors.page)} style={styles.bleedBelow} />
           <Flash on={region === 'cover'} nonce={nonce} />
         </Zone>
       ) : null}
@@ -381,6 +388,7 @@ const styles = themed((colors) => ({
   page: { paddingHorizontal: spacing.lg },
   topBar: { height: 48, justifyContent: 'center' },
   bleedBox: { position: 'absolute', top: 0, left: 0, width: PHONE_W, height: PHONE_W },
+  bleedBelow: { position: 'absolute', top: PHONE_W, left: 0, right: 0, height: 240 },
   coverCenter: { alignItems: 'center', marginBottom: spacing.lg },
   coverShadow: { borderRadius: radius.md, boxShadow: '0px 10px 32px rgba(0, 0, 0, 0.45)' },
   header: { paddingBottom: spacing.lg, gap: spacing.xs },

@@ -1261,6 +1261,9 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   albumFullBleed: boolean;
   /** The album page over its cover, blurred, as the player can be. */
   albumBlurredCover: boolean;
+  /** The cover's colour behind the header of an album page, and of a playlist. */
+  albumCoverColor: boolean;
+  playlistCoverColor: boolean;
   /** Where an album's version shows (#406). */
   albumVersion: AlbumVersionDisplay;
   navbarPills: boolean;
@@ -1568,6 +1571,8 @@ const DEFAULTS = {
   playerFullBleed: false,
   albumFullBleed: false,
   albumBlurredCover: false,
+  albumCoverColor: false,
+  playlistCoverColor: false,
   albumVersion: 'inline' as AlbumVersionDisplay,
   navbarPills: false,
   miniPlayerPills: false,
@@ -2679,6 +2684,8 @@ export const LIST_LOOK_KEYS = [
   'showGenreChips',
   'albumFullBleed',
   'albumBlurredCover',
+  'albumCoverColor',
+  'playlistCoverColor',
   'albumVersion',
   'coverCorners',
   'borderStyle',

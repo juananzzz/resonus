@@ -92,6 +92,8 @@ const WIDE_GRADIENT_H = 240;
  *  cover's own colour belongs. Tall enough for any pull; one view, no paint
  *  cost at rest, where it hangs off screen. */
 const OVERSCROLL_H = 1200;
+/** The longest a header waits for its cover's colour before coming in without it. */
+const TINT_WAIT_MS = 1000;
 /** Lines of the description shown before "Show more". */
 const DESCRIPTION_LINES = 2;
 
@@ -175,6 +177,10 @@ interface Props {
   };
   /** Gradient/bar color if there's no cover with a dominant color. */
   accentColor?: string;
+  /** False while `accentColor` is still being read off the wide cover, which waits for it. */
+  accentKnown?: boolean;
+  /** False for a header in the page's own colour: nothing is read off the cover. */
+  coverColor?: boolean;
   /** A cover to lay, blurred, behind the whole page in place of the
    *  colour's gradient: the album's, as the player can be. */
   blurredBackdrop?: string;
@@ -296,6 +302,8 @@ export function TrackListView({
   hideCover,
   wideCover,
   accentColor,
+  accentKnown = true,
+  coverColor = true,
   blurredBackdrop,
   songs,
   currentId,
@@ -329,17 +337,27 @@ export function TrackListView({
   // middle of the screen rather than a button's width to the left of it.
   const titleInset = centredPadding(screenW, spacing.lg) + PLAY_SIZE + spacing.md;
   const bottomPad = useScreenBottomPadding();
-  const tint = useCoverTint(tintUri ?? coverUri);
-  const dominant = tint.color;
+  const tint = useCoverTint(coverColor && !accentColor ? (tintUri ?? coverUri) : undefined);
+  // An album opens on its cover's colour and moves to its first song's: while
+  // that one is read the first stays, not the plain grey.
+  const [lastTint, setLastTint] = useState(tint.known ? tint.color : undefined);
+  if (tint.known && tint.color !== lastTint) setLastTint(tint.color);
+  const dominant = tint.known ? tint.color : (lastTint ?? tint.color);
+  const tintReady = accentColor ? accentKnown : tint.known;
   // A cover read for the first time fades its tint in over the page, instead
   // of the header being painted the plain grey and jumping to the colour a
   // moment later. One already read is there from the first frame.
-  const tintIn = useRef(new Animated.Value(tint.known ? 1 : 0)).current;
+  const tintIn = useRef(new Animated.Value(tintReady ? 1 : 0)).current;
   useEffect(() => {
-    if (!tint.known) return;
-    Animated.timing(tintIn, { toValue: 1, duration: motion.duration.fade, useNativeDriver: true }).start();
-  }, [tint.known, tintIn]);
-  const headerColor = accentColor ?? dominant;
+    const show = () =>
+      Animated.timing(tintIn, { toValue: 1, duration: motion.duration.fade, useNativeDriver: true }).start();
+    if (tintReady) return show();
+    // A cover that cannot be read is not waited for: the wide one is behind this too.
+    const timer = setTimeout(show, TINT_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [tintReady, tintIn]);
+  // Solid even over an app background: the bar covers the rows under it.
+  const headerColor = coverColor ? (accentColor ?? dominant) : colors.background;
   // The wash over the blurred cover follows how light the cover is.
   const wash = useCoverWash(blurredBackdrop);
   const washStyle = useMemo(() => [styles.backdropWash, { backgroundColor: wash }], [wash]);
@@ -671,6 +689,8 @@ export function TrackListView({
     outputRange: [1, 0],
     extrapolate: 'clamp',
   });
+  // The wide cover comes in with the colour it fades into, not before it.
+  const wideOpacity = Animated.multiply(coverOpacity, tintIn);
   const barContentOpacity = scrollY.interpolate({
     inputRange: [collapse * 0.5, collapse * 0.85],
     outputRange: [0, 1],
@@ -1120,6 +1140,8 @@ export function TrackListView({
             width: screenW,
             height: OVERSCROLL_H,
             marginTop: -OVERSCROLL_H,
+            // The header's own gap, or a strip of page shows over the picture.
+            marginBottom: -spacing.xs,
             marginHorizontal: -centredPadding(screenW, spacing.lg),
             backgroundColor: headerColor,
           }}
@@ -1135,7 +1157,7 @@ export function TrackListView({
             {
               width: screenW,
               height: wideH,
-              opacity: coverOpacity,
+              opacity: wideOpacity,
               marginHorizontal: -centredPadding(screenW, spacing.lg),
             },
           ]}
@@ -1388,7 +1410,7 @@ export function TrackListView({
           included - its handler answers for the number the same way the
           ordinary list's listener does (see `dragScroll`, and the reads the
           two share in `scrolledTo`). */}
-      {searching || blurredBackdrop ? null : (
+      {searching || blurredBackdrop || (!coverColor && !wideCover) ? null : (
         <Animated.View
           pointerEvents="none"
             style={[

@@ -21,7 +21,7 @@ import { CustomizePanel, CustomizeScreen } from '@/components/CustomizeScreen';
 import { PHONE_H, PHONE_W } from '@/components/PlayerPreview';
 import { useT } from '@/i18n';
 import { APPEARANCE_CHIPS, appearanceChipForSetting, type AppearanceChip as Chip } from '@/lib/appearanceChips';
-import { applyLook, currentLook, defaultLook, LIST_LOOK_KEYS } from '@/store/settings';
+import { applyLook, currentLook, defaultLook, LIST_LOOK_KEYS, useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 
 const CHIPS = APPEARANCE_CHIPS;
@@ -36,6 +36,8 @@ const CHIP_ZONE: Partial<Record<Chip, AlbumZone | readonly AlbumZone[]>> = {
   corners: ['cover', 'header'],
   gestures: 'rows',
 };
+
+const LISTS_WITH_COVER: readonly AlbumZone[] = ['cover', 'header', 'rows'];
 
 const SECTION: Record<Chip, () => React.ReactElement> = {
   theme: () => <ThemeSettings />,
@@ -54,6 +56,9 @@ export default function AppearanceSettings() {
   // A search result names the setting it was asked for: its chip opens.
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const [chip, setChip] = useState<Chip>(() => appearanceChipForSetting(focus, t) ?? 'theme');
+  // The colour is at the top of the page, past what the lists' zoom shows.
+  const playlistCoverColor = useSettings((s) => s.playlistCoverColor);
+  const zone = chip === 'lists' && playlistCoverColor ? LISTS_WITH_COVER : CHIP_ZONE[chip];
   const label = (key: Chip) => t(CHIPS.find((c) => c.key === key)!.label);
 
   /** Back to how a new install looks, with the way back in the toast. */
@@ -84,7 +89,7 @@ export default function AppearanceSettings() {
           // Rows carry covers on playlists only, so those settings are shown
           // on one; the album page is what its own and the corners change.
           kind={chip === 'lists' || chip === 'gestures' ? 'playlist' : 'album'}
-          zone={CHIP_ZONE[chip]}
+          zone={zone}
           onZone={(z) => setChip(ZONE_CHIP[z])}
           zoneLabel={(z) => label(ZONE_CHIP[z])}
         />

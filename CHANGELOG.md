@@ -9,10 +9,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Hungarian translation, by @ScreamingPotato911 (#419).
+- Settings › Appearance: "Cover color" for album pages and "Playlist cover color" for playlists, each on its own.
 
 ### Changed
 
 - Home: "Recently played songs" is a list of songs again, so it no longer looks like a row of albums.
+- Albums and playlists open without the cover's color at the top. Turn it back on in Settings › Appearance › Album pages and Lists.
 
 ### Fixed
 

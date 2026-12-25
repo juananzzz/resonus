@@ -852,6 +852,7 @@
   "For slow servers. Nothing is saved on the phone.": "Para servidores lentos. No se guarda nada en el móvil.",
   "Full-bleed album artwork": "Portada del álbum de borde a borde",
   "Blurred cover background": "Fondo de carátula difuminada",
+  "Playlist cover color": "Color de la carátula en las listas",
   "Full bleed": "De borde a borde",
   "Shows the whole cover even when it is not square.": "Muestra la carátula entera aunque no sea cuadrada.",
   "Plays the clip inside the app, not only on the lock screen.": "Reproduce el clip dentro de la app, no solo en la pantalla de bloqueo.",

@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1154 of them.
+Every string the app can show, under the screen it shows up on. 1155 of them.
 The second column is only filled in where the English is ambiguous on its own.
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1142,6 +1142,7 @@ you are actually typing into, which is easier than reading it here.
 | `Corners` | Chip: how rounded the corners of covers and boxes are |
 | `Couldn't load the font` | Title of the sheet shown when the chosen file could not be loaded as a font |
 | `Couldn't open the photo` | Error after picking a photo for the background |
+| `Cover color` | The colour taken from the cover art |
 | `Covers` | Under the Corners tab of Settings › Appearance: the corners of every cover art picture in the app, whose choices are Square, Rounded and More rounded |
 | `Create custom color` |  |
 | `Custom color` |  |
@@ -1173,6 +1174,7 @@ you are actually typing into, which is easier than reading it here.
 | `Palette` | Heading over the ready-made colours to pick from |
 | `Photo` | A value of the app's `Background`: a photo of the user's behind every screen |
 | `Plain` | One flat colour, with no picture and no gradient. A value of the player's `Background`, and of the app's when it is a `Color` |
+| `Playlist cover color` | Appearance switch: whether the top of a playlist takes the colour of its cover |
 | `Pointier` | One of the values of “Rest of the app” |
 | `Pure black` | Switch: the dark theme's background goes fully black instead of dark grey |
 | `Remove custom font` | Button to remove the custom font and fall back to the system one |

@@ -750,6 +750,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Playlist cover color",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
     "label": "Album version",
     "screen": "personalization",
     "root": "personalization",
@@ -791,6 +799,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Blurred cover background",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Cover color",
     "screen": "personalization",
     "root": "personalization",
     "path": [

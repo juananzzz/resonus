@@ -82,6 +82,15 @@ export function useWarmArtworkEdges(uri?: string): void {
  * While a new cover is being read the last colour stays, instead of the page's.
  */
 export function useArtworkEdgeColor(uri?: string, edge: 'top' | 'bottom' = 'bottom', preserveBrightness = false): string {
+  return useArtworkEdge(uri, edge, preserveBrightness).color;
+}
+
+/** The same, and whether it is the cover's own yet: `known` is false only while the first one is read. */
+export function useArtworkEdge(
+  uri?: string,
+  edge: 'top' | 'bottom' = 'bottom',
+  preserveBrightness = false,
+): { color: string; known: boolean } {
   const mode = useThemeMode();
   const key = uri ? `${edge}:${uri}` : undefined;
   const [sample, setSample] = useState<{ key: string; color: string }>();
@@ -107,6 +116,6 @@ export function useArtworkEdgeColor(uri?: string, edge: 'top' | 'bottom' = 'bott
   const [last, setLast] = useState(read);
   if (read && read !== last) setLast(read);
   const color = key ? (read ?? last) : undefined;
-  if (!color) return colors.background;
-  return preserveBrightness ? color : readableArtworkColor(color, mode);
+  if (!color) return { color: colors.background, known: !key };
+  return { color: preserveBrightness ? color : readableArtworkColor(color, mode), known: true };
 }
