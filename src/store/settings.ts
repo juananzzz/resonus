@@ -212,7 +212,8 @@ export type GridKey =
   | 'browsePlaylists'
   | 'browseSongs'
   | 'discography'
-  | 'genre';
+  | 'genre'
+  | 'stations';
 
 /**
  * How a grid is remembered on a big screen, which is not the same answer.
@@ -235,6 +236,7 @@ export const GRID_DEFAULT_COLUMNS: Record<GridKey, number> = {
   browseSongs: 2,
   discography: 2,
   genre: 2,
+  stations: 2,
 };
 
 /** What the menu offers. Two is a poster, four is about as far as a cover can
@@ -1438,6 +1440,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   discographyLayout: ListLayout;
   /** List or grid on a genre's albums. Its own key, same reasoning. */
   genreLayout: ListLayout;
+  /** List or grid for the stations. Its own key, same reasoning. */
+  stationsLayout: ListLayout;
   /**
    * How many across each grid is, for the ones that have been changed. Only
    * what somebody chose is kept; anything absent falls back to
@@ -1773,6 +1777,7 @@ const DEFAULTS = {
   discographyLayout: 'list' as ListLayout,
   // Grid, like browsing albums: a genre is browsed by cover, not read by name.
   genreLayout: 'grid' as ListLayout,
+  stationsLayout: 'grid' as ListLayout,
   // Grid too: a shelf of books is looked at, and the covers are how you tell
   // one from another before you have read the spine.
   gridColumns: {} as Partial<Record<GridSizeKey, number>>,
@@ -2247,6 +2252,9 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   }
   if (parsed.discographyLayout === 'list' || parsed.discographyLayout === 'grid') {
     set({ discographyLayout: parsed.discographyLayout });
+  }
+  if (parsed.stationsLayout === 'list' || parsed.stationsLayout === 'grid') {
+    set({ stationsLayout: parsed.stationsLayout });
   }
   if (parsed.genreLayout === 'list' || parsed.genreLayout === 'grid') {
     set({ genreLayout: parsed.genreLayout });

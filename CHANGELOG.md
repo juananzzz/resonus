@@ -17,7 +17,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Stations: a grid, each one with a color of its own when it has no logo.
+- Stations: a grid or rows, from the button at the top, each one with a color of its own when it has no logo.
 - Favorites and the genre cards use the app's own colors.
 - Playlist folders look like folders, each with a color of its own.
 - The title sits in the middle on genre, artist songs and discography screens, like everywhere else.
