@@ -97,7 +97,8 @@ export default function GenreScreen() {
   const bottomPad = useScreenBottomPadding();
   const availability = useAlbumAvailability();
   const { name } = useLocalSearchParams<{ name: string }>();
-  const genre = decodeURIComponent(name ?? '');
+  // As the router gives it, already decoded: twice broke on "50% Hits".
+  const genre = name ?? '';
   const t = useT();
   // Read at render time: the accent baked into `styles` is whatever it was when
   // this module loaded, which is the default green if that happened before the

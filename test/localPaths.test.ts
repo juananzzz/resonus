@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { baseOf, buildM3u, commonRoot, filePathOf, folderTree, m3uMatcher, parseM3u, pathOfTree, pathOfUri } from '@/lib/localPaths';
+import { baseOf, buildM3u, commonRoot, decodeUri, filePathOf, folderTree, m3uMatcher, parseM3u, pathOfTree, pathOfUri } from '@/lib/localPaths';
 
 const TREE = 'content://com.android.externalstorage.documents/tree/primary%3AMusic';
 const doc = (path: string) => `${TREE}/document/${encodeURIComponent(`primary:Music/${path}`)}`;
@@ -53,5 +53,12 @@ describe('m3u', () => {
     const text = buildM3u([{ title: 'uno', artist: 'Rojuu', duration: 61.4, localUri: songs[0].uri }]);
     assert.equal(text, '#EXTM3U\n#EXTINF:61,Rojuu - uno\n/storage/emulated/0/Music/Rojuu/CiTY ROc/01 uno.mp3\n');
     assert.equal(m3uMatcher(songs)(parseM3u(text)[0], 'x'), 'a');
+  });
+});
+
+describe('names with a percent sign', () => {
+  it('are left as they are when they are not escapes', () => {
+    assert.equal(decodeUri('file:///storage/emulated/0/Music/100% Hits/a.mp3'), 'file:///storage/emulated/0/Music/100% Hits/a.mp3');
+    assert.equal(decodeUri('file:///Music/100%25%20Hits/a.mp3'), 'file:///Music/100% Hits/a.mp3');
   });
 });
