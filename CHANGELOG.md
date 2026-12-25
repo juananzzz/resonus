@@ -11,6 +11,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Hungarian translation, by @ScreamingPotato911 (#419).
 - Settings › Appearance: "Cover color" for album pages and "Playlist cover color" for playlists, each on its own.
 - Your library: folders to group your playlists in. They stay on the phone.
+- Settings › Appearance: a "Resonus" row of colors for the accent and the background, the same ones the app's drawings use.
 
 ### Changed
 

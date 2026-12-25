@@ -31,6 +31,7 @@ import {
   type ThemeMode,
   type ThemePreference,
 } from '@/theme';
+import { art } from '@/lib/artPalette';
 import { profileScopeId, useAuthStore } from './auth';
 
 // The field is named `color` (not `value`) on purpose: Reanimated warns
@@ -55,6 +56,30 @@ export const ACCENT_OPTIONS: { name: string; color: string }[] = [
   // After the rainbow, having no hue: a silver with the same touch of blue as
   // the dark greys.
   { name: 'Gray', color: '#C3C8D2' },
+];
+
+/** The app's own colours (see `artPalette`), the ones that work as an accent. */
+export const ART_ACCENTS: { name: string; color: string }[] = [
+  { name: 'Teal', color: art.teal },
+  { name: 'Mint', color: art.mint },
+  { name: 'Sky', color: art.sky },
+  { name: 'Lilac', color: art.lilac },
+  { name: 'Rose', color: art.rose },
+  { name: 'Brick', color: art.brick },
+  { name: 'Tangerine', color: art.tangerine },
+  { name: 'Mustard', color: art.mustard },
+  { name: 'Sage', color: art.sage },
+  { name: 'Cream', color: art.cream },
+];
+
+/** And the deep ones, for behind the screens. */
+export const ART_BACKDROPS: { name: string; color: string }[] = [
+  { name: 'Forest', color: art.forest },
+  { name: 'Lagoon', color: art.lagoon },
+  { name: 'Navy', color: art.navy },
+  { name: 'Plum', color: art.plum },
+  { name: 'Wine', color: art.wine },
+  { name: 'Olive', color: art.olive },
 ];
 
 // Base settings key. Settings are PER PROFILE: each one stores under

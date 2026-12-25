@@ -22,6 +22,8 @@ import { systemAccentAvailable } from '@/lib/materialYou';
 import {
   ACCENT_OPTIONS,
   APP_FONT_LABELS,
+  ART_ACCENTS,
+  ART_BACKDROPS,
   type AppFont,
   BACKDROP_BLUR_MAX,
   BACKDROP_INTENSITY_MAX,
@@ -105,11 +107,13 @@ function TintSwatches({
 /** The row of colours. Which appearance it is picking for is the one on screen;
  *  see the note where it is used. */
 function Swatches({
+  options = ACCENT_OPTIONS,
   value,
   onPick,
   disabled,
   paint,
 }: {
+  options?: { name: string; color: string }[];
   value: string;
   onPick: (hex: string) => void;
   /** While the wallpaper's accent is in force: the tick still says what comes
@@ -124,7 +128,7 @@ function Swatches({
       style={[styles.swatches, disabled && styles.swatchesOff]}
       pointerEvents={disabled ? 'none' : 'auto'}
     >
-      {ACCENT_OPTIONS.map((opt) => {
+      {options.map((opt) => {
         const active = opt.color.toLowerCase() === value.toLowerCase();
         return (
           <Pressable
@@ -215,7 +219,7 @@ export function BackgroundSettings() {
   const setIntensity = useSettings((s) => s.setBackdropIntensity);
   const [picking, setPicking] = useState(false);
   const [mixing, setMixing] = useState(false);
-  const preset = ACCENT_OPTIONS.some((o) => o.color.toLowerCase() === color.toLowerCase());
+  const preset = [...ACCENT_OPTIONS, ...ART_BACKDROPS].some((o) => o.color.toLowerCase() === color.toLowerCase());
 
   async function choose() {
     if (picking) return;
@@ -274,6 +278,13 @@ export function BackgroundSettings() {
               {/* Plain, each is the shade it leaves behind the text, so the one
                   ticked is the one on screen. */}
               <Swatches value={color} onPick={setColor} paint={colorStyle === 'plain' ? groundOf : undefined} />
+              <Text style={[styles.subLabel, styles.secondSubLabel]}>Resonus</Text>
+              <Swatches
+                options={ART_BACKDROPS}
+                value={color}
+                onPick={setColor}
+                paint={colorStyle === 'plain' ? groundOf : undefined}
+              />
               <View style={styles.gap} />
               <CustomSwatch
                 color={preset ? '' : colorStyle === 'plain' ? groundOf(color) : color}
@@ -438,6 +449,13 @@ export function AccentSettings() {
         ) : null}
         <Text style={styles.subLabel}>{t('Palette')}</Text>
         <Swatches
+          value={accent}
+          onPick={(hex) => setAccentColor(hex, mode)}
+          disabled={usingSystem}
+        />
+        <Text style={[styles.subLabel, styles.secondSubLabel]}>Resonus</Text>
+        <Swatches
+          options={ART_ACCENTS}
           value={accent}
           onPick={(hex) => setAccentColor(hex, mode)}
           disabled={usingSystem}
