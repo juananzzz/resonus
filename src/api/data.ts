@@ -1677,12 +1677,18 @@ async function flushOutbox(auth: Subsonic.SubsonicAuth, file: string): Promise<v
         bump('outbox · plays no network');
         break;
       }
+      // The song is gone, and so is what the listen was about. A handful of
+      // these at the head of the queue held back every listen behind them.
+      if (goneFromServer(auth, e)) {
+        sent.push(play);
+        refused = 0;
+        continue;
+      }
       bump('outbox · plays refused');
-      // The server answered and turned this one down, which is usually about
-      // that listen alone (a song no longer on the server), so it doesn't get
-      // to hold up the rest. Several in a row is the server or the session
-      // refusing everything, and there is no sense walking the whole queue to
-      // hear it again. Nothing is discarded either way.
+      // The server answered and turned this one down, which may be about that
+      // listen alone, so it doesn't get to hold up the rest. Several in a row
+      // is the server or the session refusing everything, and there is no
+      // sense walking the whole queue to hear it again. Nothing is discarded.
       if (++refused >= 5) break;
     }
   }
