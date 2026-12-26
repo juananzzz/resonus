@@ -39,7 +39,12 @@ export default function ProfileScreen() {
   const removePhoto = useAvatars((s) => s.remove);
   const toast = useToast((s) => s.show);
   async function choose() {
-    if ((await pick(key, auth)) === 'local') toast(t("Saved on this phone; the server didn't take it"));
+    try {
+      if ((await pick(key, auth)) === 'local') toast(t("Saved on this phone; the server didn't take it"));
+    } catch {
+      // A picture that cannot be read, or no room for it.
+      toast(t("Couldn't complete the action"));
+    }
   }
 
   // Navidrome's name and email for this account, when it can be asked: a

@@ -36,6 +36,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Local folders: a playlist file copied before its songs was never imported.
 - The next episode shelf on Home reordered itself every time the song changed.
 - Something pinned right before closing the app or switching profile was not kept.
+- Pulling Home down while the server was failing emptied the artist radios.
+- Songs sorted by album from Z to A keep each album's tracks in order.
+- The song menu says so when a favorite could not be saved.
 - Undoing "stop and clear" forgot that the queue was shuffled.
 - Local favorites and playlists could lose a change made just as the app opened.
 - Android Auto: opening the app with the server out of reach no longer empties the lists the car had.

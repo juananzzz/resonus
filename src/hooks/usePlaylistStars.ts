@@ -22,6 +22,7 @@
  * request.
  */
 import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { listStarredPlaylistIds } from '@/api/navidrome';
 import { serverAtLeast, type SubsonicAuth } from '@/api/subsonic';
@@ -66,5 +67,5 @@ export function usePlaylistStars(): Set<string> | undefined {
     enabled,
   });
 
-  return enabled && data ? new Set(data) : undefined;
+  return useMemo(() => (enabled && data ? new Set(data) : undefined), [enabled, data]);
 }

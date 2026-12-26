@@ -640,7 +640,10 @@ export function SongMenuSheet() {
                         }
                         (favorited ? unstar(song.id) : star(song.id))
                           .then(() => applyStarChange('song', song.id, !favorited, song))
-                          .catch(resyncFavorites);
+                          .catch(() => {
+                            resyncFavorites();
+                            toast(t("Couldn't complete the action"));
+                          });
                         toast(favorited ? t('Removed from favorites') : t('Added to favorites'));
                         close();
                       }}

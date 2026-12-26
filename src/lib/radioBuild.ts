@@ -498,6 +498,9 @@ export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[
     const defs = (await Promise.all(seeds.map((s) => buildRadioDef(s, own.get(s.id))))).filter(
       (d): d is RadioDef => d !== null,
     );
+    // Nothing came back: the server is not answering, and the set on screen is
+    // better than an empty shelf.
+    if (defs.length === 0 && useRadios.getState().defs.length > 0) return useRadios.getState().defs;
     // All at once, so the shelf swaps whole rather than one card at a time.
     await useRadios.getState().setDefs(defs, scope, count);
     return useRadios.getState().defs;
