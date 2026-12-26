@@ -211,6 +211,7 @@ export default function PlaylistScreen() {
       commit: () =>
         deletePlaylist(id).then(() => {
           usePins.getState().unpin(`playlist:${id}`);
+          useAutoDownloads.getState().forget(id);
           usePlaylistFolders.getState().move(id, null);
         }),
       failed: t("Couldn't complete the action"),

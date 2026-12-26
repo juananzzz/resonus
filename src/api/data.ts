@@ -1946,7 +1946,14 @@ export function createPlaylist(name: string): Promise<string> {
 
 export async function deletePlaylist(id: string): Promise<void> {
   if (isOffline()) {
-    if (!serverOffline()) return Local.deletePlaylist(id);
+    if (!serverOffline()) {
+      const mine = sameProfile();
+      await Local.deletePlaylist(id);
+      // Home draws what was played from its own record of it.
+      const left = (await Local.getPlaylists()).map((p) => p.id);
+      if (mine()) useLastPlayed.getState().forgetMissing('playlist', left);
+      return;
+    }
     await useOfflineQueue.getState().load();
     const entry = useOfflineQueue.getState().data.playlists?.[id];
     // Created offline (never reached the server): just discard it.

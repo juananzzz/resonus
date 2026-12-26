@@ -59,6 +59,8 @@ interface AutoDownloadsState {
   ids: Record<string, true>;
   /** Toggles the flag (does not reconcile; caller decides with what data). */
   toggle: (playlistId: string) => void;
+  /** For a playlist that was deleted: asking for it again would fail for good. */
+  forget: (playlistId: string) => void;
   /** Rewrites the marked playlist ids after the server renamed them (#5824).
    *  Left behind, a playlist quietly stops being kept up to date. */
   remapIds: (f: Remap) => void;
@@ -84,6 +86,10 @@ export const useAutoDownloads = create<AutoDownloadsState>((set, get) => ({
     const key = storeKey();
     // Not one profile's list under another's key (see `profileScopeGuard`).
     if (scope.owns(key)) void setItem(key, JSON.stringify(ids));
+  },
+
+  forget: (playlistId) => {
+    if (get().ids[playlistId]) get().toggle(playlistId);
   },
 
   remapIds: (f) => {
