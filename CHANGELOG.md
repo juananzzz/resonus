@@ -32,6 +32,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - What was changed offline was not sent when the server came back through another of its addresses.
 - Local folders: a song retagged in place kept its old tags until a manual rescan.
 - A few offline listens of songs deleted from the server held back all the later ones.
+- Deleting a download while an album was starting to download left that album without its name and cover.
+- Local folders: a playlist file copied before its songs was never imported.
 - Undoing "stop and clear" forgot that the queue was shuffled.
 - Local favorites and playlists could lose a change made just as the app opened.
 - Android Auto: opening the app with the server out of reach no longer empties the lists the car had.

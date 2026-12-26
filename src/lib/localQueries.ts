@@ -1198,7 +1198,11 @@ async function importPlaylistFiles(src: LocalCat.Source, files: string[]): Promi
     const ids = parseM3u(text)
       .map((entry) => match!(entry, dirOf(path)))
       .filter((id): id is string => !!id);
-    if (ids.length === 0) continue;
+    if (ids.length === 0) {
+      // None of its songs are here yet: looked at again next time.
+      delete seen[uri];
+      continue;
+    }
     await upsertLocalPlaylist(`lp_m3u_${hashKey(uri)}`, baseOf(path).replace(/\.m3u8?$/i, ''), ids);
     imported = true;
   }

@@ -321,11 +321,13 @@ function chunked<T>(items: T[], size = PARAM_CHUNK): T[][] {
   return out;
 }
 
-/** Removes songs, and any album left without them. Returns what was removed,
- *  so the caller can delete the files those rows pointed at. */
+/** Removes songs, and any album left without them, but for the ones in `coming`:
+ *  an album being downloaded has its row before its first song. Returns what
+ *  was removed, so the caller can delete the files those rows pointed at. */
 export async function removeFromCatalog(
   dir: string,
   ids: string[],
+  coming: ReadonlySet<string> = new Set(),
 ): Promise<{ songs: Song[]; albums: DlAlbum[] }> {
   if (ids.length === 0) return { songs: [], albums: [] };
   const db = await catalogDb(dir);
@@ -352,16 +354,15 @@ export async function removeFromCatalog(
 
   // Now that they are gone, whichever albums are left with nothing. Asked
   // after the fact rather than predicted, so it needs no parameters at all.
-  const empty = await db.getAllAsync<{ data: string }>(
-    `SELECT data FROM albums WHERE id NOT IN
-       (SELECT DISTINCT album_id FROM songs WHERE album_id IS NOT NULL)`,
-  );
-  if (empty.length > 0) {
-    await serialized(() =>
-      db.runAsync(
-      `DELETE FROM albums WHERE id NOT IN
+  const empty = (
+    await db.getAllAsync<{ id: string; data: string }>(
+      `SELECT id, data FROM albums WHERE id NOT IN
          (SELECT DISTINCT album_id FROM songs WHERE album_id IS NOT NULL)`,
-      ),
+    )
+  ).filter((a) => !coming.has(a.id));
+  for (const part of chunked(empty.map((a) => a.id))) {
+    await serialized(() =>
+      db.runAsync(`DELETE FROM albums WHERE id IN (${part.map(() => '?').join(',')})`, part),
     );
   }
   return { songs, albums: empty.map((r) => JSON.parse(r.data) as DlAlbum) };

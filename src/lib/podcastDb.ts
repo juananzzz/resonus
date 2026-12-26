@@ -192,6 +192,9 @@ export async function saveChannel(scope: string, channel: PodcastChannel): Promi
   );
 }
 
+/** Five placeholders each, well under SQLite's limit. */
+const EPISODES_PER_INSERT = 100;
+
 /**
  * A channel's episodes, replaced by what its feed lists now: an episode the
  * publisher pulled goes too.
@@ -211,18 +214,20 @@ export async function replaceEpisodes(
   await serialized(() =>
     db.withTransactionAsync(async () => {
       await db.runAsync('DELETE FROM podcast_episodes WHERE channel_id = ?', [channelId]);
-      for (const e of episodes) {
+      // In batches: an old show lists thousands, and this runs on every refresh.
+      for (let i = 0; i < episodes.length; i += EPISODES_PER_INSERT) {
+        const part = episodes.slice(i, i + EPISODES_PER_INSERT);
         await db.runAsync(
           `INSERT OR REPLACE INTO podcast_episodes
              (id, channel_id, published_at, url, data)
-           VALUES (?, ?, ?, ?, ?)`,
-          [
+           VALUES ${part.map(() => '(?, ?, ?, ?, ?)').join(',')}`,
+          part.flatMap((e) => [
             e.id,
             e.channelId,
             e.publishedAt ?? null,
             e.url ?? null,
             JSON.stringify(e),
-          ],
+          ]),
         );
       }
       // Read once the new episodes are in: these are the downloads this very
