@@ -48,18 +48,12 @@ interface PinsState {
 
 const scope = profileScopeGuard();
 
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
-function scheduleSave(pins: Record<string, number>) {
-  // The key is resolved NOW, not when the timer fires: switching profile within
-  // the second of debounce used to save these pins under the new profile's key,
-  // wiping its own. And if what's in memory isn't this key's, don't save at all
-  // (see `profileScopeGuard`).
+function save(pins: Record<string, number>) {
+  // If what's in memory isn't this key's, don't save at all (see
+  // `profileScopeGuard`). Written at once: a pin is one tap now and then, and
+  // waiting lost it when the app closed or the profile changed right after.
   const key = pinsKey();
-  if (!scope.owns(key)) return;
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    void setItem(key, JSON.stringify(pins));
-  }, 1000);
+  if (scope.owns(key)) void setItem(key, JSON.stringify(pins));
 }
 
 export const usePins = create<PinsState>((set, get) => ({
@@ -74,7 +68,7 @@ export const usePins = create<PinsState>((set, get) => ({
       pins[key] = Date.now();
     }
     set({ pins });
-    scheduleSave(pins);
+    save(pins);
     return true;
   },
 
@@ -83,7 +77,7 @@ export const usePins = create<PinsState>((set, get) => ({
     const pins = { ...get().pins };
     delete pins[key];
     set({ pins });
-    scheduleSave(pins);
+    save(pins);
   },
 
   /** A pin's key is a kind and an id (`album:…`), so only the id half moves. */
@@ -91,7 +85,7 @@ export const usePins = create<PinsState>((set, get) => ({
     const pins: Record<string, number> = {};
     for (const [key, at] of Object.entries(get().pins)) pins[remapPinKey(key, f)] = at;
     set({ pins });
-    scheduleSave(pins);
+    save(pins);
   },
 
   hydrate: async () => {

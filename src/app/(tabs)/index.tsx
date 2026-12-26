@@ -716,7 +716,9 @@ function NextEpisodeSection({ title, reshuffleKey }: { title: string; reshuffleK
   // (`reshuffleKey`), as the random shelves do. The head cards stay blocks
   // per show (newest leads its second one); the carry-on cards pick up to
   // two per show from its pool and roll into one random tail.
-  const picks = useMemo(() => {
+  // Dealt first and the one playing taken out after: dealt again, every change
+  // of song would reorder the shelf under the finger.
+  const dealt = useMemo(() => {
     const head = new Map<string, RecentEpisode[]>();
     const carry = new Map<string, RecentEpisode[]>();
     const put = (byShow: Map<string, RecentEpisode[]>, row: RecentEpisode): void => {
@@ -724,16 +726,20 @@ function NextEpisodeSection({ title, reshuffleKey }: { title: string; reshuffleK
       if (group) group.push(row);
       else byShow.set(row.channel.id, [row]);
     };
-    for (const row of data?.head ?? []) if (row.episode.id !== currentId) put(head, row);
-    for (const row of data?.carry ?? []) if (row.episode.id !== currentId) put(carry, row);
+    for (const row of data?.head ?? []) put(head, row);
+    for (const row of data?.carry ?? []) put(carry, row);
     const first = shuffled([...head.values()]).flat();
     const second = shuffled(
       shuffled([...carry.values()])
         .map((group) => shuffled(group).slice(0, 2))
         .flat(),
     );
-    return [...first, ...second].slice(0, NEXT_EPISODE_CARDS);
-  }, [data, reshuffleKey, currentId]);
+    return [...first, ...second];
+  }, [data, reshuffleKey]);
+  const picks = useMemo(
+    () => dealt.filter((row) => row.episode.id !== currentId).slice(0, NEXT_EPISODE_CARDS),
+    [dealt, currentId],
+  );
 
   if (isLoading) {
     return (
