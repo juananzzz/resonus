@@ -39,7 +39,7 @@ import { hrefOf, iconOf, labelOf } from '@/lib/themeTabs';
 import { useAuthStore } from '@/store/auth';
 import { usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
-import { cardEdge, colors, fontSize, lineHeight, radius, spacing, themed } from '@/theme';
+import { cardEdge, colors, fontSize, lineHeight, look, radius, spacing, themed } from '@/theme';
 import type { Block, GoTo } from '@/theme/layout';
 
 type AlbumsBlock = Extract<Block, { type: 'albums' }>;
@@ -283,7 +283,8 @@ const styles = themed((colors) => ({
   small: { fontSize: fontSize.sm, lineHeight: lineHeight.sm, color: colors.textSecondary },
   medium: { fontSize: fontSize.md },
   large: { fontSize: fontSize.xl, fontWeight: '500' },
-  huge: { fontSize: 40, fontWeight: '600' },
+  // The step of the scale as soon as a theme sets its letters, to follow it.
+  huge: { fontSize: look().advanced.text ? fontSize.xxl : 40, fontWeight: '600' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.lg },
   button: {
     flexDirection: 'row',

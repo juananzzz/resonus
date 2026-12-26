@@ -4,7 +4,7 @@
  */
 import Icon from '@/components/Icon';
 import { useEffect } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
@@ -206,6 +206,10 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
       ? dominant
       : colors.surfaceHighlight;
   const ink = own ? colors.text : (theme.colors.miniText ?? (theme.mini === 'accent' ? colors.onAccent : colors.text));
+  // The bar inside its border. The outer view must not clip: with round corners
+  // and a shadow, Android then draws nothing of what is in it.
+  const edge: ViewStyle = StyleSheet.flatten([styles.card, !own && cardEdge(), part]);
+  const inner = Math.max(0, Number(edge.borderRadius ?? 0) - Number(edge.borderWidth ?? 0));
   const blurSet = useBarBlur('miniPlayer');
   const blur = blurSet && own && !part?.backgroundColor;
   const pillsSet = useSettings((s) => s.miniPlayerPills);
@@ -246,9 +250,9 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
             and nothing about a bar with three things in it needs 1280 points
             (#131). */}
         {/* The shadow sits outside the card, which clips its own contents. */}
-        <View style={[styles.card, wide && styles.narrow, pills && { borderRadius: PILL_RADIUS, boxShadow: undefined }, !own && [cardEdge(), theme.border > 0 && { overflow: 'hidden' }], part && [part, { overflow: 'hidden' }]]}>
+        <View style={[styles.card, wide && styles.narrow, pills && { borderRadius: PILL_RADIUS, boxShadow: undefined }, { borderWidth: 0 }, !own && cardEdge(), part]}>
         <Pressable
-          style={[styles.container, { backgroundColor: blur ? 'transparent' : bg }, pills && { borderRadius: PILL_RADIUS }, part?.borderRadius !== undefined && { borderRadius: part.borderRadius }]}
+          style={[styles.container, { backgroundColor: blur ? 'transparent' : bg }, pills && { borderRadius: PILL_RADIUS }, (!own || part) && { borderRadius: inner }]}
           onPress={() => pushOnce('/player')}
         >
           {blur ? <BarBlur tint={bg} alpha={0.55} /> : null}

@@ -40,6 +40,9 @@ export function useCoverRadius(size: number): number {
   return coverRadius(useSettings((s) => s.coverCorners), size);
 }
 
+/** Zero, not nothing: see `lineless` in the theme. */
+const NO_EDGE = { borderWidth: 0 };
+
 /** Room round the picture of a card, when a theme puts its cards in boxes. */
 const BOX_PAD = 8;
 
@@ -453,7 +456,7 @@ export function Cover({
     ? { borderWidth: themeLine.borderWidth as number, borderColor: themeLine.borderColor as string }
     : light
       ? styles.edge
-      : null;
+      : NO_EDGE;
   if (!shown || failed) {
     return (
       <View

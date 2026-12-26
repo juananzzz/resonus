@@ -1,0 +1,78 @@
+{
+  "resonusTheme": 1,
+  "name": "Orchard",
+  "background": "#FFFFFF",
+  "background2": "#F2F2F7",
+  "surface": "#F2F2F7",
+  "text": "#000000",
+  "accent": "#FA233B",
+  "corners": 12,
+  "icons": "filled",
+  "cover": "soft",
+  "cards": "plain",
+  "cardSize": 118,
+  "nav": "solid",
+  "navMark": "accent",
+  "mini": "card",
+  "pages": "theme",
+  "playerBack": "app",
+  "align": "left",
+  "play": "bare",
+  "playColor": "text",
+  "progress": "thick",
+  "coverSize": 96,
+  "colors": {
+    "surfaceHighlight": "#EEEEF0", "border": "#D8D8DC", "textSecondary": "#77777C", "textMuted": "#8A8A8E",
+    "onAccent": "#FFFFFF", "nav": "#F9F9F9", "navText": "#8A8A8E", "mini": "#FFFFFF", "control": "#D1D1D6", "progress": "#77777C"
+  },
+  "layout": {
+    "tabs": [
+      { "to": "index", "label": "Home", "icon": "home" },
+      { "to": "new", "label": "New", "icon": "grid" },
+      { "to": "browse-radio", "label": "Radio", "icon": "radio" },
+      { "to": "library", "label": "Library", "icon": "albums" },
+      { "to": "search", "label": "Search", "icon": "search" }
+    ],
+    "home": [
+      { "type": "albums", "title": "Top Picks for You", "from": "random", "count": 10 },
+      { "type": "albums", "title": "Recently Played", "from": "recent", "count": 12 },
+      { "type": "playlists", "title": "Your Playlists", "count": 10 },
+      { "type": "artists", "title": "Artists You Love", "from": "favorites", "count": 12 }
+    ],
+    "screens": [
+      { "id": "new", "title": "New", "blocks": [
+        { "type": "albums", "title": "New Releases", "from": "newest", "count": 12 },
+        { "type": "songs", "title": "Best New Songs", "from": "frequent", "count": 8 },
+        { "type": "albums", "title": "Everyone's Listening", "from": "frequent", "count": 12 }
+      ] }
+    ],
+    "artist": { "header": "photo", "photoHeight": 130, "albums": "row" },
+    "album": { "align": "center", "coverSize": 115, "hidden": ["genres"] },
+    "hide": ["homeCards", "miniProgress", "playerSource"]
+  },
+  "advanced": {
+    "sizes": { "side": 20, "navIcon": 25, "navText": 10 },
+    "text": {
+      "tiny": { "size": 12 },
+      "small": { "size": 14 },
+      "normal": { "size": 16, "weight": 400 },
+      "heading": { "size": 22, "weight": 700, "spacing": -0.5 },
+      "title": { "size": 26, "weight": 700, "spacing": -0.5 },
+      "huge": { "size": 34, "weight": 800, "spacing": -0.5 }
+    },
+    "parts": {
+      "cover": { "corners": 10 },
+      "nav": { "background": "#F9F9F9" },
+      "mini": { "corners": 14, "shadow": "soft" },
+      "chip": { "background": "#EEEEF0", "corners": 9 }
+    },
+    "icons": { "play-skip-back": "play-back", "play-skip-forward": "play-forward" },
+    "player": {
+      "controls": ["previous", "play", "next"], "spread": "around", "playSize": 84, "skipSize": 44,
+      "titleSize": 22, "artistSize": 20, "buttons": ["lyrics", "devices", "queue"], "buttonSize": 24
+    },
+    "rows": { "lines": [["title"], ["artist"]], "right": ["menu"], "cover": 48 },
+    "motion": { "speed": 85, "screens": "slide" },
+    "lyrics": { "size": 34, "weight": 800, "align": "left", "color": "#000000", "rest": "#8E8E94" }
+  }
+}

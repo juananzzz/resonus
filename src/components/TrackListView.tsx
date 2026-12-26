@@ -53,7 +53,7 @@ import { applyDrag } from '@/lib/listOrder';
 import { useArtistPicker } from '@/store/artistPicker';
 import { usePlaying } from '@/store/jam';
 import { usePlayerStore } from '@/store/player';
-import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, look, radius, spacing, themed, tracking } from '@/theme';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, look, partLook, radius, spacing, themed, tracking } from '@/theme';
 import { motion } from '@/theme/motion';
 import { BackChevron } from './BackChevron';
 import { TopBarBackground, TopBarPaint } from './BarBlur';
@@ -359,7 +359,7 @@ export function TrackListView({
     return () => clearTimeout(timer);
   }, [tintReady, tintIn]);
   // Solid even over an app background: the bar covers the rows under it.
-  const headerColor = coverColor ? (accentColor ?? dominant) : colors.background;
+  const headerColor = coverColor && !themedPage ? (accentColor ?? dominant) : colors.background;
   // The wash over the blurred cover follows how light the cover is.
   const wash = useCoverWash(blurredBackdrop);
   const washStyle = useMemo(() => [styles.backdropWash, { backgroundColor: wash }], [wash]);
@@ -671,7 +671,7 @@ export function TrackListView({
   // to a smaller distance so the transition fits.
   const { album: page } = look().layout;
   const art = Math.round((coverSize(screenW, screenH) * page.coverSize) / 100);
-  const centred = page.align === 'center';
+  const centred = page.align === 'center' && !titleArt;
   const artRadius = useCoverRadius(art);
   // Where the square cover's content starts: the bar's own slice of the
   // screen plus the gap under it. The wide cover starts at zero instead -
@@ -1092,7 +1092,7 @@ export function TrackListView({
         <Animated.View style={{ transform: [{ translateY: searchH }] }}>
           <Animated.View style={{ opacity: dockOpacity, transform: [{ translateY: playDockY }] }}>
             <Pressable
-              style={[styles.playButton, { backgroundColor: colors.accent }]}
+              style={[styles.playButton, { backgroundColor: colors.accent }, playLook()]}
               accessibilityRole="button"
               accessibilityLabel={showPause ? t('Pause') : t('Play')}
               onPress={pressPlay}
@@ -1378,7 +1378,9 @@ export function TrackListView({
             <Animated.View
               style={[
                 styles.playButton,
-                { backgroundColor: colors.accent, opacity: slotOpacity },
+                { backgroundColor: colors.accent },
+                playLook(),
+                { opacity: slotOpacity },
               ]}
             >
               <Icon name={showPause ? 'pause' : 'play'} size={28} color={colors.onAccent} />
@@ -1757,6 +1759,11 @@ function DiscHeader({ label }: { label: string }) {
   );
 }
 
+
+/** The play button in the shape the theme that is on gives the player's. */
+function playLook() {
+  return [look().play === 'square' && { borderRadius: radius.md }, partLook('play')];
+}
 
 const styles = themed((colors) => ({
   root: {

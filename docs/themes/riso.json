@@ -79,6 +79,6 @@
       "right": [ "plays", "menu" ]
     },
     "motion": { "speed": 200, "screens": "slide" },
-    "lyrics": { "size": 36, "weight": 900, "upper": true, "color": "#FF3D74", "rest": "#A9AEDB" }
+    "lyrics": { "size": 36, "weight": 900, "upper": true, "color": "#FF3D74", "rest": "#8088C8" }
   }
 }

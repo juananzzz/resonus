@@ -20,7 +20,8 @@ import { useT } from '@/i18n';
 import { usePlaying } from '@/store/jam';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
-import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+import { ThemeGround } from '@/components/Backdrop';
+import { colors, fontSize, look, radius, spacing, themed, useTheme } from '@/theme';
 import { centredPadding, useScreenSize } from '@/hooks/useScreenSize';
 
 export default function LyricsScreen() {
@@ -43,7 +44,10 @@ export default function LyricsScreen() {
   const appFont = useSettings((s) => s.appFont);
   const customFontFamily = useSettings((s) => s.customFontFamily);
   const customFont = appFont === 'custom' && !!customFontFamily;
-  const background = useSettings((s) => s.lyricsBackground);
+  const lyricsBackground = useSettings((s) => s.lyricsBackground);
+  // The page of the theme that is on, when it wants the player on it too.
+  const onTheme = look().playerBack === 'theme';
+  const background = onTheme ? 'none' : lyricsBackground;
   const cover = song ? songCoverUrl(song, COVER.card) : undefined;
   const wash = useCoverWash(cover);
   // Only extract the palette when it's actually going to be used.
@@ -52,11 +56,12 @@ export default function LyricsScreen() {
   // A solid-colour overlay cannot fade into artwork without painting a visible
   // band over it. Cover mode instead masks the lyrics themselves below, so the
   // real blurred artwork remains continuous behind the soft top edge.
-  const fadeColor = background === 'cover' ? undefined : bg;
+  const drawnBehind = background === 'cover' || onTheme;
+  const fadeColor = drawnBehind ? undefined : bg;
   // On Android the scroll fades its own edge. A mask there turns into a solid
   // black panel as soon as the screen starts to close.
-  const fadingEdge = background === 'cover' && Platform.OS === 'android' ? MASK_FADE : undefined;
-  const masked = background === 'cover' && Platform.OS !== 'android';
+  const fadingEdge = drawnBehind && Platform.OS === 'android' ? MASK_FADE : undefined;
+  const masked = drawnBehind && Platform.OS !== 'android';
   const duration = durationSec || song?.duration || 0;
   const insets = useSafeAreaInsets();
   // Inside a full-screen modal iOS reports no top inset, and the close
@@ -89,6 +94,7 @@ export default function LyricsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: bg }]}>
+      {onTheme ? <ThemeGround /> : null}
       {background === 'cover' && cover ? (
         <>
           {/* Same as the player: no `recyclingKey`, or the change of song

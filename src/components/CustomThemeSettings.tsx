@@ -149,6 +149,7 @@ export function CustomThemeSettings() {
         title={t('Some of this theme was left out')}
         message={t('The rest is on. This is what the file has wrong:')}
         confirmLabel={t('Done')}
+        told
         onCancel={() => setReport((r) => ({ ...r, open: false }))}
         onConfirm={() => setReport((r) => ({ ...r, open: false }))}
       >

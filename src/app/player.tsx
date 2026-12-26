@@ -1527,10 +1527,10 @@ export default function PlayerScreen() {
                   hitSlop={6}
                   onPress={() => pushOrReplace(albumHref(song), 'player')}
                 >
-                  <MarqueeText text={title} style={styles.title} enabled={marqueeTitles} />
+                  <MarqueeText text={title} style={[styles.title, !!fine?.titleSize && { fontSize: fine.titleSize }]} enabled={marqueeTitles} />
                 </Pressable>
               ) : (
-                <MarqueeText text={title} style={styles.title} enabled={marqueeTitles} />
+                <MarqueeText text={title} style={[styles.title, !!fine?.titleSize && { fontSize: fine.titleSize }]} enabled={marqueeTitles} />
               )}
               {(() => {
                 const targets = artistTargets(song);
@@ -1552,7 +1552,7 @@ export default function PlayerScreen() {
                     <View style={styles.artistRow}>
                       <ExplicitBadge status={song.explicitStatus} />
                       <Text
-                        style={styles.artist}
+                        style={[styles.artist, !!fine?.artistSize && { fontSize: fine.artistSize }]}
                         numberOfLines={1}
                         onPress={goArtist}
                         suppressHighlighting
@@ -2215,7 +2215,7 @@ const styles = themed((colors) => ({
   // when tapping the empty space on the right.
   // Hugs the text: the tappable area is just the title/artist, not the row.
   tapText: { alignSelf: 'flex-start', maxWidth: '100%' },
-  title: { color: colors.text, fontSize: look().advanced.player?.titleSize ?? fontSize.xl, letterSpacing: tracking.title, fontWeight: '500' },
+  title: { color: colors.text, fontSize: fontSize.xl, letterSpacing: tracking.title, fontWeight: '500' },
   // The gap the artist line used to keep for itself now belongs to the row it
   // shares with the badge, so the two line up on their middles.
   artistRow: {
@@ -2227,7 +2227,7 @@ const styles = themed((colors) => ({
   // In the text colour, so artist and album are two steps and not one grey.
   artist: {
     color: colors.text,
-    fontSize: look().advanced.player?.artistSize ?? fontSize.md,
+    fontSize: fontSize.md,
     flexShrink: 1,
   },
   // The gap belongs to the line and not to the text: the text is handed to a

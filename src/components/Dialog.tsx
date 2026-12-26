@@ -50,6 +50,8 @@ interface Props {
     icon?: keyof typeof Icon.glyphMap;
   };
   destructive?: boolean;
+  /** It says something and asks nothing: one button. */
+  told?: boolean;
   onCancel: () => void;
   onConfirm: (value: string) => void;
 }
@@ -63,6 +65,7 @@ export function Dialog({
   confirmLabel,
   neutral,
   destructive,
+  told,
   onCancel,
   onConfirm,
 }: Props) {
@@ -210,6 +213,7 @@ export function Dialog({
                   {confirmLabel}
                 </Text>
               </Pressable>
+              {told ? null : (
               <Pressable
                 accessibilityRole="button"
                 onPress={onCancel}
@@ -219,6 +223,7 @@ export function Dialog({
                   {t('Cancel')}
                 </Text>
               </Pressable>
+              )}
             </View>
           </View>
         );

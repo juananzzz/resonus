@@ -252,6 +252,6 @@ What a song does not have is left out.
 - If the file is not valid JSON (a comma missing, a quote left open), the app says on which line.
 - No theme can shut you out of Settings, where it is taken off. Without a Settings tab the button is on Home, and a text or a bar whose color could not be told from what is behind is changed.
 
-Themes to look at and take apart: [riso](themes/riso.json), [cassette](themes/cassette.json), [newsprint](themes/newsprint.json), [game boy](themes/pocket.json) and [abyss](themes/abyss.json).
+Themes to look at and take apart: [riso](themes/riso.json), [cassette](themes/cassette.json), [newsprint](themes/newsprint.json), [game boy](themes/pocket.json) [abyss](themes/abyss.json) and [orchard](themes/orchard.json).
 
 If the text or the accent does not stand out enough from the background, the app says so when the theme is imported and leaves it as you wrote it.

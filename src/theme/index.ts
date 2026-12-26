@@ -673,6 +673,10 @@ export function familyOf(font: CustomTheme['font']): string | undefined {
 export function applyCustomTheme(theme: CustomTheme | null): void {
   custom = theme;
   Object.assign(radius, theme ? cornersOf(theme.corners) : borderStyle === 'round' ? RADIUS_ROUND : RADIUS_POINTIER);
+  // Square, a chip and a card have the same corner: a hair apart, so a style
+  // still says which of the two it is (`partOfStyle`).
+  if (theme && radius.pill < 900) radius.pill += 0.01;
+  themedOnce ||= theme !== null;
   applyMeasures(theme);
   setThemeFont(theme ? FAMILIES[theme.font] : undefined);
   currentMode = theme ? (isLight(theme) ? 'light' : 'dark') : askedMode;
@@ -716,8 +720,8 @@ function shadowOf(shadow: CustomTheme['shadow'], theme: CustomTheme): string | u
 
 /** Which part of the app a box is, by how it is painted. */
 function partOfStyle(s: ViewStyle): PartName | null {
-  if (s.borderTopLeftRadius && s.borderTopRightRadius && !s.borderRadius) return s.backgroundColor ? 'sheet' : null;
-  if (!s.borderRadius) return null;
+  if (s.borderTopLeftRadius && s.borderTopRightRadius && s.borderRadius === undefined) return s.backgroundColor ? 'sheet' : null;
+  if (s.borderRadius === undefined) return null;
   const pill = s.borderRadius === radius.pill;
   if (s.backgroundColor === colors.accent) {
     // Dots and progress bars are filled with it too, and are no buttons.
@@ -828,11 +832,32 @@ function dressed<T extends NamedStyles<T> | NamedStyles<any>>(sheet: T, theme: C
       out[name] = own ? { ...base, ...own } : base;
       continue;
     }
-    const lined = s.backgroundColor === colors.surface && !!s.borderRadius && s.borderWidth === undefined;
+    const lined = s.backgroundColor === colors.surface && s.borderRadius !== undefined && s.borderWidth === undefined;
     const base = lined ? { ...s, ...edge } : s;
     const part = parts ? partOfStyle(s) : null;
     const own = part ? partStyle(part) : null;
     out[name] = own ? { ...base, ...own } : base;
+  }
+  return out as T;
+}
+
+/** Whether a custom theme has been on since the app opened. */
+let themedOnce = false;
+
+/**
+ * A border of zero where there is none. On Android, taking `borderWidth` away
+ * from a view that clips leaves it clipping everything it holds, so a theme
+ * with borders that is switched off would leave its cards empty.
+ */
+function lineless<T extends NamedStyles<T> | NamedStyles<any>>(sheet: T): T {
+  const out: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(sheet)) {
+    const s = value as ViewStyle & TextStyle;
+    // Only what a theme may draw a border on (see `dressed`): a zero in a style
+    // that just tweaks another would take that one's border away.
+    const box =
+      s.fontSize === undefined && s.borderWidth === undefined && s.backgroundColor !== undefined && s.borderRadius !== undefined;
+    out[name] = box ? { borderWidth: 0, ...s } : value;
   }
   return out as T;
 }
@@ -1058,7 +1083,10 @@ type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
 export function themed<T extends NamedStyles<T> | NamedStyles<any>>(
   factory: (palette: Palette) => T & NamedStyles<any>,
 ): T {
-  const make = (): T => (custom ? dressed(factory(colors) as T, custom) : factory(colors));
+  const make = (): T => {
+    const sheet: T = custom ? dressed(factory(colors) as T, custom) : factory(colors);
+    return themedOnce ? lineless(sheet) : sheet;
+  };
   let built = make();
   let builtVersion = version;
   const current = (): T => {

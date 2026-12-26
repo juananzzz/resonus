@@ -75,6 +75,6 @@
       "padding": 10
     },
     "motion": { "speed": 45, "screens": "fade" },
-    "lyrics": { "size": 32, "weight": 300, "align": "center", "color": "#4DFFD2", "rest": "#2C5B66" }
+    "lyrics": { "size": 32, "weight": 300, "align": "center", "color": "#4DFFD2", "rest": "#4A8390" }
   }
 }

@@ -713,6 +713,7 @@ const GAP_ZOOM_MS = 220;
  * cards, relative to the text.
  */
 function GapDots({ start, end, pos, large }: { start: number; end: number; pos: SharedValue<number>; large?: boolean }) {
+  const centered = useLyricsCentered();
   const height = useSharedValue(0);
   const open = useSharedValue(0);
   const essential = motion.reduceMotion.essential;
@@ -739,7 +740,7 @@ function GapDots({ start, end, pos, large }: { start: number; end: number; pos: 
         onLayout={(e) => {
           height.value = e.nativeEvent.layout.height;
         }}
-        style={[styles.gapRow, large && styles.gapRowLarge]}
+        style={[styles.gapRow, large && styles.gapRowLarge, centered && styles.gapRowCentered]}
       >
         {[0, 1, 2].map((d) => (
           <GapDot key={d} start={start} end={end} dot={d} pos={pos} large={large} />
@@ -848,6 +849,7 @@ const styles = themed((colors) => ({
   gapClip: { overflow: 'hidden' },
   gapRow: { flexDirection: 'row', gap: spacing.sm, paddingVertical: spacing.md, paddingLeft: spacing.xs },
   gapRowLarge: { gap: spacing.md, paddingVertical: spacing.lg },
+  gapRowCentered: { justifyContent: 'center', paddingLeft: 0 },
   gapDot: { width: 8, height: 8, borderRadius: 4 },
   gapDotLarge: { width: 14, height: 14, borderRadius: 7 },
   fade: { position: 'absolute', left: 0, right: 0 },
