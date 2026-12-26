@@ -39,6 +39,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Pulling Home down with the server out of reach replaced the artist radios with none, or with ones made only of downloads.
 - Songs sorted by album from Z to A keep each album's tracks in order.
 - The song menu says so when a favorite could not be saved.
+- Navidrome: one sign-in when the app opens instead of two.
 - Undoing "stop and clear" forgot that the queue was shuffled.
 - Local favorites and playlists could lose a change made just as the app opened.
 - Android Auto: opening the app with the server out of reach no longer empties the lists the car had.

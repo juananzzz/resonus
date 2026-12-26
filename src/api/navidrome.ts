@@ -73,6 +73,21 @@ async function ndLogin(auth: SubsonicAuth, fresh = false): Promise<string> {
   assertCanRequest();
   const key = tokenKey(auth);
   if (!fresh && cached?.key === key && Date.now() - cached.at < TOKEN_TTL) return cached.token;
+  // Two shelves of Home ask at once before there is a token: one sign-in for
+  // both, since Navidrome refuses them past a few in a row.
+  const who = `${key}|${password}`;
+  if (signingIn?.who === who) return signingIn.token;
+  const token = signIn(auth, key, password).finally(() => {
+    if (signingIn?.token === token) signingIn = null;
+  });
+  signingIn = { who, token };
+  return token;
+}
+
+/** The sign-in on its way, for whoever asks meanwhile. */
+let signingIn: { who: string; token: Promise<string> } | null = null;
+
+async function signIn(auth: SubsonicAuth, key: string, password: string): Promise<string> {
   const json = await ndWithin(async (signal) => {
     let res: Response;
     try {
