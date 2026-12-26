@@ -22,6 +22,7 @@ import { systemAccentAvailable } from '@/lib/materialYou';
 import {
   ACCENT_CHOICES,
   ACCENT_OPTIONS,
+  ART_ACCENTS,
   APP_FONT_LABELS,
   ART_DEEP_OPTIONS,
   ART_OPTIONS,
@@ -459,7 +460,7 @@ export function AccentSettings() {
         />
         <Text style={[styles.subLabel, styles.secondSubLabel]}>Resonus</Text>
         <Swatches
-          options={ART_OPTIONS}
+          options={ART_ACCENTS}
           value={accent}
           onPick={(hex) => setAccentColor(hex, mode)}
           disabled={usingSystem}

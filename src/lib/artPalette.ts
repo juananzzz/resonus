@@ -1,15 +1,13 @@
 /**
  * The colours of everything the app draws itself: radio posters, folders, the
  * station's dial. Five that carry it, like inks on an old gig poster, and the
- * ones that go with them. The accent starts as the mint, and from
- * there it is whoever uses the app who picks.
+ * ones that go with them. The accent is another matter (`DEFAULT_ACCENT`).
  */
 export const art = {
   navy: '#17324D',
   cream: '#F7EAD0',
   mustard: '#FFB52E',
   brick: '#E8502A',
-  /** The one the app comes in, as its accent. */
   mint: '#35C2A5',
 
   // Lighter company, for paper a photo is printed on.

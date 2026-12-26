@@ -39,10 +39,10 @@ import { profileScopeId, useAuthStore } from './auth';
 // excessively when it sees any `.value` inside an inline style, even if it's
 // not a shared value. Using `color` avoids that false positive in the Theme
 // picker.
-/** Selectable accent colors (same vibrant palette; the default is in `ART_OPTIONS`). */
+/** Selectable accent colors (same vibrant palette; green by default). */
 export const ACCENT_OPTIONS: { name: string; color: string }[] = [
-  // Sorted by hue (rainbow), from the green the app used to come in.
-  { name: 'Green', color: '#1DB954' },
+  // Sorted by hue (rainbow), with the default green first.
+  { name: 'Green', color: DEFAULT_ACCENT },
   { name: 'Teal', color: '#1FC7B6' },
   { name: 'Cyan', color: '#2CC4E0' },
   { name: 'Blue', color: '#4E9BF5' },
@@ -59,8 +59,9 @@ export const ACCENT_OPTIONS: { name: string; color: string }[] = [
   { name: 'Gray', color: '#C3C8D2' },
 ];
 
-/** The palette, plus no colour at all, which only an accent can be. */
-export const ACCENT_CHOICES = [{ name: 'White', color: PLAIN_ACCENT }, ...ACCENT_OPTIONS];
+/** The palette for an accent: no colour at all too, and the green with the
+ *  app's own (`ART_ACCENTS`). */
+export const ACCENT_CHOICES = [{ name: 'White', color: PLAIN_ACCENT }, ...ACCENT_OPTIONS.slice(1)];
 
 /** The app's own colours (see `artPalette`), the bright ones. */
 export const ART_OPTIONS: { name: string; color: string }[] = [
@@ -75,6 +76,9 @@ export const ART_OPTIONS: { name: string; color: string }[] = [
   { name: 'Sage', color: art.sage },
   { name: 'Cream', color: art.cream },
 ];
+
+/** The same for the accent, from the app's own green. */
+export const ART_ACCENTS = [ACCENT_OPTIONS[0], ...ART_OPTIONS];
 
 /** The deep ones, for a plain background in the dark theme: the bright ones
  *  darkened to where text reads on them come out as mud. */

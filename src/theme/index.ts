@@ -24,10 +24,9 @@ import { Appearance, AppState, Platform } from 'react-native';
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
 import { setTextScale } from '@/lib/appFont';
-import { art } from '@/lib/artPalette';
 
-/** The accent the app comes in. */
-export const DEFAULT_ACCENT: string = art.mint;
+/** The accent the app comes in: its icon's green. */
+export const DEFAULT_ACCENT = '#1DB954';
 
 /** No colour at all: white, and black in the light appearance. */
 export const PLAIN_ACCENT = '#FFFFFF';
@@ -103,7 +102,7 @@ export interface Palette {
    */
   accentVivid: string;
   /**
-   * The app's own mint, independent of whatever accent is picked. The login
+   * The app's own green, independent of whatever accent is picked. The login
    * screen uses it, because there the accent may still be the one belonging to
    * a profile that is not open yet. Darkened for the light appearance by the
    * same rule as the accent.
