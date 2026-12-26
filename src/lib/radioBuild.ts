@@ -31,6 +31,7 @@ import type { Artist, Song } from '@/api/subsonic';
 import { coverColorOf, isPlainTint } from '@/hooks/useDominantColor';
 import { radioScope, useRadios, radiosStale, type RadioArtist, type RadioDef } from '@/store/radios';
 import { artistWanted, ratingsReady, songWanted } from '@/store/ratings';
+import { useAuthStore } from '@/store/auth';
 import { useSettings } from '@/store/settings';
 import { themeMode } from '@/theme';
 
@@ -427,6 +428,12 @@ async function seedSongs(seed: RadioArtist): Promise<Song[]> {
   }
 }
 
+/** An account whose server is out of reach, unlike a local profile. */
+function serverAway(): boolean {
+  const { auth, offline } = useAuthStore.getState();
+  return !!auth && offline;
+}
+
 /** Profiles whose short set was made again this run (see `refreshRadios`). */
 const refilled = new Set<string>();
 
@@ -468,6 +475,9 @@ export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[
       if (recolored) await useRadios.getState().recolor(recolored, scope);
       return useRadios.getState().defs;
     }
+    // With the server away there are only the downloads to make them of: the
+    // saved ones are better.
+    if (serverAway() && useRadios.getState().defs.length > 0) return useRadios.getState().defs;
     // More candidates than radios: the ones with too few songs of their own
     // are passed over (see `MIN_SEED_SONGS`), and only when that leaves too
     // few does the bar drop to one song.
@@ -498,9 +508,11 @@ export function refreshRadios(opts: { force?: boolean } = {}): Promise<RadioDef[
     const defs = (await Promise.all(seeds.map((s) => buildRadioDef(s, own.get(s.id))))).filter(
       (d): d is RadioDef => d !== null,
     );
-    // Nothing came back: the server is not answering, and the set on screen is
-    // better than an empty shelf.
-    if (defs.length === 0 && useRadios.getState().defs.length > 0) return useRadios.getState().defs;
+    // Nothing came back, or the server went away half way and the rest was made
+    // of the downloads alone: the set on screen is better than either.
+    if ((defs.length === 0 || serverAway()) && useRadios.getState().defs.length > 0) {
+      return useRadios.getState().defs;
+    }
     // All at once, so the shelf swaps whole rather than one card at a time.
     await useRadios.getState().setDefs(defs, scope, count);
     return useRadios.getState().defs;
