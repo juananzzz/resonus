@@ -507,6 +507,12 @@ export async function listFavoriteEpisodes(limit = 100): Promise<(RecentEpisode 
   return Db.listFavoriteEpisodes(scope(), limit);
 }
 
+/** Whether a pass over a profile's shows still has this one to read: not with
+ *  another profile in, whose shows it would join, nor once it was removed. */
+async function stillKept(s: string, id: string): Promise<boolean> {
+  return s === scope() && !!(await Db.getChannel(s, id)) && s === scope();
+}
+
 /**
  * Reads every show you keep again, one at a time so no host sees a burst.
  * Failures are counted, not thrown: one dead feed must not stall the rest.
@@ -520,7 +526,7 @@ export async function refreshAll(
   const feeds = await Db.listFeeds(s);
   let failed = 0;
   for (const feed of feeds) {
-    if (shouldCancel?.()) return { failed, total: feeds.length, stopped: true };
+    if (shouldCancel?.() || s !== scope()) return { failed, total: feeds.length, stopped: true };
     try {
       await refreshChannel(feed);
     } catch {
@@ -541,11 +547,13 @@ export async function refreshAutoDownloadShows(): Promise<void> {
     useSettings.getState().setPodcastAutoDownload(false);
   }
   if (isManualOffline()) return;
+  const s = scope();
   const ids = await autoDownloadChannelIds();
   if (ids.size === 0) return;
   for (const channel of await listChannels()) {
     if (!ids.has(channel.id)) continue;
     if (Date.now() - (channel.refreshedAt ?? 0) < AUTO_DOWNLOAD_READ_MS) continue;
+    if (!(await stillKept(s, channel.id))) continue;
     await refreshChannel(channel.feedUrl).catch(() => {});
   }
 }
@@ -566,11 +574,13 @@ export function refreshStaleFavoriteShows(): Promise<void> {
   // reached yet, whose clocks still say stale.
   favoritePass ??= (async () => {
     if (isManualOffline()) return;
+    const s = scope();
     const auto = await autoDownloadChannelIds();
     for (const channel of await listFavoriteChannels()) {
       // A row written before feeds were filed has no address to read.
       if (!channel.feedUrl || auto.has(channel.id)) continue;
       if (Date.now() - (channel.refreshedAt ?? 0) < FAVORITE_READ_MS) continue;
+      if (!(await stillKept(s, channel.id))) continue;
       await refreshChannel(channel.feedUrl).catch(() => {});
     }
   })().finally(() => {
