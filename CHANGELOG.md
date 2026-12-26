@@ -24,6 +24,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Artists with many albums could fail to play, shuffle or download on a slow server.
 - Search: emptying the box no longer shows the old results for a moment.
 - Deleted playlists: a local one stayed on Home, and one with auto-download kept being asked for.
+- Lists, albums and artists already on screen no longer turn into an error when a refresh or the next page fails.
 - Undoing "stop and clear" forgot that the queue was shuffled.
 - Local favorites and playlists could lose a change made just as the app opened.
 - Android Auto: opening the app with the server out of reach no longer empties the lists the car had.

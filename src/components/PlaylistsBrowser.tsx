@@ -127,7 +127,7 @@ export function PlaylistsBrowser({
 
   const body = isLoading || (downloaded && !saved) ? (
     <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.accent} />
-  ) : isError ? (
+  ) : isError && !data ? (
     <Message text={t("Couldn't load playlists.")} onRetry={() => refetch()} />
   ) : shown.length === 0 ? (
     <EmptyState

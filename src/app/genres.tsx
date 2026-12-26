@@ -118,7 +118,7 @@ export function GenresBrowser({ embedded, searchOpen }: BrowserProps) {
         <View style={styles.skeleton}>
           <GenreGridSkeleton width={cardW} />
         </View>
-      ) : isError ? (
+      ) : isError && !data ? (
         <Message text={t("Couldn't load genres.")} onRetry={() => refetch()} />
       ) : (
         <FlatList

@@ -196,7 +196,7 @@ export default function PodcastScreen() {
     return <TrackListSkeleton />;
   }
 
-  if (data.isError || !data.data) {
+  if (!data.data) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.page }}>
         <BackButton />

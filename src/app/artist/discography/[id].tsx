@@ -80,7 +80,7 @@ export default function DiscographyScreen() {
   });
   const card = cardWidth(columns);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: ['artist', id],
     queryFn: () => getArtist(id),
     enabled: canFetch && !!id,
@@ -168,7 +168,7 @@ export default function DiscographyScreen() {
 
       {loading ? (
         <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.accent} />
-      ) : isError || !data || guestsError ? (
+      ) : !data || (guestsError && !appearsOn) ? (
         <Message
           text={t("Couldn't load the artist.")}
           onRetry={() => {

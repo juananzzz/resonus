@@ -341,7 +341,8 @@ export default function ArtistScreen() {
   // Offline, somebody with nothing of theirs on the phone comes back with no
   // name and no records: a blank page whose play button had nothing to play.
   const absent = !!fresh && !fresh.artist.name && fresh.albums.length === 0;
-  if (isError || !data || absent) {
+  // A refresh that fails leaves what was already loaded.
+  if (!data || absent) {
     return (
       <View style={styles.center}>
         <BackButton />

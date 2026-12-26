@@ -311,9 +311,9 @@ export function AlbumsBrowser({
         ) : (
           <AlbumRowsSkeleton />
         )
-      ) : isSearch && searchError ? (
+      ) : isSearch && searchError && !results ? (
         <Message text={t("Couldn't load albums.")} onRetry={() => refetchSearch()} />
-      ) : isError ? (
+      ) : !isSearch && isError && !data ? (
         <Message text={t("Couldn't load albums.")} onRetry={() => refetch()} />
       ) : (
         <GHFlatList

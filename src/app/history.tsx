@@ -71,8 +71,16 @@ export default function HistoryScreen() {
 
   // Entries already come from most recent to oldest.
   const sections: DaySection[] = [];
+  // Written once a day and not once a song: formatting a date is slow, and this
+  // runs every time the song playing changes.
+  let day = '';
+  let title = '';
   marked.forEach((e, i) => {
-    const title = dayLabel(e.playedAt, t, lang);
+    const on = new Date(e.playedAt).toDateString();
+    if (on !== day) {
+      day = on;
+      title = dayLabel(e.playedAt, t, lang);
+    }
     const last = sections[sections.length - 1];
     if (last && last.title === title) last.data.push(e);
     else sections.push({ title, data: [e], offset: i });

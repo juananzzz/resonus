@@ -301,7 +301,7 @@ export function PodcastsBrowser({ embedded, actionRef, searchOpen }: BrowserProp
         )
       ) : isLoading ? (
         <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.accent} />
-      ) : isError ? (
+      ) : isError && !data ? (
         <Message text={t("Couldn't load your podcasts.")} onRetry={() => refetch()} />
       ) : (
         <FlatList

@@ -390,9 +390,9 @@ export function SongsBrowser({
         ) : (
           <AlbumRowsSkeleton />
         )
-      ) : isSearch && searchError ? (
+      ) : isSearch && searchError && !results ? (
         <Message text={t("Couldn't load songs.")} onRetry={() => refetchSearch()} />
-      ) : isError ? (
+      ) : !isSearch && isError && !data ? (
         <Message text={t("Couldn't load songs.")} onRetry={() => refetch()} />
       ) : (
         <GHFlatList

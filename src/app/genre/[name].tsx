@@ -493,7 +493,7 @@ export default function GenreScreen() {
         ) : (
           <AlbumCardsSkeleton width={card} count={8} />
         )
-      ) : query.isError ? (
+      ) : query.isError && !query.data ? (
         <Message
           text={tab === 'albums' ? t("Couldn't load albums.") : t("Couldn't load songs.")}
           onRetry={() => query.refetch()}

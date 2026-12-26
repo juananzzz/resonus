@@ -246,7 +246,7 @@ export function RadioBrowser({ embedded, actionRef, viewRef, searchOpen }: Brows
 
       {isLoading ? (
         <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.accent} />
-      ) : isError ? (
+      ) : isError && !data ? (
         <Message text={t("Couldn't load radio stations.")} onRetry={() => refetch()} />
       ) : (
         <FlatList

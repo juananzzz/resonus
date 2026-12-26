@@ -293,7 +293,7 @@ export function ArtistsBrowser({
         ) : (
           <ArtistListSkeleton />
         )
-      ) : isError ? (
+      ) : isError && !data ? (
         <Message text={t("Couldn't load artists.")} onRetry={() => refetch()} />
       ) : (
         <GHFlatList

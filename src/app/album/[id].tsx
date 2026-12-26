@@ -140,7 +140,8 @@ export default function AlbumScreen() {
     return <TrackListSkeleton />;
   }
 
-  if (isError || !data) {
+  // A refresh that fails leaves what was already loaded.
+  if (!data) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.page, justifyContent: 'center' }}>
         <BackButton />
