@@ -65,6 +65,8 @@ export interface Palette {
   /** `surface` for a box that sits on the page and covers nothing: over a
    *  backdrop it lets it through. */
   card: string;
+  /** The navigation bar: the page's colour in the dark, the cards' in light. */
+  bar: string;
   /** The same for `surfaceHighlight`. */
   cardHighlight: string;
   /** Cards and rows sitting on the background. */
@@ -180,7 +182,7 @@ export interface Palette {
 /** The colours each appearance sets; the accent-derived ones come from `rebuild`. */
 type BasePalette = Omit<
   Palette,
-  'accent' | 'accentPlain' | 'knobOn' | 'accentPressed' | 'accentVivid' | 'onAccent' | 'brand' | 'page' | 'card' | 'cardHighlight'
+  'accent' | 'accentPlain' | 'knobOn' | 'accentPressed' | 'accentVivid' | 'onAccent' | 'brand' | 'page' | 'bar' | 'card' | 'cardHighlight'
 >;
 
 /** The dark appearance, on greys with a touch of blue: a neutral grey reads flat. */
@@ -215,8 +217,8 @@ const DARK: BasePalette = {
 /**
  * The tints the greys can take (Settings › Theme › Background), in both
  * appearances: each is a set of greys with a touch of one hue. Blue is the
- * default, and in light it keeps the white page the app always had; neutral
- * is the plain grey from before.
+ * default; neutral is the plain grey from before. In light the page is
+ * off-white and the cards and the navigation bar a clear step under it.
  */
 export type BackgroundTint =
   | 'blue'
@@ -253,15 +255,16 @@ export const BACKGROUND_TINTS: Record<BackgroundTint, { dark: TintGreys; light: 
       textSecondary: '#A0A3AB',
       textMuted: '#72757D',
     },
-    // The default light look as it was: a white page, cards a hair blue.
     light: {
-      surface: '#F4F4F6',
-      surfaceHighlight: '#E7E7EB',
-      border: '#E1E1E6',
-      control: '#BFBFC8',
+      background: '#F9F9FC',
+      surface: '#EBEBF1',
+      surfaceHighlight: '#DDDDE6',
+      border: '#D9D9E1',
+      control: '#B4B4BF',
       snackbar: '#303036',
-      textSecondary: '#5C5C66',
-      textMuted: '#84848F',
+      veil: 'rgba(249,249,252,0.65)',
+      textSecondary: '#585862',
+      textMuted: '#777782',
     },
   },
   neutral: {
@@ -277,13 +280,15 @@ export const BACKGROUND_TINTS: Record<BackgroundTint, { dark: TintGreys; light: 
       textMuted: '#727272',
     },
     light: {
-      surface: '#F4F4F4',
-      surfaceHighlight: '#E8E8E8',
-      border: '#E2E2E2',
-      control: '#C0C0C0',
+      background: '#FAFAFA',
+      surface: '#ECECEC',
+      surfaceHighlight: '#DEDEDE',
+      border: '#DADADA',
+      control: '#B6B6B6',
       snackbar: '#303030',
-      textSecondary: '#5E5E5E',
-      textMuted: '#858585',
+      veil: 'rgba(250,250,250,0.65)',
+      textSecondary: '#595959',
+      textMuted: '#787878',
     },
   },
   purple: {
@@ -300,14 +305,14 @@ export const BACKGROUND_TINTS: Record<BackgroundTint, { dark: TintGreys; light: 
     },
     light: {
       background: '#F8F5FB',
-      veil: 'rgba(248,245,251,0.65)',
-      surface: '#F0ECF5',
-      surfaceHighlight: '#E5DFEC',
-      border: '#DED7E6',
-      control: '#C3BCCB',
+      surface: '#EBE5F1',
+      surfaceHighlight: '#DED6E7',
+      border: '#D8D0E1',
+      control: '#B9B1C2',
       snackbar: '#332E3A',
-      textSecondary: '#605A6A',
-      textMuted: '#88818F',
+      veil: 'rgba(248,245,251,0.65)',
+      textSecondary: '#5C5666',
+      textMuted: '#7C7583',
     },
   },
   green: {
@@ -324,14 +329,14 @@ export const BACKGROUND_TINTS: Record<BackgroundTint, { dark: TintGreys; light: 
     },
     light: {
       background: '#F4F8F6',
-      veil: 'rgba(244,248,246,0.65)',
-      surface: '#ECF2EE',
-      surfaceHighlight: '#DFE8E2',
-      border: '#D8E1DB',
-      control: '#BAC4BD',
+      surface: '#E5EDE8',
+      surfaceHighlight: '#D6E1DA',
+      border: '#D0DBD4',
+      control: '#AFBAB3',
       snackbar: '#2E3531',
-      textSecondary: '#56615A',
-      textMuted: '#7F8983',
+      veil: 'rgba(244,248,246,0.65)',
+      textSecondary: '#525D56',
+      textMuted: '#727C76',
     },
   },
   warm: {
@@ -348,14 +353,14 @@ export const BACKGROUND_TINTS: Record<BackgroundTint, { dark: TintGreys; light: 
     },
     light: {
       background: '#FAF6F2',
-      veil: 'rgba(250,246,242,0.65)',
-      surface: '#F3EEE9',
-      surfaceHighlight: '#E8E0D8',
-      border: '#E1D9D0',
-      control: '#C6BDB4',
+      surface: '#F0E9E2',
+      surfaceHighlight: '#E3D9CF',
+      border: '#DCD2C7',
+      control: '#BDB3A9',
       snackbar: '#36302A',
-      textSecondary: '#645C54',
-      textMuted: '#8B837B',
+      veil: 'rgba(250,246,242,0.65)',
+      textSecondary: '#605850',
+      textMuted: '#7F776F',
     },
   },
   teal: {
@@ -372,14 +377,14 @@ export const BACKGROUND_TINTS: Record<BackgroundTint, { dark: TintGreys; light: 
     },
     light: {
       background: '#F5FBFA',
-      surface: '#ECF5F4',
-      surfaceHighlight: '#DFECEB',
-      border: '#D7E6E5',
-      control: '#BCCBCA',
+      surface: '#E4F0EF',
+      surfaceHighlight: '#D4E4E3',
+      border: '#CEDEDD',
+      control: '#AFBFBE',
       snackbar: '#2E3A39',
       veil: 'rgba(245,251,250,0.65)',
-      textSecondary: '#5A6A69',
-      textMuted: '#818F8E',
+      textSecondary: '#546463',
+      textMuted: '#738180',
     },
   },
   rose: {
@@ -396,14 +401,14 @@ export const BACKGROUND_TINTS: Record<BackgroundTint, { dark: TintGreys; light: 
     },
     light: {
       background: '#FBF5F7',
-      surface: '#F5ECEF',
-      surfaceHighlight: '#ECDFE3',
-      border: '#E6D7DC',
-      control: '#CBBCC1',
+      surface: '#F2E6EA',
+      surfaceHighlight: '#E6D6DB',
+      border: '#E0CFD5',
+      control: '#C1B1B7',
       snackbar: '#3A2E32',
       veil: 'rgba(251,245,247,0.65)',
-      textSecondary: '#6A5A5F',
-      textMuted: '#8F8186',
+      textSecondary: '#66565B',
+      textMuted: '#84767B',
     },
   },
   olive: {
@@ -420,14 +425,14 @@ export const BACKGROUND_TINTS: Record<BackgroundTint, { dark: TintGreys; light: 
     },
     light: {
       background: '#F9FBF5',
-      surface: '#F3F5EC',
-      surfaceHighlight: '#E9ECDF',
-      border: '#E2E6D7',
-      control: '#C7CBBC',
+      surface: '#EDF0E4',
+      surfaceHighlight: '#E0E4D4',
+      border: '#D9DDCC',
+      control: '#BBC0AF',
       snackbar: '#373A2E',
       veil: 'rgba(249,251,245,0.65)',
-      textSecondary: '#666A5A',
-      textMuted: '#8C8F81',
+      textSecondary: '#5F6353',
+      textMuted: '#7E8173',
     },
   },
 };
@@ -458,17 +463,17 @@ const BLACK: BasePalette = {
  * page is the lighter of the two and the cards sit slightly under it, which is
  * the way round every light music app does it. The greys are spaced so
  * `textSecondary` and `textMuted` still read as two different things against
- * white (6.6:1 and 3.7:1), and `danger` is darkened until it
+ * the page (6.7:1 and 4.2:1), and `danger` is darkened until it
  * clears 4.5:1 there, which the dark theme's version does not.
  */
 const LIGHT: BasePalette = {
-  background: '#FFFFFF',
-  surface: '#F4F4F6',
-  surfaceHighlight: '#E7E7EB',
-  border: '#E1E1E6',
+  background: '#F9F9FC',
+  surface: '#EBEBF1',
+  surfaceHighlight: '#DDDDE6',
+  border: '#D9D9E1',
   text: '#111113',
-  textSecondary: '#5C5C66',
-  textMuted: '#84848F',
+  textSecondary: '#585862',
+  textMuted: '#777782',
   textTime: '#6E6E78',
   onInverse: '#FFFFFF',
   snackbar: '#303036',
@@ -477,15 +482,15 @@ const LIGHT: BasePalette = {
   backdropStrong: 'rgba(0,0,0,0.45)',
   scrim: 'rgba(0,0,0,0.45)',
   onArtwork: '#FFFFFF',
-  veil: 'rgba(255,255,255,0.65)',
+  veil: 'rgba(249,249,252,0.65)',
   highlight: 'rgba(0,0,0,0.08)',
   coverWash: 'rgba(255,255,255,0.5)',
   playerPlain: '#E6E9EC',
   mediaTrack: 'rgba(0,0,0,0.26)',
-  control: '#BFBFC8',
+  control: '#B4B4BF',
   knob: '#FFFFFF',
   shadow: '#000000',
-  danger: '#C92A2A',
+  danger: '#C22727',
 };
 
 /** Parses `#rrggbb` into its three channels. Returns null for anything else. */
@@ -583,6 +588,7 @@ export function groundOf(hex: string): string {
 export const colors: Palette = {
   ...DARK,
   page: DARK.background,
+  bar: DARK.background,
   card: DARK.surface,
   cardHighlight: DARK.surfaceHighlight,
   accent: DEFAULT_ACCENT,
@@ -641,12 +647,13 @@ function rebuild(): void {
   // lifted. `onAccent` follows from that: black on the vivid accent, white on
   // the darkened one.
   const plain = picked.toUpperCase() === PLAIN_ACCENT;
-  const accent = plain ? base.text : readableOn(picked, light ? LIGHT.background : base.background);
+  const accent = plain ? base.text : readableOn(picked, light ? base.surface : base.background);
   Object.assign(colors, base, backdrop ? overBackdrop(base, light) : {
     page: base.background,
     card: base.surface,
     cardHighlight: base.surfaceHighlight,
   }, {
+    bar: light ? base.surface : base.background,
     // See `playerPlain`: the page itself under the dark appearances.
     playerPlain: light ? base.playerPlain : base.background,
     accent,
@@ -654,7 +661,7 @@ function rebuild(): void {
     knobOn: plain && !light ? '#6B6E78' : base.knob,
     accentPressed: darken(accent),
     accentVivid: picked,
-    brand: light ? readableOn(DEFAULT_ACCENT, LIGHT.background) : DEFAULT_ACCENT,
+    brand: light ? readableOn(DEFAULT_ACCENT, base.surface) : DEFAULT_ACCENT,
     onAccent: light ? '#FFFFFF' : '#000000',
   });
   version += 1;

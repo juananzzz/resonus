@@ -112,7 +112,7 @@ export function TopBarPaint({ color }: { color: string }) {
   );
 }
 
-function withAlpha(hex: string, alpha: number): string {
+export function withAlpha(hex: string, alpha: number): string {
   const n = hex.replace('#', '');
   if (n.length !== 6) return hex;
   return `rgba(${parseInt(n.slice(0, 2), 16)}, ${parseInt(n.slice(2, 4), 16)}, ${parseInt(n.slice(4, 6), 16)}, ${alpha})`;

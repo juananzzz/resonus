@@ -129,12 +129,12 @@ function NavBar({ active, zones }: { active: string; zones: ZoneProps<HomeTabsZo
           {under ? (
             <Image source={{ uri: under }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={40} />
           ) : null}
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.6 }]} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bar, opacity: 0.6 }]} />
         </>
       ) : null}
       {style === 'gradient' ? (
         <LinearGradient
-          colors={[colors.background + '00', colors.background]}
+          colors={[colors.bar + '00', colors.bar]}
           locations={[0, 0.6]}
           style={StyleSheet.absoluteFill}
         />

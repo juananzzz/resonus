@@ -28,7 +28,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { BarBlur, useBarBlur } from '@/components/BarBlur';
+import { BarBlur, useBarBlur, withAlpha } from '@/components/BarBlur';
 
 import { NO_MINI_PLAYER, useCompactTabBar, useTabBarHeight, useTabBarShown } from '@/hooks/useTabBar';
 import { motion } from '@/theme/motion';
@@ -36,7 +36,7 @@ import { useT } from '@/i18n';
 import { rememberTab, reselectTab, tabOrigin, TABS } from '@/lib/tabOrigin';
 import { usePlayerLeaving } from '@/store/playerLeaving';
 import { useSettings } from '@/store/settings';
-import { colors, MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, themed, useThemeMode } from '@/theme';
+import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, themed, useTheme, useThemeMode } from '@/theme';
 
 
 /**
@@ -58,13 +58,6 @@ const GRADIENT_DARK = [
   'rgba(0,0,0,0.82)',
   'rgba(0,0,0,0.97)',
   'rgba(0,0,0,1)',
-] as const;
-const GRADIENT_LIGHT = [
-  'rgba(255,255,255,0)',
-  'rgba(255,255,255,0.45)',
-  'rgba(255,255,255,0.82)',
-  'rgba(255,255,255,0.97)',
-  'rgba(255,255,255,1)',
 ] as const;
 const GRADIENT_AT = [0, 0.19, 0.46, 0.69, 0.97] as const;
 /**
@@ -98,6 +91,7 @@ export function GlobalTabBar() {
   // Which ink the gradient fill is drawn in: black on the dark theme, white
   // on the light one. Also what makes this bar repaint when the appearance
   // changes underneath it.
+  const colors = useTheme();
   const mode = useThemeMode();
   const bottomTabs = useSettings((s) => s.bottomTabs);
   // Past five tabs a name no longer fits under its icon and gets cut in two:
@@ -165,6 +159,8 @@ export function GlobalTabBar() {
   // from the player on Android, where the opacity did not reach the redrawn
   // bar, and it sat there over the list with nothing to press.
   if (!shown && !blurOn) return null;
+  const lit = (alpha: number) => withAlpha(colors.bar, alpha);
+  const gradientLight = [lit(0), lit(0.45), lit(0.82), lit(0.97), lit(1)] as const;
 
   return (
     <Animated.View
@@ -180,13 +176,13 @@ export function GlobalTabBar() {
         pills && { left: insets.left + PILL_MARGIN, right: insets.right + PILL_MARGIN, bottom: Math.max(insets.bottom, PILL_MARGIN), height: barHeight, paddingBottom: 0, borderRadius: PILL_RADIUS, overflow: 'hidden' },
       ]}
     >
-      {blur && blurOn ? <BarBlur /> : null}
+      {blur && blurOn ? <BarBlur tint={colors.bar} alpha={mode === 'light' ? 0.88 : undefined} /> : null}
       {/* The fill, under everything else in here. */}
       {navStyle === 'gradient' ? (
         <LinearGradient
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { top: -GRADIENT_REACH }]}
-          colors={mode === 'light' ? GRADIENT_LIGHT : GRADIENT_DARK}
+          colors={mode === 'light' ? gradientLight : GRADIENT_DARK}
           locations={GRADIENT_AT}
         />
       ) : null}
@@ -263,7 +259,7 @@ const styles = themed((colors) => ({
     // What the tabs layout used to pass as `tabBarStyle`.
     paddingTop: 6,
   },
-  solid: { backgroundColor: colors.background },
+  solid: { backgroundColor: colors.bar },
   pillOutline: {
     ...StyleSheet.absoluteFill,
     borderRadius: PILL_RADIUS,

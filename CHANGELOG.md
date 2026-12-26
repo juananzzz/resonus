@@ -15,6 +15,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Crossfade leaves out songs that follow each other on the same album, which now play without a gap.
 - The battery warning waits until something has been played before showing up.
 - Genre cards are back to a color of their own for each genre.
+- Light mode is softer: an off-white page, with grey cards and navigation bar.
 
 ### Fixed
 
