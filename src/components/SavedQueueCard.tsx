@@ -16,16 +16,16 @@ import { router } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { COVER, songCoverUrl } from '@/api/data';
 import { usePlayerStore } from '@/store/player';
 import { useMediaMenu } from '@/store/mediaMenu';
 import { songsLabel, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { bump } from '@/lib/perfLog';
-import { heardAt, queueName, type SavedQueueEntry } from '@/lib/savedQueues';
+import { heardAt, queueDetail, queueName, type SavedQueueEntry } from '@/lib/savedQueues';
+import { stationOf } from '@/lib/stationLook';
 import { useSettings } from '@/store/settings';
 import { fontSize, lineHeight, spacing, themed, useTheme } from '@/theme';
-import { Cover } from './Cover';
+import { SavedQueueArt } from './SavedQueueArt';
 
 interface Props {
   entry: SavedQueueEntry;
@@ -39,11 +39,7 @@ export const SavedQueueCard = memo(function SavedQueueCard({ entry, width = 150 
   const t = useT();
   const lang = useSettings((s) => s.language);
   const openMenu = useMediaMenu((s) => s.open);
-  // The listening stopped at one song: that is whose picture the card wears,
-  // which is also what makes a queue one tap away from where it was left.
-  const stopped = heardAt(entry);
-  const cover = stopped ? songCoverUrl(stopped, COVER.card) : undefined;
-  const name = queueName(entry);
+  const name = queueName(entry, t);
 
   const carryOn = async () => {
     haptic('light');
@@ -59,18 +55,18 @@ export const SavedQueueCard = memo(function SavedQueueCard({ entry, width = 150 
       style={StyleSheet.flatten([styles.container, { width }])}
       onPress={() => void carryOn()}
       accessibilityRole="button"
-      accessibilityLabel={`${t('Saved queue')}: ${name}. ${t('Continue queue')}`}
+      accessibilityLabel={`${t('Saved queue')}: ${name}. ${heardAt(entry)?.title ?? ''}. ${t('Continue queue')}`}
       onLongPress={() => {
         haptic('light');
         openMenu({ kind: 'queue', entry });
       }}
     >
-      <Cover uri={cover} size={width} />
+      <SavedQueueArt entry={entry} size={width} />
       <Text style={styles.title} numberOfLines={1}>
         {name}
       </Text>
       <Text style={styles.sub} numberOfLines={1}>
-        {songsLabel(entry.queue.length, lang)}
+        {queueDetail(entry, name, stationOf(heardAt(entry)) ? t('Radio') : songsLabel(entry.queue.length, lang))}
       </Text>
     </Pressable>
   );

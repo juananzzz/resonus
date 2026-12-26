@@ -101,6 +101,8 @@ export default function ExploreScreen() {
   };
   /** Filled in by whichever section is on screen (see `BrowserProps`). */
   const sectionAction = useRef<() => void>(() => {});
+  const sectionView = useRef<() => void>(() => {});
+  const stationsLayout = useSettings((s) => s.stationsLayout);
   /**
    * Which section has its search box open, rather than a plain boolean: the
    * chips change what is on screen, and "open" means nothing without saying
@@ -220,6 +222,16 @@ export default function ExploreScreen() {
               />
             </Pressable>
           ) : null}
+          {current === 'radio' ? (
+            <Pressable
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={t('View')}
+              onPress={() => sectionView.current()}
+            >
+              <Icon name={stationsLayout === 'grid' ? 'grid-outline' : 'list'} size={22} color={colors.text} />
+            </Pressable>
+          ) : null}
           {headerButton ? (
             <Pressable
               hitSlop={12}
@@ -324,7 +336,7 @@ export default function ExploreScreen() {
         ) : current === 'genres' ? (
           <GenresBrowser embedded searchOpen={searchOpen} />
         ) : current === 'radio' ? (
-          <RadioBrowser embedded actionRef={sectionAction} searchOpen={searchOpen} />
+          <RadioBrowser embedded actionRef={sectionAction} viewRef={sectionView} searchOpen={searchOpen} />
         ) : current === 'podcasts' ? (
           <PodcastsBrowser embedded actionRef={sectionAction} searchOpen={searchOpen} />
         ) : (

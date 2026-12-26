@@ -38,12 +38,12 @@ const native = requireOptionalNativeModule<RadioArtModule>('RadioArt');
  * no picture of its own wears its first track's album instead of an empty
  * circle in the middle of its card.
  */
-export function collageCovers(def: RadioDef): (string | undefined)[] {
+export function collageCovers(def: RadioDef, size: number = COVER.card): (string | undefined)[] {
   const album = def.tracks?.find((s) => s.coverArt)?.coverArt;
   const seed = def.seed.coverArt || album || def.seed.id;
   return [
-    coverArtUrl(seed, COVER.card),
-    ...def.similar.slice(0, 2).map((a) => coverArtUrl(a.coverArt ?? a.id, COVER.card)),
+    coverArtUrl(seed, size),
+    ...def.similar.slice(0, 2).map((a) => coverArtUrl(a.coverArt ?? a.id, size)),
   ];
 }
 

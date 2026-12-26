@@ -56,7 +56,7 @@ function ProviderRow({ provider }: { provider: LyricsProvider }) {
         value={provider.enabled}
         onValueChange={(v) => setLyricsProvider(provider.key, v)}
         trackColor={{ false: colors.control, true: accent }}
-        thumbColor={colors.knob}
+        thumbColor={provider.enabled ? colors.knobOn : colors.knob}
       />
     </View>
   );
@@ -100,7 +100,8 @@ const styles = themed((colors) => ({
   hint: {
     color: colors.textMuted,
     fontSize: fontSize.xs,
-    paddingHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    marginHorizontal: spacing.lg + spacing.xs,
     marginBottom: spacing.sm,
   },
   list: { paddingHorizontal: spacing.lg, paddingBottom: SCREEN_BOTTOM_PADDING },

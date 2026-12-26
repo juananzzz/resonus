@@ -7,10 +7,8 @@ import Icon from '@/components/Icon';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useNavigation, useRouter } from 'expo-router';
-import { useEffect } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { useRouter } from 'expo-router';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COVER, songCoverUrl } from '@/api/data';
@@ -19,6 +17,7 @@ import { SeekBar } from '@/components/SeekBar';
 import { useCoverWash, useDominantColor } from '@/hooks/useDominantColor';
 import { useLyrics } from '@/hooks/useLyrics';
 import { useT } from '@/i18n';
+import { usePlaying } from '@/store/jam';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
@@ -32,31 +31,12 @@ export default function LyricsScreen() {
   const t = useT();
   const { width } = useScreenSize();
   const song = usePlayerStore(currentSong);
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const isPlaying = usePlaying();
   const durationSec = usePlayerStore((s) => s.durationSec);
   const toggle = usePlayerStore((s) => s.toggle);
   const previous = usePlayerStore((s) => s.previous);
   const next = usePlayerStore((s) => s.next);
   const { data, isLoading } = useLyrics(song ?? undefined);
-  // Cover mode's mask breaks on Android once the screen starts to close: the
-  // fade back to the player draws it as a solid black panel over the lyrics.
-  // The screen is frozen by then and cannot render again, so the masked
-  // lyrics are hidden from the UI thread instead, the moment it starts.
-  const navigation = useNavigation();
-  const maskedOpacity = useSharedValue(1);
-  const maskedStyle = useAnimatedStyle(() => ({ opacity: maskedOpacity.value }));
-  useEffect(
-    () => navigation.addListener('beforeRemove', () => {
-      maskedOpacity.value = 0;
-    }),
-    [navigation, maskedOpacity],
-  );
-  // The close button gets there late: by the time its press reaches
-  // `beforeRemove` the fade has begun. It hides them a frame ahead instead.
-  const close = () => {
-    maskedOpacity.value = 0;
-    requestAnimationFrame(() => router.back());
-  };
   const plainLineStyle = useLyricsLineStyle(true);
   // Same iOS rule as the lyrics rows: a custom font file and an explicit
   // weight do not mix, so the title drops its weight with one set.
@@ -73,6 +53,10 @@ export default function LyricsScreen() {
   // band over it. Cover mode instead masks the lyrics themselves below, so the
   // real blurred artwork remains continuous behind the soft top edge.
   const fadeColor = background === 'cover' ? undefined : bg;
+  // On Android the scroll fades its own edge. A mask there turns into a solid
+  // black panel as soon as the screen starts to close.
+  const fadingEdge = background === 'cover' && Platform.OS === 'android' ? MASK_FADE : undefined;
+  const masked = background === 'cover' && Platform.OS !== 'android';
   const duration = durationSec || song?.duration || 0;
   const insets = useSafeAreaInsets();
   // Inside a full-screen modal iOS reports no top inset, and the close
@@ -83,9 +67,13 @@ export default function LyricsScreen() {
       {isLoading ? (
         <ActivityIndicator style={{ marginTop: spacing.xxl }} color={colors.text} />
       ) : data?.synced ? (
-        <SyncedLyricsView lines={data.lines} large fadeColor={fadeColor} />
+        <SyncedLyricsView lines={data.lines} large fadeColor={fadeColor} fadingEdge={fadingEdge} />
       ) : data ? (
-        <ScrollView contentContainerStyle={styles.plainContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.plainContent}
+          showsVerticalScrollIndicator={false}
+          fadingEdgeLength={fadingEdge ? { start: fadingEdge, end: 0 } : undefined}
+        >
           {/* One text, so the system's own selection reaches across it, and
               brings its Share with it (#315). Lyrics with timings pick lines
               their own way, since each line is a separate row that seeks. */}
@@ -120,7 +108,7 @@ export default function LyricsScreen() {
       ) : null}
       <View style={[styles.safe, { paddingTop: topPad, paddingBottom: insets.bottom }]}>
       <View style={styles.header}>
-        <Pressable hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Close')} onPress={close}>
+        <Pressable hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Close')} onPress={() => router.back()}>
           <Icon name="close" size={26} color={colors.text} />
         </Pressable>
         <View style={styles.titleBox}>
@@ -139,8 +127,7 @@ export default function LyricsScreen() {
       {/* Lyrics are a column of text: across a tablet a line runs the whole
           width and the eye loses the next one on the way back (#131). Cover
           mode fades the content's alpha rather than painting over the art. */}
-      {background === 'cover' ? (
-        <Animated.View style={[styles.body, maskedStyle]}>
+      {masked ? (
         <MaskedView
           style={styles.body}
           maskElement={(
@@ -155,7 +142,6 @@ export default function LyricsScreen() {
         >
           {lyricsContent}
         </MaskedView>
-        </Animated.View>
       ) : (
         <View style={styles.body}>{lyricsContent}</View>
       )}

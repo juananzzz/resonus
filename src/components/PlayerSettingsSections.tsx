@@ -30,6 +30,7 @@ import {
   type LyricsSize,
   type LyricsSource,
   type LyricsWeight,
+  type CoverStyle,
   type MiniPlayerButtons,
   type PreviousButtonMode,
   type ScreenBackground,
@@ -178,15 +179,44 @@ export function ButtonsSettings() {
   );
 }
 
-/** What a tap and a double tap on the cover do. */
+/** What the cover is drawn as, and what a tap and a double tap on it do. */
 export function CoverGestureSettings() {
   const t = useT();
+  const coverStyle = useSettings((s) => s.coverStyle);
+  const setCoverStyle = useSettings((s) => s.setCoverStyle);
+  const coverStyleMotion = useSettings((s) => s.coverStyleMotion);
+  const setCoverStyleMotion = useSettings((s) => s.setCoverStyleMotion);
+  const fullBleed = useSettings((s) => s.playerFullBleed);
   const coverTapAction = useSettings((s) => s.coverTapAction);
   const setCoverTapAction = useSettings((s) => s.setCoverTapAction);
   const coverDoubleTapAction = useSettings((s) => s.coverDoubleTapAction);
   const setCoverDoubleTapAction = useSettings((s) => s.setCoverDoubleTapAction);
   return (
     <SettingsGroup>
+      <SelectList<CoverStyle>
+        label={t('Cover style')}
+        description={fullBleed ? t('Not used while full-bleed artwork is on.') : undefined}
+        options={[
+          { value: 'normal', label: t('Normal') },
+          { value: 'vinyl', label: t('Vinyl') },
+          { value: 'cd', label: t('CD') },
+          { value: 'case', label: t('CD case') },
+          { value: 'cassette', label: t('Cassette') },
+        ]}
+        value={coverStyle}
+        onChange={setCoverStyle}
+      />
+      <SwitchList
+        options={[
+          {
+            label: t('Animate cover style'),
+            value: coverStyleMotion,
+            onChange: setCoverStyleMotion,
+            // The other two have nothing that moves.
+            disabled: fullBleed || coverStyle === 'normal' || coverStyle === 'case',
+          },
+        ]}
+      />
       <SelectList<CoverTapAction>
         label={t('On cover tap')}
         options={coverTapOptions(t)}

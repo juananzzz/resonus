@@ -20,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { COVER, coverArtUrl, getAppearsOn, getArtist, type Album } from '@/api/data';
 import { AlbumCard } from '@/components/AlbumCard';
 import { Cover } from '@/components/Cover';
+import { DownloadSub } from '@/components/DownloadSub';
 import { Message } from '@/components/Message';
 import { useT } from '@/i18n';
 import { splitArtistAlbums } from '@/lib/artistAlbums';
@@ -35,6 +36,7 @@ import { colors, fontSize, spacing, SCREEN_BOTTOM_PADDING, themed, useTheme, tra
 import { BackChevron } from '@/components/BackChevron';
 import { useAlbumSort } from '@/hooks/useAlbumSort';
 import { useGridColumns } from '@/hooks/useGridColumns';
+import { useAlbumAvailability } from '@/hooks/useAlbumAvailability';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { useListPadding } from '@/hooks/useScreenSize';
 
@@ -53,6 +55,7 @@ export default function DiscographyScreen() {
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
   const bottomPad = useScreenBottomPadding();
+  const availability = useAlbumAvailability();
   // Rows stop growing at a reading measure and centre themselves (#131).
   const listPad = useListPadding(spacing.lg);
   const { id, section, group } = useLocalSearchParams<{
@@ -77,7 +80,7 @@ export default function DiscographyScreen() {
   });
   const card = cardWidth(columns);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: ['artist', id],
     queryFn: () => getArtist(id),
     enabled: canFetch && !!id,
@@ -124,7 +127,9 @@ export default function DiscographyScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <BackChevron label={t('Close')} />
+        <View style={styles.headerSide}>
+          <BackChevron label={t('Close')} />
+        </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} numberOfLines={1}>
             {data?.artist.name ?? what}
@@ -137,31 +142,33 @@ export default function DiscographyScreen() {
             </Text>
           ) : null}
         </View>
-        {/* Beside the one that changes the view, since both are about how this
-            same list is laid out. Nothing to order with a single album. */}
-        {albums.length > 1 ? (
+        <View style={[styles.headerSide, { justifyContent: 'flex-end' }]}>
+          {/* Beside the one that changes the view, since both are about how this
+              same list is laid out. Nothing to order with a single album. */}
+          {albums.length > 1 ? (
+            <Pressable
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('Sort')}
+              onPress={openSort}
+            >
+              <Icon name="swap-vertical" size={20} color={colors.textSecondary} />
+            </Pressable>
+          ) : null}
           <Pressable
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel={t('Sort')}
-            onPress={openSort}
+            accessibilityLabel={t('View')}
+            onPress={openGridMenu}
           >
-            <Icon name="swap-vertical" size={20} color={colors.textSecondary} />
+            <Icon name={grid ? 'grid-outline' : 'list'} size={20} color={colors.textSecondary} />
           </Pressable>
-        ) : null}
-        <Pressable
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={t('View')}
-          onPress={openGridMenu}
-        >
-          <Icon name={grid ? 'grid-outline' : 'list'} size={20} color={colors.textSecondary} />
-        </Pressable>
+        </View>
       </View>
 
       {loading ? (
         <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.accent} />
-      ) : isError || !data || guestsError ? (
+      ) : !data || (guestsError && !appearsOn) ? (
         <Message
           text={t("Couldn't load the artist.")}
           onRetry={() => {
@@ -191,7 +198,7 @@ export default function DiscographyScreen() {
               })}
           renderItem={({ item }: { item: Album }) =>
             grid ? (
-              <AlbumCard album={item} width={card} />
+              <AlbumCard album={item} width={card} downloaded={availability.downloaded(item)} />
             ) : (
               <Link href={`/album/${item.id}`} asChild>
                 <Pressable style={styles.row}>
@@ -200,7 +207,14 @@ export default function DiscographyScreen() {
                     <Text style={styles.rowTitle} numberOfLines={1}>
                       {item.name}
                     </Text>
-                    {item.year ? <Text style={styles.rowSub}>{item.year}</Text> : null}
+                    <View style={styles.rowSubLine}>
+                      {availability.downloaded(item) ? (
+                        <Icon name="arrow-down-circle" size={13} color={colors.accent} />
+                      ) : null}
+                      <DownloadSub groupKey={`album:${item.id}`} style={styles.rowSub}>
+                        {item.year ? <Text style={styles.rowSub}>{item.year}</Text> : null}
+                      </DownloadSub>
+                    </View>
                   </View>
                 </Pressable>
               </Link>
@@ -224,8 +238,10 @@ const styles = themed((colors) => ({
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },
-  title: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
-  subtitle: { color: colors.textSecondary, fontSize: fontSize.xs, fontWeight: '500' },
+  title: { color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500', textAlign: 'center' },
+  subtitle: { color: colors.textSecondary, fontSize: fontSize.xs, fontWeight: '500', textAlign: 'center' },
+  // Room for both buttons, on each side, so the title stays centred.
+  headerSide: { width: 40 + spacing.md, flexDirection: 'row', gap: spacing.md },
   list: {
     paddingHorizontal: spacing.lg,
     paddingBottom: SCREEN_BOTTOM_PADDING,
@@ -238,5 +254,6 @@ const styles = themed((colors) => ({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   rowTitle: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
+  rowSubLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rowSub: { color: colors.textSecondary, fontSize: fontSize.xs, marginTop: 2 },
 }));

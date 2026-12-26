@@ -31,7 +31,9 @@ const SCOPED_KEYS = [
   'resonus.settings',
   'resonus.settings.ratingShown',
   'resonus.pins',
+  'resonus.playlistFolders',
   'resonus.lastPlayed',
+  'resonus.recentPlaylists',
   'resonus.autodl',
   'resonus.localFavorites',
   'resonus.localPlaylists',
@@ -39,6 +41,7 @@ const SCOPED_KEYS = [
   'resonus.localPlayCounts',
   'resonus.idRepair',
   'resonus.staleCheck',
+  'resonus.stations',
 ];
 
 /** The older ones, stored as `<key>.server.<url>.<user>`. */
@@ -109,6 +112,15 @@ export async function deleteProfileData(auth: SubsonicAuth): Promise<void> {
 
   // The ratings read from the server.
   await remove(`${FileSystem.documentDirectory}ratings-${scope}.json`);
+
+  // Its artist radios, the list and the drawings.
+  const radios = `${FileSystem.documentDirectory}radios/`;
+  for (const name of await FileSystem.readDirectoryAsync(radios).catch(() => [])) {
+    if (name === `index-${scope}.json` || name.startsWith(`icon-3-${scope}-`)) await remove(radios + name);
+  }
+
+  // The downloads it had not finished.
+  await remove(`${FileSystem.documentDirectory}download-jobs/${scope}.json`);
 
   // What was changed offline and never reached the server.
   await remove(`${FileSystem.documentDirectory}offline-queue/${scope}.json`);

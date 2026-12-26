@@ -7,6 +7,7 @@
  *
  * Renders nothing. On platforms without the native module it is a no-op.
  */
+import { stationArtUrl } from '@/lib/stationArtFile';
 import { useEffect } from 'react';
 
 import { CACHED_COVER, COVER, songCoverUrl, type Song } from '@/api/data';
@@ -26,6 +27,7 @@ import {
   type CarTrack,
 } from '@/lib/carAuto';
 import { buildAlbumChildren, buildBrowseTree, buildLatestRecent, handleBrowsePlay } from '@/lib/carAutoTree';
+import { RESTORE_WAIT_MS, waitFor } from '@/lib/homeWidget';
 import { bump } from '@/lib/perfLog';
 import { getItem, setItem } from '@/lib/storage';
 import { profileScopeId, useAuthStore } from '@/store/auth';
@@ -41,6 +43,8 @@ const DEEP_REBUILD_MS = 45_000;
  *  for the root more than once per drive, and each one is dozens of requests. */
 const DEEP_MIN_INTERVAL_MS = 5 * 60_000;
 const POSITION_PUSH_MS = 1000;
+/** Not moving for this long is a stall, and the car's bar has to wait too. */
+const POSITION_STUCK_MS = 8000;
 /**
  * Written the first time a car asks for the tree, and never cleared. The full
  * tree is dozens of requests (a report for #221 had it at 64, a minute of
@@ -50,6 +54,23 @@ const POSITION_PUSH_MS = 1000;
  * and a car connecting always gets them at once.
  */
 const CAR_SEEN_KEY = 'resonus.carSeen';
+/**
+ * When the full tree was last built, and for which profile. The native side
+ * keeps it on disk, so a launch only pays for another once a day; a car
+ * connecting asks for a fresh one whatever this says.
+ */
+const CAR_TREE_KEY = 'resonus.carTree';
+const TREE_KEEPS_MS = 24 * 60 * 60_000;
+
+async function treeIsRecent(): Promise<boolean> {
+  try {
+    const saved = JSON.parse((await getItem(CAR_TREE_KEY)) ?? 'null') as { profile: string; at: number } | null;
+    const age = Date.now() - (saved?.at ?? 0);
+    return saved?.profile === profileScopeId() && age >= 0 && age < TREE_KEEPS_MS;
+  } catch {
+    return false;
+  }
+}
 
 /** Offline, a cover only in the image cache is no address the car can load. */
 function carArtwork(url: string | undefined): string | undefined {
@@ -64,7 +85,7 @@ function toCarTrack(song: Song, live?: StreamInfo | null): CarTrack {
     title: live?.title ?? song.title ?? undefined,
     artist: live?.artist ?? song.artist ?? undefined,
     album: song.album || undefined,
-    artworkUrl: carArtwork(songCoverUrl(song, COVER.card)),
+    artworkUrl: carArtwork(songCoverUrl(song, COVER.card)) ?? stationArtUrl(song),
     durationMs: Math.round((song.duration ?? 0) * 1000),
   };
 }
@@ -100,7 +121,11 @@ export function CarAutoSync() {
         const { auth, offline } = useAuthStore.getState();
         if (!auth && !offline) return;
         const tree = await buildBrowseTree(deep).catch(() => null);
-        if (!cancelled && tree && tree.profile === profileScopeId()) setNodes(tree);
+        if (cancelled || !tree || tree.profile !== profileScopeId()) return;
+        setNodes(tree);
+        if (deep && !tree.failed) {
+          void setItem(CAR_TREE_KEY, JSON.stringify({ profile: tree.profile, at: Date.now() })).catch(() => {});
+        }
       }, REBUILD_DEBOUNCE_MS);
     };
     // The lists now, the songs once the app has settled. `scheduleDeep` is also
@@ -112,12 +137,16 @@ export function CarAutoSync() {
     const scheduleDeep = (delay = DEEP_REBUILD_MS) => {
       if (!carSeen) return;
       if (deepTimer) clearTimeout(deepTimer);
-      deepTimer = setTimeout(() => {
+      const timer = setTimeout(async () => {
+        if (delay > 0 && (await treeIsRecent())) return;
+        // Asked for again while reading.
+        if (cancelled || deepTimer !== timer) return;
         lastDeepAt = Date.now();
         // So a report can say how often this runs, which is what #221 needed.
         bump('car · full tree built');
         rebuild(true);
       }, delay);
+      deepTimer = timer;
     };
     rebuild(false);
     void getItem(CAR_SEEN_KEY)
@@ -187,9 +216,13 @@ export function CarAutoSync() {
         index,
       );
     };
+    let pushedPosition = -1;
+    let pushedAt = 0;
     const pushState = () => {
       const state = usePlayerStore.getState();
       const { isPlaying, positionSec, shuffle, repeat } = state;
+      pushedPosition = positionSec;
+      pushedAt = Date.now();
       const favorite = favoriteState(currentSong(state));
       setPlaybackState({
         isPlaying,
@@ -233,9 +266,13 @@ export function CarAutoSync() {
     // The heart follows a song starred anywhere in the app.
     const unsubFavorites = onFavoritesChange(pushState);
     // Only the position moves on its own, and only while playing: everything
-    // else is pushed as it changes, above.
+    // else is pushed as it changes, above. The car runs its own clock from the
+    // last one, and with the phone in a pocket the position only moves here
+    // every five seconds: sending the same one again pulled its bar back.
     const interval = setInterval(() => {
-      if (usePlayerStore.getState().isPlaying) pushState();
+      const { isPlaying, positionSec } = usePlayerStore.getState();
+      if (!isPlaying) return;
+      if (positionSec !== pushedPosition || Date.now() - pushedAt > POSITION_STUCK_MS) pushState();
     }, POSITION_PUSH_MS);
 
     // ── Events from the car ──
@@ -244,7 +281,13 @@ export function CarAutoSync() {
       // the tree in now rather than at the end of the delay. Once per drive, like
       // a connect: every tap in the car was a full rebuild.
       if (Date.now() - lastDeepAt > DEEP_MIN_INTERVAL_MS) scheduleDeep(0);
-      void handleBrowsePlay(e.mediaId, e.parentId);
+      // The car can start the app itself, and be tapped before the session is back.
+      void waitFor(() => {
+        const { auth, offline, hydrating } = useAuthStore.getState();
+        return !hydrating && (!!auth || offline);
+      }, RESTORE_WAIT_MS).then((ready) => {
+        if (ready && !cancelled) void handleBrowsePlay(e.mediaId, e.parentId);
+      });
     });
     const transportSub = onTransport((e) => {
       const store = usePlayerStore.getState();

@@ -38,6 +38,7 @@ import { useAutoDownloads } from '@/store/autoDownloads';
 import { useOfflineQueue } from '@/store/offlineQueue';
 import { remapQueueIds } from '@/store/player';
 import { usePins } from '@/store/pins';
+import { usePlaylistFolders } from '@/store/playlistFolders';
 import { clearSongCacheFor } from '@/store/songCache';
 import { hashKey } from '@/lib/localLibrary';
 import { primaryUrl } from '@/lib/serverUrls';
@@ -268,9 +269,10 @@ export async function repairIfMigrated(auth: SubsonicAuth): Promise<Verdict> {
     // The three that are only visible, after the three that hold data. Each is
     // in memory as well as on disk and each belongs to whichever profile is
     // loaded, so they are only right to touch when that is this one.
-    if (useAuthStore.getState().auth === auth) {
+    if (isSignedIn(auth)) {
       remapQueueIds(canonicalId);
       usePins.getState().remapIds(canonicalId);
+      usePlaylistFolders.getState().remapIds(canonicalId);
       useAutoDownloads.getState().remapIds(canonicalId);
     }
 
@@ -283,6 +285,12 @@ export async function repairIfMigrated(auth: SubsonicAuth): Promise<Verdict> {
 
   running.set(key, run);
   return run;
+}
+
+/** Compared by account: a switch of address makes another object of the same one. */
+function isSignedIn(auth: SubsonicAuth): boolean {
+  const now = useAuthStore.getState().auth;
+  return !!now && now.username === auth.username && primaryUrl(now) === primaryUrl(auth);
 }
 
 /**
@@ -298,8 +306,7 @@ export async function repairIfMigrated(auth: SubsonicAuth): Promise<Verdict> {
  * else is left to fail as before, and to be retried when it is loaded.
  */
 async function settleCollisions(auth: SubsonicAuth, e: CatalogCollisionError): Promise<number> {
-  const now = useAuthStore.getState().auth;
-  if (!now || now.username !== auth.username || primaryUrl(now) !== primaryUrl(auth)) throw e;
+  if (!isSignedIn(auth)) throw e;
   const dir = serverDir(auth);
   const from = e.pairs.map((p) => p.from);
   const { songs, albums } = await catalogKinds(dir, from);

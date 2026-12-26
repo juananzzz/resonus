@@ -86,7 +86,7 @@ export function PlayerButtonRow({ button }: { button: PlayerButton }) {
         value={button.enabled}
         onValueChange={(v) => setPlayerButton(button.key, v)}
         trackColor={{ false: colors.control, true: accent }}
-        thumbColor={colors.knob}
+        thumbColor={button.enabled ? colors.knobOn : colors.knob}
       />
     </View>
   );

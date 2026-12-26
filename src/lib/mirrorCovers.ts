@@ -24,6 +24,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 import { COVER, coverArtUrl, type SubsonicAuth } from '@/api/backend';
 import { isOfflineMode } from '@/api/netGate';
+import { isErrorBody } from '@/lib/errorBody';
 import { whenIdle } from '@/lib/idle';
 import { speculationOpen } from '@/lib/speculation';
 import { bump, netTally } from '@/lib/perfLog';
@@ -78,7 +79,10 @@ let known = new Set<string>();
 let aliases = new Map<string, string>();
 let bytes = 0;
 let loaded = '';
+let loading: Promise<void> = Promise.resolve();
 let saving: Promise<unknown> = Promise.resolve();
+/** How many are fetched before they are written down. */
+const PERSIST_EVERY = 100;
 /** How many covers are fetched at the same time. */
 const FETCH_AT_ONCE = 4;
 
@@ -125,15 +129,25 @@ function parseIndex(raw: string): {
  * written down: that is what the `covers` table holds, along with the other
  * names each file answers to.
  */
-export async function loadMirrorCovers(profile: string): Promise<void> {
-  if (!profile || loaded === profile) return;
-  loaded = profile;
+export function loadMirrorCovers(profile: string): Promise<void> {
+  if (!profile) return Promise.resolve();
+  // Whoever asks while it is being read waits for the same reading: going on
+  // without it took every cover for missing.
+  if (loaded !== profile) {
+    loaded = profile;
+    loading = readCovers(profile);
+  }
+  return loading;
+}
+
+async function readCovers(profile: string): Promise<void> {
   known = new Set();
   aliases = new Map();
   bytes = 0;
   try {
     let rows = await Db.allCovers(BASE, profile);
     if (rows.length === 0) rows = await migrateIndex(profile);
+    if (loaded !== profile) return; // another profile came in meanwhile
     for (const r of rows) {
       if (r.aliasOf) continue;
       known.add(r.id);
@@ -266,7 +280,7 @@ function runCovers(
       // favourites arrive before that: waiting here instead of giving up is the
       // difference between saving them on the first run and on some later one.
       await loadMirrorCovers(profile);
-      if (known.size >= MAX) return;
+      if (loaded !== profile || known.size >= MAX) return;
       // Deduplicated by what is being LOOKED UP, not by what is fetched. Twenty
       // favourites off one record ask for twenty different pictures as far as
       // the server is concerned, since each song has a cover id of its own, and
@@ -302,9 +316,10 @@ function runCovers(
       const taking = wanted.slice(0, MAX - known.size);
       if (taking.length === 0) return;
       for (const w of taking) inFlight.add(w.from);
-      // What this run has to write down, gathered as it goes and written in one
-      // statement at the end rather than a file rewritten per cover.
-      const written: Db.CoverRow[] = [];
+      // What this run has to write down, gathered as it goes and written a
+      // hundred or so at a time. Not all at the end: on a large library the app
+      // is closed before that, and the next run fetched every one again.
+      let written: Db.CoverRow[] = [];
 
       /** One want: the file if it is missing, the names for it either way. */
       const fetchOne = async (w: CoverWant): Promise<void> => {
@@ -327,9 +342,15 @@ function runCovers(
           const res = await FileSystem.downloadAsync(url, file);
           // A server that answers an error writes that error to the file, and a
           // broken file on disk would pass for a cover for good.
-          if (res.status !== 200) {
+          if (res.status !== 200 || isErrorBody(res.headers)) {
             await FileSystem.deleteAsync(file, { idempotent: true }).catch(() => {});
             bump('cover refused by server');
+            return;
+          }
+          // The profile was switched during the transfer: the lists in memory
+          // are the other one's, so this goes unrecorded and is fetched again.
+          if (loaded !== profile) {
+            await FileSystem.deleteAsync(file, { idempotent: true }).catch(() => {});
             return;
           }
           known.add(id);
@@ -358,7 +379,15 @@ function runCovers(
       // the playlist prefetch settled on: enough to keep the link busy, few
       // enough not to be a burst at somebody's server.
       for (let i = 0; i < taking.length; i += FETCH_AT_ONCE) {
+        if (loaded !== profile) {
+          for (const w of taking.slice(i)) inFlight.delete(w.from);
+          break;
+        }
         await Promise.all(taking.slice(i, i + FETCH_AT_ONCE).map(fetchOne));
+        if (written.length >= PERSIST_EVERY) {
+          persist(profile, written);
+          written = [];
+        }
       }
       persist(profile, written);
     })();

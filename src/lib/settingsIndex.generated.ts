@@ -113,6 +113,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "path": []
   },
   {
+    "label": "Downloads in progress",
+    "screen": "downloads",
+    "root": "downloads",
+    "path": [
+      "Downloads & offline"
+    ]
+  },
+  {
     "label": "Download quality",
     "screen": "downloads",
     "root": "downloads",
@@ -742,6 +750,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Playlist cover color",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
     "label": "Album version",
     "screen": "personalization",
     "root": "personalization",
@@ -783,6 +799,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Blurred cover background",
+    "screen": "personalization",
+    "root": "personalization",
+    "path": [
+      "Appearance"
+    ]
+  },
+  {
+    "label": "Cover color",
     "screen": "personalization",
     "root": "personalization",
     "path": [
@@ -1131,6 +1155,22 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   },
   {
     "label": "Previous button",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Cover style",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
+    "label": "Animate cover style",
     "screen": "player",
     "root": "player",
     "path": [

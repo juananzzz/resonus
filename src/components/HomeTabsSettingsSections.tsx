@@ -149,7 +149,7 @@ function DragRow({
           onValueChange={onToggle}
           disabled={disabled}
           trackColor={{ false: colors.control, true: accent }}
-          thumbColor={colors.knob}
+          thumbColor={enabled ? colors.knobOn : colors.knob}
         />
       )}
     </View>

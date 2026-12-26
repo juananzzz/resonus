@@ -1217,7 +1217,7 @@ index 0000000000000000000000000000000000000000..a4e9d208d0fa8f34440bc355de02f811
 +  }
 +}
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 196a5d57f887c2667a88543bd2f6a80044a044f2..f795ace73af25b6c19bf74f3a0664a24fab904c1 100644
+index 196a5d57f887c2667a88543bd2f6a80044a044f2..5b4269c4031d5610479742144c852f4f904da271 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 @@ -27,6 +27,7 @@ import expo.modules.audio.AudioLockScreenOptions
@@ -1446,6 +1446,15 @@ index 196a5d57f887c2667a88543bd2f6a80044a044f2..f795ace73af25b6c19bf74f3a0664a24
      }
    }
  
+@@ -358,7 +485,7 @@ class AudioControlsService : MediaSessionService() {
+         currentArtwork = bitmap
+         postOrStartForegroundNotification(startInForeground = false)
+       }
+-    }
++    } ?: clearArtwork()
+     player?.isActiveForLockScreen = true
+ 
+     if (player != null) {
 @@ -371,7 +498,14 @@ class AudioControlsService : MediaSessionService() {
            updateMetadata(metadata)
          }
@@ -1462,7 +1471,19 @@ index 196a5d57f887c2667a88543bd2f6a80044a044f2..f795ace73af25b6c19bf74f3a0664a24
            .build()
  
          // Replace the basic media session with a session connected to our playback service.
-@@ -452,7 +586,14 @@ class AudioControlsService : MediaSessionService() {
+@@ -407,7 +541,10 @@ class AudioControlsService : MediaSessionService() {
+         currentArtwork = bitmap
+         postOrStartForegroundNotification(startInForeground = false)
+       }
+-    } ?: postOrStartForegroundNotification(startInForeground = false)
++    } ?: run {
++      clearArtwork()
++      postOrStartForegroundNotification(startInForeground = false)
++    }
+   }
+ 
+   private fun clearSessionInternal() {
+@@ -452,7 +589,14 @@ class AudioControlsService : MediaSessionService() {
            updateMetadata(metadata)
          }
          val session = MediaSession.Builder(context, sessionPlayer)
@@ -1478,7 +1499,46 @@ index 196a5d57f887c2667a88543bd2f6a80044a044f2..f795ace73af25b6c19bf74f3a0664a24
            .build()
  
          player.mediaSession.release()
-@@ -558,6 +699,9 @@ class AudioControlsService : MediaSessionService() {
+@@ -472,7 +616,7 @@ class AudioControlsService : MediaSessionService() {
+           currentArtwork = bitmap
+           postOrStartForegroundNotification(startInForeground = false)
+         }
+-      }
++      } ?: clearArtwork()
+     } else {
+       setActivePlayerInternal(player, metadata, options)
+     }
+@@ -482,6 +626,14 @@ class AudioControlsService : MediaSessionService() {
+     clearSessionInternal()
+   }
+ 
++  /** The track has no cover: without this the previous one's stayed up. */
++  private fun clearArtwork() {
++    artworkLoadJob?.cancel()
++    artworkLoadJob = null
++    currentArtworkUrl = null
++    currentArtwork = null
++  }
++
+   private fun loadArtworkFromUrl(url: URL, callback: (Bitmap?) -> Unit) {
+     if (url != currentArtworkUrl) {
+       currentArtworkUrl = url
+@@ -489,7 +641,13 @@ class AudioControlsService : MediaSessionService() {
+ 
+       artworkLoadJob = scope.launch {
+         try {
+-          val inputStream = url.openConnection().getInputStream()
++          // With no limit, a server that does not answer left the previous
++          // track's cover up for minutes.
++          val connection = url.openConnection().apply {
++            connectTimeout = 8000
++            readTimeout = 8000
++          }
++          val inputStream = connection.getInputStream()
+           val bitmap = BitmapFactory.decodeStream(inputStream)
+ 
+           if (isActive) {
+@@ -558,6 +716,9 @@ class AudioControlsService : MediaSessionService() {
  
      const val ACTION_SEEK_FORWARD = "expo.modules.audio.action.SEEK_FORWARD"
      const val ACTION_SEEK_BACKWARD = "expo.modules.audio.action.SEEK_BACKWARD"

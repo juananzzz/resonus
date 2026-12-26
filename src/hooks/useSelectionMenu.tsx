@@ -28,6 +28,7 @@ import { exportManyToFolder, totalBytes } from '@/lib/exportSong';
 import { applyStarChange, resyncFavorites } from '@/lib/favoritesCache';
 import { formatBytes } from '@/lib/format';
 import { pickFolder } from '@/lib/localLibrary';
+import { pooled } from '@/lib/pooled';
 import { anyDownloads, useDownloads } from '@/store/downloads';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
@@ -64,12 +65,11 @@ export function useSelectionMenu(
       return;
     }
     try {
-      for (const s of which) {
-        if (add) await star(s.id, 'song');
-        else await unstar(s.id, 'song');
-        // The cached list is patched, not thrown away: see `favoritesCache`.
-        applyStarChange('song', s.id, add, s);
-      }
+      const done = await pooled(which, 5, (s) => (add ? star(s.id, 'song') : unstar(s.id, 'song')));
+      const failed = done.find((r) => r.status === 'rejected');
+      if (failed) throw failed.reason;
+      // The cached list is patched, not thrown away: see `favoritesCache`.
+      for (const s of which) applyStarChange('song', s.id, add, s);
       const n = which.length;
       toast(
         add

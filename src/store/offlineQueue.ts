@@ -45,6 +45,9 @@ interface QueuePlaylist {
   public?: boolean;
   /** Desired final tracklist (song ids); undefined = no change. */
   songIds?: string[];
+  /** The tracklist `songIds` was made from, as this phone knew it: what the
+   *  server has besides it is not this edit's to remove. */
+  base?: string[];
 }
 
 /**
@@ -148,10 +151,21 @@ function mergePending(fromDisk: QueueData, pending: QueueData): QueueData {
       return true;
     })
     .slice(-PLAYS_MAX);
+  // A playlist's changes add up: renaming it does not undo the songs already
+  // put in, and what those started from stays the first of the two.
+  const playlists = { ...fromDisk.playlists };
+  for (const [id, now] of Object.entries(pending.playlists ?? {})) {
+    const was = playlists[id];
+    playlists[id] = {
+      ...was,
+      ...now,
+      ...(was?.songIds || was?.created ? { base: was.base } : {}),
+    };
+  }
   return {
     favs: { ...fromDisk.favs, ...pending.favs },
     ratings: { ...fromDisk.ratings, ...pending.ratings },
-    playlists: { ...fromDisk.playlists, ...pending.playlists },
+    playlists,
     songMeta: { ...fromDisk.songMeta, ...pending.songMeta },
     plays,
   };
@@ -167,14 +181,16 @@ export const useOfflineQueue = create<QueueState>((set, get) => {
     const file = get().loadedFile ?? activeFile();
     if (!file) return;
     let data = get().data;
+    // Asked now: by the time the write runs, the profile may have changed.
+    const read = get().loadedFile !== null;
     writeLock = writeLock.then(async () => {
       // Not read yet: writing now would replace what the file holds with only
       // what this session added. `load` merges the two.
-      if (get().loadedFile === null) {
+      if (!read && get().loadedFile !== file) {
         await get().load();
         if (get().loadedFile !== file) return;
-        data = get().data;
       }
+      if (!read) data = get().data;
       try {
         await FileSystem.makeDirectoryAsync(DIR, { intermediates: true }).catch(() => {});
         await FileSystem.writeAsStringAsync(file, JSON.stringify(data));
@@ -205,11 +221,12 @@ export const useOfflineQueue = create<QueueState>((set, get) => {
         } catch {
           // Corrupt or missing file: empty queue.
         }
-        // Memory holds another profile's queue once one was loaded (it is
-        // already in that file); only before the first load is it this one's.
-        const pending = get().loadedFile === null ? get().data : {};
-        set({ data: mergePending(data, pending), loadedFile: file });
+        // Changed profile while reading: this queue is not the active one.
+        if (activeFile() !== file) return;
+        // Whatever is in memory is this profile's: a change of profile empties it.
+        set({ data: mergePending(data, get().data), loadedFile: file });
       })().finally(() => {
+        if (loadingFile !== file) return;
         loadPromise = null;
         loadingFile = null;
       });
@@ -309,4 +326,15 @@ export const useOfflineQueue = create<QueueState>((set, get) => {
       );
     },
   };
+});
+
+/**
+ * Another profile: its queue starts empty in memory until it is read. Left
+ * there, the first changes of the new profile went into the old one's file.
+ */
+useAuthStore.subscribe((s, prev) => {
+  if (s.auth === prev.auth) return;
+  const file = s.auth ? outboxFileFor(s.auth) : null;
+  const before = prev.auth ? outboxFileFor(prev.auth) : null;
+  if (file !== before) useOfflineQueue.setState({ data: {}, loadedFile: null });
 });

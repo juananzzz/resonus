@@ -74,7 +74,19 @@ interface LastPlayedState {
 
 const scope = profileScopeGuard();
 
+/** Played before this profile's recents came off the disk; they join them then. */
+let early: (Saved & { key: string }) | null = null;
+
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let unsaved: { key: string; saved: Saved } | null = null;
+
+function flushSave() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
+  if (unsaved) void setItem(unsaved.key, JSON.stringify(unsaved.saved));
+  unsaved = null;
+}
+
 function scheduleSave(times: Record<string, number>, names: Record<string, string>) {
   // The key is resolved NOW and not when the timer fires: a profile switch
   // within the second of debounce would otherwise write these recents under the
@@ -82,10 +94,11 @@ function scheduleSave(times: Record<string, number>, names: Record<string, strin
   // in memory is not this key's, nothing is written (see `profileScopeGuard`).
   const key = storageKey();
   if (!scope.owns(key)) return;
+  // Another profile's, still waiting: written now, not dropped.
+  if (unsaved && unsaved.key !== key) flushSave();
   if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    void setItem(key, JSON.stringify({ times, names } satisfies Saved));
-  }, 1000);
+  unsaved = { key, saved: { times, names } };
+  saveTimer = setTimeout(flushSave, 1000);
 }
 
 export const useLastPlayed = create<LastPlayedState>((set, get) => ({
@@ -93,6 +106,12 @@ export const useLastPlayed = create<LastPlayedState>((set, get) => ({
   names: {},
 
   touch: (href, name) => {
+    const key = storageKey();
+    if (!scope.owns(key)) {
+      if (early?.key !== key) early = { key, times: {}, names: {} };
+      early.times[href] = Date.now();
+      if (name) early.names[href] = name;
+    }
     let entries = Object.entries({ ...get().times, [href]: Date.now() });
     // Bounded: if it grows too large, drop the oldest ones.
     if (entries.length > MAX) {
@@ -137,7 +156,13 @@ export const useLastPlayed = create<LastPlayedState>((set, get) => ({
         : { times: await legacyTimes(), names: await legacyNames() };
       // Overtaken by a newer hydration: that one owns the recents now.
       if (!scope.accept(token, key)) return;
-      set({ times: saved.times ?? {}, names: saved.names ?? {} });
+      const since = early?.key === key ? early : null;
+      early = null;
+      set({
+        times: { ...saved.times, ...since?.times },
+        names: { ...saved.names, ...since?.names },
+      });
+      if (since) scheduleSave(get().times, get().names);
       if (!raw) {
         // Written under this profile's key before the shared ones go, so a
         // crash in between loses nothing.

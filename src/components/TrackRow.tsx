@@ -13,6 +13,7 @@ import { useReorderableDrag } from 'react-native-reorderable-list';
 import { COVER, songCoverUrl, star } from '@/api/data';
 import { episodeHeart, heartedSong, NO_FAVORITES, togglePodcastHeart } from '@/api/podcasts';
 import { streamReachable, type Song } from '@/api/subsonic';
+import { stationOf } from '@/lib/stationLook';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { guestsLine } from '@/lib/artistSeparators';
 import { formatDuration, formatEpisodeDate } from '@/lib/format';
@@ -25,7 +26,7 @@ import { useSettings, type SwipeAction } from '@/store/settings';
 import { haptic } from '@/lib/haptics';
 import { useToast } from '@/store/toast';
 import { useT } from '@/i18n';
-import { look, colors, DIM_OPACITY, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+import { look, colors, DIM_OPACITY, fontSize, markedText, radius, spacing, themed, useTheme } from '@/theme';
 import { Cover, useCoverRadius } from './Cover';
 import { usePressFeedback } from '@/hooks/usePressFeedback';
 import { bump } from '@/lib/perfLog';
@@ -351,7 +352,7 @@ function TrackRowBase({
       ) : null}
       {showArtwork ? (
         <View style={{ width: art, height: art }}>
-          <Cover uri={songCoverUrl(song, COVER.thumb)} size={art} />
+          <Cover uri={songCoverUrl(song, COVER.thumb)} size={art} station={stationOf(song)} />
           {/* Over the picture where there is no number to give up, behind a
               scrim so the bars read on artwork of any colour. */}
           {isCurrent && position === undefined ? (
@@ -362,7 +363,7 @@ function TrackRowBase({
 
       <View style={styles.info}>
         <Text
-          style={[styles.title, isCurrent && { color: colors.accent }]}
+          style={[styles.title, isCurrent && markedText()]}
           // An episode's title is a sentence, so it gets the two lines it needs;
           // a track's is short and stays on one.
           numberOfLines={episode ? 2 : 1}

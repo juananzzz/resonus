@@ -1,7 +1,7 @@
 /** Album detail with its songs. */
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -10,20 +10,21 @@ import { type Song } from '@/api/subsonic';
 import { useAnimatedArtwork } from '@/hooks/useAnimatedArtwork';
 import { BleedArtwork } from '@/components/BleedArtwork';
 import { useScreenSize } from '@/hooks/useScreenSize';
-import { useArtworkEdgeColor } from '@/hooks/useArtworkEdgeColor';
+import { useArtworkEdge } from '@/hooks/useArtworkEdgeColor';
 import { BackButton } from '@/components/BackButton';
 import { CoverViewer } from '@/components/CoverViewer';
 import { Dialog } from '@/components/Dialog';
 import { Message } from '@/components/Message';
 import { MoreFromArtist } from '@/components/MoreFromArtist';
 import { PlaylistPickerSheet } from '@/components/PlaylistPickerSheet';
-import { TrackListSkeleton } from '@/components/TrackListSkeleton';
+import { TrackListSkeleton, TrackRowsSkeleton } from '@/components/TrackListSkeleton';
 import { TrackListView } from '@/components/TrackListView';
 import { useDownloadMessage } from '@/hooks/useDownloadMessage';
 import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { songsLabel, useT } from '@/i18n';
 import { albumTitle, splitAlbumVersion } from '@/lib/albumVersion';
 import { formatTotalDuration } from '@/lib/format';
+import { knownAlbum } from '@/lib/known';
 import { useAuthStore } from '@/store/auth';
 import { groupDownloadState, useDownloads } from '@/store/downloads';
 import { useMediaMenu } from '@/store/mediaMenu';
@@ -46,6 +47,7 @@ export default function AlbumScreen() {
   const { width: artworkWidth } = useScreenSize();
   const albumFullBleed = useSettings((s) => s.albumFullBleed);
   const albumBlurredCover = useSettings((s) => s.albumBlurredCover);
+  const albumCoverColor = useSettings((s) => s.albumCoverColor);
   const lang = useSettings((s) => s.language);
   const showArtistPhoto = useSettings((s) => s.showArtistPhoto);
   const showDiscHeaders = useSettings((s) => s.showDiscHeaders);
@@ -80,9 +82,6 @@ export default function AlbumScreen() {
   // either: you just destroyed it yourself.
   // Local only: with server, removing a download doesn't delete anything.
   const vanished = offline && !!fresh && fresh.songs.length === 0;
-  useEffect(() => {
-    if (vanished && router.canGoBack()) router.back();
-  }, [vanished, router]);
 
   // While it's leaving, we keep painting the last good data. `router.back()` is
   // not instant (animates ~300 ms) and the effect runs after painting, so the
@@ -91,10 +90,25 @@ export default function AlbumScreen() {
   // screen simply slides out as it was.
   const lastGood = useRef(fresh);
   if (fresh && fresh.songs.length > 0) lastGood.current = fresh;
-  const data = vanished ? (lastGood.current ?? fresh) : fresh;
+  // Only while it is on screen: from under another one, that one would close.
+  useFocusEffect(useCallback(() => {
+    if (!vanished) return;
+    // Never there to begin with: a tap that only bounced back said nothing.
+    if (!lastGood.current?.songs.length) toast(t('Not available offline'));
+    if (router.canGoBack()) router.back();
+  }, [vanished, router, toast, t]));
+  // Until it answers, what the list it was opened from already said: the
+  // header is up from the first frame and only the songs are waited for.
+  const [preview] = useState(() => {
+    const album = fresh ? undefined : knownAlbum(id);
+    return album ? { album, songs: [] as Song[] } : undefined;
+  });
+  const waiting = !fresh && !isError;
+  const data = vanished ? (lastGood.current ?? fresh) : (fresh ?? (waiting ? preview : undefined));
   const artworkUri = data ? coverArtUrl(data.album.coverArt ?? data.album.id, albumFullBleed ? COVER.full : COVER.card) : undefined;
   // Off, the album costs what it always did: no sampling, no artwork server.
-  const artworkEdge = useArtworkEdgeColor(albumFullBleed ? artworkUri : undefined);
+  // Without the cover's colour this is the page's, and nothing is read.
+  const { color: artworkEdge, known: edgeKnown } = useArtworkEdge(albumFullBleed && albumCoverColor ? artworkUri : undefined);
   const animatedArtwork = useAnimatedArtwork(albumFullBleed && fresh ? { artist: fresh.album.artist, album: fresh.album.name } : undefined);
   const animatedCovers = useSettings((s) => s.animatedCovers);
 
@@ -122,11 +136,12 @@ export default function AlbumScreen() {
     else if (download.status === 'active') setConfirmStop(true);
   }, [download.status]);
 
-  if (isLoading) {
+  if (isLoading && !data) {
     return <TrackListSkeleton />;
   }
 
-  if (isError || !data) {
+  // A refresh that fails leaves what was already loaded.
+  if (!data) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.page, justifyContent: 'center' }}>
         <BackButton />
@@ -181,7 +196,7 @@ export default function AlbumScreen() {
   const totalSec = data.songs.reduce((acc, s) => acc + (s.duration ?? 0), 0);
   const metaParts = [t('Album')];
   if (data.album.year) metaParts.push(String(data.album.year));
-  metaParts.push(songsLabel(data.songs.length, lang));
+  if (!waiting) metaParts.push(songsLabel(data.songs.length, lang));
   if (totalSec > 0) metaParts.push(formatTotalDuration(totalSec));
 
   return (
@@ -205,7 +220,9 @@ export default function AlbumScreen() {
         // The colour the player will wear for these songs, so opening it from
         // here does not change the disc's colour.
         tintUri={data?.songs[0] ? songCoverUrl(data.songs[0], COVER.card) : undefined}
+        coverColor={albumCoverColor}
         accentColor={albumFullBleed && artworkUri ? artworkEdge : undefined}
+        accentKnown={edgeKnown}
         blurredBackdrop={albumBlurredCover && !albumFullBleed ? artworkUri : undefined}
         wideCover={albumFullBleed && artworkUri ? {
           height: artworkWidth,
@@ -218,6 +235,7 @@ export default function AlbumScreen() {
         // favorite and pin, without duplicating the menu.
         onMenu={openAlbumMenu}
         songs={data.songs}
+        emptyState={waiting ? <TrackRowsSkeleton /> : undefined}
         currentId={playing?.id}
         numbered
         discHeaders={discHeaders}
@@ -226,9 +244,9 @@ export default function AlbumScreen() {
           type: 'album',
           starred: favAlbumIds ? favAlbumIds.has(data.album.id) : !!data.album.starred,
         }}
-        download={!offline ? { ...download, onPress: onDownloadPress } : undefined}
+        download={!offline && !waiting ? { ...download, groupKey: `album:${id}`, onPress: onDownloadPress } : undefined}
         footer={
-          data.album.artistId || labelText ? (
+          !waiting && (data.album.artistId || labelText) ? (
             <>
               {data.album.artistId ? (
                 <MoreFromArtist

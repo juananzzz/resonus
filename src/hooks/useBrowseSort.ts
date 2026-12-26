@@ -5,6 +5,7 @@
  * A Home shelf that says which order it was showing wins for that visit, but
  * doesn't overwrite what was saved; picking one on the screen does. A saved
  * order the list no longer offers (another server) falls back to `fallback`.
+ * The third value says nobody chose it: it is just that default.
  */
 import { useState } from 'react';
 
@@ -15,7 +16,7 @@ export function useBrowseSort<T extends string>(
   offered: readonly T[],
   fallback: T,
   fromRoute?: T,
-): [T, (next: T) => void] {
+): [T, (next: T) => void, boolean] {
   const stored = useSortPrefs((s) => s.prefs[key]?.field) as string | undefined;
   const setPref = useSortPrefs((s) => s.setPref);
   const [picked, setPicked] = useState<T | undefined>(fromRoute);
@@ -32,5 +33,5 @@ export function useBrowseSort<T extends string>(
     );
   }
 
-  return [sort, set];
+  return [sort, set, picked === undefined && saved === undefined];
 }

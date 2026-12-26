@@ -98,16 +98,19 @@ export function useSongSort(
     // 'added' = order in which they are added to the playlist. The server adds
     // them at the end, so their position already encodes it: reverse = latest on top.
     if (field === 'added') arr.reverse();
-    if (field === 'alpha') arr.sort((a, b) => cmp(a.song.title, b.song.title));
+    // The direction is the chosen field's alone, as in `useAlbumSort`: turned
+    // round whole, albums from Z to A also ran from their last track to the first.
+    const sign = dir === 'desc' ? -1 : 1;
+    if (field === 'alpha') arr.sort((a, b) => sign * cmp(a.song.title, b.song.title));
     if (field === 'artist')
-      arr.sort((a, b) => cmp(a.song.artist, b.song.artist) || cmp(a.song.title, b.song.title));
+      arr.sort((a, b) => sign * cmp(a.song.artist, b.song.artist) || cmp(a.song.title, b.song.title));
     if (field === 'album')
       // albumId separates same-name albums from different artists; disc before
       // track because in multi-disc albums `track` values repeat per disc,
       // and without that key the songs interleave "randomly".
       arr.sort(
         (a, b) =>
-          cmp(a.song.album, b.song.album) ||
+          sign * cmp(a.song.album, b.song.album) ||
           cmp(a.song.albumId, b.song.albumId) ||
           (a.song.discNumber ?? 0) - (b.song.discNumber ?? 0) ||
           (a.song.track ?? 0) - (b.song.track ?? 0) ||
@@ -116,8 +119,8 @@ export function useSongSort(
     // 'downloaded' groups downloaded songs at the top preserving the original
     // order within each group (stable sort in Hermes). With dir 'desc' they go to the bottom.
     if (field === 'downloaded')
-      arr.sort((a, b) => (files[a.song.id] ? 0 : 1) - (files[b.song.id] ? 0 : 1));
-    if (dir === 'desc') arr.reverse();
+      arr.sort((a, b) => sign * ((files[a.song.id] ? 0 : 1) - (files[b.song.id] ? 0 : 1)));
+    if (dir === 'desc' && (field === 'recent' || field === 'added')) arr.reverse();
     return arr;
   }, [source, field, dir, files]);
 

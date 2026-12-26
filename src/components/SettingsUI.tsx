@@ -9,7 +9,18 @@ import type { TabSegment } from '@/lib/tabOrigin';
 import Icon from '@/components/Icon';
 import Slider from '@react-native-community/slider';
 import { useLocalSearchParams } from 'expo-router';
-import { Children, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Children,
+  createContext,
+  Fragment,
+  isValidElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Animated,
   Modal,
@@ -31,7 +42,7 @@ import { useAccent } from '@/hooks/useAccent';
 import { useT } from '@/i18n';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { CONTENT_MAX_WIDTH } from '@/hooks/useScreenSize';
-import { colors, fontSize, radius, spacing, themed, tracking } from '@/theme';
+import { colors, fontSize, markedText, radius, spacing, themed, tracking } from '@/theme';
 import { BackChevron } from './BackChevron';
 
 /**
@@ -207,6 +218,15 @@ function useCardBox() {
   return useContext(GroupContext) ? null : settingsStyles.cardBox;
 }
 
+/** The rows, those behind one condition included: a fragment counts as one child. */
+function rowsOf(children: React.ReactNode): React.ReactNode[] {
+  return Children.toArray(children).flatMap((child) =>
+    isValidElement<{ children?: React.ReactNode }>(child) && child.type === Fragment
+      ? rowsOf(child.props.children)
+      : [child],
+  );
+}
+
 /**
  * One card for the rows of a section, with a hairline between them, instead
  * of a box per row: a section of five settings read as five things floating
@@ -214,7 +234,7 @@ function useCardBox() {
  * its own box.
  */
 export function SettingsGroup({ children }: { children: React.ReactNode }) {
-  const rows = Children.toArray(children);
+  const rows = rowsOf(children);
   if (rows.length === 0) return null;
   return (
     <GroupContext.Provider value>
@@ -385,6 +405,9 @@ export function SelectList<T extends string | number | boolean>({
           return (
             <Pressable
               key={String(opt.value)}
+              accessibilityRole="radio"
+              accessibilityLabel={opt.label}
+              accessibilityState={{ checked: isActive }}
               style={({ pressed }) => [
                 settingsStyles.row,
                 i > 0 && settingsStyles.rowBorder,
@@ -490,13 +513,16 @@ export function SelectList<T extends string | number | boolean>({
                 return (
                   <Pressable
                     key={String(opt.value)}
+                    accessibilityRole="menuitem"
+                    accessibilityLabel={opt.label}
+                    accessibilityState={{ selected: isActive }}
                     style={({ pressed }) => [settingsStyles.menuItem, pressed && { opacity: 0.6 }]}
                     onPress={() => {
                       setAnchor(null);
                       if (!isActive) onChange(opt.value);
                     }}
                   >
-                    <Text style={[settingsStyles.menuItemText, isActive && { color: accent }]}>
+                    <Text style={[settingsStyles.menuItemText, isActive && markedText()]}>
                       {opt.label}
                     </Text>
                     {isActive ? <Icon name="checkmark" size={18} color={accent} /> : null}
@@ -604,8 +630,9 @@ export function SliderRow({
           onChange(v);
         }}
         minimumTrackTintColor={accent}
-        maximumTrackTintColor={colors.control}
-        thumbTintColor={colors.knob}
+        // Android fades a disabled track until it is gone, and the knobs floated.
+        maximumTrackTintColor={disabled ? colors.textSecondary : colors.control}
+        thumbTintColor={disabled ? colors.textMuted : colors.knob}
       />
     </View>
   );
@@ -643,6 +670,7 @@ function FineTunePad({
   onChange: (value: number) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const accent = useAccent();
   const [draft, setDraft] = useState(value);
   /** The same value, readable from inside the repeat timer. */
@@ -728,6 +756,14 @@ function FineTunePad({
     return (
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={direction > 0 ? t('More') : t('Less')}
+        accessibilityState={{ disabled: spent }}
+        // A screen reader's tap never presses in: one step for each.
+        accessibilityActions={[{ name: 'activate' }]}
+        onAccessibilityAction={() => {
+          nudge(direction, step);
+          release();
+        }}
         style={({ pressed }) => [settingsStyles.padArrow, pressed && { opacity: 0.6 }]}
         onPressIn={() => hold(direction)}
         onPressOut={release}
@@ -749,7 +785,7 @@ function FineTunePad({
         <View style={settingsStyles.padCard}>
           <Text style={settingsStyles.padTitle}>{title}</Text>
           {arrow(1, 'chevron-up')}
-          <Text style={settingsStyles.padValue}>{formatValue(draft)}</Text>
+          <Text style={settingsStyles.padValue} accessibilityLiveRegion="polite">{formatValue(draft)}</Text>
           {arrow(-1, 'chevron-down')}
           <Pressable hitSlop={8} style={settingsStyles.padDone} onPress={close}>
             <Text style={[settingsStyles.padDoneLabel, { color: accent }]}>{doneLabel}</Text>
@@ -816,7 +852,7 @@ export function SwitchList({
             onValueChange={opt.onChange}
             disabled={opt.disabled}
             trackColor={{ false: colors.control, true: accent }}
-            thumbColor={colors.knob}
+            thumbColor={opt.value ? colors.knobOn : colors.knob}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           />
@@ -999,6 +1035,7 @@ export const settingsStyles = themed((colors) => ({
   sectionDescription: {
     color: colors.textMuted,
     fontSize: fontSize.xs,
+    marginLeft: spacing.xs,
     marginBottom: spacing.xs,
   },
   // A division inside a section, for when the same settings come in more than

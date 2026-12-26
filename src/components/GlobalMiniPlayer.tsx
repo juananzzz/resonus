@@ -10,6 +10,7 @@ import { Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isBareScreen, NO_MINI_PLAYER, useTabBarBottom, useTabBarHeight, useTabBarShown } from '@/hooks/useTabBar';
+import { usePlayerLeaving } from '@/store/playerLeaving';
 import { useSelectionBarUp } from '@/store/selectionBar';
 import { motion } from '@/theme/motion';
 import { MINI_PLAYER_GAP, spacing } from '@/theme';
@@ -30,13 +31,19 @@ export function GlobalMiniPlayer() {
   // toast, the multi-select bar) has to know where the mini is not.
   // A multi-select bar takes its place for as long as it is up.
   const selecting = useSelectionBarUp();
-  const visible = !NO_MINI_PLAYER.includes(root as string) && !isBareScreen(segments) && !selecting;
+  const covered = NO_MINI_PLAYER.includes(root as string);
+  const wanted = !covered && !isBareScreen(segments) && !selecting;
+  // Back while the player is still sliding away, if it was there before it.
+  const leaving = usePlayerLeaving((s) => s.leaving);
+  const before = useRef(wanted);
+  if (!covered) before.current = wanted;
+  const visible = wanted || (covered && leaving && before.current);
   const bottom = withBar ? barHeight + MINI_PLAYER_GAP + barBottom : insets.bottom + spacing.sm;
 
   // Keep the last visible position so it doesn't jump while fading out
   // when opening a full-screen modal.
   const lastBottom = useRef(bottom);
-  if (visible) lastBottom.current = bottom;
+  if (wanted) lastBottom.current = bottom;
 
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {

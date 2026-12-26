@@ -17,7 +17,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { type SortDirection } from '@/api/subsonic';
 import { SheetModal } from '@/components/SheetModal';
 import { useT } from '@/i18n';
-import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+import { colors, fontSize, markedText, radius, spacing, themed, useTheme } from '@/theme';
 
 export type { SortDirection } from '@/api/subsonic';
 
@@ -61,7 +61,7 @@ export const SortSheet = memo(function SortSheet({
                   close();
                 }}
               >
-                <Text style={[styles.actionText, active && { color: colors.accent }]}>
+                <Text style={[styles.actionText, active && markedText()]}>
                   {t(o.label)}
                 </Text>
                 {active ? (

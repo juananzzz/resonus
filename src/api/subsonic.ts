@@ -5,6 +5,7 @@
  * salt (s), and the token (t = md5(password + salt)). This way the password
  * is never sent in the clear. See https://www.subsonic.org/pages/api.jsp
  */
+import { normalizeUrl } from '@/lib/serverUrls';
 import { isJamList } from '@/lib/jam';
 import * as Crypto from 'expo-crypto';
 // Not the global `fetch`. React Native's stops delivering answers once the app
@@ -449,13 +450,6 @@ export async function makeApiKeyAuth(
   return auth;
 }
 
-/** Strips trailing slash and ensures the http(s) scheme. */
-export function normalizeUrl(url: string): string {
-  let u = url.trim().replace(/\/+$/, '');
-  if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
-  return u;
-}
-
 function authParams(auth: SubsonicAuth): URLSearchParams {
   // The spec treats `u` next to `apiKey` as an error.
   if (auth.apiKey) {
@@ -515,6 +509,8 @@ const agentSlots = createSlots(2);
  * song that is not there are both "the server answered with an error", and
  * only one of them is a reason to suspect the ids have moved underneath us.
  */
+export { normalizeUrl };
+
 export class SubsonicRequestError extends Error {
   network: boolean;
   code?: number;
@@ -998,16 +994,21 @@ export async function getPlaylist(
   return { playlist, songs: entry ?? [] };
 }
 
-/** Adds a song to an existing playlist. */
+/** Songs added per request: as many as fit in a URL any server takes. */
+const ADD_AT_ONCE = 40;
+
+/** Adds songs to the end of an existing playlist, in this order. */
 export async function addToPlaylist(
   auth: SubsonicAuth,
   playlistId: string,
-  songId: string,
+  songIds: string[],
 ): Promise<void> {
-  await request(auth, 'updatePlaylist.view', {
-    playlistId,
-    songIdToAdd: songId,
-  });
+  for (let i = 0; i < songIds.length; i += ADD_AT_ONCE) {
+    await request(auth, 'updatePlaylist.view', {
+      playlistId,
+      songIdToAdd: songIds.slice(i, i + ADD_AT_ONCE),
+    });
+  }
 }
 
 /** Creates an empty playlist and returns its id. */
@@ -1358,7 +1359,10 @@ export async function getTopSongs(
     'getTopSongs.view',
     { artist, count, id: artistId },
   );
-  return res.topSongs?.song ?? [];
+  // Navidrome matches each name of an outside chart to a song of the library,
+  // and two of them ("Song" and "Song - Remastered") can be the same one (#410).
+  const seen = new Set<string>();
+  return (res.topSongs?.song ?? []).filter((s) => !seen.has(s.id) && !!seen.add(s.id));
 }
 
 /** Songs similar to a given one (getSimilarSongs2): autoplay / radio. */

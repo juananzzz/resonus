@@ -1,0 +1,49 @@
+{
+  "highlights": [
+    {
+      "image": "chromecast.webp",
+      "title": "Chromecast",
+      "body": "Play on Chromecasts, TVs with Google Cast, Nest speakers and speaker groups. They are in the same list as your other speakers. Android only."
+    },
+    {
+      "image": "jam-remote.webp",
+      "title": "Join a Jam as a remote",
+      "body": "Add songs and vote without playing the music on your phone. Useful when one phone is on the speaker. Tap Remote only when you join."
+    },
+    {
+      "image": "cover-styles.webp",
+      "title": "Cover styles in the player",
+      "body": "Show the cover as a vinyl, a CD, a CD case or a cassette. They move while the music plays, or stay still if you prefer. In Settings › Player › Cover art."
+    },
+    {
+      "image": "downloads.webp",
+      "title": "Download progress",
+      "body": "Albums, playlists and Favorites show how many songs are done while they download. An icon at the top of Your library opens everything in progress, to stop it or retry it."
+    },
+    {
+      "image": "artist-radios.webp",
+      "title": "New artist radio covers",
+      "body": "The radios on Home now look like two-color gig posters, each artist in its own colors."
+    },
+    {
+      "image": "add-to-playlist.webp",
+      "title": "Find a playlist when adding songs",
+      "body": "Search your playlists by name when you add a song. The ones you used last are at the top."
+    },
+    {
+      "image": "skip-low-rated.webp",
+      "title": "Skip low-rated music",
+      "body": "Keep the songs, albums and artists you rate low out of shuffle, mixes, radios, autoplay and Home. You can still play them yourself. In Settings › Quality & playback."
+    },
+    {
+      "image": "wrapped-posters.webp",
+      "title": "New Wrapped posters",
+      "body": "Four new designs at the end of your Wrapped. Swipe between them and share the one you like."
+    },
+    {
+      "image": "recent-songs.webp",
+      "title": "Recently played songs",
+      "body": "This row on Home now shows large covers, so it no longer looks like the other song rows."
+    }
+  ]
+}

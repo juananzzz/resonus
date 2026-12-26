@@ -12,7 +12,7 @@
  *  `PodcastEpisodeCard` and `PodcastRow` work by.
  */
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import Icon from '@/components/Icon';
@@ -28,7 +28,6 @@ import {
 import { useT } from '@/i18n';
 import { formatEpisodeDate, formatTotalDuration } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
-import { useDominantColor } from '@/hooks/useDominantColor';
 import { usePodcastFavoriteIds } from '@/lib/podcastFavorites';
 import { useEpisodeUnavailable } from '@/hooks/useEpisodeUnavailable';
 import { useDownloads } from '@/store/downloads';
@@ -37,10 +36,13 @@ import { useSettings } from '@/store/settings';
 import { useSongMenu } from '@/store/songMenu';
 import { useToast } from '@/store/toast';
 import { DIM_OPACITY, colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+import { motion } from '@/theme/motion';
 
 /** How big the show's picture is. Bigger than the shelf cards' 150/4 the
  *   card gets: this one shows one episode to the whole screen. */
 const ART = 104;
+/** The second voice over the shaded cover. */
+const ON_SHADE = 'rgba(255,255,255,0.82)';
 
 interface Props {
   item: RecentEpisode;
@@ -67,14 +69,7 @@ export function NextEpisodeCard({ item, width }: Props) {
   // episode row lights, so the two cannot disagree.
   const hearted = usePodcastFavoriteIds().has(episode.id);
 
-  // The show's picture and the card's tints, read off it: the same two
-  // bands "Playing elsewhere" paints with — the colour is clamped into a
-  // band that keeps the ordinary text on it legible, brighter at the top
-  // of the card, calmer at the bottom. While a never-read cover is out,
-  // the hook answers the page's own tint, so the card never blinks.
   const cover = coverArtUrl(podcastCover(channel), COVER.card);
-  const vivid = useDominantColor(cover, true);
-  const calm = useDominantColor(cover);
 
   // The date and length line: "12 Jun 2026 · 42 min" — either half can be
   // missing (a feed that dates nothing, an item with no enclosure length),
@@ -119,16 +114,22 @@ export function NextEpisodeCard({ item, width }: Props) {
             }
       }
     >
-      {/* The cover's colour under all of it, not the page's surface: the
-          same two bands the card at the top of Home paints, so one big
-          episode reads like one big now-playing. The tints are clamped
-          readable, so the text on top keeps its ordinary colours. */}
-      <LinearGradient
-        colors={[vivid, calm] as const}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.card}
-      >
+      {/* The cover blurred under a shade, as in "Playing on…": a yellow one
+          ate the words when the card was its color. */}
+      <View style={styles.card}>
+        {cover ? (
+          <>
+            <Image
+              source={{ uri: cover }}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              blurRadius={40}
+              transition={motion.duration.fade}
+              autoplay={false}
+            />
+            <View style={styles.shade} />
+          </>
+        ) : null}
         <View style={styles.top}>
           <Cover uri={cover} size={ART} style={styles.art} placeholderIcon="headset-outline" />
           <View style={styles.info}>
@@ -169,12 +170,13 @@ export function NextEpisodeCard({ item, width }: Props) {
             accessibilityRole="button"
             accessibilityLabel={t('More')}
           >
-            <Icon name="ellipsis-horizontal" size={22} color={colors.textSecondary} />
+            <Icon name="ellipsis-horizontal" size={22} color={ON_SHADE} />
           </Pressable>
           <FavoriteButton
             id={episode.id}
             starred={hearted}
             size={22}
+            color={ON_SHADE}
             podcast={{ kind: 'episode', channelId: channel.id }}
           />
           <Pressable
@@ -187,32 +189,33 @@ export function NextEpisodeCard({ item, width }: Props) {
             <Icon name="play" size={26} color={colors.onAccent} />
           </Pressable>
         </View>
-      </LinearGradient>
+      </View>
     </Pressable>
   );
 }
 
 const styles = themed((colors) => ({
   standalone: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
-  // The gradient paints its own colours; this only gives it the card's
-  // shape. `overflow` keeps the tint off the rounded corners' edges.
+  // Dark in both appearances, so the words on it are always the light ones.
   card: {
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radius.lg,
     overflow: 'hidden',
+    backgroundColor: colors.snackbar,
   },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.58)' },
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   art: { borderRadius: radius.sm },
   info: { flex: 1, minWidth: 0 },
-  title: { color: colors.text, fontSize: fontSize.lg, fontWeight: '500' },
+  title: { color: colors.onArtwork, fontSize: fontSize.lg, fontWeight: '500' },
   subLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  sub: { color: colors.textSecondary, fontSize: fontSize.xs, flexShrink: 1 },
+  sub: { color: ON_SHADE, fontSize: fontSize.xs, flexShrink: 1 },
   // The date and the length lead the paragraph in the card's own white;
   // the nested Text takes the notes back down to the muted colour, at the
   // same size so it reads on instead of stepping out as a second voice.
-  flow: { color: colors.text, fontSize: fontSize.sm },
-  description: { color: colors.textSecondary, fontSize: fontSize.sm },
+  flow: { color: colors.onArtwork, fontSize: fontSize.sm },
+  description: { color: ON_SHADE, fontSize: fontSize.sm },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',

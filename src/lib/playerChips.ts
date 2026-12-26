@@ -20,7 +20,7 @@ export type PlayerChip =
 
 export const PLAYER_CHIPS: { key: PlayerChip; label: string; settings: string[] }[] = [
   { key: 'background', label: 'Background', settings: ['Full-bleed artwork', 'Player background', 'Fit cover art'] },
-  { key: 'cover', label: 'Cover art', settings: ['On cover tap', 'On cover double tap'] },
+  { key: 'cover', label: 'Cover art', settings: ['Cover style', 'Animate cover style', 'On cover tap', 'On cover double tap'] },
   {
     key: 'animated',
     label: 'Animated covers',

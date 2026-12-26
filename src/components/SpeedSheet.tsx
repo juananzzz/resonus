@@ -125,7 +125,7 @@ export const SpeedSheet = memo(function SpeedSheet({
               value={!varispeed}
               onValueChange={(keep) => setVarispeed(!keep)}
               trackColor={{ false: colors.control, true: colors.accent }}
-              thumbColor={colors.knob}
+              thumbColor={!varispeed ? colors.knobOn : colors.knob}
             />
           </Pressable>
         </>

@@ -21,8 +21,10 @@ import { AppState } from 'react-native';
 import { bump } from '@/lib/perfLog';
 
 import { reachable } from '@/api/backend';
+import { SubsonicRequestError } from '@/api/subsonic';
 import { tg } from '@/i18n';
-import { byProbePriority } from '@/lib/serverUrls';
+import { queryClient } from '@/lib/query';
+import { byProbePriority, primaryUrl } from '@/lib/serverUrls';
 import { useAuthStore } from './auth';
 import { hasDownloads } from './downloads';
 import { useSettings } from './settings';
@@ -45,6 +47,27 @@ let consecutiveFails = 0;
  * current one is done.
  */
 let again = false;
+/** The last probe got no answer: screens may be sitting on an error. */
+let wasDown = false;
+/** What the phone last said about its network; until it speaks, there is one. */
+let connected = true;
+/**
+ * How long until the next try while offline on its own, the last one repeating.
+ *
+ * The probe that follows a network change often goes out before the Wi-Fi has
+ * its DNS or the VPN is up, and it was the only one: the app then stayed
+ * offline, with the network back, until it was opened again.
+ */
+const RETURN_RETRY_MS = [3000, 6000, 12_000, 30_000, 60_000];
+let returnTries = 0;
+
+/** Asks again for a server that did not answer. Only while somebody looks:
+ *  opening the app probes by itself. */
+function retryReturn(): void {
+  if (!connected || AppState.currentState !== 'active') return;
+  schedule(RETURN_RETRY_MS[Math.min(returnTries, RETURN_RETRY_MS.length - 1)]);
+  returnTries += 1;
+}
 
 /**
  * Probes the active profile's URLs and acts: switches to the first reachable
@@ -92,6 +115,12 @@ async function check(): Promise<void> {
     // Profile may have changed while probing: revalidate against live state.
     const now = useAuthStore.getState();
     if (!now.auth) return;
+    // Another account: what answered, or did not, is not its server.
+    if (primaryUrl(now.auth) !== primaryUrl(auth) || now.auth.username !== auth.username) {
+      consecutiveFails = 0;
+      again = true;
+      return;
+    }
     // Automatic online↔offline change: the user can disable it to control the
     // mode manually. URL switching (autoUrl) is separate and not gated.
     const autoSwitch = useSettings.getState().autoOfflineSwitch;
@@ -101,18 +130,19 @@ async function check(): Promise<void> {
     // off, or there is nothing downloaded to fall back to. One blind fix has
     // already been shipped against this (#122) and it was aimed at the wrong
     // one of the four.
+    if (!up) wasDown = true;
     bump(up ? 'offline · probe answered' : 'offline · probe found nothing');
     if (!autoSwitch) bump('offline · switching turned off');
     if (up) {
       consecutiveFails = 0;
+      returnTries = 0;
+      const cameBack = wasDown;
+      wasDown = false;
       if (now.autoOffline && autoSwitch) {
         // Not held back by the cooldown: coming back is the direction worth
         // being eager about, and the fall being gated already bounds the
         // flapping (see MODE_COOLDOWN_MS).
-        await now.goOnline();
-        if (up !== now.auth.serverUrl && now.auth.urls?.includes(up)) {
-          await now.setActiveUrl(up);
-        }
+        await now.goOnline(up);
         // Cross-screen notification (visible on any screen, not just Home).
         useToast.getState().show(tg('Back online'));
       } else if (
@@ -124,6 +154,10 @@ async function check(): Promise<void> {
       ) {
         // Normal URL switching (same different network: local ↔ remote).
         await now.setActiveUrl(up);
+      } else if (cameBack && !now.offline) {
+        // Same address, server back: what failed meanwhile is asked again, so
+        // nobody has to press Retry on every screen.
+        void queryClient.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' });
       }
     } else if (!now.offline && autoSwitch && (await downloadsToFallBackTo())) {
       // No server responds and there are downloads. We confirm with a 2nd probe
@@ -142,6 +176,9 @@ async function check(): Promise<void> {
         // is not free to follow yet. Ask again when it is.
         retryAfterCooldown();
       }
+    } else if (!now.offline || autoSwitch) {
+      // Offline by itself, or online with nothing to fall back to.
+      retryReturn();
     }
   } finally {
     checking = false;
@@ -251,6 +288,8 @@ export function initAutoUrl(): void {
     const key = `${state.type}|${state.isConnected}|${state.isInternetReachable}`;
     if (key === last) return;
     last = key;
+    connected = state.isConnected !== false;
+    returnTries = 0;
     schedule();
   });
   // And whenever the app is opened again, which is not the same event. What
@@ -262,7 +301,15 @@ export function initAutoUrl(): void {
   // server that is not there: the spinner, and then the message saying it could
   // not be reached, with the downloads sitting right there (#122).
   AppState.addEventListener('change', (state) => {
-    if (state === 'active') schedule();
+    if (state !== 'active') return;
+    returnTries = 0;
+    schedule();
+  });
+  // A screen that could not reach the server: any of them, not only Home.
+  queryClient.getQueryCache().subscribe((event) => {
+    if (event.type !== 'updated' || event.action.type !== 'error' || wasDown) return;
+    const { error } = event.action;
+    if (error instanceof SubsonicRequestError && error.network && !useAuthStore.getState().offline) schedule();
   });
   // Initial check (when opening the app we may already not be at home).
   schedule();

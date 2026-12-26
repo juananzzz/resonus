@@ -87,7 +87,7 @@ export default function FolderBrowseScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={colors.accent} />
         </View>
-      ) : isError ? (
+      ) : isError && !data ? (
         <Message text={t("Couldn't load the folder.")} onRetry={() => refetch()} />
       ) : (
         <FlatList

@@ -14,6 +14,7 @@ import {
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { Grabber, SheetModal } from '@/components/SheetModal';
+import { stationOf } from '@/lib/stationLook';
 import { useScreenSize } from '@/hooks/useScreenSize';
 import { albumHref } from '@/lib/albumHref';
 import { usePodcastFavoriteIds } from '@/lib/podcastFavorites';
@@ -21,7 +22,6 @@ import { usePodcastPlayedIds } from '@/lib/podcastPlayed';
 import {
   canGoIntoPlaylist,
   songCoverUrl,
-  removeFromPlaylist,
   reorderPlaylist,
   star,
   unstar,
@@ -308,25 +308,17 @@ export function SongMenuSheet() {
       );
     }
     showUndoToast(t('Removed from playlist'), t('Undo'), {
-      commit: () => {
-        void (async () => {
-          try {
-              // We rewrite the list to the final state (without the removed song)
-              // instead of removing by index: it's a "set", identical online and
-              // offline, so there's no double deletion if the deferred commit
-              // falls already in offline mode. If it was the last song (list at
-              // 0), the index method is the proven one.
-            if (prev) {
-              const finalIds = prev.songs.filter((_, i) => i !== index).map((s) => s.id);
-              if (finalIds.length > 0) await reorderPlaylist(playlistId, finalIds);
-              else await removeFromPlaylist(playlistId, index);
-            }
-          } catch {
-            useToast.getState().show(t("Couldn't complete the action"));
-          }
-          queryClient.invalidateQueries({ queryKey: key });
-          queryClient.invalidateQueries({ queryKey: ['playlists'] });
-        })();
+      commit: async () => {
+        // The final state rather than an index: it means the same online and
+        // offline, wherever the deferred commit falls.
+        if (!prev) return;
+        const shown = prev.songs.map((s) => s.id);
+        await reorderPlaylist(playlistId, shown.filter((_, i) => i !== index), shown);
+      },
+      failed: t("Couldn't complete the action"),
+      refresh: () => {
+        void queryClient.invalidateQueries({ queryKey: key });
+        void queryClient.invalidateQueries({ queryKey: ['playlists'] });
       },
       undo: () => {
         if (prev) queryClient.setQueryData(key, prev);
@@ -410,7 +402,7 @@ export function SongMenuSheet() {
                     dragged down to dismiss. */}
                 <Grabber />
                 <View style={styles.headerRow}>
-                  <Cover uri={songCoverUrl(song, COVER.thumb)} size={48} />
+                  <Cover uri={songCoverUrl(song, COVER.thumb)} size={48} station={stationOf(song)} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.title} numberOfLines={1}>
                       {song.title}
@@ -648,7 +640,10 @@ export function SongMenuSheet() {
                         }
                         (favorited ? unstar(song.id) : star(song.id))
                           .then(() => applyStarChange('song', song.id, !favorited, song))
-                          .catch(resyncFavorites);
+                          .catch(() => {
+                            resyncFavorites();
+                            toast(t("Couldn't complete the action"));
+                          });
                         toast(favorited ? t('Removed from favorites') : t('Added to favorites'));
                         close();
                       }}

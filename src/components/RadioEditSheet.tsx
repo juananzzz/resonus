@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -16,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PageModal } from '@/components/PageModal';
 import { Cover } from '@/components/Cover';
 import { Dialog } from '@/components/Dialog';
 import { useServerCover } from '@/hooks/useServerCover';
@@ -118,10 +118,8 @@ export function RadioEditSheet({
   const canSave = name.trim().length > 0 && urlOk;
 
   return (
-    <Modal
+    <PageModal
       visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
       onRequestClose={onCancel}
     >
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -129,7 +127,7 @@ export function RadioEditSheet({
           <Pressable hitSlop={12} onPress={onCancel}>
             <Text style={[styles.headerAction, { color: colors.accent }]}>{t('Cancel')}</Text>
           </Pressable>
-          <Text style={styles.title}>{editing ? t('Edit station') : t('Add station')}</Text>
+          <Text style={styles.title} numberOfLines={1}>{editing ? t('Edit station') : t('Add station')}</Text>
           <Pressable
             hitSlop={12}
             disabled={!canSave}
@@ -167,7 +165,7 @@ export function RadioEditSheet({
                 accessibilityLabel={t('Change cover')}
                 style={({ pressed }) => pressed && { opacity: 0.7 }}
               >
-                <Cover uri={shownCover} size={160} placeholderIcon="radio" />
+                <Cover uri={shownCover} size={160} station={coverId ?? 'new'} />
                 {coverBusy ? (
                   <View style={styles.coverOverlay}>
                     <ActivityIndicator color={colors.onArtwork} />
@@ -250,7 +248,7 @@ export function RadioEditSheet({
         onCancel={cover.cancelPassword}
         onConfirm={(value) => void cover.confirmPassword(value)}
       />
-    </Modal>
+    </PageModal>
   );
 }
 
@@ -263,7 +261,16 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  title: { color: colors.text, fontSize: fontSize.md, fontWeight: '500' },
+  // On the screen's middle, whatever the words on either side measure.
+  title: {
+    position: 'absolute',
+    left: 96,
+    right: 96,
+    textAlign: 'center',
+    color: colors.text,
+    fontSize: fontSize.md,
+    fontWeight: '500',
+  },
   headerAction: { color: colors.accent, fontSize: fontSize.md, fontWeight: '600' },
   disabled: { color: colors.textMuted },
   content: { padding: spacing.lg, gap: spacing.sm },

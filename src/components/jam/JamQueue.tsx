@@ -11,7 +11,7 @@ import { haptic } from '@/lib/haptics';
 import type { JamSong } from '@/lib/jam';
 import { useAuthStore } from '@/store/auth';
 import { jamName, useJam } from '@/store/jam';
-import { colors, fontSize, radius, spacing, themed } from '@/theme';
+import { colors, fontSize, markedText, radius, spacing, themed } from '@/theme';
 
 /** "Added by Marta", or the artist for what was in the leader's queue. */
 export function useAddedBy(): (by: string | undefined, song: Song) => string {
@@ -114,7 +114,7 @@ export function JamGuestQueue({ padding }: { padding: number }) {
       <View style={styles.row}>
         <Cover uri={song ? songCoverUrl(song, COVER.thumb) : undefined} size={44} />
         <View style={styles.info}>
-          <Text style={[styles.title, playing && { color: colors.accent }]} numberOfLines={1}>
+          <Text style={[styles.title, playing && markedText()]} numberOfLines={1}>
             {song === null ? t('Not in your libraries') : (song?.title ?? ' ')}
           </Text>
           <Text style={styles.sub} numberOfLines={1}>

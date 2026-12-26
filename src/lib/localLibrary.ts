@@ -32,12 +32,14 @@ import * as MediaLibrary from 'expo-media-library/legacy';
 
 import { type Song } from '@/api/subsonic';
 import { bump } from '@/lib/perfLog';
+import { folderSetKey } from '@/lib/profileIdentity';
 import { useScanProgress } from '@/store/scanProgress';
 import { isFlac, isMp4, readFlacTags, readMp4Tags } from './containerTags';
 import { base64ToUint8, parseID3, type ID3Tags } from './id3';
 import * as Db from './localDb';
 import { getItem, setItem } from './storage';
 import { songNeedsReread } from './songReread';
+import { decodeUri } from './localPaths';
 
 const AUDIO_EXT = /\.(mp3|flac|m4a|aac|ogg|opus|wav|wma|alac|aif|aiff)$/i;
 
@@ -417,14 +419,14 @@ export function urlExtension(url: string | undefined, fallback: string): string 
 
 /** A readable folder name out of its SAF URI, without the [year] prefix. */
 export function folderNameFromUri(dirUri: string): string {
-  const decoded = decodeURIComponent(dirUri);
+  const decoded = decodeUri(dirUri);
   const last = (decoded.split('/').pop() ?? decoded).split(':').pop() ?? decoded;
   return last.replace(/^\[\d{4}\]\s*/, '').trim() || last;
 }
 
 /** The folder a `file://` file sits in, for device mode. */
 function parentDirOf(uri: string): string | null {
-  const decoded = decodeURIComponent(uri);
+  const decoded = decodeUri(uri);
   const idx = decoded.lastIndexOf('/');
   if (idx <= 0) return null;
   return decoded.slice(0, idx);
@@ -591,7 +593,7 @@ interface ScanArt {
 /** Copies an image found beside the music into the covers folder: the car's
  *  bridge and the notification only read `file://`. */
 async function importImage(uri: string): Promise<string | undefined> {
-  const ext = /\.png$/i.test(decodeURIComponent(uri)) ? 'png' : /\.webp$/i.test(decodeURIComponent(uri)) ? 'webp' : 'jpg';
+  const ext = /\.png$/i.test(decodeUri(uri)) ? 'png' : /\.webp$/i.test(decodeUri(uri)) ? 'webp' : 'jpg';
   const file = `${COVERS_DIR}s${hashKey(uri)}.${ext}`;
   try {
     await FileSystem.makeDirectoryAsync(COVERS_DIR, { intermediates: true }).catch(() => {});
@@ -688,11 +690,7 @@ const NON_MUSIC_PATH =
   /\/(whatsapp|telegram|signal|threema|viber|wechat|kakaotalk|line)\b|voice[ _-]?notes?|voice[ _-]?recorder|call[ _-]?rec|\/recordings?\/|\/ringtones?\/|\/notifications?\/|\/alarms?\//i;
 
 function isLikelyMusic(uri: string): boolean {
-  try {
-    return !NON_MUSIC_PATH.test(decodeURIComponent(uri));
-  } catch {
-    return !NON_MUSIC_PATH.test(uri);
-  }
+  return !NON_MUSIC_PATH.test(decodeUri(uri));
 }
 
 export async function ensureAudioPermission(): Promise<boolean> {
@@ -834,16 +832,6 @@ export async function writeTextToFolder(dirUri: string, name: string, mime: stri
 }
 
 /**
- * The key a set of folders is cached under. Sorted, so the same folders picked
- * in a different order are the same catalog, and a single folder keys exactly
- * as it did when there could only be one: the catalogs already on disk stay
- * valid.
- */
-export function folderSetKey(uris: string[]): string {
-  return [...uris].sort().join('|');
-}
-
-/**
  * The music under a set of chosen folders.
  *
  * Each folder is scanned and cached on its own, and the merge of them is cached
@@ -971,7 +959,7 @@ const PLAYLIST_FILE = /\.m3u8?$/i;
 const DISC_DIR = /^(cd|dis[ck])\s*\d+$/i;
 
 function leafName(uri: string): string {
-  const decoded = decodeURIComponent(uri);
+  const decoded = decodeUri(uri);
   return decoded.split('/').pop() ?? decoded;
 }
 
@@ -1053,7 +1041,8 @@ async function listFolder(treeUri: string, found?: (n: number) => void): Promise
         });
       } else if (PLAYLIST_FILE.test(names[i])) {
         listing.playlists.push(entryUri);
-      } else if (!/\.[a-z0-9]{1,5}$/i.test(names[i])) {
+      } else if (tree ? tree.children.has(entryUri) : !/\.[a-z0-9]{1,5}$/i.test(names[i])) {
+        // The name only decides without the tree: "Hits Vol.2" is a folder too.
         await walk(entryUri, depth + 1, artist, cover);
       }
     }
@@ -1093,9 +1082,9 @@ async function scanFolder(
     const bump = progressBumper(rawSongs.length);
     const songs = await mapPool(rawSongs, SCAN_CONCURRENCY, async (raw) => {
       let known = previous?.songs.get(raw.id);
-      if (known && previous?.force) {
-        // SAF gives no date with the listing, so noticing a retag is one stat
-        // per file; the tag read is what is skipped (#338).
+      if (known && (previous?.force || raw.mtime !== undefined)) {
+        // Without a date in the listing, noticing a retag is one stat per
+        // file; the tag read is what is skipped (#338).
         if (songNeedsReread(known, raw.mtime ?? (await readMtime(raw.uri)))) known = undefined;
       }
       let song: Song;
@@ -1183,9 +1172,9 @@ export function localPlaylistFiles(sourceMode: string, uris: string[]): string[]
  * Looking is a walk of the folders with no file opened. Updating reads the tags
  * of the files that are new and keeps the rest as they were read, covers
  * included, so copying a record onto the phone costs that record. A file
- * retagged in place keeps its old tags in folder mode, where SAF does not hand
- * its date over with the listing: `force` — the manual "Rescan" — opens every
- * file for its date and reads again only the ones that moved (#338).
+ * retagged in place is noticed by its date. In folder mode without the native
+ * listing there is none to look at, and it keeps its old tags until `force` —
+ * the manual "Rescan" — opens every file for its date (#338).
  */
 export async function refreshSource(sourceMode: string, uris: string[], force = false): Promise<boolean> {
   const setKey = sourceMode === 'folder' ? folderSetKey(uris) : undefined;
@@ -1207,7 +1196,12 @@ export async function refreshSource(sourceMode: string, uris: string[], force = 
     const sideFiles = sideFilesOf(listings);
     const before = await getItem(`${SIDE_FILES_KEY}.${name}`).catch(() => null);
     changed =
-      ids.size !== stamps.size || [...ids].some((id) => !stamps.has(id)) || sideFiles !== (before ?? hashKey(''));
+      ids.size !== stamps.size ||
+      [...ids].some((id) => !stamps.has(id)) ||
+      sideFiles !== (before ?? hashKey('')) ||
+      listings.some((l) =>
+        l.files.some((f) => f.mtime !== undefined && songNeedsReread({ addedAt: stamps.get(f.id) }, f.mtime)),
+      );
   } else {
     device = await listDevice();
     if (device.length === 0) return false;

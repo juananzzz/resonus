@@ -7,6 +7,16 @@
  * made of. Pure functions, so they run on Node for the tests.
  */
 
+/** A URI in plain text. The phone's own index writes names as they are, and a
+ *  "%" in one of those is not an escape. */
+export function decodeUri(uri: string): string {
+  try {
+    return decodeURIComponent(uri);
+  } catch {
+    return uri;
+  }
+}
+
 /**
  * The path a song's URI stands for: `/storage/emulated/0/Music/a/b.mp3` for a
  * file, `primary:Music/a/b.mp3` for a SAF document.
@@ -16,22 +26,14 @@ export function pathOfUri(uri: string): string {
   // split cannot land on a folder that happens to be called "document".
   const doc = uri.lastIndexOf('/document/');
   const raw = doc >= 0 ? uri.slice(doc + '/document/'.length) : uri.replace(/^file:\/\//, '');
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return raw;
-  }
+  return decodeUri(raw);
 }
 
 /** The path of the folder a tree URI was granted for (`primary:Music`). */
 export function pathOfTree(treeUri: string): string {
   const tree = treeUri.lastIndexOf('/tree/');
   const raw = tree >= 0 ? treeUri.slice(tree + '/tree/'.length).split('/')[0] : treeUri;
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return raw;
-  }
+  return decodeUri(raw);
 }
 
 /** The folder a path is in, or '' at the top. */

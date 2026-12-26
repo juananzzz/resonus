@@ -2,7 +2,7 @@
 import Icon from '@/components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -10,7 +10,6 @@ import {
   coverArtUrl,
   deletePlaylist,
   getPlaylist,
-  removeFromPlaylist,
   reorderPlaylist,
   updatePlaylist,
   addToPlaylist,
@@ -39,8 +38,9 @@ import { isEditable } from '@/lib/playlistEdits';
 import { useSharePicker } from '@/store/sharePicker';
 import { useAuthStore } from '@/store/auth';
 import { useAutoDownloads } from '@/store/autoDownloads';
-import { groupDownloadState, useDownloads } from '@/store/downloads';
+import { fromFiles, groupDownloadState, useDownloads } from '@/store/downloads';
 import { usePins } from '@/store/pins';
+import { useFolderSheet, usePlaylistFolders } from '@/store/playlistFolders';
 import { currentSong, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
 import { showUndoToast, useToast } from '@/store/toast';
@@ -58,6 +58,7 @@ export default function PlaylistScreen() {
   const lang = useSettings((s) => s.language);
   const showListArtwork = useSettings((s) => s.showListArtwork);
   const showPlaylistDescription = useSettings((s) => s.showPlaylistDescription);
+  const playlistCoverColor = useSettings((s) => s.playlistCoverColor);
   const queryClient = useQueryClient();
   const toast = useToast((s) => s.show);
   const canShare = useCanShare();
@@ -95,14 +96,17 @@ export default function PlaylistScreen() {
     enabled: (!!auth || offline) && !!id,
   });
 
-  const songIds = (data?.songs ?? []).map((s) => s.id);
+  const songs = data?.songs;
+  const songIds = useMemo(() => (songs ?? []).map((s) => s.id), [songs]);
   // Exact, unlike the album menu's guess: the songs are right here, so the
   // option only shows when some of them are actually on the device. Only
   // whether there are any, though: the map itself is replaced with every song
   // that finishes downloading, and subscribing to it re-rendered the screen on
   // each one (#50). Which ones they are is settled when the delete is
   // confirmed, where it is asked once.
-  const hasDownloads = useDownloads((s) => songIds.some((sid) => !!s.files[sid]));
+  const hasDownloads = useDownloads(
+    useMemo(() => fromFiles((files) => songIds.some((sid) => !!files[sid])), [songIds]),
+  );
   const downloadMsg = useDownloadMessage(data?.songs ?? []);
   const download = useDownloads(
     useShallow((s) => groupDownloadState(s, `playlist:${id}`, songIds)),
@@ -204,17 +208,14 @@ export default function PlaylistScreen() {
     }
     router.back();
     showUndoToast(t('Playlist deleted'), t('Undo'), {
-      commit: () => {
-        deletePlaylist(id)
-          .then(() => {
-            usePins.getState().unpin(`playlist:${id}`);
-            return queryClient.invalidateQueries({ queryKey: ['playlists'] });
-          })
-          .catch(() => {
-            useToast.getState().show(t("Couldn't complete the action"));
-            queryClient.invalidateQueries({ queryKey: ['playlists'] });
-          });
-      },
+      commit: () =>
+        deletePlaylist(id).then(() => {
+          usePins.getState().unpin(`playlist:${id}`);
+          useAutoDownloads.getState().forget(id);
+          usePlaylistFolders.getState().move(id, null);
+        }),
+      failed: t("Couldn't complete the action"),
+      refresh: () => void queryClient.invalidateQueries({ queryKey: ['playlists'] }),
       undo: () => {
         if (prev) queryClient.setQueryData(['playlists'], prev);
         else queryClient.invalidateQueries({ queryKey: ['playlists'] });
@@ -243,6 +244,7 @@ export default function PlaylistScreen() {
     pendingOrder.current = songIds;
     if (writingOrder.current) return;
     writingOrder.current = true;
+    const before = prev;
     try {
       while (pendingOrder.current) {
         const next = pendingOrder.current;
@@ -251,6 +253,8 @@ export default function PlaylistScreen() {
       }
     } catch {
       pendingOrder.current = null;
+      // Without a connection the re-read below brings nothing back.
+      if (before) queryClient.setQueryData(key, before);
       toast(t("Couldn't complete the action"));
     } finally {
       writingOrder.current = false;
@@ -329,30 +333,17 @@ export default function PlaylistScreen() {
         : t('{n} removed from playlist', { n: indices.length }),
       t('Undo'),
       {
-        commit: () => {
-          void (async () => {
-            try {
-            // We rewrite the list to the final state (the original minus the
-            // removed ones) instead of removing by index: it's a "set", identical
-            // online and offline, so there's no index mismatch or double delete
-            // if the deferred commit falls in offline mode. If the result is an
-            // empty list, the index method is the proven one.
-              if (prev) {
-                const finalIds = prev.songs.filter((_, i) => !drop.has(i)).map((s) => s.id);
-                if (finalIds.length > 0) {
-                  await reorderPlaylist(id, finalIds);
-                } else {
-                  for (const i of [...indices].sort((a, b) => b - a)) {
-                    await removeFromPlaylist(id, i);
-                  }
-                }
-              }
-            } catch {
-              useToast.getState().show(t("Couldn't complete the action"));
-            }
-            queryClient.invalidateQueries({ queryKey: key });
-            queryClient.invalidateQueries({ queryKey: ['playlists'] });
-          })();
+        commit: async () => {
+          // The final state rather than indices: it means the same online and
+          // offline, wherever the deferred commit falls.
+          if (!prev) return;
+          const shown = prev.songs.map((s) => s.id);
+          await reorderPlaylist(id, shown.filter((_, i) => !drop.has(i)), shown);
+        },
+        failed: t("Couldn't complete the action"),
+        refresh: () => {
+          void queryClient.invalidateQueries({ queryKey: key });
+          void queryClient.invalidateQueries({ queryKey: ['playlists'] });
         },
         undo: () => {
           if (prev) queryClient.setQueryData(key, prev);
@@ -396,6 +387,7 @@ export default function PlaylistScreen() {
         description={showPlaylistDescription ? data.playlist.comment : undefined}
         meta={metaParts.join(' · ')}
         coverUri={coverArtUrl(data.playlist.coverArt ?? data.playlist.id, COVER.card)}
+        coverColor={playlistCoverColor}
         onCoverPress={
           data.playlist.coverArt || data.songs.length > 0 ? () => setCoverOpen(true) : undefined
         }
@@ -418,7 +410,7 @@ export default function PlaylistScreen() {
         onSort={data.songs.length > 1 ? openSort : undefined}
         download={
           !offline && data.songs.length > 0
-            ? { ...download, onPress: onDownloadPress }
+            ? { ...download, groupKey: `playlist:${id}`, onPress: onDownloadPress }
             : undefined
         }
         emptyState={
@@ -537,7 +529,7 @@ export default function PlaylistScreen() {
                 toast(t('Playing next'));
               }}
             >
-              <Icon name="play-forward" size={24} color={colors.text} />
+              <Icon name="play-forward-outline" size={24} color={colors.text} />
               <Text style={styles.actionText}>{t('Play next')}</Text>
             </Pressable>
             <Pressable
@@ -570,6 +562,15 @@ export default function PlaylistScreen() {
             >
               <Icon name="create-outline" size={24} color={colors.text} />
               <Text style={styles.actionText}>{t('Edit playlist')}</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+              onPress={() =>
+                close(() => useFolderSheet.getState().open({ kind: 'move', playlist: data.playlist }))
+              }
+            >
+              <Icon name="folder-outline" size={24} color={colors.text} />
+              <Text style={styles.actionText}>{t('Move to a folder')}</Text>
             </Pressable>
             {hasOrder && data.songs.length > 1 ? (
               <Pressable

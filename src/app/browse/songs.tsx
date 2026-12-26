@@ -227,24 +227,40 @@ export function SongsBrowser({
   // Same as the genre and album lists: null = normal, a Set (even empty) =
   // selecting. Building a playlist out of loose songs is what the screen was
   // asked for, and one by one through the ⋯ menu is not building anything.
-  const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
+  // The songs and not just their ids: a search takes the ones marked before it
+  // off the list, and the action is for all of them.
+  const [selectedIds, setSelectedIds] = useState<Map<string, Song> | null>(null);
   const selecting = selectedIds !== null;
   // Id that just entered selection via long-press: the `onPress` of that same
   // gesture arrives with selection already on and would undo it.
   const justLongPressed = useRef<string | null>(null);
 
-  function toggleSelect(id: string) {
+  function toggleSelect(song: Song) {
     setSelectedIds((cur) => {
-      const next = new Set(cur ?? []);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      const next = new Map(cur ?? []);
+      if (!next.delete(song.id)) next.set(song.id, song);
+      return next;
+    });
+  }
+
+  const allSelected = selecting && songs.length > 0 && songs.every((s) => selectedIds.has(s.id));
+  /** Marks or unmarks what is on screen, leaving the rest as it is. */
+  function toggleAll() {
+    setSelectedIds((cur) => {
+      const next = new Map(cur ?? []);
+      for (const s of songs) {
+        if (allSelected) next.delete(s.id);
+        else next.set(s.id, s);
+      }
       return next;
     });
   }
 
   /** Runs an action with the marked songs and leaves selection mode. */
   function runSelection(fn: (sel: Song[]) => void) {
-    const sel = songs.filter((s) => selectedIds?.has(s.id));
+    // The ones on screen in the order you see, after any marked before.
+    const shown = new Map(songs.filter((s) => selectedIds?.has(s.id)).map((s) => [s.id, s]));
+    const sel = [...(selectedIds?.values() ?? [])].filter((s) => !shown.has(s.id)).concat([...shown.values()]);
     setSelectedIds(null);
     if (sel.length > 0) fn(sel);
   }
@@ -285,16 +301,12 @@ export function SongsBrowser({
       hitSlop={10}
       accessibilityRole="button"
       accessibilityLabel={t('Select all')}
-      onPress={() =>
-        setSelectedIds(
-          selectedIds.size === songs.length ? new Set() : new Set(songs.map((s) => s.id)),
-        )
-      }
+      onPress={toggleAll}
     >
       <Icon
         name="checkmark-done"
         size={24}
-        color={songs.length > 0 && selectedIds.size === songs.length ? accent : colors.text}
+        color={allSelected ? accent : colors.text}
       />
     </Pressable>
   );
@@ -378,9 +390,9 @@ export function SongsBrowser({
         ) : (
           <AlbumRowsSkeleton />
         )
-      ) : isSearch && searchError ? (
+      ) : isSearch && searchError && !results ? (
         <Message text={t("Couldn't load songs.")} onRetry={() => refetchSearch()} />
-      ) : isError ? (
+      ) : !isSearch && isError && !data ? (
         <Message text={t("Couldn't load songs.")} onRetry={() => refetch()} />
       ) : (
         <GHFlatList
@@ -419,14 +431,14 @@ export function SongsBrowser({
               ? undefined
               : () => {
                   haptic('medium');
-                  setSelectedIds(new Set([item.id]));
+                  setSelectedIds(new Map([[item.id, item]]));
                   justLongPressed.current = item.id;
                 };
             const onPress = () => {
               // Discards the onPress that closes the long-press: it would
               // deselect the very song you entered selection with.
               if (justLongPressed.current === item.id) return;
-              if (selecting) toggleSelect(item.id);
+              if (selecting) toggleSelect(item);
               else void playQueue(songs, index, title, href);
             };
             return grid ? (

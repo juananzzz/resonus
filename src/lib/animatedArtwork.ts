@@ -80,11 +80,13 @@ function normArtist(artist: string): string {
   return artist.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
-/** Same artist, tolerating case and punctuation ("ED SHEERAN" is Ed Sheeran). */
+/** Same artist, tolerating case and punctuation ("ED SHEERAN" is Ed Sheeran).
+ *  One inside the other only counts for names long enough to mean something. */
 export function artistsMatch(a: string, b: string): boolean {
   const x = normArtist(a);
   const y = normArtist(b);
-  return x.length > 3 && y.length > 3 && (x === y || x.includes(y) || y.includes(x));
+  if (x.length > 0 && x === y) return true;
+  return x.length > 3 && y.length > 3 && (x.includes(y) || y.includes(x));
 }
 
 interface ArtworkAnswer {
@@ -137,7 +139,10 @@ async function askByUrl(
     `${base}/api/v1/artwork/url?url=${encodeURIComponent(appleUrl.trim())}`,
     { signal },
   );
-  if (!res.ok) return null;
+  if (!res.ok) {
+    if (res.status >= 500) throw new Unanswered();
+    return null;
+  }
   return pickClips((await res.json()) as ArtworkAnswer);
 }
 

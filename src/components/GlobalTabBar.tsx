@@ -18,7 +18,7 @@
 import Icon from '@/components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useSegments } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -28,15 +28,16 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { BarBlur, useBarBlur } from '@/components/BarBlur';
+import { BarBlur, useBarBlur, withAlpha } from '@/components/BarBlur';
 
-import { useCompactTabBar, useTabBarHeight, useTabBarShown } from '@/hooks/useTabBar';
+import { NO_MINI_PLAYER, useCompactTabBar, useTabBarHeight, useTabBarShown } from '@/hooks/useTabBar';
 import { motion } from '@/theme/motion';
 import { useT } from '@/i18n';
 import { themeTabs, type BarTab } from '@/lib/themeTabs';
 import { rememberTab, reselectTab, tabOrigin, TABS } from '@/lib/tabOrigin';
+import { usePlayerLeaving } from '@/store/playerLeaving';
 import { useSettings } from '@/store/settings';
-import { cardEdge, colors, look, MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, radius, themed, useThemeMode } from '@/theme';
+import { cardEdge, look, MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, radius, themed, useTheme, useThemeMode } from '@/theme';
 
 
 /**
@@ -59,13 +60,6 @@ const GRADIENT_DARK = [
   'rgba(0,0,0,0.97)',
   'rgba(0,0,0,1)',
 ] as const;
-const GRADIENT_LIGHT = [
-  'rgba(255,255,255,0)',
-  'rgba(255,255,255,0.45)',
-  'rgba(255,255,255,0.82)',
-  'rgba(255,255,255,0.97)',
-  'rgba(255,255,255,1)',
-] as const;
 const GRADIENT_AT = [0, 0.19, 0.46, 0.69, 0.97] as const;
 /**
  * How far above the bar's own edge the fill reaches: the gap under the mini
@@ -83,7 +77,13 @@ export function GlobalTabBar() {
   const router = useRouter();
   const t = useT();
   const segments = useSegments() as string[];
-  const shown = useTabBarShown();
+  const wanted = useTabBarShown();
+  // Back while the player is still sliding away, if it was there before it.
+  const leaving = usePlayerLeaving((s) => s.leaving);
+  const before = useRef(wanted);
+  const covered = NO_MINI_PLAYER.includes(segments[0] as string);
+  if (!covered) before.current = wanted;
+  const shown = wanted || (covered && leaving && before.current);
   // It is also the bar of the tab screens (the tabs navigator draws none):
   // the blur only works from out here (`BarBlur`). The setting only decides
   // where else it shows.
@@ -100,6 +100,7 @@ export function GlobalTabBar() {
   // Which ink the gradient fill is drawn in: black on the dark theme, white
   // on the light one. Also what makes this bar repaint when the appearance
   // changes underneath it.
+  const colors = useTheme();
   const mode = useThemeMode();
   const bottomTabs = useSettings((s) => s.bottomTabs);
   // The user's order, and only the ones they kept (Settings › Navigation ›
@@ -178,6 +179,8 @@ export function GlobalTabBar() {
   // from the player on Android, where the opacity did not reach the redrawn
   // bar, and it sat there over the list with nothing to press.
   if (!shown && !blurOn) return null;
+  const lit = (alpha: number) => withAlpha(colors.bar, alpha);
+  const gradientLight = [lit(0), lit(0.45), lit(0.82), lit(0.97), lit(1)] as const;
 
   return (
     <Animated.View
@@ -194,13 +197,13 @@ export function GlobalTabBar() {
         !own && [styles.themed, pills ? [cardEdge(), styles.themedFloating] : styles.themedEdge],
       ]}
     >
-      {blur && blurOn ? <BarBlur /> : null}
+      {blur && blurOn ? <BarBlur tint={colors.bar} alpha={mode === 'light' ? 0.88 : undefined} /> : null}
       {/* The fill, under everything else in here. */}
       {navStyle === 'gradient' ? (
         <LinearGradient
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { top: -GRADIENT_REACH }]}
-          colors={mode === 'light' ? GRADIENT_LIGHT : GRADIENT_DARK}
+          colors={mode === 'light' ? gradientLight : GRADIENT_DARK}
           locations={GRADIENT_AT}
         />
       ) : null}
@@ -246,7 +249,14 @@ export function GlobalTabBar() {
               {mark === 'dot' ? <View style={styles.markDot} /> : null}
             </View>
             {showLabels ? (
-              <Text style={[styles.label, compact && styles.labelCompact, { color: labelColor }]} numberOfLines={1}>
+              // Five tabs leave a name little room: it shrinks before it is cut.
+              <Text
+                style={[styles.label, compact && styles.labelCompact, { color: labelColor }]}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.3}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
                 {tab.own ?? t(tab.label)}
               </Text>
             ) : null}
@@ -268,7 +278,7 @@ const styles = themed((colors) => ({
     // What the tabs layout used to pass as `tabBarStyle`.
     paddingTop: 6,
   },
-  solid: { backgroundColor: colors.background },
+  solid: { backgroundColor: colors.bar },
   // The bar of a theme somebody made.
   themed: { backgroundColor: look().colors.nav ?? colors.surface },
   themedFloating: { overflow: 'hidden' },
@@ -292,7 +302,7 @@ const styles = themed((colors) => ({
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.highlight,
   },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', padding: 5 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingVertical: 5, paddingHorizontal: 2 },
   itemIconOnly: { justifyContent: 'center', paddingBottom: 11 },
   // A short screen (#131): the name beside the icon, the row centred in the
   // shorter bar.

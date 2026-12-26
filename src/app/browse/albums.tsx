@@ -5,7 +5,7 @@
  * (see `BrowseFrame`).
  */
 import Icon from '@/components/Icon';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { FlatList as GHFlatList } from 'react-native-gesture-handler';
 
-import { getAlbumList, searchAlbums, type Album, type AlbumListType } from '@/api/data';
+import { getAlbum, getAlbumList, searchAlbums, type Album, type AlbumListType, type Song } from '@/api/data';
 import { useScrollTopOnReselect } from '@/hooks/useScrollTopOnReselect';
 import * as Local from '@/lib/localQueries';
 import { AlbumCard } from '@/components/AlbumCard';
@@ -42,10 +42,11 @@ import {
 import { listPerf } from '@/lib/listPerf';
 import { BackChevron } from '@/components/BackChevron';
 import { BrowseFrame, useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
-import { BrowseToolbar } from '@/components/BrowseToolbar';
+import { BrowseToolbar, PLAY_SIZE } from '@/components/BrowseToolbar';
 import { SearchBox } from '@/components/SearchBox';
 import { useBrowseSort } from '@/hooks/useBrowseSort';
 import { useGridColumns } from '@/hooks/useGridColumns';
+import { useAlbumAvailability } from '@/hooks/useAlbumAvailability';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 
 const PAGE = 30;
@@ -55,6 +56,9 @@ const GAP = spacing.sm;
 function cardWidth(columns: number): number {
   return (Dimensions.get('window').width - spacing.lg * 2 - GAP * (columns - 1)) / columns;
 }
+
+/** Albums asked for at a time while filling the queue. */
+const PLAY_BATCH = 6;
 
 /** Bar height: the box (44) plus its gap to the row below. */
 const SEARCH_H = 44 + spacing.md;
@@ -104,6 +108,7 @@ export function AlbumsBrowser({
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
   const bottomPad = useScreenBottomPadding();
+  const availability = useAlbumAvailability();
   const t = useT();
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   /**
@@ -113,12 +118,15 @@ export function AlbumsBrowser({
    * each visit is its own screen, so there is nothing here to keep in step.
    */
   const { sort: sortParam } = useLocalSearchParams<{ sort?: string }>();
-  const [sort, setSort] = useBrowseSort<AlbumListType>(
+  const [chosen, setSort, byDefault] = useBrowseSort<AlbumListType>(
     downloaded ? 'downloadedAlbums' : 'browseAlbums',
     SORTS.map((s) => s.key),
     downloaded ? 'newest' : 'recent',
     sortFromParam(sortParam),
   );
+  // Nothing played yet: the default order would open on an empty list.
+  const [neverPlayed, setNeverPlayed] = useState(false);
+  const sort = byDefault && neverPlayed ? 'newest' : chosen;
   const layout = useSettings((s) => s.browseAlbumsLayout);
   const setLayout = useSettings((s) => s.setBrowseAlbumsLayout);
   const grid = layout === 'grid';
@@ -144,6 +152,44 @@ export function AlbumsBrowser({
       // Downloads change with no word to this list, and asking costs no network.
       refetchOnMount: downloaded || sort === 'recent' ? 'always' : undefined,
     });
+
+  if (byDefault && !neverPlayed && sort === 'recent' && data?.pages[0]?.length === 0) {
+    setNeverPlayed(true);
+  }
+
+  const queryClient = useQueryClient();
+  /** The albums whole, in the order on screen, up to a queue's worth. */
+  async function songsInOrder(): Promise<Song[]> {
+    const list = data?.pages.flat() ?? [];
+    let page = data?.pages.length ?? 0;
+    let more = data ? hasNextPage : true;
+    const songs: Song[] = [];
+    let failed: unknown;
+    for (let i = 0; songs.length < PLAY_SIZE; i += PLAY_BATCH) {
+      if (more && list.length < i + PLAY_BATCH) {
+        const next = await getAlbumList(sort, PAGE, page++ * PAGE);
+        more = next.length === PAGE;
+        list.push(...next);
+      }
+      const batch = list.slice(i, i + PLAY_BATCH);
+      if (batch.length === 0) break;
+      const got = await Promise.all(
+        batch.map((al) =>
+          queryClient
+            .fetchQuery({ queryKey: ['album', al.id], queryFn: () => getAlbum(al.id) })
+            .then((r) => r.songs)
+            .catch((e: unknown) => {
+              failed = e;
+              return [];
+            }),
+        ),
+      );
+      songs.push(...got.flat());
+      // Nothing answered: the server is not there, and the rest will not either.
+      if (failed && songs.length === 0) throw failed;
+    }
+    return songs;
+  }
 
   // ── Pull-down search ───────────────────────────────────────────────────
   // Same gesture and same bar as browsing artists, but internally it's not a
@@ -258,7 +304,11 @@ export function AlbumsBrowser({
           onChange={setSort}
           view={viewButton}
           // It plays the server's library, which is not this list.
-          play={downloaded ? undefined : { source: t('Library'), href: '/browse/albums' }}
+          play={
+            downloaded
+              ? undefined
+              : { songs: songsInOrder, source: t('Albums'), href: '/browse/albums' }
+          }
         />
       )}
 
@@ -268,9 +318,9 @@ export function AlbumsBrowser({
         ) : (
           <AlbumRowsSkeleton />
         )
-      ) : isSearch && searchError ? (
+      ) : isSearch && searchError && !results ? (
         <Message text={t("Couldn't load albums.")} onRetry={() => refetchSearch()} />
-      ) : isError ? (
+      ) : !isSearch && isError && !data ? (
         <Message text={t("Couldn't load albums.")} onRetry={() => refetch()} />
       ) : (
         <GHFlatList
@@ -288,7 +338,11 @@ export function AlbumsBrowser({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           renderItem={({ item }: { item: Album }) =>
-            grid ? <AlbumCard album={item} width={card} /> : <AlbumRow album={item} />
+            grid ? (
+              <AlbumCard album={item} width={card} downloaded={availability.downloaded(item)} />
+            ) : (
+              <AlbumRow album={item} downloaded={availability.downloaded(item)} />
+            )
           }
           // Results don't paginate: they're a cap, not a window. Requesting the
           // next page at the end would bring in the normal list instead.

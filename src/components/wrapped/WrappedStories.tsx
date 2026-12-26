@@ -15,6 +15,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
+  ReduceMotion,
   runOnJS,
   type SharedValue,
   useAnimatedStyle,
@@ -129,7 +130,13 @@ export function WrappedStories({
     progress.set(
       withTiming(
         index + 1,
-        { duration: STORY_MS - elapsed.current, easing: Easing.linear },
+        {
+          duration: STORY_MS - elapsed.current,
+          easing: Easing.linear,
+          // A clock, not a decoration: with animations off in the system it
+          // would be over at once and run through every story (#409).
+          reduceMotion: ReduceMotion.Never,
+        },
         (done) => {
           if (done) runOnJS(go)(index + 1);
         },

@@ -16,7 +16,7 @@ import { Dialog } from '@/components/Dialog';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { Field, SettingRow, SettingsGroup, SettingsPage, SettingsScroll, settingsStyles } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
-import { serverName } from '@/lib/serverLogo';
+import { accountLabel, serverName } from '@/lib/serverLogo';
 import { useAuthStore } from '@/store/auth';
 import { avatarKey, useAvatars } from '@/store/avatars';
 import { useToast } from '@/store/toast';
@@ -39,12 +39,17 @@ export default function ProfileScreen() {
   const removePhoto = useAvatars((s) => s.remove);
   const toast = useToast((s) => s.show);
   async function choose() {
-    if ((await pick(key, auth)) === 'local') toast(t("Saved on this phone; the server didn't take it"));
+    try {
+      if ((await pick(key, auth)) === 'local') toast(t("Saved on this phone; the server didn't take it"));
+    } catch {
+      // A picture that cannot be read, or no room for it.
+      toast(t("Couldn't complete the action"));
+    }
   }
 
   // Navidrome's name and email for this account, when it can be asked: a
   // saved password to sign in to its own API with, and a connection.
-  const ndPassword = auth?.serverType === 'navidrome' ? (auth.ndPassword ?? auth.password) : undefined;
+  const ndPassword = auth?.serverType === 'navidrome' ? (auth.ndPassword || auth.password) : undefined;
   const { data: account, refetch: refetchAccount } = useQuery({
     queryKey: ['nd-account', auth?.serverUrl, auth?.username],
     queryFn: () => getOwnAccount(auth!),
@@ -197,7 +202,7 @@ export default function ProfileScreen() {
       <Dialog
         visible={removing}
         title={t('Remove profile?')}
-        message={t('Its downloads and its offline copy of the library will be deleted from this device.')}
+        message={`${accountLabel(auth)}\n\n${t('Its downloads and its offline copy of the library will be deleted from this device.')}`}
         confirmLabel={t('Remove')}
         destructive
         onCancel={() => setRemoving(false)}

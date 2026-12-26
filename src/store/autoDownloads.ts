@@ -59,6 +59,8 @@ interface AutoDownloadsState {
   ids: Record<string, true>;
   /** Toggles the flag (does not reconcile; caller decides with what data). */
   toggle: (playlistId: string) => void;
+  /** For a playlist that was deleted: asking for it again would fail for good. */
+  forget: (playlistId: string) => void;
   /** Rewrites the marked playlist ids after the server renamed them (#5824).
    *  Left behind, a playlist quietly stops being kept up to date. */
   remapIds: (f: Remap) => void;
@@ -86,6 +88,10 @@ export const useAutoDownloads = create<AutoDownloadsState>((set, get) => ({
     if (scope.owns(key)) void setItem(key, JSON.stringify(ids));
   },
 
+  forget: (playlistId) => {
+    if (get().ids[playlistId]) get().toggle(playlistId);
+  },
+
   remapIds: (f) => {
     const ids = remapKeys(get().ids, f);
     set({ ids });
@@ -95,12 +101,17 @@ export const useAutoDownloads = create<AutoDownloadsState>((set, get) => ({
 
   reconcile: async (playlistId, background = false) => {
     if (!get().ids[playlistId] || !canRun(background)) return;
+    // Another profile may come in while the list is read, and these songs are
+    // not on its server.
+    const key = storeKey();
     try {
       if (playlistId === FAVORITES_AUTODL_ID) {
         const { songs } = await getStarred();
+        if (key !== storeKey()) return;
         await useDownloads.getState().downloadFavorites(songs);
       } else {
         const { playlist, songs } = await getPlaylist(playlistId);
+        if (key !== storeKey()) return;
         await useDownloads.getState().downloadPlaylist(playlist, songs);
       }
     } catch {

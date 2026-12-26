@@ -24,6 +24,8 @@ import {
   type QueueListening,
   type SavedQueueEntry,
   type StoredQueue,
+  queueDetail,
+  queueName,
 } from '@/lib/savedQueues';
 
 const song = (id: string, extra: Partial<Song> = {}): Song => ({ id, title: id, ...extra });
@@ -83,17 +85,13 @@ describe('payloadOf', () => {
     assert.equal(saved.speed, 1.5);
   });
 
-  it('holds at most 500 songs and moves the cursor back inside them', () => {
-    const saved = payloadOf(
-      {
-        ...listening,
-        queue: range(640).map((i) => song(`s${i}`)),
-        index: 639,
-      },
-      1,
-    );
-    assert.equal(saved.queue.length, 500);
-    assert.equal(saved.index, 499);
+  it('holds at most 500 songs, always with the one playing', () => {
+    const queue = range(1200).map((i) => song(`s${i}`));
+    for (const index of [0, 99, 450, 499, 500, 639, 1199]) {
+      const saved = payloadOf({ ...listening, queue, index }, 1);
+      assert.equal(saved.queue.length, 500);
+      assert.equal(saved.queue[saved.index].id, `s${index}`);
+    }
   });
 });
 
@@ -304,5 +302,25 @@ describe('the stamp says when the shelf would look the same', () => {
     const longer = entry('q1', 'a b c d');
     assert.notEqual(shelfStamp([atTop]), shelfStamp([further]));
     assert.notEqual(shelfStamp([atTop]), shelfStamp([longer]));
+  });
+});
+
+describe('What a saved queue is called', () => {
+  const t = (k: string) => `<${k}>`;
+  const make = (source: string | null, index = 0) =>
+    ({ id: 'q', source, index, queue: [{ id: 'a', title: 'One' }, { id: 'b', title: 'Two' }] }) as never;
+
+  it('says favorites and history in words, never the sentinel', () => {
+    assert.equal(queueName(make('@@favorites'), t), '<Favorites>');
+    assert.equal(queueName(make('@@history'), t), '<History>');
+    assert.equal(queueName(make('Discovery'), t), 'Discovery');
+    assert.equal(queueName(make(null, 1), t), 'Two');
+  });
+
+  it('tells two of the same list apart by the song, without repeating the name', () => {
+    assert.equal(queueDetail(make('@@favorites', 1), 'Favorites', '2 songs'), 'Two · 2 songs');
+    assert.equal(queueDetail(make(null, 1), 'Two', '2 songs'), '2 songs');
+    const arabic = { index: 0, queue: [{ id: 'a', title: '\u0641\u064a\u0643' }] } as never;
+    assert.equal(queueDetail(arabic, 'Favorites', '2 songs'), '\u2068\u0641\u064a\u0643\u2069 · 2 songs');
   });
 });

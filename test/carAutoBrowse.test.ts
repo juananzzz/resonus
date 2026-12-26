@@ -30,6 +30,7 @@ const hooks = registerHooks({ resolve(name, context, next) {
       }
       export async function getStarred(){return {songs:[],albums:Array.from({length:18},(_,i)=>album('star-'+i)),artists:[]}}
       export async function getPlaylists(){return []}
+      export async function getPlaylist(id){s.calls.push(id);return {songs:await s.load()}}
       export async function getAlbum(id){s.calls.push(id);return {songs:id===s.target?await s.load():[{id:id+'-song',title:'Track',albumId:id}]}}
     `,
     '@/i18n': 'export const tg=x=>x;export const songsLabel=n=>String(n);',
@@ -47,6 +48,10 @@ const hooks = registerHooks({ resolve(name, context, next) {
 const treeModule = await import('@/lib/carAutoTree');
 const { queryClient } = await import('@/lib/query');
 hooks.deregister();
+
+// Before anything was built, as in a car that has just started the app.
+await treeModule.handleBrowsePlay(`track|album:${target}|song-20`);
+const firstTap = state.queues[0];
 
 beforeEach(async () => {
   queryClient.clear();
@@ -72,6 +77,11 @@ describe('Android Auto album loading on demand', () => {
     assert.equal(state.queues[0].songs.length, 38);
     assert.equal(state.queues[0].index, 20);
     assert.equal(state.queues[0].songs[20].discNumber, 2);
+  });
+
+  it('plays what is tapped before the tree was ever built', () => {
+    assert.equal(firstTap.songs.length, 38);
+    assert.equal(firstTap.index, 20);
   });
 
   it('rejects a request for a different account without fetching', async () => {
@@ -113,6 +123,26 @@ describe('Android Auto album loading on demand', () => {
     assert.equal(state.calls.length, 1);
     assert.equal(state.queues[0].songs.length, 38);
     assert.equal(state.queues[0].index, 20);
+  });
+
+  it('queues a whole playlist when its native cached tracks outlive the JS maps', async () => {
+    await treeModule.buildBrowseTree(false);
+    await treeModule.handleBrowsePlay('track|playlist:mix|song-7');
+    assert.equal(state.queues[0].songs.length, 38);
+    assert.equal(state.queues[0].index, 7);
+  });
+
+  it('says when a full tree has something missing', async () => {
+    assert.equal((await treeModule.buildBrowseTree(true)).failed, false);
+    queryClient.clear();
+    queryClient.setDefaultOptions({ queries: { retry: false } });
+    state.target = 'star-0';
+    state.load = async () => { throw new Error('down'); };
+    try {
+      assert.equal((await treeModule.buildBrowseTree(true)).failed, true);
+    } finally {
+      state.target = target;
+    }
   });
 
   it('shares concurrent requests through the existing album query cache', async () => {

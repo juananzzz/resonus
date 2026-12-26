@@ -41,6 +41,32 @@ export function isLanUrl(url: string): boolean {
   );
 }
 
+/** Strips trailing slash and ensures the http(s) scheme. */
+export function normalizeUrl(url: string): string {
+  let u = url.trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
+  return u;
+}
+
+export function hasScheme(typed: string): boolean {
+  return /^https?:\/\//i.test(typed.trim());
+}
+
+/**
+ * An address only reachable from a private network: the LAN, Tailscale, or a
+ * name no public DNS would answer for.
+ */
+export function isPrivateHost(url: string): boolean {
+  const host = hostOf(url);
+  if (!host) return false;
+  return (
+    isLanUrl(url) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+$/.test(host) ||
+    /^[^.]+$/.test(host) ||
+    /\.(lan|home|internal|home\.arpa|ts\.net)$/.test(host)
+  );
+}
+
 /**
  * Copy sorted by probe priority: LAN first, preserving relative order
  * within each group (Array.sort is stable). Does not mutate the input;

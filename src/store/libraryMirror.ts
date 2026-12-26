@@ -23,6 +23,7 @@ import type { Album, Artist, Playlist, Song, Starred, SubsonicAuth } from '@/api
 import { hashKey } from '@/lib/localLibrary';
 import { whenIdle } from '@/lib/idle';
 import * as Db from '@/lib/mirrorDb';
+import { movedAlbums, sharedSongs } from '@/lib/movedAlbums';
 import {
   keepMirrorCovers,
   loadMirrorCovers,
@@ -110,24 +111,29 @@ function worthKeepingArtist(artist: Artist): boolean {
   return !!artist.starred;
 }
 
-/** Same list, as far as anything here cares: same length and same ends. Cheap
- *  on purpose, since the alternative is comparing thousands of songs. */
-function sameEnds<T extends { id: string }>(a: T[] | undefined, b: T[] | undefined): boolean {
-  if (!a || !b || a.length !== b.length) return false;
-  if (a.length === 0) return true;
-  return a[0].id === b[0].id && a[a.length - 1].id === b[b.length - 1].id;
+/** The same things in the same order. By id only: thousands of short strings
+ *  cost nothing next to the read this follows. */
+function sameIds<T extends { id: string }>(a: T[] | undefined, b: T[] | undefined): boolean {
+  return !!a && !!b && a.length === b.length && a.every((x, i) => x.id === b[i].id);
 }
 
 function sameLists(a: Starred | undefined, b: Starred): boolean {
   return (
-    !!a && sameEnds(a.songs, b.songs) && sameEnds(a.albums, b.albums) && sameEnds(a.artists, b.artists)
+    !!a && sameIds(a.songs, b.songs) && sameIds(a.albums, b.albums) && sameIds(a.artists, b.artists)
   );
 }
 
 function samePlaylists(a: Playlist[] | undefined, b: Playlist[]): boolean {
-  if (!sameEnds(a, b)) return false;
-  // A playlist can change without the list changing, and `changed` says so.
-  return (a ?? []).every((p, i) => p.changed === b[i].changed);
+  if (!sameIds(a, b)) return false;
+  // A playlist can change without the list changing. `changed` says so, except
+  // on Jellyfin, where it is only about the songs added.
+  return (a ?? []).every(
+    (p, i) =>
+      p.changed === b[i].changed &&
+      p.name === b[i].name &&
+      p.songCount === b[i].songCount &&
+      p.coverArt === b[i].coverArt,
+  );
 }
 
 /** Runs against the active profile's mirror, or gives up quietly. */
@@ -271,6 +277,12 @@ interface MirrorState {
   keepStoredCovers: () => void;
   /** Writes down everything waiting, for whoever cannot carry on without it. */
   flush: () => Promise<void>;
+  /**
+   * Drops the albums stored under an id the server has since replaced. `refile`
+   * gets old id to new first, to move their downloads: if it fails, nothing is
+   * dropped and it is tried again next time.
+   */
+  settleMoved: (refile: (moved: Map<string, string>) => Promise<void>) => Promise<void>;
   /** Applies the "worth keeping" rule to what is already stored. Needs the
    *  downloads hydrated, so it is called after them. */
   prune: (downloads: DownloadsView) => Promise<void>;
@@ -289,7 +301,9 @@ interface MirrorState {
   ownCoverSongs: (ids: string[]) => Promise<{ id: string; album: string; cover: string }[]>;
   artistDetail: (id: string) => Promise<Db.ArtistDetail | undefined>;
   /** Name and albums for an artist with no entry of their own. */
-  artistFallback: (id: string) => Promise<{ name?: string; albums: Album[] }>;
+  artistFallback: (
+    id: string,
+  ) => Promise<{ name?: string; albums: Album[]; songIds: Map<string, string[]> }>;
   song: (id: string) => Promise<Song | undefined>;
   songs: (ids: string[]) => Promise<Map<string, Song>>;
   playlistVersions: () => Promise<Record<string, string | undefined>>;
@@ -452,6 +466,19 @@ export const useLibraryMirror = create<MirrorState>((set, get) => ({
 
   flush: () => flushMirror(),
 
+  settleMoved: async (refile) => {
+    await withMirror(async (dir, profile) => {
+      const albums = await Db.albumSummaries(dir, profile);
+      const shared = sharedSongs(albums);
+      if (shared.length === 0) return;
+      const songs = await Db.getSongs(dir, profile, shared);
+      const moved = movedAlbums(albums, new Map([...songs].map(([id, s]) => [id, s.albumId])));
+      if (moved.size === 0) return;
+      await refile(moved);
+      await Db.dropEntries(dir, profile, 'album', [...moved.keys()]);
+    }, undefined);
+  },
+
   prune: async (dl) => {
     if (!dl.hydrated) return; // everything downloaded would look disposable
     await withMirror(async (dir, profile) => {
@@ -493,7 +520,10 @@ export const useLibraryMirror = create<MirrorState>((set, get) => ({
   albumDetail: (id) => withMirror((d, p) => Db.getAlbumDetail(d, p, id), undefined),
   artistDetail: (id) => withMirror((d, p) => Db.getArtistDetail(d, p, id), undefined),
   artistFallback: (id) =>
-    withMirror((d, p) => Db.artistFallback(d, p, id), { albums: [] as Album[] }),
+    withMirror((d, p) => Db.artistFallback(d, p, id), {
+      albums: [] as Album[],
+      songIds: new Map<string, string[]>(),
+    }),
   song: (id) => withMirror((d, p) => Db.getSong(d, p, id), undefined),
   songs: (ids) => withMirror((d, p) => Db.getSongs(d, p, ids), new Map<string, Song>()),
   playlistVersions: () => withMirror((d, p) => Db.playlistVersions(d, p), {}),

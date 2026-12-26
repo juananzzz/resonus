@@ -31,6 +31,7 @@ import { serverDir, useDownloads } from '@/store/downloads';
 import { pathsFor as mirrorPathsFor } from '@/store/libraryMirror';
 import { useOfflineQueue } from '@/store/offlineQueue';
 import { usePins } from '@/store/pins';
+import { usePlaylistFolders } from '@/store/playlistFolders';
 import { remapQueueIds } from '@/store/player';
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -71,7 +72,7 @@ async function known(auth: SubsonicAuth, ids: string[]): Promise<Set<string>> {
 }
 
 export async function fixStaleDownloads(auth: SubsonicAuth): Promise<void> {
-  if (auth.serverType !== 'navidrome' || !(auth.ndPassword ?? auth.password)) return;
+  if (auth.serverType !== 'navidrome' || !(auth.ndPassword || auth.password)) return;
   const key = stampKey(auth);
   if (running.has(key)) return;
   const last = Number(await getItem(key).catch(() => null)) || 0;
@@ -187,6 +188,7 @@ async function run(auth: SubsonicAuth, key: string): Promise<void> {
     useOfflineQueue.getState().remapIds(f);
     remapQueueIds(f);
     usePins.getState().remapIds(f);
+    usePlaylistFolders.getState().remapIds(f);
     useAutoDownloads.getState().remapIds(f);
     await useDownloads.getState().hydrate();
   }

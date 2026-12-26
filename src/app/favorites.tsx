@@ -1,8 +1,9 @@
 /** Favorites screen: starred songs, Spotify-style. */
 import Icon from '@/components/Icon';
+import { AddFavoriteArt, FavoritesArt } from '@/components/FavoritesArt';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -18,20 +19,17 @@ import { useDownloadMessage } from '@/hooks/useDownloadMessage';
 import { useSongSort } from '@/hooks/useSongSort';
 import { songsLabel, useT } from '@/i18n';
 import { formatTotalDuration } from '@/lib/format';
+import { pooled } from '@/lib/pooled';
 import { useAuthStore } from '@/store/auth';
 import { FAVORITES_AUTODL_ID, useAutoDownloads } from '@/store/autoDownloads';
-import { groupDownloadState, useDownloads } from '@/store/downloads';
+import { fromFiles, groupDownloadState, useDownloads } from '@/store/downloads';
 import { currentSong, SOURCE_FAVORITES, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
 import { showUndoToast, useToast } from '@/store/toast';
 import { colors, fontSize, spacing, themed, useThemeMode } from '@/theme';
 
-// Indigo header (Spotify's "Liked Songs" style), taken from the Favorites art's
-// indigo (#450af5, see FavoritesArt) and moved into the same band
-// `useDominantColor` clamps an album's tint to, so this screen's header sits
-// exactly where every other one does: darkened for the dark appearance, washed
-// out for the light one.
-const HEADER_COLOR = { dark: '#290693', light: '#D7CDF8' };
+// The palette's wine behind the brick heart, washed out on a light page.
+const HEADER_COLOR = { dark: '#6B2432', light: '#F6D9D2' };
 
 export default function FavoritesScreen() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
@@ -66,12 +64,15 @@ export default function FavoritesScreen() {
     enabled: canFetch,
   });
 
-  const songIds = (data?.songs ?? []).map((s) => s.id);
+  const songs = data?.songs;
+  const songIds = useMemo(() => (songs ?? []).map((s) => s.id), [songs]);
   // Exact, like the playlist screen's: the songs are here, so the option only
   // shows when some of them are on the device, and it says how many it removed.
   // Only whether there are any: subscribing to the map would re-render the
   // screen with every song that finishes downloading (#50).
-  const hasDownloads = useDownloads((s) => songIds.some((sid) => !!s.files[sid]));
+  const hasDownloads = useDownloads(
+    useMemo(() => fromFiles((files) => songIds.some((sid) => !!files[sid])), [songIds]),
+  );
   const download = useDownloads(useShallow((s) => groupDownloadState(s, 'favorites', songIds)));
   const downloadFavorites = useDownloads((s) => s.downloadFavorites);
   const cancelDownload = useDownloads((s) => s.cancelDownload);
@@ -135,11 +136,12 @@ export default function FavoritesScreen() {
         : t('{n} removed from favorites', { n: sel.length }),
       t('Undo'),
       {
-        commit: () => {
-          Promise.all(sel.map((s) => unstar(s.id)))
-            .catch(() => useToast.getState().show(t("Couldn't complete the action")))
-            .finally(() => queryClient.invalidateQueries({ queryKey: ['starred'] }));
+        commit: async () => {
+          const failed = (await pooled(sel, 5, (s) => unstar(s.id))).find((r) => r.status === 'rejected');
+          if (failed) throw failed.reason;
         },
+        failed: t("Couldn't complete the action"),
+        refresh: () => void queryClient.invalidateQueries({ queryKey: ['starred'] }),
         undo: () => {
           if (prev) queryClient.setQueryData(['starred'], prev);
           else queryClient.invalidateQueries({ queryKey: ['starred'] });
@@ -188,6 +190,7 @@ export default function FavoritesScreen() {
         title={t('Favorites')}
         meta={metaParts.join(' · ')}
         hideCover
+        titleArt={<FavoritesArt size={104} />}
         accentColor={HEADER_COLOR[mode]}
         songs={displaySongs}
         currentId={playing?.id}
@@ -196,10 +199,14 @@ export default function FavoritesScreen() {
         searchPlaceholder={t('Find in favorites')}
         onMenu={displaySongs.length > 0 ? () => menuRef.current() : undefined}
         onSort={displaySongs.length > 1 ? openSort : undefined}
-        addAction={{ label: t('Add to favorites'), onPress: () => router.push('/favorites-add') }}
+        addAction={{
+          label: t('Add to favorites'),
+          art: <AddFavoriteArt size={48} />,
+          onPress: () => router.push('/favorites-add'),
+        }}
         download={
           !offline && displaySongs.length > 0
-            ? { ...download, onPress: onDownloadPress }
+            ? { ...download, groupKey: 'favorites', onPress: onDownloadPress }
             : undefined
         }
         selection={{
@@ -231,7 +238,7 @@ export default function FavoritesScreen() {
                 toast(t('Playing next'));
               }}
             >
-              <Icon name="play-forward" size={24} color={colors.text} />
+              <Icon name="play-forward-outline" size={24} color={colors.text} />
               <Text style={styles.actionText}>{t('Play next')}</Text>
             </Pressable>
             <Pressable

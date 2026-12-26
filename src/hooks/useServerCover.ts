@@ -99,7 +99,7 @@ export function useServerCover({
       return;
     }
     if (!coverUploadId || !auth) return;
-    if (!auth.ndPassword) {
+    if (!(auth.ndPassword || auth.password)) {
       // Profile from before the password was saved: ask for it once.
       setPendingAction(action);
       setAskPassword(true);

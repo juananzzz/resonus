@@ -309,15 +309,16 @@ export const useSavedQueues = create<SavedQueuesState>((set, get) => {
     },
 
     hydrate: async () => {
+      const path = filePath();
       try {
-        const path = filePath();
         if (!path) {
           set({ hydrated: true });
           return;
         }
         // Another profile took over: what is in memory belongs to the other one.
         if (readPath && readPath !== path) {
-          set({ entries: [], liveId: null });
+          // Not read yet, so nothing may be written over it either.
+          set({ entries: [], liveId: null, hydrated: false });
           // What was remembered about the last write belongs to the account
           //  whose file that was: whether the queue of a new one moved has to
           //  be asked again, or its first card would be told Home about and
@@ -327,6 +328,8 @@ export const useSavedQueues = create<SavedQueuesState>((set, get) => {
         }
         readPath = path;
         const raw = await FileSystem.readAsStringAsync(path);
+        // Yet another profile came in meanwhile, and its own read is on the way.
+        if (readPath !== path) return;
         // What this session already put up, oldest first: the boot restores the
         //  queue on screen while this file is still reading, and what the
         //  restore wrote down is the archive at a later moment than the file's
@@ -366,7 +369,7 @@ export const useSavedQueues = create<SavedQueuesState>((set, get) => {
         // A read that failed says nothing about what was kept, and answering
         // "there is nothing" here would let the next write overwrite the queues
         // that are on the shelf. The entries stay as far as they came.
-        set({ hydrated: true });
+        if (path === readPath) set({ hydrated: true });
       }
     },
   };

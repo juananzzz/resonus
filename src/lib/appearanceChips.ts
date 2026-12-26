@@ -17,12 +17,12 @@ export const APPEARANCE_CHIPS: { key: AppearanceChip; label: string; settings: s
   {
     key: 'lists',
     label: 'Lists',
-    settings: ['Density', 'Show artwork', 'Show song duration', 'Show rating', 'Show explicit tag', 'Show description'],
+    settings: ['Density', 'Show artwork', 'Show song duration', 'Show rating', 'Show explicit tag', 'Show description', 'Playlist cover color'],
   },
   {
     key: 'album',
     label: 'Album pages',
-    settings: ['Album version', 'Show artist photo', 'Show disc titles', 'Show genres', 'Full-bleed album artwork', 'Blurred cover background'],
+    settings: ['Album version', 'Show artist photo', 'Show disc titles', 'Show genres', 'Full-bleed album artwork', 'Blurred cover background', 'Cover color'],
   },
   { key: 'corners', label: 'Corners', settings: ['Covers', 'Rest of the app'] },
   { key: 'gestures', label: 'Gestures', settings: ['Swipe right', 'Swipe left'] },

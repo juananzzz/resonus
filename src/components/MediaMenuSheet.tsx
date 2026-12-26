@@ -9,24 +9,28 @@ import { useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { COVER, coverArtUrl, songCoverUrl, getAlbum, getPlaylist, exportPlaylistFile, star, unstar, type Song } from '@/api/data';
+import { COVER, coverArtUrl, getAlbum, getPlaylist, exportPlaylistFile, star, unstar, type Song } from '@/api/data';
 import { SheetModal } from '@/components/SheetModal';
 import { useAlbumDownloads } from '@/hooks/useAlbumDownloads';
 import { useCanShare } from '@/hooks/useCanShare';
+import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { useDownloadMessage } from '@/hooks/useDownloadMessage';
 import { songsLabel, useT } from '@/i18n';
 import { artistTargets } from '@/lib/artistNav';
+import { applyStarChange } from '@/lib/favoritesCache';
 import { exportManyToFolder, totalBytes } from '@/lib/exportSong';
 import { formatBytes } from '@/lib/format';
 import { pickFolder } from '@/lib/localLibrary';
 import { pushOrReplace } from '@/lib/pushOrReplace';
 import { queryClient } from '@/lib/query';
-import { heardAt, queueName } from '@/lib/savedQueues';
+import { heardAt, queueDetail, queueName } from '@/lib/savedQueues';
+import { stationOf } from '@/lib/stationLook';
 import { useArtistPicker } from '@/store/artistPicker';
 import { useAuthStore } from '@/store/auth';
 import { anyDownloads, useDownloads } from '@/store/downloads';
 import { useMediaMenu, type MediaMenuItem } from '@/store/mediaMenu';
 import { MAX_PINS, usePins } from '@/store/pins';
+import { useFolderSheet } from '@/store/playlistFolders';
 import { usePlayerStore } from '@/store/player';
 import { usePlaylistPicker } from '@/store/playlistPicker';
 import { useSavedQueues } from '@/store/savedQueues';
@@ -35,6 +39,7 @@ import { useSharePicker } from '@/store/sharePicker';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, spacing, themed } from '@/theme';
 import { Cover } from './Cover';
+import { SavedQueueArt } from './SavedQueueArt';
 import { Dialog } from './Dialog';
 import { StarRating } from './StarRating';
 
@@ -121,8 +126,11 @@ export function MediaMenuSheet() {
   const downloadAlbum = useDownloads((s) => s.downloadAlbum);
   const downloadPlaylist = useDownloads((s) => s.downloadPlaylist);
   const deleteDownloadsOnDisk = useDownloads((s) => s.deleteDownloadsOnDisk);
-  const files = useDownloads((s) => s.files);
+  // The answer, not the map: this sheet is always mounted, and the map changes
+  // with every song that comes down.
+  const profileHasDownloads = useDownloads(anyDownloads);
   const canShare = useCanShare();
+  const favAlbumIds = useFavoriteIds(item?.kind === 'album', 'album');
   // Before the early return: hooks can't be conditional. For an album this is
   // exact; a playlist can't be answered without fetching its songs, so there
   // it stays on "the profile has downloads" and its own screen, which does
@@ -133,31 +141,28 @@ export function MediaMenuSheet() {
   // Not on the local profile: its songs are files it points at, and the
   // downloads it does have are podcast episodes.
   const hasDownloads =
-    !local && (item?.kind === 'album' ? albumHasDownloads : anyDownloads({ files }));
+    !local && (item?.kind === 'album' ? albumHasDownloads : profileHasDownloads);
 
   // Nothing to open, nothing to draw: this also narrows `item` for everything
   // below, the frame's `visible` is the same question asked where it needs it.
   if (!item) return null;
 
   const album = item.kind === 'album' ? item.album : null;
+  // Not only what the list it came from says: that one is not told of a change.
+  const starred = !!album && (favAlbumIds ? favAlbumIds.has(album.id) : !!album.starred);
   const playlist = item.kind === 'playlist' ? item.playlist : null;
   // A queue is the one thing opened here that brings its own songs: its name,
   // its size and its picture are already on the entry, so nothing below asks
   // the server for them.
   const queue = item.kind === 'queue' ? item.entry : null;
-  const name = album ? album.name : playlist ? playlist.name : queueName(queue!);
+  const name = album ? album.name : playlist ? playlist.name : queueName(queue!, t);
   const subtitle = album
     ? album.artist
     : playlist
       ? songsLabel(playlist.songCount ?? 0, lang)
-      : songsLabel(queue!.queue.length, lang);
-  // The song the listening stopped at, so the sheet wears the picture the queue
-  // was left at rather than the one it was started as.
-  const stopped = queue && heardAt(queue);
+      : queueDetail(queue!, name, stationOf(heardAt(queue!)) ? t('Radio') : songsLabel(queue!.queue.length, lang));
   const cover = queue
-    ? stopped
-      ? songCoverUrl(stopped, COVER.thumb)
-      : undefined
+    ? undefined
     : coverArtUrl(
         album ? album.coverArt ?? album.id : playlist!.coverArt ?? playlist!.id,
         COVER.thumb,
@@ -192,7 +197,9 @@ export function MediaMenuSheet() {
    */
   async function askExport(close: (after?: () => void) => void) {
     try {
-      const songs = (await fetchSongs(item!)).filter((s) => files[s.id]);
+      const all = await fetchSongs(item!);
+      const { files } = useDownloads.getState();
+      const songs = all.filter((s) => files[s.id]);
       if (songs.length === 0) {
         toast(t('Nothing here is downloaded'));
         close();
@@ -210,7 +217,8 @@ export function MediaMenuSheet() {
     const folder = await pickFolder();
     if (!folder) return;
     toast(t('Exporting…'));
-    const items = songs.map((s) => ({ song: s, uri: files[s.id] }));
+    const { files } = useDownloads.getState();
+    const items = songs.flatMap((s) => (files[s.id] ? [{ song: s, uri: files[s.id] }] : []));
     const { saved, failed } = await exportManyToFolder(items, folder, name);
     toast(
       failed > 0
@@ -248,7 +256,7 @@ export function MediaMenuSheet() {
     if (!album) return;
     close();
     try {
-      if (album.starred) {
+      if (starred) {
         await unstar(album.id, 'album');
         // Without favorite the album no longer appears in the Library, so its
         // pin would be orphaned taking up a slot: we release it on unfavorite.
@@ -258,7 +266,7 @@ export function MediaMenuSheet() {
         await star(album.id, 'album');
         toast(t('Added to favorites'));
       }
-      void queryClient.invalidateQueries({ queryKey: ['starred'] });
+      applyStarChange('album', album.id, !starred, album);
       void queryClient.invalidateQueries({ queryKey: ['album', album.id] });
     } catch {
       toast(t("Couldn't complete the action"));
@@ -331,7 +339,7 @@ export function MediaMenuSheet() {
       {(close) => (
         <>
           <View style={styles.headerRow}>
-            <Cover uri={cover} size={48} />
+            {queue ? <SavedQueueArt entry={queue} size={48} /> : <Cover uri={cover} size={48} />}
             <View style={{ flex: 1 }}>
               <Text style={styles.title} numberOfLines={1}>
                 {name}
@@ -536,8 +544,8 @@ export function MediaMenuSheet() {
           ) : null}
           {album ? (
             <Action
-              icon={album.starred ? 'heart' : 'heart-outline'}
-              label={album.starred ? t('Remove from favorites') : t('Add to favorites')}
+              icon={starred ? 'heart' : 'heart-outline'}
+              label={starred ? t('Remove from favorites') : t('Add to favorites')}
               onPress={() => void toggleFavorite(close)}
             />
           ) : null}
@@ -550,10 +558,17 @@ export function MediaMenuSheet() {
               <Text style={styles.actionText}>{t('Rate')}</Text>
             </Pressable>
           ) : null}
+          {playlist ? (
+            <Action
+              icon="folder-outline"
+              label={t('Move to a folder')}
+              onPress={() => close(() => useFolderSheet.getState().open({ kind: 'move', playlist }))}
+            />
+          ) : null}
           {/* Only makes sense if the item can
               appear in the Library: playlists always do, but albums only if
               favorited (the list comes from getStarred). */}
-          {playlist || album?.starred ? (
+          {playlist || starred ? (
             <Pressable
               style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
               onPress={() => {

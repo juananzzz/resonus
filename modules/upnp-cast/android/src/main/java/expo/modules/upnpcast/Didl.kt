@@ -30,7 +30,18 @@ object Didl {
     append("</container></DIDL-Lite>")
   }
 
-  fun forTrack(track: Track): String = buildString {
+  /**
+   * The DLNA half of `protocolInfo`, for a renderer that wants it spelled out.
+   * Byte ranges (OP=01) are only claimed for a file sent as it is: a
+   * transcoded stream has none, and saying otherwise is what strict ones trip on.
+   */
+  fun dlnaFeatures(url: String): String {
+    val transcoded = url.contains("bitrate=", ignoreCase = true)
+    return "DLNA.ORG_OP=${if (transcoded) "00" else "01"};DLNA.ORG_CI=${if (transcoded) "1" else "0"};" +
+      "DLNA.ORG_FLAGS=01700000000000000000000000000000"
+  }
+
+  fun forTrack(track: Track, features: String = "*"): String = buildString {
     append("<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\"")
     append(" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"")
     append(" xmlns:dlna=\"urn:schemas-dlna-org:metadata-1-0/\"")
@@ -59,7 +70,7 @@ object Didl {
           .append("</upnp:albumArtURI>")
       }
     append("<upnp:class>object.item.audioItem.musicTrack</upnp:class>")
-    append("<res protocolInfo=\"http-get:*:").append(Soap.escape(track.mime)).append(":*\"")
+    append("<res protocolInfo=\"http-get:*:").append(Soap.escape(track.mime)).append(":").append(features).append("\"")
     if (track.durationSeconds > 0) {
       append(" duration=\"").append(hms(track.durationSeconds)).append("\"")
     }

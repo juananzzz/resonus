@@ -16,7 +16,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { type Song, type SongLyrics } from '@/api/subsonic';
 import { hashKey, readTags } from './localLibrary';
 import { parseLrc } from './lrc';
+import { lyricsOf, pickLyrics, type LrclibResult } from './lrclibPick';
 import { parseTtml } from './ttml';
+import { withDeadline } from '@/api/deadline';
 import { isManualOffline } from '@/api/netGate';
 import { type LyricsProviderKey } from '@/store/settings';
 
@@ -98,6 +100,22 @@ export async function getLocalLyrics(
   return getOnlineLyrics(song, online);
 }
 
+const LYRICS_TIMEOUT_MS = 12_000;
+
+/** One request, its answer read included: null when it says no. */
+function ask<T>(
+  url: string,
+  headers: Record<string, string>,
+  read: (res: Awaited<ReturnType<typeof fetch>>) => Promise<T>,
+  said: (status: number) => void,
+): Promise<T | null> {
+  return withDeadline(LYRICS_TIMEOUT_MS, async (signal) => {
+    const res = await fetch(url, { headers, signal });
+    said(res.status);
+    return res.ok ? read(res) : null;
+  });
+}
+
 /** Writes a provider's answer to the disk cache, if it can. */
 async function cache(file: string, text: string): Promise<void> {
   try {
@@ -165,13 +183,15 @@ async function fetchLrcRed(song: Song): Promise<string | null> {
   // Offline chosen covers every service: see `fetchLrclib`.
   if (isManualOffline()) return null;
   try {
-    const res = await fetch(`https://lrc.red/s/${isrc}.ttml`, {
-      headers: { 'User-Agent': CLIENT_UA },
-    });
-    if (__DEV__) console.log(`[lyrics] lrc.red · ${res.status} · ${song.artist} — ${song.title}`);
-    if (!res.ok) return null;
-    const text = await res.text();
-    return text.trim() ? text : null;
+    const text = await ask(
+      `https://lrc.red/s/${isrc}.ttml`,
+      { 'User-Agent': CLIENT_UA },
+      (res) => res.text(),
+      (status) => {
+        if (__DEV__) console.log(`[lyrics] lrc.red · ${status} · ${song.artist} — ${song.title}`);
+      },
+    );
+    return text?.trim() ? text : null;
   } catch (e) {
     if (__DEV__) {
       console.log(`[lyrics] lrc.red · failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -180,23 +200,12 @@ async function fetchLrcRed(song: Song): Promise<string | null> {
   }
 }
 
-interface LrclibResult {
-  syncedLyrics?: string | null;
-  plainLyrics?: string | null;
-  instrumental?: boolean;
-}
-
-function pickLrclibText(r: LrclibResult | undefined): string | null {
-  if (!r || r.instrumental) return null;
-  return r.syncedLyrics?.trim() || r.plainLyrics?.trim() || null;
-}
-
-/** Searches LRCLIB for lyrics by artist+title. Returns LRC/plain text. */
 /** Only in development: where a lyrics lookup went, since it never throws. */
 function trace(what: string, song: Song): void {
   if (__DEV__) console.log(`[lyrics] lrclib · ${what} · ${song.artist} — ${song.title}`);
 }
 
+/** Searches LRCLIB for lyrics by artist+title. Returns LRC/plain text. */
 async function fetchLrclib(song: Song): Promise<string | null> {
   if (!song.title || !song.artist) {
     trace('not asked: the song has no artist or no title', song);
@@ -233,22 +242,29 @@ async function fetchLrclib(song: Song): Promise<string | null> {
         album_name: song.album,
         duration: String(Math.round(song.duration)),
       });
-      const res = await fetch(`https://lrclib.net/api/get?${params}`, { headers });
-      trace(`get ${res.status}`, song);
-      if (res.ok) {
-        const text = pickLrclibText((await res.json()) as LrclibResult);
+      const found = await ask(
+        `https://lrclib.net/api/get?${params}`,
+        headers,
+        (res) => res.json() as Promise<LrclibResult>,
+        (status) => trace(`get ${status}`, song),
+      );
+      if (found) {
+        // Not looked for further: a search would find another version's words.
+        if (found.instrumental) return null;
+        const text = lyricsOf(found);
         if (text) return text;
       }
     }
     const params = new URLSearchParams({ artist_name: song.artist, track_name: song.title });
-    const res = await fetch(`https://lrclib.net/api/search?${params}`, { headers });
-    trace(`search ${res.status}`, song);
-    if (!res.ok) return null;
-    const results = (await res.json()) as LrclibResult[];
-    for (const r of results) {
-      const text = pickLrclibText(r);
-      if (text) return text;
-    }
+    const results = await ask(
+      `https://lrclib.net/api/search?${params}`,
+      headers,
+      (res) => res.json() as Promise<LrclibResult[]>,
+      (status) => trace(`search ${status}`, song),
+    );
+    if (!results) return null;
+    const text = pickLyrics(results, song.duration);
+    if (text) return text;
     trace(`search matched nothing (${results.length} results)`, song);
     return null;
   } catch (e) {

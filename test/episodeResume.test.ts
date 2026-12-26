@@ -29,6 +29,11 @@ describe('episodePlayed', () => {
     assert.equal(episodePlayed(1200, 3600), false);
   });
 
+  it('does not take a short one for played as it starts', () => {
+    assert.equal(episodePlayed(2, 25), false);
+    assert.equal(episodePlayed(22, 25), true);
+  });
+
   it('holds for one marked by hand with no known length', () => {
     assert.equal(episodePlayed(1, 1), true);
   });

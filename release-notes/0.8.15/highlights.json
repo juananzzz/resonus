@@ -1,0 +1,19 @@
+{
+  "highlights": [
+    {
+      "image": "playlist-folders.webp",
+      "title": "Playlist folders",
+      "body": "Group your playlists in folders in Your library. You can play, download or queue a whole folder from its menu. Folders are saved on your phone, not on the server."
+    },
+    {
+      "image": "stations.webp",
+      "title": "Stations as a grid",
+      "body": "Show your stations in a grid or as rows, from the button at the top. Those with no logo get a drawing in their own color, also in the notification and the car."
+    },
+    {
+      "image": "cover-color.webp",
+      "title": "Cover color is optional",
+      "body": "Albums and playlists can open without the color of the cover at the top. Turn it off for each in Settings › Appearance."
+    }
+  ]
+}

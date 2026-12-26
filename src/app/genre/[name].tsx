@@ -5,6 +5,7 @@
  * can hold songs tagged otherwise, and a song of this genre can sit inside an
  * album that isn't. Albums alone would only ever show half the picture.
  */
+import { DownloadButton, DownloadMeta } from '@/components/HeaderDownload';
 import Icon from '@/components/Icon';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
@@ -68,6 +69,7 @@ import {
 import { haptic } from '@/lib/haptics';
 import { listPerf } from '@/lib/listPerf';
 import { useGridColumns } from '@/hooks/useGridColumns';
+import { useAlbumAvailability } from '@/hooks/useAlbumAvailability';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { BackChevron } from '@/components/BackChevron';
 
@@ -93,8 +95,10 @@ export default function GenreScreen() {
   // mounted while you are on another one, out of reach of anything else.
   useTheme();
   const bottomPad = useScreenBottomPadding();
+  const availability = useAlbumAvailability();
   const { name } = useLocalSearchParams<{ name: string }>();
-  const genre = decodeURIComponent(name ?? '');
+  // As the router gives it, already decoded: twice broke on "50% Hits".
+  const genre = name ?? '';
   const t = useT();
   // Read at render time: the accent baked into `styles` is whatever it was when
   // this module loaded, which is the default green if that happened before the
@@ -349,42 +353,44 @@ export default function GenreScreen() {
         <Text style={styles.title} numberOfLines={1}>
           {selecting ? t(selectedIds.size === 1 ? '{n} selected::one' : '{n} selected', { n: selectedIds.size }) : genre}
         </Text>
-        {selecting ? (
-          <Pressable
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={t('Select all')}
-            onPress={() =>
-              setSelectedIds(
-                selectedIds.size === songs.length ? new Set() : new Set(songs.map((s) => s.id)),
-              )
-            }
-          >
-            <Icon
-              name="checkmark-done"
-              size={24}
-              // From the setting, like the artist's song list draws the same
-              // tick. `colors.accent` would have been the right colour too,
-              // since `applyAccents` hot-swaps it, but only from the next render
-              // onwards and nothing makes that render happen: the hook is what
-              // subscribes.
-              color={songs.length > 0 && selectedIds.size === songs.length ? accent : colors.text}
-            />
-          </Pressable>
-        ) : tab === 'albums' ? (
-          <Pressable
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={t('View')}
-            onPress={openGridMenu}
-          >
-            {/* The icon shows what you are looking at, not what one more tap
-                would give you. It used to be the second, which is how a button
-                that flips between two states reads; it opens a menu now, and a
-                menu is opened from a thing that says where you are. */}
-            <Icon name={grid ? 'grid-outline' : 'list'} size={22} color={colors.textSecondary} />
-          </Pressable>
-        ) : null}
+        <View style={styles.headerSide}>
+          {selecting ? (
+            <Pressable
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('Select all')}
+              onPress={() =>
+                setSelectedIds(
+                  selectedIds.size === songs.length ? new Set() : new Set(songs.map((s) => s.id)),
+                )
+              }
+            >
+              <Icon
+                name="checkmark-done"
+                size={24}
+                // From the setting, like the artist's song list draws the same
+                // tick. `colors.accent` would have been the right colour too,
+                // since `applyAccents` hot-swaps it, but only from the next render
+                // onwards and nothing makes that render happen: the hook is what
+                // subscribes.
+                color={songs.length > 0 && selectedIds.size === songs.length ? accent : colors.text}
+              />
+            </Pressable>
+          ) : tab === 'albums' ? (
+            <Pressable
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('View')}
+              onPress={openGridMenu}
+            >
+              {/* The icon shows what you are looking at, not what one more tap
+                  would give you. It used to be the second, which is how a button
+                  that flips between two states reads; it opens a menu now, and a
+                  menu is opened from a thing that says where you are. */}
+              <Icon name={grid ? 'grid-outline' : 'list'} size={22} color={colors.textSecondary} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {/* What the genre is, in the terms the rest of the app uses for a list.
@@ -392,7 +398,11 @@ export default function GenreScreen() {
           albums from four hundred, which is the first thing worth knowing here
           and the thing that makes "download this" a decision instead of a
           leap. */}
-      {!selecting && meta ? <Text style={styles.meta}>{meta}</Text> : null}
+      {!selecting && meta ? (
+        <DownloadMeta groupKey={`genre:${genre}`} style={styles.meta}>
+          <Text style={styles.meta}>{meta}</Text>
+        </DownloadMeta>
+      ) : null}
 
       {/* The same row an album and a playlist have, in the same order: what you
           do TO this thing on the left, what starts it on the right. It is the
@@ -404,30 +414,12 @@ export default function GenreScreen() {
         <View style={styles.actions}>
           <View style={styles.actionsLeft}>
             {!offline ? (
-              <Pressable
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={t('Download')}
+              <DownloadButton
+                status={download.status}
+                progress={download.progress}
+                gathering={gathering}
                 onPress={() => void onDownloadPress()}
-                style={styles.downloadWrap}
-              >
-                {gathering ? (
-                  <ActivityIndicator size="small" color={colors.textSecondary} />
-                ) : download.status === 'active' ? (
-                  <>
-                    <ActivityIndicator size="small" color={accent} />
-                    <Text style={[styles.downloadProgress, { color: accent }]}>
-                      {Math.round(download.progress * 100)}%
-                    </Text>
-                  </>
-                ) : (
-                  <Icon
-                    name="arrow-down-circle-outline"
-                    size={26}
-                    color={colors.textSecondary}
-                  />
-                )}
-              </Pressable>
+              />
             ) : null}
             {/* Sorts whichever list the tab is showing, which is why it sits
                 here and not next to the tabs: it is an action on this genre,
@@ -501,7 +493,7 @@ export default function GenreScreen() {
         ) : (
           <AlbumCardsSkeleton width={card} count={8} />
         )
-      ) : query.isError ? (
+      ) : query.isError && !query.data ? (
         <Message
           text={tab === 'albums' ? t("Couldn't load albums.") : t("Couldn't load songs.")}
           onRetry={() => query.refetch()}
@@ -572,7 +564,11 @@ export default function GenreScreen() {
               }
             : { contentContainerStyle: [styles.rowList, { paddingBottom: bottomPad }] })}
           renderItem={({ item }) =>
-            grid ? <AlbumCard album={item} width={card} /> : <AlbumRow album={item} />
+            grid ? (
+              <AlbumCard album={item} width={card} downloaded={availability.downloaded(item)} />
+            ) : (
+              <AlbumRow album={item} downloaded={availability.downloaded(item)} />
+            )
           }
           onEndReached={() => albumsQuery.hasNextPage && albumsQuery.fetchNextPage()}
           onEndReachedThreshold={0.5}
@@ -706,7 +702,9 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  title: { flex: 1, color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500' },
+  title: { flex: 1, color: colors.text, fontSize: fontSize.lg, letterSpacing: tracking.heading, fontWeight: '500', textAlign: 'center' },
+  // As wide as the chevron, so the title stays centred.
+  headerSide: { width: 26, alignItems: 'flex-end' },
   // Under the title and to the same margin, like the meta line of an album or
   // a playlist.
   meta: {
@@ -760,13 +758,6 @@ const styles = themed((colors) => ({
   actionsLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   // The spinner and the percentage sit side by side where the icon was, so the
   // row doesn't jump when a download starts.
-  downloadWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  downloadProgress: {
-    color: colors.accent,
-    fontSize: fontSize.xs,
-    fontWeight: '500',
-    minWidth: 32,
-  },
   // Same measurements as `TrackListView`, which is what an album and a playlist
   // draw: the button an album starts with cannot be smaller here.
   playButton: {

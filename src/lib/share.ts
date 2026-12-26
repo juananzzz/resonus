@@ -18,7 +18,7 @@ import { useAuthStore } from '@/store/auth';
  */
 export function canShareDownloads(): boolean {
   const auth = useAuthStore.getState().auth;
-  return auth?.serverType === 'navidrome' && !!auth.ndPassword;
+  return auth?.serverType === 'navidrome' && !!(auth.ndPassword || auth.password);
 }
 
 export interface ShareResult {

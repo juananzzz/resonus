@@ -49,7 +49,7 @@ import {
 // Not the global `fetch`: it never resolves in the background. See the note
 // in `src/api/subsonic.ts`.
 import { fetch } from 'expo/fetch';
-import { untilAborted } from './deadline';
+import { untilAborted, withDeadline } from './deadline';
 import { assertCanRequest } from './netGate';
 import { netTally } from '@/lib/perfLog';
 
@@ -961,17 +961,22 @@ export async function getPlaylist(
   return { playlist: toPlaylist(item), songs: (children.Items ?? []).map(toSong) };
 }
 
+/** Songs added per request: the ids go in the URL. */
+const ADD_AT_ONCE = 40;
+
 export async function addToPlaylist(
   auth: SubsonicAuth,
   playlistId: string,
-  songId: string,
+  songIds: string[],
 ): Promise<void> {
-  await request(
-    auth,
-    `/Playlists/${playlistId}/Items`,
-    { Ids: songId, UserId: auth.jfUserId },
-    { method: 'POST' },
-  );
+  for (let i = 0; i < songIds.length; i += ADD_AT_ONCE) {
+    await request(
+      auth,
+      `/Playlists/${playlistId}/Items`,
+      { Ids: songIds.slice(i, i + ADD_AT_ONCE).join(','), UserId: auth.jfUserId },
+      { method: 'POST' },
+    );
+  }
 }
 
 export async function createPlaylist(auth: SubsonicAuth, name: string): Promise<string> {
@@ -1271,7 +1276,10 @@ export async function getRadioStations(auth: SubsonicAuth): Promise<RadioStation
       enableImages: true,
       limit: 10_000,
     });
-  } catch {
+  } catch (e) {
+    // No live TV here. A server that did not answer is not that: said as empty,
+    // it took the stations off the screen.
+    if (e instanceof SubsonicRequestError && e.network) throw e;
     return [];
   }
   return (res?.Items ?? []).map((c) => ({
@@ -1451,11 +1459,14 @@ export function userImageUrl(auth: SubsonicAuth, size: number, version?: number)
 export async function setUserImage(auth: SubsonicAuth, jpegBase64: string | null): Promise<void> {
   if (!auth.jfUserId) return;
   assertCanRequest();
-  const res = await fetch(buildUrl(auth, '/UserImage', { userId: auth.jfUserId }), {
-    method: jpegBase64 ? 'POST' : 'DELETE',
-    headers: { Authorization: authHeader(auth), ...(jpegBase64 ? { 'Content-Type': 'image/jpeg' } : {}) },
-    body: jpegBase64 ?? undefined,
-  });
+  const res = await withDeadline(REQUEST_TIMEOUT_MS, (signal) =>
+    fetch(buildUrl(auth, '/UserImage', { userId: auth.jfUserId }), {
+      method: jpegBase64 ? 'POST' : 'DELETE',
+      headers: { Authorization: authHeader(auth), ...(jpegBase64 ? { 'Content-Type': 'image/jpeg' } : {}) },
+      body: jpegBase64 ?? undefined,
+      signal,
+    }),
+  );
   if (!res.ok) throw new SubsonicRequestError(`Network error (${res.status})`, false, res.status);
 }
 

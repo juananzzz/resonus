@@ -22,6 +22,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as SQLite from 'expo-sqlite';
 
 import type { Album, Song } from '@/api/subsonic';
+import { normQ } from './librarySort';
 import type { Remap, RemapPair } from './navidromeRemap';
 import { planRemap, remapAlbum, remapSong } from './navidromeRemap';
 import { timed } from './perfLog';
@@ -320,11 +321,13 @@ function chunked<T>(items: T[], size = PARAM_CHUNK): T[][] {
   return out;
 }
 
-/** Removes songs, and any album left without them. Returns what was removed,
- *  so the caller can delete the files those rows pointed at. */
+/** Removes songs, and any album left without them, but for the ones in `coming`:
+ *  an album being downloaded has its row before its first song. Returns what
+ *  was removed, so the caller can delete the files those rows pointed at. */
 export async function removeFromCatalog(
   dir: string,
   ids: string[],
+  coming: ReadonlySet<string> = new Set(),
 ): Promise<{ songs: Song[]; albums: DlAlbum[] }> {
   if (ids.length === 0) return { songs: [], albums: [] };
   const db = await catalogDb(dir);
@@ -351,16 +354,15 @@ export async function removeFromCatalog(
 
   // Now that they are gone, whichever albums are left with nothing. Asked
   // after the fact rather than predicted, so it needs no parameters at all.
-  const empty = await db.getAllAsync<{ data: string }>(
-    `SELECT data FROM albums WHERE id NOT IN
-       (SELECT DISTINCT album_id FROM songs WHERE album_id IS NOT NULL)`,
-  );
-  if (empty.length > 0) {
-    await serialized(() =>
-      db.runAsync(
-      `DELETE FROM albums WHERE id NOT IN
+  const empty = (
+    await db.getAllAsync<{ id: string; data: string }>(
+      `SELECT id, data FROM albums WHERE id NOT IN
          (SELECT DISTINCT album_id FROM songs WHERE album_id IS NOT NULL)`,
-      ),
+    )
+  ).filter((a) => !coming.has(a.id));
+  for (const part of chunked(empty.map((a) => a.id))) {
+    await serialized(() =>
+      db.runAsync(`DELETE FROM albums WHERE id IN (${part.map(() => '?').join(',')})`, part),
     );
   }
   return { songs, albums: empty.map((r) => JSON.parse(r.data) as DlAlbum) };
@@ -531,29 +533,55 @@ export async function songsPage(
 /** Songs whose title or artist contains the text. */
 export async function searchSongs(dir: string, text: string, limit: number): Promise<Song[]> {
   const db = await catalogDb(dir);
-  const like = `%${text}%`;
-  const rows = await timed('catalog search songs', () =>
-    db.getAllAsync<{ data: string }>(
-      `SELECT data FROM songs WHERE title LIKE ? OR artist LIKE ?
-        ORDER BY title COLLATE NOCASE LIMIT ?`,
-      [like, like, limit],
-    ),
+  const rows = await timed('catalog search songs', async () => {
+    const all = await db.getAllAsync<Named>(
+      'SELECT id, title AS name, artist FROM songs ORDER BY title COLLATE NOCASE',
+    );
+    return rowsOf(db, 'songs', holding(all, text, limit));
+  });
+  return rows.map((r) => JSON.parse(r) as Song);
+}
+
+type Named = { id: string; name: string | null; artist: string | null };
+
+/** The ids of the rows holding the text. Here and not with LIKE, which knows
+ *  nothing of accents: "nino" has to find "Niño". */
+function holding(rows: Named[], text: string, limit: number): string[] {
+  const q = normQ(text);
+  const out: string[] = [];
+  for (const r of rows) {
+    if (out.length >= limit) break;
+    if (normQ(r.name ?? '').includes(q) || normQ(r.artist ?? '').includes(q)) out.push(r.id);
+  }
+  return out;
+}
+
+/** What those rows hold, in the order asked for. */
+async function rowsOf(
+  db: SQLite.SQLiteDatabase,
+  table: 'songs' | 'albums',
+  ids: string[],
+): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await db.getAllAsync<{ id: string; data: string }>(
+    `SELECT id, data FROM ${table} WHERE id IN (${ids.map(() => '?').join(',')})`,
+    ids,
   );
-  return rows.map((r) => JSON.parse(r.data) as Song);
+  const byId = new Map(rows.map((r) => [r.id, r.data]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 /** Albums whose name or artist contains the text. */
 export async function searchAlbums(dir: string, text: string, limit: number): Promise<DlAlbum[]> {
   const db = await catalogDb(dir);
-  const like = `%${text}%`;
-  const rows = await timed('catalog search albums', () =>
-    db.getAllAsync<{ data: string }>(
-      `SELECT data FROM albums WHERE (name LIKE ? OR artist LIKE ?) AND EXISTS (SELECT 1 FROM songs s WHERE s.album_id = albums.id)
-        ORDER BY name COLLATE NOCASE LIMIT ?`,
-      [like, like, limit],
-    ),
-  );
-  return rows.map((r) => JSON.parse(r.data) as DlAlbum);
+  const rows = await timed('catalog search albums', async () => {
+    const all = await db.getAllAsync<Named>(
+      `SELECT id, name, artist FROM albums WHERE EXISTS (SELECT 1 FROM songs s WHERE s.album_id = albums.id)
+        ORDER BY name COLLATE NOCASE`,
+    );
+    return rowsOf(db, 'albums', holding(all, text, limit));
+  });
+  return rows.map((r) => JSON.parse(r) as DlAlbum);
 }
 
 /**
@@ -798,6 +826,75 @@ export async function catalogKinds(
     }
   }
   return { songs, albums };
+}
+
+/** Albums other than this one whose downloaded songs are all among these. */
+export async function otherAlbumsHolding(
+  dir: string,
+  albumId: string,
+  songIds: string[],
+): Promise<string[]> {
+  const db = await catalogDb(dir);
+  const mine = new Set(songIds);
+  const others = new Set<string>();
+  for (const part of chunked(songIds)) {
+    const marks = part.map(() => '?').join(',');
+    const rows = await db.getAllAsync<{ album_id: string }>(
+      `SELECT DISTINCT album_id FROM songs WHERE id IN (${marks}) AND album_id <> ?`,
+      [...part, albumId],
+    );
+    for (const r of rows) others.add(r.album_id);
+  }
+  const out: string[] = [];
+  for (const id of others) {
+    const rows = await db.getAllAsync<{ id: string }>('SELECT id FROM songs WHERE album_id = ?', [id]);
+    if (rows.every((r) => mine.has(r.id))) out.push(id);
+  }
+  return out;
+}
+
+/**
+ * Moves downloaded songs from an album's old id to its new one, album row and
+ * all. Nothing is deleted from disk. Song ids stay as they are.
+ */
+export async function refileAlbums(dir: string, moved: Map<string, string>): Promise<number> {
+  const db = await catalogDb(dir);
+  let count = 0;
+  for (const [from, to] of moved) {
+    await serialized(() =>
+      db.withTransactionAsync(async () => {
+        const rows = await db.getAllAsync<{ id: string; data: string }>(
+          'SELECT id, data FROM albums WHERE id IN (?, ?)',
+          [from, to],
+        );
+        const read = (id: string) => {
+          const row = rows.find((r) => r.id === id);
+          return row ? (JSON.parse(row.data) as DlAlbum) : undefined;
+        };
+        const before = read(from);
+        const after = read(to);
+        const songs = await db.runAsync(
+          "UPDATE songs SET album_id = ?, data = json_set(data, '$.albumId', ?) WHERE album_id = ?",
+          [to, to, from],
+        );
+        if (before) {
+          await insertAlbum(db, {
+            ...before,
+            ...after,
+            id: to,
+            coverUri: after?.coverUri ?? before.coverUri,
+            trackCovers:
+              before.trackCovers || after?.trackCovers
+                ? { ...before.trackCovers, ...after?.trackCovers }
+                : undefined,
+          });
+          await db.runAsync('DELETE FROM albums WHERE id = ?', [from]);
+        }
+        if (before || songs.changes > 0) count++;
+      }),
+    );
+  }
+  return count;
 }
 
 /**

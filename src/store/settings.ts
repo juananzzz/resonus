@@ -26,6 +26,7 @@ import {
   applyThemePreference,
   applyThemeSchedule,
   DEFAULT_ACCENT,
+  PLAIN_ACCENT,
   isThemePreference,
   type BackgroundTint,
   type BorderStyle,
@@ -33,6 +34,7 @@ import {
   type ThemePreference,
 } from '@/theme';
 import { findTheme, parseTheme, type CustomTheme } from '@/theme/custom';
+import { art } from '@/lib/artPalette';
 import { profileScopeId, useAuthStore } from './auth';
 
 // The field is named `color` (not `value`) on purpose: Reanimated warns
@@ -57,6 +59,38 @@ export const ACCENT_OPTIONS: { name: string; color: string }[] = [
   // After the rainbow, having no hue: a silver with the same touch of blue as
   // the dark greys.
   { name: 'Gray', color: '#C3C8D2' },
+];
+
+/** The palette for an accent: no colour at all too, and the green with the
+ *  app's own (`ART_ACCENTS`). */
+export const ACCENT_CHOICES = [{ name: 'White', color: PLAIN_ACCENT }, ...ACCENT_OPTIONS.slice(1)];
+
+/** The app's own colours (see `artPalette`), the bright ones. */
+export const ART_OPTIONS: { name: string; color: string }[] = [
+  { name: 'Mint', color: art.mint },
+  { name: 'Teal', color: art.teal },
+  { name: 'Sky', color: art.sky },
+  { name: 'Lilac', color: art.lilac },
+  { name: 'Rose', color: art.rose },
+  { name: 'Brick', color: art.brick },
+  { name: 'Tangerine', color: art.tangerine },
+  { name: 'Mustard', color: art.mustard },
+  { name: 'Sage', color: art.sage },
+  { name: 'Cream', color: art.cream },
+];
+
+/** The same for the accent, from the app's own green. */
+export const ART_ACCENTS = [ACCENT_OPTIONS[0], ...ART_OPTIONS];
+
+/** The deep ones, for a plain background in the dark theme: the bright ones
+ *  darkened to where text reads on them come out as mud. */
+export const ART_DEEP_OPTIONS: { name: string; color: string }[] = [
+  { name: 'Forest', color: art.forest },
+  { name: 'Lagoon', color: art.lagoon },
+  { name: 'Navy', color: art.navy },
+  { name: 'Plum', color: art.plum },
+  { name: 'Wine', color: art.wine },
+  { name: 'Olive', color: art.olive },
 ];
 
 // Base settings key. Settings are PER PROFILE: each one stores under
@@ -184,7 +218,8 @@ export type GridKey =
   | 'browsePlaylists'
   | 'browseSongs'
   | 'discography'
-  | 'genre';
+  | 'genre'
+  | 'stations';
 
 /**
  * How a grid is remembered on a big screen, which is not the same answer.
@@ -207,6 +242,7 @@ export const GRID_DEFAULT_COLUMNS: Record<GridKey, number> = {
   browseSongs: 2,
   discography: 2,
   genre: 2,
+  stations: 2,
 };
 
 /** What the menu offers. Two is a poster, four is about as far as a cover can
@@ -384,6 +420,9 @@ export type LyricsAlign = 'left' | 'center';
 export type MiniPlayerButtons = 'favorite' | 'next' | 'previousNext' | 'none';
 /** The corners of the cover art in the player. */
 export type CoverCorners = 'square' | 'rounded' | 'round';
+/** What the player's cover is drawn as (see `StyledCover`). */
+export const COVER_STYLES = ['normal', 'vinyl', 'cd', 'case', 'cassette'] as const;
+export type CoverStyle = (typeof COVER_STYLES)[number];
 
 /**
  * When a song that is downloaded plays from the file instead of the server.
@@ -711,9 +750,7 @@ export const DEFAULT_BOTTOM_TABS: BottomTab[] = [
   { key: 'search', enabled: true },
   { key: 'explore', enabled: true },
   { key: 'library', enabled: true },
-  // Settings, for whoever goes there often enough to want it one tap away. Off:
-  // the gear on Home already leads there.
-  { key: 'options', enabled: false },
+  { key: 'options', enabled: true },
   // Explore's sections, for whoever wants one a tap away. Off: Explore has them all.
   { key: 'browse-albums', enabled: false },
   { key: 'browse-artists', enabled: false },
@@ -1223,6 +1260,10 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** The time right of the seek bar counts down what is left, not the length. */
   showRemainingTime: boolean;
   coverCorners: CoverCorners;
+  /** The player's cover as itself, a record, a CD, a CD case or a cassette. */
+  coverStyle: CoverStyle;
+  /** Whether that object moves while the music plays: the disc turns, the record slides out. */
+  coverStyleMotion: boolean;
   /** Which corner ladder the app draws: this one or the flatter one. */
   /** The themes somebody made on this profile. */
   customThemes: CustomTheme[];
@@ -1260,6 +1301,9 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   albumFullBleed: boolean;
   /** The album page over its cover, blurred, as the player can be. */
   albumBlurredCover: boolean;
+  /** The cover's colour behind the header of an album page, and of a playlist. */
+  albumCoverColor: boolean;
+  playlistCoverColor: boolean;
   /** Where an album's version shows (#406). */
   albumVersion: AlbumVersionDisplay;
   navbarPills: boolean;
@@ -1406,6 +1450,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   discographyLayout: ListLayout;
   /** List or grid on a genre's albums. Its own key, same reasoning. */
   genreLayout: ListLayout;
+  /** List or grid for the stations. Its own key, same reasoning. */
+  stationsLayout: ListLayout;
   /**
    * How many across each grid is, for the ones that have been changed. Only
    * what somebody chose is kept; anything absent falls back to
@@ -1567,6 +1613,8 @@ const DEFAULTS = {
   playerFullBleed: false,
   albumFullBleed: false,
   albumBlurredCover: false,
+  albumCoverColor: false,
+  playlistCoverColor: false,
   albumVersion: 'inline' as AlbumVersionDisplay,
   navbarPills: false,
   miniPlayerPills: false,
@@ -1649,6 +1697,8 @@ const DEFAULTS = {
   miniPlayerProgress: true,
   showRemainingTime: false,
   coverCorners: 'rounded' as CoverCorners,
+  coverStyle: 'normal' as CoverStyle,
+  coverStyleMotion: true,
   borderStyle: 'round' as BorderStyle,
   customThemes: [] as CustomTheme[],
   customThemeId: null as string | null,
@@ -1739,6 +1789,7 @@ const DEFAULTS = {
   discographyLayout: 'list' as ListLayout,
   // Grid, like browsing albums: a genre is browsed by cover, not read by name.
   genreLayout: 'grid' as ListLayout,
+  stationsLayout: 'grid' as ListLayout,
   // Grid too: a shelf of books is looked at, and the covers are how you tell
   // one from another before you have read the spine.
   gridColumns: {} as Partial<Record<GridSizeKey, number>>,
@@ -1866,6 +1917,8 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     const value: unknown = parsed[key];
     if (typeof DEFAULTS[key] === 'boolean' && typeof value === 'boolean') flags[key] = value;
   }
+  // Saved before these two existed: the color was always there, and it stays.
+  for (const key of ['albumCoverColor', 'playlistCoverColor'] as const) flags[key] ??= true;
   set(flags as Partial<SettingsState>);
   const motionMode = savedAnimatedArtworkMode(parsed);
   if (motionMode) set({ animatedArtworkMode: motionMode, animatedCoverBackground: motionMode === 'background' });
@@ -2047,6 +2100,9 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     set({ customThemes, customThemeId: on?.id ?? null });
     applyCustomTheme(on);
   }
+  if (oneOf(parsed.coverStyle, COVER_STYLES)) {
+    set({ coverStyle: parsed.coverStyle });
+  }
   if (oneOf(parsed.borderStyle, ['round', 'pointier'] as const)) {
     set({ borderStyle: parsed.borderStyle });
     applyBorderStyle(parsed.borderStyle);
@@ -2217,6 +2273,9 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   }
   if (parsed.discographyLayout === 'list' || parsed.discographyLayout === 'grid') {
     set({ discographyLayout: parsed.discographyLayout });
+  }
+  if (parsed.stationsLayout === 'list' || parsed.stationsLayout === 'grid') {
+    set({ stationsLayout: parsed.stationsLayout });
   }
   if (parsed.genreLayout === 'list' || parsed.genreLayout === 'grid') {
     set({ genreLayout: parsed.genreLayout });
@@ -2662,6 +2721,8 @@ export const PLAYER_LOOK_KEYS = [
   'playerBackground',
   'playerFullBleed',
   'fitCoverArt',
+  'coverStyle',
+  'coverStyleMotion',
   'showAlbumInfo',
   'showAudioQuality',
   'showRating',
@@ -2693,6 +2754,8 @@ export const LIST_LOOK_KEYS = [
   'showGenreChips',
   'albumFullBleed',
   'albumBlurredCover',
+  'albumCoverColor',
+  'playlistCoverColor',
   'albumVersion',
   'coverCorners',
   'borderStyle',

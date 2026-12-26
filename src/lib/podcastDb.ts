@@ -87,7 +87,9 @@ export function podcastDbDir(scope: string): string {
  *  next to the database, not in the downloads folder — the picture belongs
  *  to the kept show, and "delete all downloads" must not take it away. */
 function podcastArtFile(scope: string, channelId: string, imageUrl: string): string {
-  return `${podcastDbDir(scope)}art/${hashKey(channelId)}.${urlExtension(imageUrl, 'jpg')}`;
+  // The address too: a show that changes its picture needs a new path, or the
+  // old one stays, on disk and in the image cache.
+  return `${podcastDbDir(scope)}art/${hashKey(channelId)}-${hashKey(imageUrl)}.${urlExtension(imageUrl, 'jpg')}`;
 }
 
 /** Files a show's picture, once: the feed read that brought the address brings
@@ -111,7 +113,11 @@ export async function savePodcastArt(
   const res = await FileSystem.downloadAsync(imageUrl, file).catch(() => undefined);
   if (!res || res.status !== 200) {
     await FileSystem.deleteAsync(file, { idempotent: true }).catch(() => {});
-    return undefined;
+    // The one from before is better than none.
+    return known && (await FileSystem.getInfoAsync(known)).exists ? known : undefined;
+  }
+  if (known && known !== file) {
+    await FileSystem.deleteAsync(known, { idempotent: true }).catch(() => {});
   }
   return file;
 }
@@ -186,6 +192,9 @@ export async function saveChannel(scope: string, channel: PodcastChannel): Promi
   );
 }
 
+/** Five placeholders each, well under SQLite's limit. */
+const EPISODES_PER_INSERT = 100;
+
 /**
  * A channel's episodes, replaced by what its feed lists now: an episode the
  * publisher pulled goes too.
@@ -205,18 +214,20 @@ export async function replaceEpisodes(
   await serialized(() =>
     db.withTransactionAsync(async () => {
       await db.runAsync('DELETE FROM podcast_episodes WHERE channel_id = ?', [channelId]);
-      for (const e of episodes) {
+      // In batches: an old show lists thousands, and this runs on every refresh.
+      for (let i = 0; i < episodes.length; i += EPISODES_PER_INSERT) {
+        const part = episodes.slice(i, i + EPISODES_PER_INSERT);
         await db.runAsync(
           `INSERT OR REPLACE INTO podcast_episodes
              (id, channel_id, published_at, url, data)
-           VALUES (?, ?, ?, ?, ?)`,
-          [
+           VALUES ${part.map(() => '(?, ?, ?, ?, ?)').join(',')}`,
+          part.flatMap((e) => [
             e.id,
             e.channelId,
             e.publishedAt ?? null,
             e.url ?? null,
             JSON.stringify(e),
-          ],
+          ]),
         );
       }
       // Read once the new episodes are in: these are the downloads this very

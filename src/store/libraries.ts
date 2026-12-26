@@ -84,6 +84,9 @@ export const useLibraries = create<LibrariesState>((set, get) => ({
   load: async (auth) => {
     const key = profileKeyOf(auth);
     if (!key) return;
+    // What is saved comes first: written before it is read, this would drop the
+    // hidden libraries of every other profile.
+    await get().hydrate();
     try {
       // Through the query cache, under the key the Library screen uses. Both
       // ask for the folders as the app opens, and being a store on one side

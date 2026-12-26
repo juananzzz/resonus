@@ -97,8 +97,8 @@ private const val LOAD_GRACE_MS = 15_000L
 private const val OVERDUE_NOTE_MS = 60_000L
 
 /**
- * Expo bridge to UPnPCast (DLNA/UPnP). Finds renderers on the local network and
- * drives playback over AVTransport. UPnP has no reliable way of pushing events,
+ * Expo bridge to UPnP/DLNA renderers and Google Cast devices. Finds them on the
+ * local network and drives playback on them (see `Renderer`). UPnP has no reliable way of pushing events,
  * so state and progress are polled once a second for as long as there is a
  * session and sent to JS as a "state" event.
  *
@@ -135,8 +135,8 @@ class UpnpCastModule : Module() {
   @Volatile private var pollJob: Job? = null
   private val transportMutex = Mutex()
 
-  private val known = ConcurrentHashMap<String, RendererSession>()
-  @Volatile private var session: RendererSession? = null
+  private val known = ConcurrentHashMap<String, Renderer>()
+  @Volatile private var session: Renderer? = null
 
   // Guarded by transportMutex. Sonos keeps using its renderer-side queue; this
   // state is authoritative only for ordinary AVTransport renderers.
@@ -238,6 +238,9 @@ class UpnpCastModule : Module() {
      */
     AsyncFunction("search") { timeoutMs: Double, promise: Promise ->
       scope.launch {
+        val cast = async {
+          appContext.reactContext?.let { CastDiscovery.discover(it, timeoutMs.toLong()) }.orEmpty()
+        }
         val found = Ssdp.discover(timeoutMs.toLong())
         val devices = found.map { (location, address) ->
           async {
@@ -258,7 +261,7 @@ class UpnpCastModule : Module() {
             )
           }
         }.awaitAll().filterNotNull()
-        promise.resolve(devices)
+        promise.resolve(devices + cast.await().map(::castRow))
       }
     }
 
@@ -269,6 +272,10 @@ class UpnpCastModule : Module() {
         return@AsyncFunction
       }
       scope.launch {
+        if (!target.open()) {
+          promise.resolve(false)
+          return@launch
+        }
         transportMutex.withLock {
           target.resetQueueState()
           session = target
@@ -288,7 +295,7 @@ class UpnpCastModule : Module() {
       }
       scope.launch {
         val ok = device.join(target)
-        if (ok) known.values.forEach(RendererSession::invalidateCoordinatorTarget)
+        if (ok) known.values.forEach(Renderer::invalidateCoordinatorTarget)
         promise.resolve(ok)
       }
     }
@@ -301,7 +308,7 @@ class UpnpCastModule : Module() {
       }
       scope.launch {
         val ok = device.ungroup()
-        if (ok) known.values.forEach(RendererSession::invalidateCoordinatorTarget)
+        if (ok) known.values.forEach(Renderer::invalidateCoordinatorTarget)
         promise.resolve(ok)
       }
     }
@@ -363,7 +370,11 @@ class UpnpCastModule : Module() {
                 nativeQueue.getOrNull(nativeQueueIndex)?.let { markLoaded(it, request.positionMs) }
                 Log.d(Soap.TAG, "Native queue loaded count=${nativeQueue.size} currentIndex=$nativeQueueIndex title=${trackLabel(nativeQueueIndex)}")
               } else {
-                Log.w(Soap.TAG, "Native queue load failed currentIndex=$nativeQueueIndex")
+                val track = request.tracks.getOrNull(request.currentIndex)
+                note(
+                  "load refused: ${current.refusal ?: "no reason given"}, ${track?.mime} " +
+                    "over ${track?.url?.substringBefore("://")}"
+                )
               }
             }
             loaded
@@ -473,13 +484,29 @@ class UpnpCastModule : Module() {
           stoppedByUs = true
           clearNativeQueueState()
           current?.let {
-            it.stop()
+            it.close(stopPlayback = true)
             it.resetQueueState()
           }
         }
         promise.resolve(true)
       }
     }
+  }
+
+  /** A Cast device as a row for JS, ready to be connected to. */
+  private fun castRow(device: CastDevice): Map<String, Any?> {
+    val id = "cast:${device.id}"
+    known[id] = CastSession(device.address, device.port)
+    return mapOf(
+      "id" to id,
+      "name" to device.name,
+      "address" to device.address,
+      "isTV" to device.hasScreen,
+      "isSonos" to false,
+      "isCast" to true,
+      "groupId" to null,
+      "coordinatorId" to null,
+    )
   }
 
   private fun startPolling() {
@@ -498,6 +525,7 @@ class UpnpCastModule : Module() {
         val state = transportMutex.withLock {
           if (session !== current) return@withLock null
           val polled = current.state(extras = extras) ?: return@withLock null
+          if (polled.takenOver) lossReason = "replaced"
           display = if (!current.isSonos && nativeQueueManaged) {
             handleGenericStateLocked(current, polled)
           } else {
@@ -573,7 +601,7 @@ class UpnpCastModule : Module() {
    * again from where it was, and failing that, the device looked for on the
    * network under its own id, in case it came back somewhere else.
    */
-  private suspend fun recover(current: RendererSession, failures: Int) {
+  private suspend fun recover(current: Renderer, failures: Int) {
     if (current.refreshDescription()) return
     if (failures < REDISCOVER_AFTER_POLLS) return
     val udn = current.udn ?: return
@@ -597,13 +625,14 @@ class UpnpCastModule : Module() {
    * which takes playback back to the phone. Nothing is sent to the renderer:
    * it either cannot hear it or is playing for someone else now.
    */
-  private suspend fun lose(current: RendererSession, reason: String) {
+  private suspend fun lose(current: Renderer, reason: String) {
     if (session !== current) return
     session = null
     keepAwake(false)
     transportMutex.withLock {
       clearNativeQueueState()
       current.resetQueueState()
+      current.close(stopPlayback = false)
     }
     note("session ended: $reason")
     sendEvent("lost", mapOf("reason" to reason))
@@ -683,7 +712,7 @@ class UpnpCastModule : Module() {
    * been seen to report what it plays, and only once it plays what it was
    * last given: otherwise the hand-over could not be seen (see `UriTrust`).
    */
-  private suspend fun stageNextLocked(current: RendererSession, clearIfNone: Boolean = false) {
+  private suspend fun stageNextLocked(current: Renderer, clearIfNone: Boolean = false) {
     if (!nativeQueueManaged || nextUriCapability == NextUriCapability.UNSUPPORTED || transitionInProgress) return
     if (uriTrust != UriTrust.TRUSTED || expectedUri != null) return
     // Repeat-one hands over the same address, which no TrackURI can tell
@@ -697,38 +726,38 @@ class UpnpCastModule : Module() {
     if (stagedNextIndex == nextIndex && stagedNextUrl == track.url) return
     Log.d(Soap.TAG, "SetNextAVTransportURI attempt index=$nextIndex title=${track.title}")
     when (current.setNextUri(track)) {
-      RendererSession.NextUriResult.ACCEPTED -> {
+      Renderer.NextUriResult.ACCEPTED -> {
         nextUriCapability = NextUriCapability.SUPPORTED
         stagedNextIndex = nextIndex
         stagedNextUrl = track.url
         rememberUri(track.url)
         Log.d(Soap.TAG, "SetNextAVTransportURI accepted; next URI staged index=$nextIndex title=${track.title}")
       }
-      RendererSession.NextUriResult.UNSUPPORTED -> {
+      Renderer.NextUriResult.UNSUPPORTED -> {
         nextUriCapability = NextUriCapability.UNSUPPORTED
         stagedNextIndex = null
         stagedNextUrl = null
         note("renderer takes no next track in advance; each track is loaded at the end of the last")
       }
-      RendererSession.NextUriResult.FAILED ->
+      Renderer.NextUriResult.FAILED ->
         Log.w(Soap.TAG, "SetNextAVTransportURI transient failure index=$nextIndex; playback unchanged")
     }
   }
 
   /** Takes back a next track handed over in advance, when there is one. */
-  private suspend fun dropStagedLocked(current: RendererSession) {
+  private suspend fun dropStagedLocked(current: Renderer) {
     val hadStaged = stagedNextIndex != null
     stagedNextIndex = null
     stagedNextUrl = null
     if (!hadStaged || nextUriCapability != NextUriCapability.SUPPORTED) return
     when (current.clearNextUri()) {
-      RendererSession.NextUriResult.ACCEPTED -> Log.d(Soap.TAG, "Cleared staged next URI")
-      RendererSession.NextUriResult.UNSUPPORTED -> nextUriCapability = NextUriCapability.UNSUPPORTED
-      RendererSession.NextUriResult.FAILED -> Log.w(Soap.TAG, "Transient failure clearing staged next URI")
+      Renderer.NextUriResult.ACCEPTED -> Log.d(Soap.TAG, "Cleared staged next URI")
+      Renderer.NextUriResult.UNSUPPORTED -> nextUriCapability = NextUriCapability.UNSUPPORTED
+      Renderer.NextUriResult.FAILED -> Log.w(Soap.TAG, "Transient failure clearing staged next URI")
     }
   }
 
-  private suspend fun syncNativeQueueLocked(current: RendererSession, request: QueueRequest): Boolean {
+  private suspend fun syncNativeQueueLocked(current: Renderer, request: QueueRequest): Boolean {
     if (request.tracks.isEmpty()) return false
     // The track playing keeps playing: found in the new list by its id, or by
     // its address when it has none, wherever the new order put it.
@@ -764,7 +793,7 @@ class UpnpCastModule : Module() {
    * keeps, acts on it (the next track, a renderer that moved on by itself,
    * one taken over), and says what the player should show.
    */
-  private suspend fun handleGenericStateLocked(current: RendererSession, state: RendererSession.State): String {
+  private suspend fun handleGenericStateLocked(current: Renderer, state: Renderer.State): String {
     val playback = TrackWatch.normalize(state.playbackState)
     val uri = state.currentUri?.takeIf { it.isNotBlank() && !it.equals("NOT_IMPLEMENTED", ignoreCase = true) }
 
@@ -872,7 +901,7 @@ class UpnpCastModule : Module() {
   }
 
   /** One poll as a report line: state, clock, length, and which address it says it plays. */
-  private fun describe(state: RendererSession.State, playback: String, uri: String?): String {
+  private fun describe(state: Renderer.State, playback: String, uri: String?): String {
     val playing = when {
       uri == null -> "none"
       GenericQueueProgression.sameUri(uri, nativeQueue.getOrNull(nativeQueueIndex)?.url) -> "current"
@@ -914,7 +943,7 @@ class UpnpCastModule : Module() {
   }
 
   /** The renderer moved on to `index` by itself: the queue follows it. */
-  private suspend fun adoptLocked(current: RendererSession, index: Int, positionMs: Long) {
+  private suspend fun adoptLocked(current: Renderer, index: Int, positionMs: Long) {
     nativeQueueIndex = index
     stagedNextIndex = null
     stagedNextUrl = null
@@ -930,7 +959,7 @@ class UpnpCastModule : Module() {
     stageNextLocked(current)
   }
 
-  private suspend fun advanceNativeQueueLocked(current: RendererSession, playback: String): Boolean {
+  private suspend fun advanceNativeQueueLocked(current: Renderer, playback: String): Boolean {
     val nextIndex = nextQueueIndex()
     if (nextIndex == null) {
       stagedNextIndex = null
@@ -974,7 +1003,7 @@ class UpnpCastModule : Module() {
    * Play on a stopped renderer: the current track handed to it again, where it
    * stopped, or from the start when what stopped was the end of the queue.
    */
-  private suspend fun resumeLocked(current: RendererSession): Boolean {
+  private suspend fun resumeLocked(current: Renderer): Boolean {
     val track = nativeQueue.getOrNull(nativeQueueIndex) ?: return current.play()
     val positionMs = if (endedAtQueueEnd) 0 else watch.lastPositionMs
     Log.d(Soap.TAG, "Resuming a stopped renderer index=$nativeQueueIndex at $positionMs ms")

@@ -18,7 +18,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COVER, coverArtUrl, getPlaylists, search } from '@/api/data';
-import { getRadioStations, type Album, type Artist } from '@/api/backend';
+import { type Album, type Artist } from '@/api/backend';
 import { AlbumCard } from '@/components/AlbumCard';
 import { Cover } from '@/components/Cover';
 import { EmptyState } from '@/components/EmptyState';
@@ -31,6 +31,7 @@ import { songsLabel, episodesLabel, useT } from '@/i18n';
 import { listChannels, podcastCover } from '@/api/podcasts';
 import { openPodcastMenu } from '@/components/PodcastMenuSheet';
 import { useAlbumTitle } from '@/hooks/useAlbumTitle';
+import { loadStations } from '@/lib/stations';
 import { playRadio } from '@/lib/playRadio';
 import { haptic } from '@/lib/haptics';
 import { onTabReselect, takeSearchFocus } from '@/lib/tabOrigin';
@@ -41,8 +42,9 @@ import { currentSong, usePlayerStore } from '@/store/player';
 import { useRecentSearches, type RecentItem } from '@/store/recentSearches';
 import { useSettings } from '@/store/settings';
 import { commaArtists } from '@/lib/artistSeparators';
+import { matches } from '@/lib/librarySort';
 import { useAccent } from '@/hooks/useAccent';
-import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
+import { CHIP_PAD_H, CHIP_PAD_V, colors, fontSize, markedText, radius, spacing, themed, useTheme, tracking } from '@/theme';
 import { useScreenBottomPadding } from '@/hooks/useScreenBottomPadding';
 import { centredPadding, columnsFor, useScreenSize } from '@/hooks/useScreenSize';
 
@@ -97,6 +99,14 @@ export default function SearchScreen() {
   const bottomPad = useScreenBottomPadding();
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebounce(query.trim(), 350);
+  // One letter would match nearly everything, but in Chinese, Japanese or
+  // Korean one character can already be the whole name.
+  const isEmpty = query.trim().length === 0;
+  // An emptied box is no search at once, not when the delay runs out: until
+  // then the old results sat under the recent searches.
+  const searchable = isEmpty
+    ? false
+    : debouncedQuery.length > 1 || /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(debouncedQuery);
   const playing = usePlayerStore(currentSong);
   const showListArtwork = useSettings((s) => s.showListArtwork);
   const playQueue = usePlayerStore((s) => s.playQueue);
@@ -173,11 +183,12 @@ export default function SearchScreen() {
     }, []),
   );
 
-  const { data, isFetching, isError, refetch } = useQuery({
+  const { data: found, isFetching, isError, refetch } = useQuery({
     queryKey: ['search', debouncedQuery],
     queryFn: () => search(debouncedQuery),
-    enabled: canSearch && debouncedQuery.length > 1,
+    enabled: canSearch && searchable,
   });
+  const data = searchable ? found : undefined;
 
   const openMediaMenu = useMediaMenu((s) => s.open);
   // Playlists: Subsonic's search3 doesn't return them, so they're filtered by
@@ -185,13 +196,11 @@ export default function SearchScreen() {
   const { data: playlists } = useQuery({
     queryKey: ['playlists'],
     queryFn: () => getPlaylists(),
-    enabled: canSearch && debouncedQuery.length > 1,
+    enabled: canSearch && searchable,
   });
   const playlistMatches =
-    debouncedQuery.length > 1
-      ? (playlists ?? []).filter((p) =>
-          p.name.toLowerCase().includes(debouncedQuery.toLowerCase()),
-        )
+    searchable
+      ? (playlists ?? []).filter((p) => matches(debouncedQuery, p.name))
       : [];
   // Stations, filtered the same way and for the same reason. Server only:
   // offline there's nothing to stream. Jellyfin's are its Live TV radio
@@ -201,14 +210,12 @@ export default function SearchScreen() {
   const canSearchStations = !!auth && !offline;
   const { data: stations } = useQuery({
     queryKey: ['radioStations'],
-    queryFn: () => getRadioStations(auth!),
-    enabled: canSearchStations && debouncedQuery.length > 1,
+    queryFn: loadStations,
+    enabled: canSearchStations && searchable,
   });
   const stationMatches =
-    debouncedQuery.length > 1
-      ? (stations ?? []).filter((r) =>
-          r.name.toLowerCase().includes(debouncedQuery.toLowerCase()),
-        )
+    searchable
+      ? (stations ?? []).filter((r) => matches(debouncedQuery, r.name))
       : [];
 
   // Subscriptions are the phone's own: searched with no server and no gate.
@@ -217,11 +224,8 @@ export default function SearchScreen() {
     queryFn: () => listChannels(),
   });
   const podcastMatches =
-    debouncedQuery.length > 1
-      ? (podcastChannels ?? []).filter((c) =>
-          c.title.toLowerCase().includes(debouncedQuery.toLowerCase()) ||
-          (c.author ?? '').toLowerCase().includes(debouncedQuery.toLowerCase()),
-        )
+    searchable
+      ? (podcastChannels ?? []).filter((c) => matches(debouncedQuery, c.title, c.author))
       : [];
 
   /**
@@ -232,7 +236,10 @@ export default function SearchScreen() {
    * filter the next search can see: what would be wrong is a narrowing nobody
    * was shown, applied to an answer they were about to read as everything.
    */
-  const [filter, setFilter] = useState<SearchFilter>('all');
+  const [picked, setFilter] = useState<SearchFilter>('all');
+  // Offline the stations chip is gone, and staying on it would hide everything
+  // else with no chip lit to say why.
+  const filter = picked === 'radio' && !canSearchStations ? 'all' : picked;
   /** Whether a kind is on screen: its own chip, or `all`. */
   const shows = (kind: SearchFilter) => filter === 'all' || filter === kind;
   /**
@@ -310,7 +317,6 @@ export default function SearchScreen() {
     />
   );
 
-  const isEmpty = query.trim().length === 0;
   // With the box empty the screen is what was opened from it before. Genres
   // are Explore's, and were a second Explore here.
   const showRecent = isEmpty && recent.length > 0;
@@ -422,14 +428,14 @@ export default function SearchScreen() {
           />
         ) : null}
 
-        {isFetching ? (
+        {isFetching && searchable ? (
           <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.accent} />
-        ) : isError ? (
+        ) : isError && searchable ? (
           <Message
             text={t("Couldn't reach the server. Check your connection.")}
             onRetry={() => refetch()}
           />
-        ) : data && debouncedQuery.length > 1 && shownCount === 0 ? (
+        ) : data && searchable && shownCount === 0 ? (
           <EmptyState
             icon="search-outline"
             title={t('No results')}
@@ -589,12 +595,11 @@ export default function SearchScreen() {
                 <Cover
                   uri={coverArtUrl(r.coverArt, COVER.thumb)}
                   size={48}
-                  rounded
-                  placeholderIcon="radio"
+                  station={r.id}
                 />
                 <View style={styles.recentInfo}>
                   <Text
-                    style={[styles.recentTitle, playing?.id === r.id && { color: colors.accent }]}
+                    style={[styles.recentTitle, playing?.id === r.id && markedText()]}
                     numberOfLines={1}
                   >
                     {r.name}
@@ -661,7 +666,7 @@ const styles = themed((colors) => ({
   },
   recentHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
   },
   clearAll: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },

@@ -1,7 +1,8 @@
 /**
- * The Wrapped's last story: the poster, drawn on the phone (`PosterArt`) from
- * the same numbers the stories showed. A full-size copy sits off screen, and
- * that is the one shared, as a 1080×1920 PNG.
+ * The Wrapped's last story: the posters, drawn on the phone (`PosterArt`) from
+ * the same numbers the stories showed, one design per page. A full-size copy of
+ * the one on screen sits out of sight, and that is the one shared, as a
+ * 1080×1920 PNG.
  */
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
@@ -9,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   PixelRatio,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -31,7 +33,15 @@ import { YearTile } from '@/components/WrappedCard';
 import { useT } from '@/i18n';
 import type { WrappedStats } from '@/lib/wrapped';
 
-import { PosterArt, POSTER_H, POSTER_W, posterArtwork, usePosterFonts } from './PosterArt';
+import {
+  PosterArt,
+  POSTER_DESIGNS,
+  POSTER_H,
+  POSTER_W,
+  posterArtwork,
+  usePosterFonts,
+  type PosterDesign,
+} from './PosterArt';
 import { LIME } from './stories';
 
 const CURTAIN_EASE = Easing.bezier(0.7, 0, 0.2, 1);
@@ -47,13 +57,15 @@ export function WrappedPosters({ stats }: { stats: WrappedStats }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const fonts = usePosterFonts();
-  const [artDone, setArtDone] = useState(!posterArtwork(stats));
-  const ready = fonts && artDone;
+  const [design, setDesign] = useState<PosterDesign>(POSTER_DESIGNS[0]);
+  // The full-size copy that is complete: only that one can be shared.
+  const [drawn, setDrawn] = useState<PosterDesign | null>(null);
+  const ready = fonts && drawn === design;
   const full = useRef<View>(null);
   const [sharing, setSharing] = useState(false);
 
   // Between the controls on top and the share button under it.
-  const room = height - insets.top - 110 - insets.bottom - 190;
+  const room = height - insets.top - 110 - insets.bottom - 154;
   const posterW = Math.min(width - 48, room / (POSTER_H / POSTER_W));
 
   const share = async () => {
@@ -94,17 +106,39 @@ export function WrappedPosters({ stats }: { stats: WrappedStats }) {
       {fonts ? (
         <View ref={full} collapsable={false} style={styles.offscreen} pointerEvents="none">
           <PosterArt
+            key={design}
+            design={design}
             stats={stats}
             scale={1 / PixelRatio.get()}
-            onArtwork={() => setArtDone(true)}
+            onReady={() => setDrawn(design)}
           />
         </View>
       ) : null}
       <Animated.View style={[StyleSheet.absoluteFill, styles.root, behind]}>
         <View style={{ height: insets.top + 104 }} />
-        <Animated.View entering={ZoomIn.delay(2500).duration(600)} style={styles.center}>
-          <View style={[styles.page, { width: posterW }]}>
-            {fonts ? <PosterArt stats={stats} scale={posterW / POSTER_W} /> : null}
+        <Animated.View entering={ZoomIn.delay(2500).duration(600)}>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            scrollEventThrottle={32}
+            onScroll={(e) => {
+              const page = Math.round(e.nativeEvent.contentOffset.x / width);
+              setDesign(POSTER_DESIGNS[Math.max(0, Math.min(POSTER_DESIGNS.length - 1, page))]);
+            }}
+          >
+            {POSTER_DESIGNS.map((d) => (
+              <View key={d} style={[styles.center, { width }]}>
+                <View style={[styles.page, { width: posterW }]}>
+                  {fonts ? <PosterArt design={d} stats={stats} scale={posterW / POSTER_W} /> : null}
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+          <View style={styles.dots}>
+            {POSTER_DESIGNS.map((d) => (
+              <View key={d} style={[styles.dot, d === design && styles.dotOn]} />
+            ))}
           </View>
         </Animated.View>
         <View style={[styles.actions, { bottom: insets.bottom + 46 }]}>
@@ -167,6 +201,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   center: { alignItems: 'center' },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 7, marginTop: 14 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.3)' },
+  dotOn: { width: 20, backgroundColor: '#fff' },
   page: { borderRadius: 14, overflow: 'hidden', backgroundColor: '#1a1a1a' },
   // Drawn, so it can be captured, but nowhere on screen.
   offscreen: { position: 'absolute', left: -10000, top: 0 },

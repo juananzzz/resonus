@@ -44,7 +44,7 @@ export function FoldersBrowser() {
   if (isLoading) {
     return <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.accent} />;
   }
-  if (isError) return <Message text={t("Couldn't load folders.")} onRetry={() => refetch()} />;
+  if (isError && !data) return <Message text={t("Couldn't load folders.")} onRetry={() => refetch()} />;
   const folders = data && data.length > 0 ? data : [{ id: 'root', name: t('Music') }];
   return (
     <FlatList

@@ -7,20 +7,17 @@
  */
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useEffect, type ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Platform, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import Animated, {
-  cancelAnimation,
-  Easing,
-  ReduceMotion,
   type SharedValue,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withTiming,
 } from 'react-native-reanimated';
 
 import type { LyricWord } from '@/api/subsonic';
+import { usePositionClock } from '@/hooks/usePositionClock';
 import {
   lyricWordDurationMs,
   MIN_WORD_TRANSITION_MS,
@@ -30,9 +27,7 @@ import {
 } from '@/lib/lyricMotion';
 import { clamp01 } from '@/lib/lyricSweep';
 import { wordGroups } from '@/lib/lyricWords';
-import { usePlayerStore } from '@/store/player';
-
-const CLOCK_RUNWAY_MS = 1200;
+import { usePlaying } from '@/store/jam';
 
 /**
  * Held-note shine: below this a word is got through too fast to glow, above
@@ -185,26 +180,9 @@ function ActiveWordFlow({
   activeColor,
   inactiveColor,
 }: Omit<KaraokeWordsProps, 'active' | 'centered' | 'paddingVertical'> & { groups: number[][] }) {
-  const positionSec = usePlayerStore((s) => s.positionSec);
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
-  const speed = usePlayerStore((s) => s.speed);
+  const isPlaying = usePlaying();
   const reduceMotion = useReducedMotion();
-  const clockMs = useSharedValue(positionSec * 1000);
-
-  useEffect(() => {
-    cancelAnimation(clockMs);
-    const start = positionSec * 1000;
-    clockMs.value = start;
-    if (isPlaying) {
-      clockMs.value = withTiming(start + CLOCK_RUNWAY_MS * (speed || 1), {
-        duration: CLOCK_RUNWAY_MS,
-        easing: Easing.linear,
-        // Highlight progress carries timing information and must not jump even
-        // when decorative motion is disabled at the system level.
-        reduceMotion: ReduceMotion.Never,
-      });
-    }
-  }, [clockMs, isPlaying, positionSec, speed]);
+  const clockMs = usePositionClock();
 
   // The row lets go all at once: the latest word end in the line.
   const lineEndMs = words.reduce((latest, word, index) => {

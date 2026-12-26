@@ -18,6 +18,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { COVER, songCoverUrl } from '@/api/data';
 import { Grabber, SheetModal } from '@/components/SheetModal';
 import { useT } from '@/i18n';
+import { stationOf } from '@/lib/stationLook';
 import { albumHref } from '@/lib/albumHref';
 import { artistTargets } from '@/lib/artistNav';
 import { qualityLabel, sampleLabel, transcodeTarget } from '@/lib/audioQuality';
@@ -187,7 +188,8 @@ export function SongInfoSheet() {
     add(t('Channels'), song.channelCount);
     add(t('Size'), song.dlBytes ? formatBytes(song.dlBytes) : undefined);
     add(t('Comment'), song.comment);
-    add(t('BPM'), song.bpm);
+    // Servers send 0 for a song with no tag.
+    add(t('BPM'), song.bpm || undefined);
     // Spelled out here, unlike the badge in the lists: this is the one place
     // "clean" is worth saying, since a censored edit is a fact about the file and
     // a row that shows nothing cannot tell it from an untagged one.
@@ -250,7 +252,7 @@ export function SongInfoSheet() {
                     accessibilityRole="button"
                     accessibilityLabel={t('Cover art')}
                   >
-                    <Cover uri={songCoverUrl(song, COVER.thumb)} size={48} />
+                    <Cover uri={songCoverUrl(song, COVER.thumb)} size={48} station={stationOf(song)} />
                   </Pressable>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.title} numberOfLines={2}>
@@ -335,7 +337,7 @@ const styles = themed((colors) => ({
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHighlight,
   },
-  chipText: { color: colors.textSecondary, fontSize: fontSize.xs },
+  chipText: { color: colors.text, fontSize: fontSize.xs },
   empty: {
     color: colors.textMuted,
     fontSize: fontSize.sm,

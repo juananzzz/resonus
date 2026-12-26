@@ -19,12 +19,15 @@ import {
   type SubsonicAuth,
 } from '@/api/backend';
 import { renewedCredentials } from '@/lib/renewCredentials';
+import { accountChanged, isActiveProfile, same, sameSource } from '@/lib/profileIdentity';
 import { primaryUrl } from '@/lib/serverUrls';
 import { bump, timed } from '@/lib/perfLog';
-import { clearLocalCatalog, folderSetKey } from '@/lib/localLibrary';
+import { clearLocalCatalog } from '@/lib/localLibrary';
 import { deleteProfileData } from '@/lib/profileData';
 import { avatarKey, useAvatars } from './avatars';
+import { settleUndo } from './toast';
 import { setOfflineMode } from '@/api/netGate';
+import { resolveServerUrl } from '@/api/serverAddress';
 import { clearProfileCache, queryClient } from '@/lib/query';
 import { deleteItem, getItem, setItem } from '@/lib/storage';
 
@@ -71,38 +74,6 @@ function withUrls(a: SubsonicAuth): SubsonicAuth {
   return { ...a, urls: [a.serverUrl] };
 }
 
-/** Is this the account currently signed in? Compared the same way profiles
- *  are, so an alternative URL of the same account still counts as itself. */
-function sameAccount(auth: SubsonicAuth | null, profile: ServerProfile): boolean {
-  if (!auth) return false;
-  return same({ ...auth, _type: 'server' }, profile);
-}
-
-function same(a: Profile, b: Profile): boolean {
-  if (a._type === 'offline' && b._type === 'offline') {
-    return a.name === b.name;
-  }
-  if (a._type === 'server' && b._type === 'server') {
-    if (a.username !== b.username) return false;
-    if (primaryUrl(a) === primaryUrl(b)) return true;
-    // Signing in again through an alternative URL of the same account (the
-    // remote one while away from home, say) is the SAME profile. Matching only
-    // by primary URL forked a duplicate whose scope id is different, so its
-    // settings, pins and covers all looked wiped.
-    const au = a.urls ?? [a.serverUrl];
-    const bu = b.urls ?? [b.serverUrl];
-    return au.some((u) => bu.includes(u));
-  }
-  return false;
-}
-
-function sameSource(a: OfflineSource, b: OfflineSource): boolean {
-  if (a.mode === 'folder' && b.mode === 'folder') {
-    return folderSetKey(a.uris) === folderSetKey(b.uris);
-  }
-  return a.mode === b.mode;
-}
-
 /** The local profile's stored name when no folder names it. Never shown (the
  *  list says "Local profile"), but it is what `same` compares, so profiles
  *  saved under the old Spanish name are renamed when they are read. */
@@ -121,23 +92,70 @@ function offlineLabel(source: OfflineSource): string {
 }
 
 /**
- * Persists a change to the ACTIVE profile: updates `auth`, its entry in
- * `profiles` (via `patch`), and both storage keys. Shared by
- * URL actions, which always operate on the active profile.
+ * Persists a change to the account `of`: its entry in `profiles` and, while it
+ * is still the one signed in, `auth`. Most of these ask the server something
+ * first, and the profile may have been switched by the time it answers: the
+ * change then goes to the profile it was made for and the session is left
+ * alone. Returns whether it is the session's.
  */
-async function persistActive(
+async function persistAccount(
   get: () => AuthState,
   set: (partial: Partial<AuthState>) => void,
-  auth: SubsonicAuth,
-  patch: (p: ServerProfile) => ServerProfile,
+  of: SubsonicAuth,
+  change: (a: SubsonicAuth) => Partial<SubsonicAuth>,
+): Promise<boolean> {
+  const { auth, profiles: before } = get();
+  const next = accountChanged(auth, before, of, change);
+  if (next.auth !== auth) await setItem(ACTIVE_KEY, JSON.stringify(next.auth));
+  await setItem(PROFILES_KEY, JSON.stringify(next.profiles));
+  set(next.auth !== auth ? next : { profiles: next.profiles });
+  return next.auth !== auth;
+}
+
+/** The new credentials of `current`, once the server has taken `password`. */
+async function savePasswordOf(
+  get: () => AuthState,
+  set: (partial: Partial<AuthState>) => void,
+  current: SubsonicAuth,
+  password: string,
 ): Promise<void> {
-  const asProfile: ServerProfile = { ...auth, _type: 'server' };
-  const profiles = get().profiles.map((p) =>
-    p._type === 'server' && same(p, asProfile) ? patch(p) : p,
+  // Until now the only way to a new password was through the sign-in screen,
+  // which keeps a known profile's addresses and name but has to be reached by
+  // leaving the profile first, and nothing said so: people concluded they had
+  // to delete it and lose its downloads and history (#380).
+  //
+  // The credentials are made the way a sign-in makes them, for this server
+  // and this user, so every form a profile can hold is renewed at once: the
+  // token and salt, the cleartext a proxy or Ampache needs, the native
+  // Navidrome password, Jellyfin's session. Only those change. Its addresses,
+  // the one in use and the name its data is filed under stay as they were,
+  // which is what keeps the downloads, settings and queue its own.
+  const fresh = await makeAuth(
+    current.serverUrl,
+    current.username,
+    password,
+    current.serverType,
+    current.plainAuth,
+    false,
+    current.jfDeviceId,
   );
-  await setItem(ACTIVE_KEY, JSON.stringify(auth));
-  await setItem(PROFILES_KEY, JSON.stringify(profiles));
-  set({ auth, profiles });
+  const credentials = renewedCredentials(current, fresh, password);
+  // Refused or unreachable, this throws and nothing has been written: the
+  // profile keeps the password it had, right or wrong.
+  await ping({ ...current, ...credentials });
+  const active = await persistAccount(get, set, current, (a) => ({
+    ...credentials,
+    scopeUrl: primaryUrl(a),
+  }));
+  if (!active) return;
+  // What waited offline for a password that works goes up now, as after a
+  // sign-in. Best-effort: the password is saved either way.
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    await require('@/api/data').flushOfflineQueue(get().auth);
+  } catch {
+    // Sent again on the next occasion.
+  }
 }
 
 interface AuthState {
@@ -209,8 +227,9 @@ interface AuthState {
    * while keeping the session. `auto` = the app decided because server is down.
    */
   goOffline: (auto: boolean) => Promise<void>;
-  /** Goes back online on the same account (instant, no re-login). */
-  goOnline: () => Promise<void>;
+  /** Goes back online on the same account (instant, no re-login), through
+   *  `url` when it is another of its addresses that answers now. */
+  goOnline: (url?: string) => Promise<void>;
   setOfflineSource: (source: OfflineSource | null) => Promise<void>;
   /** Changes which folders the local profile reads, keeping everything else it
    *  has. Not `setOfflineSource`: that one is for choosing a source from
@@ -293,7 +312,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   login: async (serverUrl, username, password, serverType, plainAuth, apiKey) => {
-    const base = await makeAuth(serverUrl, username, password, serverType, plainAuth, apiKey);
+    await settleUndo();
+    const base = await makeAuth(
+      await resolveServerUrl(serverUrl),
+      username,
+      password,
+      serverType,
+      plainAuth,
+      apiKey,
+    );
     const auth: ServerProfile = {
       ...base,
       // Born with its URL as the only candidate; more are added from Settings › Network.
@@ -338,6 +365,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   switchProfile: async (profile) => {
+    // A removal still waiting behind its «Undo» is for the server being left.
+    await settleUndo();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     await require('./player').usePlayerStore.getState().reset(true);
     // The recents are not wiped on the way out any more: they are the leaving
@@ -403,7 +432,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   removeProfile: async (profile) => {
     // Signed into the one being removed: leave it first, or its music would be
     // deleted from under a session still playing it.
-    if (profile._type === 'server' && sameAccount(get().auth, profile)) {
+    if (isActiveProfile(profile, get())) {
       await get().logout();
     }
     const profiles = get().profiles.filter((p) => !same(p, profile));
@@ -420,8 +449,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!current || current.serverUrl === url) return;
     const urls = current.urls ?? [current.serverUrl];
     if (!urls.includes(url)) return; // not a candidate URL for this profile
-    const auth: SubsonicAuth = { ...current, serverUrl: url };
-    await persistActive(get, set, auth, (p) => ({ ...p, serverUrl: url }));
+    await persistAccount(get, set, current, () => ({ serverUrl: url }));
     // Refreshes the library against the new URL. It's the same account, so we
     // don't clear the cache like when switching profiles (that would flicker); we
     // just mark everything stale so visible data is re-fetched from the active
@@ -438,24 +466,25 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   addServerUrl: async (url) => {
     const current = get().auth;
     if (!current) return 'unreachable';
-    const norm = normalizeUrl(url);
+    const norm = await resolveServerUrl(url);
     const urls = current.urls ?? [current.serverUrl];
     if (urls.includes(norm)) return 'duplicate';
     // Must respond with current credentials: this confirms it's the same
     // server/account and not a random URL.
     if (!(await reachable(current, norm))) return 'unreachable';
-    const next = [...urls, norm]; // insertion order; nothing about it is special
     // We do NOT touch `autoUrl`: automatic switching is turned on manually by
     // the user if they want it (adding a URL should not activate anything).
-    const auth: SubsonicAuth = { ...current, urls: next };
-    await persistActive(get, set, auth, (p) => ({ ...p, urls: next }));
+    await persistAccount(get, set, current, (a) => ({
+      // Insertion order; nothing about it is special.
+      urls: [...new Set([...(a.urls ?? [a.serverUrl]), norm])],
+    }));
     return 'ok';
   },
 
   editServerUrl: async (url, next) => {
     const current = get().auth;
     if (!current) return 'unreachable';
-    const norm = normalizeUrl(next);
+    const norm = await resolveServerUrl(next);
     const urls = current.urls ?? [current.serverUrl];
     if (!urls.includes(url)) return 'unreachable';
     if (norm === url) return 'ok';
@@ -463,17 +492,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Same check the address had to pass when it was added: it must answer with
     // this account, or a typo would leave the profile pointing nowhere.
     if (!(await reachable(current, norm))) return 'unreachable';
-    const nextUrls = urls.map((u) => (u === url ? norm : u));
-    const wasActive = current.serverUrl === url;
-    const serverUrl = wasActive ? norm : current.serverUrl;
     // The name this profile is filed under is written down before the address
     // it was taken from can change, so its settings, downloads and queue are
     // still its own afterwards. Idempotent: it only ever takes the value it
     // already had.
-    const scopeUrl = primaryUrl(current);
-    const auth: SubsonicAuth = { ...current, urls: nextUrls, serverUrl, scopeUrl };
-    await persistActive(get, set, auth, (p) => ({ ...p, urls: nextUrls, serverUrl, scopeUrl }));
-    if (wasActive) {
+    const wasActive = get().auth?.serverUrl === url;
+    const active = await persistAccount(get, set, current, (a) => ({
+      urls: (a.urls ?? [a.serverUrl]).map((u) => (u === url ? norm : u)),
+      serverUrl: a.serverUrl === url ? norm : a.serverUrl,
+      scopeUrl: primaryUrl(a),
+    }));
+    if (active && wasActive) {
       void queryClient.invalidateQueries();
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       require('./player').usePlayerStore.getState().reloadCurrent();
@@ -492,8 +521,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Same as when editing: the profile keeps the name it already had, whether
     // or not the address it came from is still in the list.
     const scopeUrl = primaryUrl(current);
-    const auth: SubsonicAuth = { ...current, urls, serverUrl, scopeUrl };
-    await persistActive(get, set, auth, (p) => ({ ...p, urls, serverUrl, scopeUrl }));
+    await persistAccount(get, set, current, () => ({ urls, serverUrl, scopeUrl }));
     if (wasActive) {
       void queryClient.invalidateQueries();
       // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -504,8 +532,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   setAutoUrl: async (value) => {
     const current = get().auth;
     if (!current) return;
-    const auth: SubsonicAuth = { ...current, autoUrl: value };
-    await persistActive(get, set, auth, (p) => ({ ...p, autoUrl: value }));
+    await persistAccount(get, set, current, () => ({ autoUrl: value }));
   },
 
   changePassword: async (currentPassword, next) => {
@@ -515,47 +542,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Changed on the server: from here the old password no longer works, so
     // a save that fails (the network went in between) says so rather than
     // leaving the profile on a password that is gone.
-    await get().savePassword(next);
+    await savePasswordOf(get, set, auth, next);
   },
 
   savePassword: async (password) => {
     const current = get().auth;
-    if (!current) return;
-    // Until now the only way to a new password was through the sign-in screen,
-    // which keeps a known profile's addresses and name but has to be reached by
-    // leaving the profile first, and nothing said so: people concluded they had
-    // to delete it and lose its downloads and history (#380).
-    //
-    // The credentials are made the way a sign-in makes them, for this server
-    // and this user, so every form a profile can hold is renewed at once: the
-    // token and salt, the cleartext a proxy or Ampache needs, the native
-    // Navidrome password, Jellyfin's session. Only those change. Its addresses,
-    // the one in use and the name its data is filed under stay as they were,
-    // which is what keeps the downloads, settings and queue its own.
-    const fresh = await makeAuth(
-      current.serverUrl,
-      current.username,
-      password,
-      current.serverType,
-      current.plainAuth,
-      false,
-      current.jfDeviceId,
-    );
-    const credentials = renewedCredentials(current, fresh, password);
-    const scopeUrl = primaryUrl(current);
-    const auth: SubsonicAuth = { ...current, ...credentials, scopeUrl };
-    // Refused or unreachable, this throws and nothing has been written: the
-    // profile keeps the password it had, right or wrong.
-    await ping(auth);
-    await persistActive(get, set, auth, (p) => ({ ...p, ...credentials, scopeUrl }));
-    // What waited offline for a password that works goes up now, as after a
-    // sign-in. Best-effort: the password is saved either way.
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      await require('@/api/data').flushOfflineQueue(auth);
-    } catch {
-      // Sent again on the next occasion.
-    }
+    if (current) await savePasswordOf(get, set, current, password);
   },
 
   saveNativePassword: async (password) => {
@@ -610,12 +602,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     void queryClient.invalidateQueries();
   },
 
-  goOnline: async () => {
+  goOnline: async (url) => {
     bump('offline · came back');
     // Instant return to the same account (auth intact). Playback is not
     // touched; views recalculate against the server when cache is cleared.
-    const current = get().auth;
+    let current = get().auth;
     if (!get().offline || !current) return;
+    // Before anything is sent: what waited offline would go up to the address
+    // that no longer answers.
+    const moved = !!url && url !== current.serverUrl && !!current.urls?.includes(url);
+    if (moved) {
+      if (!(await persistAccount(get, set, current, () => ({ serverUrl: url })))) return;
+      current = get().auth ?? current;
+    }
     await deleteItem(OFFLINE_KEY);
     await deleteItem(OFFLINE_AUTO_KEY);
     // See goOffline: selective invalidation instead of `clear()`, to avoid
@@ -625,13 +624,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // for is precisely to make them. Coming back online is already decided by
     // the time we are here, so nothing is lost by saying so first.
     set({ offline: false, autoOffline: false });
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    if (moved) require('./player').usePlayerStore.getState().reloadCurrent();
     // Best-effort; failed items are kept for the next reconnection.
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      await require('@/api/data').flushOfflineQueue(current);
-    } catch {
-      // Does not block the online transition.
-    }
+    let sent = false;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const flush = (require('@/api/data').flushOfflineQueue(current) as Promise<void>)
+      .catch(() => {})
+      .then(() => {
+        sent = true;
+      });
+    // First, so the screens don't show what was changed offline undone. Not for
+    // long, though: an evening's listens go up one by one, and the whole app
+    // stayed as it was offline until the last of them.
+    await Promise.race([flush, new Promise((resolve) => setTimeout(resolve, 3000))]);
+    void queryClient.invalidateQueries();
+    if (sent) return;
+    await flush;
     void queryClient.invalidateQueries();
   },
 
@@ -710,6 +719,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    await settleUndo();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     await require('./player').usePlayerStore.getState().reset(true);
     await deleteItem(ACTIVE_KEY);

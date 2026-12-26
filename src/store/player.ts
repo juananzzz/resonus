@@ -12,6 +12,7 @@
  * One MediaSession on purpose: Android Auto needs it (see `modules/car-auto`),
  * and it uses its own `JsProxyPlayer`, not this player.
  */
+import { followsOnAlbum } from '@/lib/albumOrder';
 import { artworkNetworkAllowed } from '@/lib/artworkMotionPolicy';
 import {
   AudioModule,
@@ -53,6 +54,7 @@ import { CLIENT_NAME, streamReachable } from '@/api/subsonic';
 // filter and asks each library for its share (the rest of the mix cannot be
 // filtered, see `radioCandidates`), and `coverArtUrl` hands back the file on
 // disk when the album is downloaded instead of an address on the server.
+import { stationArtUrl } from '@/lib/stationArtFile';
 import { CACHED_COVER, COVER, coverArtUrl, getRandomSongs } from '@/api/data';
 import { prefetchLyrics } from '@/hooks/useLyrics';
 import {
@@ -86,7 +88,9 @@ import {
   queueKeyFor,
   removeFrom,
   restoreRemoved,
+  resumableAt,
   shuffleOn,
+  songOver,
   unshuffled,
   type RepeatMode,
 } from '@/lib/queue';
@@ -596,10 +600,12 @@ async function ensureTranscodeOffsetSupport(): Promise<boolean> {
   if (transcodeOffsetAsking) return transcodeOffsetAsking;
   const auth = useAuthStore.getState().auth;
   if (!auth) return false; // no session yet: don't cache, re-check later
-  transcodeOffsetAsking = (async () => {
+  const ask = async (): Promise<boolean> => {
     try {
-      transcodeOffsetSupported = await supportsTranscodeOffset(auth);
-      return transcodeOffsetSupported;
+      const supported = await supportsTranscodeOffset(auth);
+      // Another profile came in meanwhile: this is not its server's answer.
+      if (transcodeOffsetAsking === asking) transcodeOffsetSupported = supported;
+      return supported;
     } catch {
       // Transient network failure: do NOT cache as "not supported", or a single
       // hiccup would leave all seeks in native mode (restart) for the rest of the
@@ -609,10 +615,12 @@ async function ensureTranscodeOffsetSupport(): Promise<boolean> {
       // Only the answer is kept, never the asking: a failure that cached itself
       // here would be the same hiccup lasting the whole session by another
       // route.
-      transcodeOffsetAsking = null;
+      if (transcodeOffsetAsking === asking) transcodeOffsetAsking = null;
     }
-  })();
-  return transcodeOffsetAsking;
+  };
+  const asking = ask();
+  transcodeOffsetAsking = asking;
+  return asking;
 }
 
 /**
@@ -688,7 +696,9 @@ export function artworkUrlFor(song: Song): string | undefined {
   const url = coverArtUrl(song.coverArt ?? (song.url ? undefined : song.albumId), COVER.card);
   // Offline, a cover only in the image cache is no address at all, and the
   // media session throws on what it cannot parse as a URL.
-  return url?.startsWith(CACHED_COVER) ? undefined : url;
+  if (url && !url.startsWith(CACHED_COVER)) return url;
+  // A station with no logo: the drawing the app shows for it.
+  return stationArtUrl(song);
 }
 
 /** How many tracks behind the current one get their covers warmed this way. */
@@ -1411,23 +1421,28 @@ let playbackReportAsking: Promise<boolean> | null = null;
 async function ensurePlaybackReportSupport(auth: SubsonicAuth): Promise<boolean> {
   if (playbackReportSupported != null) return playbackReportSupported;
   if (playbackReportAsking) return playbackReportAsking;
-  playbackReportAsking = (async () => {
+  const ask = async (): Promise<boolean> => {
     try {
-      playbackReportSupported = await supportsPlaybackReport(auth);
-      return playbackReportSupported;
+      const supported = await supportsPlaybackReport(auth);
+      if (playbackReportAsking === asking) playbackReportSupported = supported;
+      return supported;
     } catch (e) {
       // A server that refuses the question has answered it: an old Subsonic
       // doesn't know the method, and remembering that keeps every pause from
       // asking again. A network failure is not an answer, and caching it would
       // leave the whole session on the announcement over one hiccup, so that one
       // is asked again on the next change.
-      if (e instanceof SubsonicRequestError && !e.network) playbackReportSupported = false;
+      if (e instanceof SubsonicRequestError && !e.network && playbackReportAsking === asking) {
+        playbackReportSupported = false;
+      }
       return false;
     } finally {
-      playbackReportAsking = null;
+      if (playbackReportAsking === asking) playbackReportAsking = null;
     }
-  })();
-  return playbackReportAsking;
+  };
+  const asking = ask();
+  playbackReportAsking = asking;
+  return asking;
 }
 
 /**
@@ -1921,7 +1936,23 @@ function artistOfQueue(sourceHref: string | null): string | null {
  * in that time. Pulling the whole discography at once is dozens of requests for
  * someone who may well stop after the popular tracks (#50).
  */
-async function extendWithArtistCatalog(auth: SubsonicAuth, artistId: string, href: string) {
+function extendWithArtistCatalog(auth: SubsonicAuth, artistId: string, href: string, tail: string) {
+  // Two skips in a row near the end ask twice: the second one, finding the
+  // album just added by the first, moved on and dropped the album after it.
+  if (artistRound?.tail === tail && artistRound.href === href) return artistRound.done;
+  const round = { tail, href, done: addNextAlbum(auth, artistId, href) };
+  artistRound = round;
+  const over = () => {
+    if (artistRound === round) artistRound = null;
+  };
+  round.done.then(over, over);
+  return round.done;
+}
+
+/** The round of an artist's catalogue under way, by the queue's tail it was asked for. */
+let artistRound: { tail: string; href: string; done: Promise<boolean> } | null = null;
+
+async function addNextAlbum(auth: SubsonicAuth, artistId: string, href: string): Promise<boolean> {
   if (artistFill?.href !== href) {
     const { albums } = await getArtist(auth, artistId);
     // Oldest first, like "Play discography": once the popular tracks are done,
@@ -2034,9 +2065,9 @@ async function maybeQueueAutoplay() {
     }
   }
   const artistId = radioMode ? null : artistOfQueue(sourceHref);
-  if (artistId) {
+  if (artistId && tail) {
     try {
-      if (await extendWithArtistCatalog(auth, artistId, sourceHref!)) return;
+      if (await extendWithArtistCatalog(auth, artistId, sourceHref!, tail.id)) return;
     } catch {
       // The catalogue is unreachable; the mix below is still worth a try.
     }
@@ -2159,12 +2190,33 @@ function nextIndex(_manual: boolean): number | null {
 let queuedNext: { index: number; id: string } | null = null;
 
 /**
+ * The song the player stopped at the end of, or null. A source queued behind a
+ * finished one is not queued: the player takes it as the one to play now. With
+ * a new list on its way in, that was its second song, so whatever was played
+ * after a queue ran out skipped its first.
+ */
+let endedOn: string | null = null;
+
+/**
  * Point of entry for every source change. `replace()` installs a new media
  * source and drops whatever was queued behind it, so the memo can't outlive it.
  */
 function replaceSource(p: AudioPlayer, source: AudioSource) {
   queuedNext = null;
+  endedOn = null;
   p.replace(source);
+}
+
+/**
+ * Is what comes next the following track of the same record? Those are never
+ * crossfaded: a live album or a mix already runs from one into the other.
+ */
+function nextFollowsOnAlbum(): boolean {
+  const { queue, index } = usePlayerStore.getState();
+  const ni = nextIndex(false);
+  const current = queue[index];
+  const next = ni == null ? undefined : queue[ni];
+  return !!current && !!next && followsOnAlbum(current, next);
 }
 
 /**
@@ -2178,7 +2230,7 @@ function gaplessReady(): boolean {
   const settings = useSettings.getState();
   // Crossfade drives the advance itself, starting the next track early on the
   // reserve player. Both cannot own the change.
-  if (settings.crossfadeSec > 0) return false;
+  if (settings.crossfadeSec > 0 && !nextFollowsOnAlbum()) return false;
   if (remoteKind()) return false;
   const st = usePlayerStore.getState();
   // 'one' repeats through the native `loop`, and "stop at end of song" needs
@@ -2234,6 +2286,8 @@ function scheduleNextSource(force = false) {
   }
   const p = activePlayer();
   if (!p) return;
+  // Songs added behind the one that ended are fine, and carry on by themselves.
+  if (endedOn && (queueTakesOver || endedOn !== currentSong(st)?.id)) return;
   // Repeating one song is the native `loop`, which a source holding only part
   // of the song cannot do (see `applyLoop`). What comes after that source is
   // the same song from the beginning: queued here, the player joins them by
@@ -2665,7 +2719,7 @@ function maybeStartCrossfade(status: AudioStatus) {
   const ni = nextIndex(false);
   if (ni == null) return;
   const next = st.queue[ni];
-  if (!next || next.url) return;
+  if (!next || next.url || followsOnAlbum(current, next)) return;
   startCrossfade(ni, Math.min(fadeSec, remaining));
 }
 
@@ -3356,6 +3410,8 @@ function onStatus(status: AudioStatus, live = false) {
   }
   // Sound: whatever it took, this track is not the failing one any more.
   if (status.playing) playerFailed = false;
+  if (status.didJustFinish) endedOn = currentSong(prev)?.id ?? null;
+  else if (status.playing) endedOn = null;
   if (status.playing && errorTrackId) {
     errorTrackId = null;
     errorAttempts = 0;
@@ -3545,10 +3601,12 @@ let queueTakesOver = false;
  * header being right and its link stale.
  */
 export function remapQueueIds(f: Remap) {
-  const { queue, radioSeed } = usePlayerStore.getState();
+  const { queue, originalQueue, radioSeed } = usePlayerStore.getState();
   if (queue.length === 0 && !radioSeed) return;
   usePlayerStore.setState({
     queue: queue.map((s) => remapSong(s, f)),
+    // Or turning shuffle off would not find a song of it in the queue.
+    originalQueue: originalQueue?.map((s) => remapSong(s, f)) ?? null,
     radioSeed: radioSeed ? remapSong(radioSeed, f) : radioSeed,
   });
   saveQueueLocal(true);
@@ -3689,7 +3747,12 @@ async function adoptNewerServerQueue(): Promise<void> {
   lastAdoptCheck = Date.now();
   let saved;
   try {
-    saved = await getPlayQueue(auth);
+    // Home's "Left on" card has often just asked for the same one.
+    saved = await queryClient.fetchQuery({
+      queryKey: ['leftQueue'],
+      queryFn: () => getPlayQueue(auth),
+      staleTime: 10_000,
+    });
   } catch {
     return;
   }
@@ -4460,11 +4523,22 @@ async function applySavedQueue(
 ): Promise<boolean> {
   const songs = payload.queue;
   if (songs.length === 0) return false;
-  const index = Math.min(Math.max(0, payload.index ?? 0), songs.length - 1);
+  const stoppedAt = Math.min(Math.max(0, payload.index ?? 0), songs.length - 1);
+  let index = stoppedAt;
+  if (useAuthStore.getState().offline) {
+    const at = resumableAt(songs, stoppedAt, playableOffline);
+    // Asked for by hand, the queue on screen and what it plays stay as they are.
+    if (at === -1 && !yieldToPlaying) {
+      useToast.getState().show(tg('Nothing here is downloaded'));
+      return false;
+    }
+    if (at !== -1) index = at;
+  }
   // An episode's own record is newer: the queue is rewritten far less often.
   const positionSec =
     (await storedEpisodeResume(songs[index])) ??
-    (typeof payload.positionSec === 'number' && Number.isFinite(payload.positionSec)
+    // The second is the song's it stopped at, not that of one played instead.
+    (index === stoppedAt && typeof payload.positionSec === 'number' && Number.isFinite(payload.positionSec)
       ? Math.max(0, payload.positionSec)
       : 0);
   // A queue that started during the lookup above owns the player now: what was
@@ -4475,9 +4549,16 @@ async function applySavedQueue(
     if (here.length > 0 && here !== songs) return true;
   }
   attachAppState();
+  // What the queue it replaces had asked for or put next is not this one's.
+  autoplayFetchedFor = null;
+  autoplayRound = null;
+  artistFill = null;
+  resetWarmed();
   usePlayerStore.setState({
     queue: songs,
     index,
+    queuedCount: 0,
+    originalQueue: null,
     positionSec,
     durationSec: songs[index]?.duration ?? 0,
     isPlaying: false,
@@ -4503,11 +4584,23 @@ async function applySavedQueue(
       : {}),
   });
   // Load the track (without playing) and leave the position ready.
-  await loadIndex(index, false);
+  const loaded = await loadIndex(index, false);
   // A tap that landed while this was loading owns the player now. What is left
   // here belongs to the queue being restored, and running it against another
   // one would drop somebody else's song at the position this one was left at.
   if (usePlayerStore.getState().queue !== songs) return true;
+  if (!loaded) {
+    // What the player still holds is another queue's song: Play loads this one
+    // instead of sounding that (#420).
+    try {
+      activePlayer()?.pause();
+    } catch {
+      // ignore
+    }
+    playerFailed = true;
+    usePlayerStore.setState({ positionSec, isPlaying: false });
+    return true;
+  }
   if (positionSec > 0) seekActive(positionSec);
   usePlayerStore.setState({ positionSec, isPlaying: false });
   return true;
@@ -4521,6 +4614,7 @@ function resumeLater(from: PlayerState): () => Promise<void> {
     positionSec,
     queuedCount,
     originalQueue,
+    queueDealt,
     shuffle,
     source,
     sourceHref,
@@ -4539,6 +4633,7 @@ function resumeLater(from: PlayerState): () => Promise<void> {
       isPlaying: false,
       queuedCount,
       originalQueue,
+      queueDealt,
       shuffle,
       source,
       sourceHref,
@@ -4580,6 +4675,30 @@ export const jamDeck = {
   async load(songs: Song[], playing: boolean, source: string): Promise<boolean> {
     usePlayerStore.setState({ queue: songs, index: 0, queuedCount: 0, source, sourceHref: null });
     return loadIndex(0, playing);
+  },
+
+  /** Stops for good, and leaves on screen what there was: a queue empty even
+   *  for a moment closes the player. */
+  unload() {
+    const { queue, index, source, positionSec, durationSec } = usePlayerStore.getState();
+    void usePlayerStore.getState().reset(); // done in one go, nothing to wait for
+    attachAppState();
+    usePlayerStore.setState({ queue, index, source, positionSec, durationSec });
+  },
+
+  /** On screen only: nothing is loaded, so nothing is asked of the server. */
+  show(songs: Song[], positionSec: number, source: string) {
+    usePlayerStore.setState({
+      queue: songs,
+      index: 0,
+      queuedCount: 0,
+      source,
+      sourceHref: null,
+      positionSec,
+      durationSec: songs[0]?.duration ?? 0,
+      isPlaying: false,
+      isBuffering: false,
+    });
   },
 
   /** To the millisecond, straight from the player; null while it has no answer. */
@@ -4912,6 +5031,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     stopBgRetry();
     gaveUp = null;
     endBootQuiet(true);
+    // The queue ran out: on to whatever was added since, or the song again.
+    if (songOver(get())) {
+      void loadIndex(nextIndex(false) ?? get().index, true);
+      return;
+    }
     if (remoteKind()) {
       if (get().isPlaying) {
         remotePause();
@@ -5132,7 +5256,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     }
     set(next);
     if (removal.wasCurrent) {
-      await loadIndex(next.index, get().isPlaying);
+      // Nothing came after it: the one before is left ready, not played again.
+      const more = index < next.queue.length;
+      // Loading does not stop a player that is already running.
+      if (!more && !remoteKind()) activePlayer()?.pause();
+      await loadIndex(next.index, get().isPlaying && more);
       scheduleSync();
       return undefined;
     }
@@ -5396,6 +5524,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     // on. Only once it came in — the archive keeps what the device really has.
     if (applied && usePlayerStore.getState().queue === saved.queue) {
       useSavedQueues.getState().adoptLive(saved);
+      // Offline it may have come back on another song: its entry goes there too,
+      // or the next opening would take the two for different queues.
+      if (get().index !== saved.index) useSavedQueues.getState().updateLive(payloadOf(get(), Date.now()));
     }
     return applied;
   },
@@ -5431,6 +5562,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       //  and the entry that was live before would follow it instead.
       if (archive.entries.some((e) => e.id === which.id)) archive.markLive(which.id);
       else void archive.adoptLive(payload);
+      if (get().index !== payload.index) archive.updateLive(payloadOf(get(), Date.now()));
     }
     queueTakesOver = false;
     return applied;

@@ -10,11 +10,11 @@ import { useMemo, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { localInfo } from '@/api/data';
-import { getScanStatus } from '@/api/backend';
 import { serverVersion } from '@/api/subsonic';
 import Icon from '@/components/Icon';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { ProfileSwitcherSheet } from '@/components/ProfileSwitcherSheet';
+import { useServerSongs } from '@/hooks/useServerSongs';
 import { useT } from '@/i18n';
 import { formatCount } from '@/lib/format';
 import { serverName } from '@/lib/serverLogo';
@@ -45,17 +45,13 @@ export function ProfileCard() {
   const files = useDownloads((s) => s.files);
   const downloaded = useMemo(() => countSongs(files), [files]);
 
-  const { data: scan } = useQuery({
-    queryKey: ['scanStatus'],
-    queryFn: () => getScanStatus(auth!),
-    enabled: !!auth && !offline,
-  });
+  const server = useServerSongs(!offline);
   const { data: info } = useQuery({
     queryKey: ['localInfo'],
     queryFn: () => localInfo(),
     enabled: local,
   });
-  const songs = local ? info?.songs : scan?.count;
+  const songs = local ? info?.songs : server.songs;
 
   const name = local ? t('Local profile') : (auth?.username ?? '—');
   const version = auth && auth.serverType === 'navidrome' ? serverVersion(auth) : undefined;
@@ -129,7 +125,7 @@ export function ProfileCard() {
           onPress={() => switcher.current()}
         >
           <Icon name="swap-horizontal" size={18} color={colors.text} />
-          <Text style={styles.actionText}>{t('Switch profile')}</Text>
+          <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t('Switch profile')}</Text>
         </Pressable>
         {auth && (serverOffline || hasDownloads) ? (
           <Pressable
@@ -146,7 +142,7 @@ export function ProfileCard() {
             }}
           >
             <Icon name={serverOffline ? 'cloud-outline' : 'cloud-offline-outline'} size={18} color={colors.text} />
-            <Text style={styles.actionText}>{serverOffline ? t('Go online') : t('Go offline')}</Text>
+            <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{serverOffline ? t('Go online') : t('Go offline')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -192,6 +188,7 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
-  actionText: { color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
+  actionText: { flexShrink: 1, color: colors.text, fontSize: fontSize.sm, fontWeight: '500' },
 }));

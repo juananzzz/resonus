@@ -13,7 +13,7 @@ import {
 
 import { type Genre } from '@/api/backend';
 import { getGenres } from '@/api/data';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState, emptyListStyle } from '@/components/EmptyState';
 import { GenreCard } from '@/components/GenreCard';
 import { GenreGridSkeleton } from '@/components/GenreGridSkeleton';
 import { Message } from '@/components/Message';
@@ -29,6 +29,7 @@ import {
   tracking,
 } from '@/theme';
 import { listPerf } from '@/lib/listPerf';
+import { matches } from '@/lib/librarySort';
 import { BackChevron } from '@/components/BackChevron';
 import { BrowseFrame, useSearchBox, type BrowserProps } from '@/components/BrowseFrame';
 import { SearchBox } from '@/components/SearchBox';
@@ -71,11 +72,10 @@ export function GenresBrowser({ embedded, searchOpen }: BrowserProps) {
   // Embedded, whether the box is there is the tab's answer.
   const showSearch = useSearchBox(embedded, searchOpen, () => setQuery(''));
 
+  const all = useMemo(() => [...(data ?? [])].sort((a, b) => a.value.localeCompare(b.value)), [data]);
   const genres = useMemo(() => {
-    const all = [...(data ?? [])].sort((a, b) => a.value.localeCompare(b.value));
-    const q = query.trim().toLowerCase();
-    return q ? all.filter((g) => g.value.toLowerCase().includes(q)) : all;
-  }, [data, query]);
+    return query.trim() ? all.filter((g) => matches(query, g.value)) : all;
+  }, [all, query]);
 
   // Stable, with the cards memoised: a new one per render redrew every card.
   const renderGenre = useCallback(
@@ -113,7 +113,7 @@ export function GenresBrowser({ embedded, searchOpen }: BrowserProps) {
         <View style={styles.skeleton}>
           <GenreGridSkeleton width={cardW} />
         </View>
-      ) : isError ? (
+      ) : isError && !data ? (
         <Message text={t("Couldn't load genres.")} onRetry={() => refetch()} />
       ) : (
         <FlatList
@@ -126,14 +126,22 @@ export function GenresBrowser({ embedded, searchOpen }: BrowserProps) {
           key={columns}
           numColumns={columns}
           columnWrapperStyle={{ gap: spacing.sm }}
-          contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
+          contentContainerStyle={[styles.list, { paddingBottom: bottomPad }, genres.length === 0 && emptyListStyle]}
           renderItem={renderGenre}
           ListEmptyComponent={
-            <EmptyState
-              icon="pricetags-outline"
-              title={t('No genres yet')}
-              subtitle={t("Genres come from your music's tags.")}
-            />
+            query.trim() ? (
+              <EmptyState
+                icon="search-outline"
+                title={t('No results')}
+                subtitle={t('No results for “{q}”', { q: query.trim() })}
+              />
+            ) : (
+              <EmptyState
+                icon="pricetags-outline"
+                title={t('No genres yet')}
+                subtitle={t("Genres come from your music's tags.")}
+              />
+            )
           }
         />
       )}

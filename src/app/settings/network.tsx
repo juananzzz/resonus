@@ -129,7 +129,7 @@ export default function NetworkSettings() {
                       <Text
                         style={
                           health === 'ok'
-                            ? { color: colors.success }
+                            ? { color: colors.accent }
                             : health === 'down'
                               ? { color: colors.danger }
                               : null
@@ -149,6 +149,8 @@ export default function NetworkSettings() {
                 <View style={styles.rowActions}>
                   <Pressable
                     hitSlop={ACTION_SLOP}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Edit server address')}
                     onPress={() => setEditing(url)}
                     style={({ pressed }) => pressed && { opacity: 0.6 }}
                   >
@@ -158,6 +160,8 @@ export default function NetworkSettings() {
                   {urls.length > 1 ? (
                     <Pressable
                       hitSlop={ACTION_SLOP}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('Remove')}
                       onPress={() => void removeServerUrl(url)}
                       style={({ pressed }) => pressed && { opacity: 0.6 }}
                     >

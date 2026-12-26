@@ -4,6 +4,9 @@ import { Pressable, Text, View } from 'react-native';
 
 import { colors, fontSize, radius, spacing, themed, tracking } from '@/theme';
 
+/** For a list with nothing in it: the notice in the middle of the screen, not under the title. */
+export const emptyListStyle = { flexGrow: 1, justifyContent: 'center' } as const;
+
 interface Props {
   icon: keyof typeof Icon.glyphMap;
   title: string;

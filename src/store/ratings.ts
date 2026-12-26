@@ -150,7 +150,7 @@ async function fromSubsonic(auth: SubsonicAuth, kind: 'artist' | 'album'): Promi
 }
 
 async function rated(auth: SubsonicAuth, kind: 'artist' | 'album'): Promise<Record<string, number> | null> {
-  if (auth.serverType === 'navidrome' && (auth.ndPassword ?? auth.password)) {
+  if (auth.serverType === 'navidrome' && (auth.ndPassword || auth.password)) {
     try {
       return await listRated(auth, kind);
     } catch {

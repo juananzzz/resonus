@@ -8,21 +8,22 @@
  * taught what they mean.
  *
  * Only ever one of these on screen at a time (one row of a list is current),
- * so the four looping animations are not a list's worth of work.
+ * so four moving bars are not a list's worth of work.
  */
-import { useEffect } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useLayoutEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
-  cancelAnimation,
+  type SharedValue,
   useAnimatedStyle,
+  useFrameCallback,
+  useReducedMotion,
   useSharedValue,
-  withDelay,
-  withRepeat,
   withTiming,
 } from 'react-native-reanimated';
 
 import { useAccent } from '@/hooks/useAccent';
-import { usePlayerStore } from '@/store/player';
+import { usePlaying } from '@/store/jam';
 import { radius } from '@/theme';
 import { motion } from '@/theme/motion';
 
@@ -37,35 +38,33 @@ const STAGGER = 90;
 /** How low a bar sits when nothing is playing, as a fraction of the height. */
 const REST = 0.22;
 
-function Bar({ index, playing, color }: { index: number; playing: boolean; color: string }) {
-  const height = useSharedValue(REST);
+/**
+ * Twenty steps a second. Drawn on every frame, four thin bars kept the whole
+ * window redrawing at full rate for as long as music played; nobody can tell.
+ */
+const TICK_MS = 50;
 
-  useEffect(() => {
-    cancelAnimation(height);
-    if (!playing) {
-      // Down to the resting height rather than frozen mid-rise: a paused row
-      // showing bars stopped at random heights looks like it is still going.
-      height.value = withTiming(REST, { duration: motion.duration.move });
-      return;
-    }
-    height.value = withDelay(
-      index * STAGGER,
-      withRepeat(
-        withTiming(1, { duration: DURATIONS[index], easing: motion.easing.loop }),
-        -1,
-        true,
-      ),
-    );
-    return () => cancelAnimation(height);
-  }, [playing, index, height]);
-
+function Bar({
+  index,
+  clock,
+  level,
+  color,
+}: {
+  index: number;
+  clock: SharedValue<number>;
+  level: SharedValue<number>;
+  color: string;
+}) {
   /**
    * Scaled rather than resized, and that is not a detail: a height in an
    * animated style is laid out again on every frame, for a row inside a
    * virtualised list, which is exactly the shape of the jank #154 was about. A
    * transform never touches layout.
    */
-  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: height.value }] }));
+  const style = useAnimatedStyle(() => {
+    const wave = 0.5 - 0.5 * Math.cos((Math.PI * (clock.value + index * STAGGER)) / DURATIONS[index]);
+    return { transform: [{ scaleY: REST + (1 - REST) * wave * level.value }] };
+  });
 
   return (
     <Animated.View
@@ -87,7 +86,24 @@ export function PlayingBars({ size = 16, color }: { size?: number; color?: strin
   const accent = useAccent();
   // Subscribed here rather than passed in: the row that draws this is memoised
   // on purpose (#50), and play/pause should repaint four bars, not a list.
-  const playing = usePlayerStore((s) => s.isPlaying);
+  const playing = usePlaying();
+  const still = useReducedMotion();
+  // A screen right under another is not frozen, and its bars went on drawing.
+  const covered = !useIsFocused();
+  const moving = playing && !still && !covered;
+  const clock = useSharedValue(0);
+  const level = useSharedValue(moving ? 1 : 0);
+  const ticker = useFrameCallback(({ timeSinceFirstFrame: ms }) => {
+    if (ms - clock.value >= TICK_MS || ms < clock.value) clock.value = ms;
+  }, false);
+  // Layout, so a frozen screen stops it too.
+  useLayoutEffect(() => {
+    ticker.setActive(moving);
+    // Down to the resting height rather than frozen mid-rise: a paused row
+    // showing bars stopped at random heights looks like it is still going.
+    level.value = withTiming(moving ? 1 : 0, { duration: motion.duration.move });
+    return () => ticker.setActive(false);
+  }, [moving, ticker, level]);
   return (
     <View
       style={{
@@ -99,7 +115,7 @@ export function PlayingBars({ size = 16, color }: { size?: number; color?: strin
       }}
     >
       {DURATIONS.map((_, i) => (
-        <Bar key={i} index={i} playing={playing} color={color ?? accent} />
+        <Bar key={i} index={i} clock={clock} level={level} color={color ?? accent} />
       ))}
     </View>
   );

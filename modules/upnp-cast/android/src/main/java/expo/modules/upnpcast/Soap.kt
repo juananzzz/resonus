@@ -19,8 +19,14 @@ object Soap {
   private val PREFIXED_ERROR_CODE =
     Regex("<(?:[A-Za-z0-9_.-]+:)?errorCode\\b[^>]*>([^<]*)</(?:[A-Za-z0-9_.-]+:)?errorCode>")
 
-  data class Result(val body: String?, val fault: String?) {
+  data class Result(val body: String?, val fault: String?, val failure: String? = null) {
     val ok: Boolean get() = body != null
+
+    /** Why it was not done, for a report: the UPnP code, else what went wrong getting an answer. */
+    val reason: String get() = errorCode ?: failure ?: "no code"
+
+    /** UPnP error 701 "Transition not available": not now, while it is still busy with something. */
+    val busy: Boolean get() = errorCode == "701"
 
     /**
      * Raw UPnP error code from the SOAP fault body, if any.
@@ -84,11 +90,11 @@ object Soap {
           connection.errorStream?.bufferedReader()?.use { it.readText() }
         }.getOrNull()
         Log.w(TAG, "$action refused (${connection.responseCode}): ${fault?.take(FAULT_LOG_CHARS)}")
-        Result(null, fault)
+        Result(null, fault, "HTTP ${connection.responseCode}")
       }
     } catch (e: Exception) {
       Log.w(TAG, "$action failed: ${e.javaClass.simpleName}: ${e.message}")
-      Result(null, null)
+      Result(null, null, e.javaClass.simpleName)
     } finally {
       connection?.disconnect()
     }
@@ -140,6 +146,9 @@ object Soap {
     .replace("&amp;", "&")
 
   const val DEFAULT_TIMEOUT_MS = 5000
+
+  /** Longer than a command's: some renderers open the address before they answer. */
+  const val LOAD_TIMEOUT_MS = 10_000
 
   /** Shorter than a command's: a poll that cannot get through should say so soon. */
   const val POLL_TIMEOUT_MS = 3000

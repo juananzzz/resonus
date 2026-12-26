@@ -19,6 +19,7 @@ import { useMediaMenu } from '@/store/mediaMenu';
 import { DIM_OPACITY, fontSize, spacing, themed, useTheme } from '@/theme';
 import { bump } from '@/lib/perfLog';
 import { Cover } from './Cover';
+import { DownloadSub } from './DownloadSub';
 import { ExplicitBadge, useExplicitBadge } from './ExplicitBadge';
 
 interface Props {
@@ -74,11 +75,13 @@ export function AlbumRow({ album, pinned, sub, dimmed, downloaded }: Props) {
                   <Icon name="pin" size={13} color={accent} />
                 ) : null}
                 <ExplicitBadge status={album.explicitStatus} />
-                {line ? (
-                  <Text style={styles.sub} numberOfLines={1}>
-                    {line}
-                  </Text>
-                ) : null}
+                <DownloadSub groupKey={`album:${album.id}`} style={styles.sub}>
+                  {line ? (
+                    <Text style={styles.sub} numberOfLines={1}>
+                      {line}
+                    </Text>
+                  ) : null}
+                </DownloadSub>
               </View>
             ) : null}
           </View>

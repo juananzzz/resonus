@@ -1,13 +1,14 @@
 /** Settings › Library: scanning and server libraries, or the local profile's music. */
 import Icon from '@/components/Icon';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { localInfo, rescanLocal } from '@/api/data';
-import { getScanStatus, startScan } from '@/api/backend';
+import { startScan } from '@/api/backend';
 import { SettingsScroll, Field, SettingRow, SettingsGroup, SettingsPage, SwitchList, settingsStyles } from '@/components/SettingsUI';
+import { SheetModal } from '@/components/SheetModal';
+import { useServerSongs } from '@/hooks/useServerSongs';
 import { useT } from '@/i18n';
 import { clearTemporaryData } from '@/lib/clearCache';
 import { formatCount, formatDateTime } from '@/lib/format';
@@ -17,7 +18,7 @@ import { useAuthStore } from '@/store/auth';
 import { profileKeyOf, useLibraries } from '@/store/libraries';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { colors, fontSize, radius, SHEET_MAX_WIDTH, spacing, themed, useTheme, tracking } from '@/theme';
+import { colors, fontSize, radius, spacing, themed, useTheme, tracking } from '@/theme';
 
 export default function LibrarySettings() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
@@ -31,7 +32,6 @@ export default function LibrarySettings() {
   const setSource = useAuthStore((s) => s.setOfflineSource);
   const setFolders = useAuthStore((s) => s.setOfflineFolders);
   const toast = useToast((s) => s.show);
-  const insets = useSafeAreaInsets();
   // Server libraries (Navidrome multi-library): one switch per folder.
   const foldersMap = useLibraries((s) => s.folders);
   const disabledMap = useLibraries((s) => s.disabled);
@@ -56,13 +56,12 @@ export default function LibrarySettings() {
   }
 
   const [rescanning, setRescanning] = useState(false);
-  const [changing, setChanging] = useState(false);
+  const openSource = useRef<() => void>(() => {});
 
   async function chooseFolder() {
     const uri = await pickFolder();
     if (!uri) return;
     await setSource({ mode: 'folder', uris: [uri] });
-    setChanging(false);
     toast(t('Source updated'));
   }
 
@@ -73,7 +72,6 @@ export default function LibrarySettings() {
       return;
     }
     await setSource({ mode: 'device' });
-    setChanging(false);
     toast(t('Source updated'));
   }
 
@@ -123,13 +121,7 @@ export default function LibrarySettings() {
     enabled: offline && !auth,
   });
 
-  const { data: scan, refetch: refetchScan } = useQuery({
-    queryKey: ['scanStatus'],
-    queryFn: () => getScanStatus(auth!),
-    enabled: !!auth,
-    // While the server is scanning, the count refreshes itself.
-    refetchInterval: (query) => (query.state.data?.scanning ? 2000 : false),
-  });
+  const { scan, songs, refetch: refetchScan } = useServerSongs(true);
 
   async function scanNow() {
     if (!auth) return;
@@ -193,7 +185,7 @@ export default function LibrarySettings() {
               label={rescanning ? t('Rescanning your music…') : t('Rescan')}
               onPress={rescanNow}
             />
-            <SettingRow icon="swap-horizontal" label={t('Change source')} onPress={() => setChanging(true)} />
+            <SettingRow icon="swap-horizontal" label={t('Change source')} onPress={() => openSource.current()} />
             {/* A server account has this in Downloads & offline, which the local
                 profile does not get. */}
             <Text style={settingsStyles.sectionTitle}>{t('Storage')}</Text>
@@ -209,7 +201,7 @@ export default function LibrarySettings() {
             <SettingsGroup>
               <Field
                 label={t('Scan status')}
-                value={scan?.scanning ? t('Scanning…') : t('{n} items', { n: formatCount(scan?.count ?? 0, lang) })}
+                value={scan?.scanning ? t('Scanning…') : songs == null ? '…' : t('{n} items', { n: formatCount(songs, lang) })}
               />
               {scan?.lastScan && !scan.scanning && Number.isFinite(Date.parse(scan.lastScan)) ? (
                 <Field label={t('Last scan')} value={formatDateTime(Date.parse(scan.lastScan), lang)} />
@@ -236,53 +228,35 @@ export default function LibrarySettings() {
         )}
       </SettingsScroll>
 
-      <Modal
-        transparent
-        animationType="fade"
-        visible={changing}
-        onRequestClose={() => setChanging(false)}
-      >
-        <Pressable style={sheetStyles.backdrop} onPress={() => setChanging(false)} />
-        <View style={[sheetStyles.sheet, { paddingBottom: insets.bottom + spacing.md }]}>
-          <Text style={sheetStyles.title}>{t('Where should we get your music?')}</Text>
+      <SheetModal openRef={openSource}>
+        {(close) => (
+          <View style={sheetStyles.options}>
+            <Text style={sheetStyles.title}>{t('Where should we get your music?')}</Text>
 
-          <Pressable style={sheetStyles.option} onPress={chooseFolder}>
-            <Icon name="folder-outline" size={26} color={colors.accent} />
-            <View style={{ flex: 1 }}>
-              <Text style={sheetStyles.optionTitle}>{t('Choose a folder (recommended)')}</Text>
-              <Text style={sheetStyles.optionSub}>{t('Only the music in the folder you choose.')}</Text>
-            </View>
-          </Pressable>
+            <Pressable style={sheetStyles.option} onPress={() => close(() => void chooseFolder())}>
+              <Icon name="folder-outline" size={26} color={colors.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={sheetStyles.optionTitle}>{t('Choose a folder (recommended)')}</Text>
+                <Text style={sheetStyles.optionSub}>{t('Only the music in the folder you choose.')}</Text>
+              </View>
+            </Pressable>
 
-          <Pressable style={sheetStyles.option} onPress={chooseDevice}>
-            <Icon name="phone-portrait-outline" size={26} color={colors.accent} />
-            <View style={{ flex: 1 }}>
-              <Text style={sheetStyles.optionTitle}>{t('Scan the whole phone')}</Text>
-              <Text style={sheetStyles.optionSub}>{t('All the music on your device.')}</Text>
-            </View>
-          </Pressable>
-        </View>
-      </Modal>
+            <Pressable style={sheetStyles.option} onPress={() => close(() => void chooseDevice())}>
+              <Icon name="phone-portrait-outline" size={26} color={colors.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={sheetStyles.optionTitle}>{t('Scan the whole phone')}</Text>
+                <Text style={sheetStyles.optionSub}>{t('All the music on your device.')}</Text>
+              </View>
+            </Pressable>
+          </View>
+        )}
+      </SheetModal>
     </SettingsPage>
   );
 }
 
 const sheetStyles = themed((colors) => ({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.backdrop },
-  sheet: {
-    position: 'absolute',
-    bottom: 0,
-    // Centred and no wider than a sheet wants to be (#131).
-    alignSelf: 'center',
-    width: '100%',
-    maxWidth: SHEET_MAX_WIDTH,
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    gap: spacing.md,
-  },
+  options: { gap: spacing.md },
   title: {
     color: colors.text,
     fontSize: fontSize.lg,

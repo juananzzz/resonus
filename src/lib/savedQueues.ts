@@ -128,11 +128,25 @@ export function fileName(scope: string): string {
   return `saved-queues-${scope}.json`;
 }
 
+/** The most songs one queue is kept with. */
+const MAX_SONGS = 500;
+
+/**
+ * Which song a long queue is kept from, so the one playing is always in it with
+ * more ahead than behind. In steps of a hundred: moving with every song would
+ * make each one look like another queue.
+ */
+function keptFrom(length: number, index: number): number {
+  const from = Math.floor(index / 100) * 100 - 100;
+  return Math.max(0, Math.min(from, length - MAX_SONGS));
+}
+
 /** What the player has on screen, as a queue that can be kept. */
 export function payloadOf(state: QueueListening, savedAt: number): StoredQueue {
+  const start = keptFrom(state.queue.length, state.index);
   return {
-    queue: state.queue.slice(0, 500),
-    index: Math.min(state.index, 499),
+    queue: state.queue.slice(start, start + MAX_SONGS),
+    index: state.index - start,
     positionSec: state.positionSec,
     radioMode: state.radioMode,
     radioSeed: state.radioSeed,
@@ -283,7 +297,7 @@ export function shelf(entries: SavedQueueEntry[], n = SHELF): SavedQueueEntry[] 
  */
 export function shelfStamp(entries: SavedQueueEntry[]): string {
   return entries
-    .map((e) => `${e.id}:${e.manual ? 'm' : ''}:${queueName(e)}:${heardAt(e)?.id ?? ''}:${e.queue.length}`)
+    .map((e) => `${e.id}:${e.manual ? 'm' : ''}:${e.source ?? ''}:${heardAt(e)?.id ?? ''}:${e.queue.length}`)
     .join('|');
 }
 
@@ -297,15 +311,24 @@ export function heardAt(entry: SavedQueueEntry): Song | null {
 /**
  * What a saved queue is called on the shelf: the album, playlist or mix it was
  * started as. The player marks favorites and history with a sentinel rather
- * than a name (see `SOURCE_FAVORITES`), and a sentinel is not a word anybody
- * would read on a card, so a queue that has no name of its own gets the song
- * that was playing when the listening stopped — which still tells the cards
- * apart.
+ * than a name (see `SOURCE_FAVORITES`), said here in words. A queue with no
+ * name of its own gets the song the listening stopped at.
  */
-export function queueName(entry: SavedQueueEntry): string {
+export function queueName(entry: SavedQueueEntry, t: (key: 'Favorites' | 'History') => string): string {
   const source = entry.source;
+  if (source === '@@favorites') return t('Favorites');
+  if (source === '@@history') return t('History');
   if (source && !source.startsWith('@@')) return source;
   return heardAt(entry)?.title ?? '';
+}
+
+/** Under the name: the song it stopped at, which tells two shuffles of the
+ *  same list apart, and how many there are. */
+export function queueDetail(entry: SavedQueueEntry, name: string, count: string): string {
+  const song = heardAt(entry)?.title;
+  if (!song || song === name) return count;
+  // An Arabic or Hebrew title is kept apart, or it turns the whole line round.
+  return `${/[\u0590-\u08ff]/.test(song) ? `\u2068${song}\u2069` : song} · ${count}`;
 }
 
 /**

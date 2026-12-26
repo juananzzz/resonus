@@ -15,7 +15,10 @@ import {
   queueKeyFor,
   removeFrom,
   restoreRemoved,
+  resumableAt,
   shuffleOn,
+  songOver,
+  sourceGoesOn,
   unshuffled,
   type QueueState,
 } from '@/lib/queue';
@@ -154,6 +157,32 @@ describe('moveIn', () => {
   });
 });
 
+describe('sourceGoesOn', () => {
+  const q = list('a b x c m n').map((s) =>
+    s.id === 'x' ? { ...s, queued: true } : 'mn'.includes(s.id) ? { ...s, fromMix: true } : s,
+  );
+  it('a song queued in the middle does not end the album', () => {
+    for (const i of [0, 1, 2, 3]) assert.equal(sourceGoesOn(q, i, 'off'), true);
+  });
+  it('it is over once only what was added behind it is left', () => {
+    assert.equal(sourceGoesOn(q, 4, 'off'), false);
+    assert.equal(sourceGoesOn(q, 5, 'one'), false);
+    assert.equal(sourceGoesOn([], 0, 'off'), false);
+  });
+  it('repeating the queue brings it round again', () => {
+    assert.equal(sourceGoesOn(q, 5, 'all'), true);
+  });
+});
+
+describe('songOver', () => {
+  it('only when stopped at the end of a song with a length', () => {
+    assert.equal(songOver({ isPlaying: false, positionSec: 240, durationSec: 240.2 }), true);
+    assert.equal(songOver({ isPlaying: true, positionSec: 240, durationSec: 240 }), false);
+    assert.equal(songOver({ isPlaying: false, positionSec: 200, durationSec: 240 }), false);
+    assert.equal(songOver({ isPlaying: false, positionSec: 0, durationSec: 0 }), false);
+  });
+});
+
 describe('queuedAfterMove', () => {
   it('advancing by one consumes one, jumping dissolves it', () => {
     const st = { index: 1, queuedCount: 2 };
@@ -275,5 +304,21 @@ describe('queueKeyFor: the queue belongs to a profile, not to a mode', () => {
       scopeUrl: 'https://one.example.com:8443',
     };
     assert.equal(queueKeyFor(moved, false), queueKeyFor(one, false));
+  });
+});
+
+describe('resumableAt', () => {
+  const here = (...have: string[]) => (s: Song) => have.includes(s.id);
+  it('stays on the song it stopped at when that one can play', () => {
+    assert.equal(resumableAt(list('a b c d'), 2, here('a', 'c')), 2);
+  });
+  it('goes on to the next one that can', () => {
+    assert.equal(resumableAt(list('a b c d'), 1, here('a', 'd')), 3);
+  });
+  it('goes back when nothing after it can (#420)', () => {
+    assert.equal(resumableAt(list('a b c d'), 2, here('b')), 1);
+  });
+  it('is -1 when none of it can', () => {
+    assert.equal(resumableAt(list('a b c'), 1, here()), -1);
   });
 });

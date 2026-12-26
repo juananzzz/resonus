@@ -64,7 +64,8 @@ let currentKey = '';
 
 function persist(items: RecentItem[]) {
   const key = storageKey();
-  if (key) void setItem(key, JSON.stringify(items));
+  // Another profile's until its own are read: writing would mix the two.
+  if (key === currentKey) void setItem(key, JSON.stringify(items));
 }
 
 function isRecentItem(x: unknown): x is RecentItem {
@@ -110,6 +111,8 @@ export const useRecentSearches = create<RecentSearchesState>((set, get) => ({
       }
       currentKey = key;
       const raw = await getItem(key);
+      // Changed profile again while reading: these are not its searches.
+      if (currentKey !== key) return;
       if (raw) {
         const parsed = JSON.parse(raw);
         // Discard old format (list of strings).

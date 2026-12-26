@@ -36,6 +36,8 @@ import { themed } from '@/theme';
 export interface BrowserProps {
   embedded?: boolean;
   actionRef?: MutableRefObject<() => void>;
+  /** The same for a second button, the view menu, where the first one adds. */
+  viewRef?: MutableRefObject<() => void>;
   searchOpen?: boolean;
 }
 

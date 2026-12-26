@@ -35,6 +35,10 @@ export function loginProblem(e: unknown, translate: (english: string) => string)
   return null;
 }
 
+/** For an address typed with no scheme, where only https was tried. */
+export const HTTPS_ONLY_TEXT =
+  "Can't reach the server over https. If yours uses http, type http:// in front of the address.";
+
 /** The English text for each problem (translated where it is shown). */
 export const LOGIN_PROBLEM_TEXT: Record<LoginProblem, string> = {
   unreachable:

@@ -213,8 +213,8 @@ export const getPlaylists = (auth: SubsonicAuth) => api(auth).getPlaylists(auth)
 
 export const getPlaylist = (auth: SubsonicAuth, id: string) => api(auth).getPlaylist(auth, id);
 
-export const addToPlaylist = (auth: SubsonicAuth, playlistId: string, songId: string) =>
-  api(auth).addToPlaylist(auth, playlistId, songId);
+export const addToPlaylist = (auth: SubsonicAuth, playlistId: string, songIds: string[]) =>
+  api(auth).addToPlaylist(auth, playlistId, songIds);
 
 export const createPlaylist = (auth: SubsonicAuth, name: string) =>
   api(auth).createPlaylist(auth, name);
