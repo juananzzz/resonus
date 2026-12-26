@@ -111,24 +111,29 @@ function worthKeepingArtist(artist: Artist): boolean {
   return !!artist.starred;
 }
 
-/** Same list, as far as anything here cares: same length and same ends. Cheap
- *  on purpose, since the alternative is comparing thousands of songs. */
-function sameEnds<T extends { id: string }>(a: T[] | undefined, b: T[] | undefined): boolean {
-  if (!a || !b || a.length !== b.length) return false;
-  if (a.length === 0) return true;
-  return a[0].id === b[0].id && a[a.length - 1].id === b[b.length - 1].id;
+/** The same things in the same order. By id only: thousands of short strings
+ *  cost nothing next to the read this follows. */
+function sameIds<T extends { id: string }>(a: T[] | undefined, b: T[] | undefined): boolean {
+  return !!a && !!b && a.length === b.length && a.every((x, i) => x.id === b[i].id);
 }
 
 function sameLists(a: Starred | undefined, b: Starred): boolean {
   return (
-    !!a && sameEnds(a.songs, b.songs) && sameEnds(a.albums, b.albums) && sameEnds(a.artists, b.artists)
+    !!a && sameIds(a.songs, b.songs) && sameIds(a.albums, b.albums) && sameIds(a.artists, b.artists)
   );
 }
 
 function samePlaylists(a: Playlist[] | undefined, b: Playlist[]): boolean {
-  if (!sameEnds(a, b)) return false;
-  // A playlist can change without the list changing, and `changed` says so.
-  return (a ?? []).every((p, i) => p.changed === b[i].changed);
+  if (!sameIds(a, b)) return false;
+  // A playlist can change without the list changing. `changed` says so, except
+  // on Jellyfin, where it is only about the songs added.
+  return (a ?? []).every(
+    (p, i) =>
+      p.changed === b[i].changed &&
+      p.name === b[i].name &&
+      p.songCount === b[i].songCount &&
+      p.coverArt === b[i].coverArt,
+  );
 }
 
 /** Runs against the active profile's mirror, or gives up quietly. */
