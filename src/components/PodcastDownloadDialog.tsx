@@ -18,10 +18,13 @@ interface Props {
   onClose: () => void;
 }
 
+/** While closed, so a download going on does not repaint it. */
+const NO_FILES: Record<string, string> = {};
+
 export function PodcastDownloadDialog({ channel, onClose }: Props) {
   const t = useT();
   const lang = useSettings((s) => s.language);
-  const files = useDownloads((s) => s.files);
+  const files = useDownloads((s) => (channel ? s.files : NO_FILES));
   const downloadPodcast = useDownloads((s) => s.downloadPodcast);
   const [episodes, setEpisodes] = useState<PodcastEpisode[] | null>(null);
 

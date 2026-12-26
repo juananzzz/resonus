@@ -126,7 +126,9 @@ export function MediaMenuSheet() {
   const downloadAlbum = useDownloads((s) => s.downloadAlbum);
   const downloadPlaylist = useDownloads((s) => s.downloadPlaylist);
   const deleteDownloadsOnDisk = useDownloads((s) => s.deleteDownloadsOnDisk);
-  const files = useDownloads((s) => s.files);
+  // The answer, not the map: this sheet is always mounted, and the map changes
+  // with every song that comes down.
+  const profileHasDownloads = useDownloads(anyDownloads);
   const canShare = useCanShare();
   const favAlbumIds = useFavoriteIds(item?.kind === 'album', 'album');
   // Before the early return: hooks can't be conditional. For an album this is
@@ -139,7 +141,7 @@ export function MediaMenuSheet() {
   // Not on the local profile: its songs are files it points at, and the
   // downloads it does have are podcast episodes.
   const hasDownloads =
-    !local && (item?.kind === 'album' ? albumHasDownloads : anyDownloads({ files }));
+    !local && (item?.kind === 'album' ? albumHasDownloads : profileHasDownloads);
 
   // Nothing to open, nothing to draw: this also narrows `item` for everything
   // below, the frame's `visible` is the same question asked where it needs it.
@@ -195,7 +197,9 @@ export function MediaMenuSheet() {
    */
   async function askExport(close: (after?: () => void) => void) {
     try {
-      const songs = (await fetchSongs(item!)).filter((s) => files[s.id]);
+      const all = await fetchSongs(item!);
+      const { files } = useDownloads.getState();
+      const songs = all.filter((s) => files[s.id]);
       if (songs.length === 0) {
         toast(t('Nothing here is downloaded'));
         close();
@@ -213,7 +217,8 @@ export function MediaMenuSheet() {
     const folder = await pickFolder();
     if (!folder) return;
     toast(t('Exporting…'));
-    const items = songs.map((s) => ({ song: s, uri: files[s.id] }));
+    const { files } = useDownloads.getState();
+    const items = songs.flatMap((s) => (files[s.id] ? [{ song: s, uri: files[s.id] }] : []));
     const { saved, failed } = await exportManyToFolder(items, folder, name);
     toast(
       failed > 0

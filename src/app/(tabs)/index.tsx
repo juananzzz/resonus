@@ -651,8 +651,9 @@ function PodcastEpisodesSection({ title }: { title: string }) {
   // Hide mode, offline: cards of episodes that are not on disk are not drawn
   // (the cards themselves dim by the same rule, inside `PodcastEpisodeCard`).
   const offline = useAuthStore((s) => s.offline);
-  const files = useDownloads((s) => s.files);
   const hideUnavailable = useSettings((s) => s.hideUnavailableOffline);
+  // Only where it decides something: it changes with every song downloaded.
+  const files = useDownloads((s) => (offline && hideUnavailable ? s.files : undefined));
   const { data, isLoading } = useQuery({
     // Invalidated by the podcast screens.
     queryKey: ['podcastRecentEpisodes'],
@@ -668,7 +669,7 @@ function PodcastEpisodesSection({ title }: { title: string }) {
     );
   }
   const shown =
-    hideUnavailable
+    files
       ? (data ?? []).filter((r: RecentEpisode) => !episodeUnavailable(offline, files, r.episode.id))
       : data;
   if (!shown || shown.length === 0) return null;

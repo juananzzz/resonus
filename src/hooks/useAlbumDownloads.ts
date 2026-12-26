@@ -19,7 +19,7 @@ import { albumHasDownloads, useDownloads } from '@/store/downloads';
 export function useAlbumDownloads(albumId: string | undefined): boolean {
   // Re-checked when downloads change, so deleting the last song of an album
   // takes the option away without leaving the menu.
-  const files = useDownloads((s) => s.files);
+  const files = useDownloads((s) => (albumId ? s.files : undefined));
   const [has, setHas] = useState(false);
 
   useEffect(() => {
