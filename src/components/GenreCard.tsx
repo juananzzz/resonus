@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COVER, coverArtUrl } from '@/api/data';
 import { Cover } from '@/components/Cover';
-import { art as palette } from '@/lib/artPalette';
+import { genreColors } from '@/lib/genreTints';
 import { useGenreArt } from '@/hooks/useGenreArt';
 import { albumsLabel } from '@/i18n';
 import { useSettings } from '@/store/settings';
@@ -25,13 +25,10 @@ const NAME_MIN_SIZE = 12;
 
 export const GenreCard = memo(function GenreCard({
   name,
-  tint,
   albumCount,
   width,
 }: {
   name: string;
-  /** The card's color, out of `genreTints`. */
-  tint: string;
   albumCount?: number;
   width?: number;
 }) {
@@ -48,6 +45,7 @@ export const GenreCard = memo(function GenreCard({
    * blocks on white, and on near-black it swallows every dark cover standing on
    * it. Dark writing on a coloured block works on either page.
    */
+  const { card, ink } = genreColors(name);
   // A word too wide for the space beside the covers was cut in two with no
   // hyphen ("Adult Cont" / "emporary"), or cut off with "…": the name steps
   // down a size until it fits whole, or until it would be too small to read. Kept per name, so
@@ -71,7 +69,7 @@ export const GenreCard = memo(function GenreCard({
         renderToHardwareTextureAndroid
         style={StyleSheet.flatten([
           styles.card,
-          { backgroundColor: tint },
+          { backgroundColor: card },
           width != null ? { width } : { flex: 1 },
         ])}
       >
@@ -90,7 +88,7 @@ export const GenreCard = memo(function GenreCard({
         ))}
         <View style={styles.label}>
           <Text
-            style={[styles.name, { color: palette.ink, fontSize: nameSize }]}
+            style={[styles.name, { color: ink, fontSize: nameSize }]}
             numberOfLines={2}
             textBreakStrategy="simple"
             onTextLayout={(e) => {
@@ -104,7 +102,7 @@ export const GenreCard = memo(function GenreCard({
           {albumCount != null ? (
             // Shrinks rather than cutting "3772 albums" to "3772 albu…".
             <Text
-              style={[styles.count, { color: palette.ink }]}
+              style={[styles.count, { color: ink }]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.75}

@@ -3,22 +3,22 @@ import { describe, it } from 'node:test';
 import { crc32, inflateSync } from 'node:zlib';
 
 import { folderColors } from '@/lib/folderColors';
-import { GENRE_COLORS, genreTints } from '@/lib/genreTints';
+import { genreColors } from '@/lib/genreTints';
 import { flatPng } from '@/lib/flatPng';
 import { stationLook, stationOf, stationShapes } from '@/lib/stationLook';
 
-describe('genreTints', () => {
-  const names = Array.from({ length: 300 }, (_, i) => `Genre ${i}`);
-  for (const columns of [2, 3, 5]) {
-    it(`never repeats a color side by side with ${columns} columns`, () => {
-      const all = names.map((n) => genreTints(names, columns).get(n));
-      all.forEach((c, i) => {
-        assert.ok(c && (GENRE_COLORS as readonly string[]).includes(c));
-        if (i % columns) assert.notEqual(c, all[i - 1]);
-        if (i >= columns) assert.notEqual(c, all[i - columns]);
-      });
-    });
-  }
+describe('genreColors', () => {
+  it('gives a genre the same color every time, and its own to another', () => {
+    assert.deepEqual(genreColors('Rock'), genreColors('Rock'));
+    assert.notEqual(genreColors('Rock').card, genreColors('Jazz').card);
+  });
+  it('writes darker than the card', () => {
+    const light = (c: string) => Number(/([\d.]+)%\)$/.exec(c)?.[1]);
+    for (const name of ['Rock', 'Jazz', 'Pop', '', 'Ambient']) {
+      const { card, ink } = genreColors(name);
+      assert.ok(light(ink) < light(card), name);
+    }
+  });
 });
 
 describe('stationLook', () => {

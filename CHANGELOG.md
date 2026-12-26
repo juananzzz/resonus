@@ -14,6 +14,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Downloads: playlists, favorites and Your library do less work while songs come down.
 - Crossfade leaves out songs that follow each other on the same album, which now play without a gap.
 - The battery warning waits until something has been played before showing up.
+- Genre cards are back to a color of their own for each genre.
 
 ### Fixed
 
