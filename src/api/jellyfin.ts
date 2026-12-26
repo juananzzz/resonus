@@ -1276,7 +1276,10 @@ export async function getRadioStations(auth: SubsonicAuth): Promise<RadioStation
       enableImages: true,
       limit: 10_000,
     });
-  } catch {
+  } catch (e) {
+    // No live TV here. A server that did not answer is not that: said as empty,
+    // it took the stations off the screen.
+    if (e instanceof SubsonicRequestError && e.network) throw e;
     return [];
   }
   return (res?.Items ?? []).map((c) => ({
