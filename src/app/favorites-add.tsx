@@ -5,7 +5,7 @@
  * row has a ⊕ to favorite the song instantly (and ✓ to undo).
  */
 import Icon from '@/components/Icon';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -32,6 +32,7 @@ import { type Song } from '@/api/subsonic';
 import { Cover } from '@/components/Cover';
 import { SearchBox } from '@/components/SearchBox';
 import { useT } from '@/i18n';
+import { applyStarChange } from '@/lib/favoritesCache';
 import { listPerf } from '@/lib/listPerf';
 import { useAuthStore } from '@/store/auth';
 import { usePlayHistory } from '@/store/playHistory';
@@ -47,7 +48,6 @@ export default function FavoritesAddScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const t = useT();
-  const queryClient = useQueryClient();
   const offline = useAuthStore((s) => s.offline);
   const canFetch = useAuthStore((s) => !!s.auth || s.offline);
   const toast = useToast((s) => s.show);
@@ -134,7 +134,7 @@ export default function FavoritesAddScreen() {
     try {
       if (wasAdded) await unstar(song.id);
       else await star(song.id);
-      queryClient.invalidateQueries({ queryKey: ['starred'] });
+      applyStarChange('song', song.id, !wasAdded, song);
     } catch {
       // Revert the optimistic mark if the server fails.
       setAdded((prev) => {
@@ -261,7 +261,7 @@ function AddRow({
       <Pressable
         hitSlop={10}
         accessibilityRole="button"
-        accessibilityLabel={added ? t('Removed from favorites') : t('Add to favorites')}
+        accessibilityLabel={added ? t('Remove from favorites') : t('Add to favorites')}
         onPress={onToggle}
       >
         <Icon

@@ -17,6 +17,7 @@ import { useFavoriteIds } from '@/hooks/useFavoriteIds';
 import { useDownloadMessage } from '@/hooks/useDownloadMessage';
 import { songsLabel, useT } from '@/i18n';
 import { artistTargets } from '@/lib/artistNav';
+import { applyStarChange } from '@/lib/favoritesCache';
 import { exportManyToFolder, totalBytes } from '@/lib/exportSong';
 import { formatBytes } from '@/lib/format';
 import { pickFolder } from '@/lib/localLibrary';
@@ -260,7 +261,7 @@ export function MediaMenuSheet() {
         await star(album.id, 'album');
         toast(t('Added to favorites'));
       }
-      void queryClient.invalidateQueries({ queryKey: ['starred'] });
+      applyStarChange('album', album.id, !starred, album);
       void queryClient.invalidateQueries({ queryKey: ['album', album.id] });
     } catch {
       toast(t("Couldn't complete the action"));

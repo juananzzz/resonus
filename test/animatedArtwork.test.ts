@@ -7,6 +7,7 @@ import { createServer, type Server } from 'node:http';
 import { after, describe, it } from 'node:test';
 
 import {
+  artistsMatch,
   fetchAnimatedArtwork,
   setAnimatedArtworkFetch,
   stripEditionSuffix,
@@ -135,6 +136,16 @@ describe('unanswered asks', () => {
       Date.now = realNow;
       setAnimatedArtworkFetch((url, init) => fetch(url, init));
     }
+  });
+});
+
+describe('artist matching', () => {
+  it('takes short names, but only whole', () => {
+    assert.ok(artistsMatch('U2', 'u2'));
+    assert.ok(artistsMatch('SZA', 'SZA'));
+    assert.ok(artistsMatch('ED SHEERAN', 'Ed Sheeran & Someone'));
+    assert.ok(!artistsMatch('U2', 'U2 Tribute Band'));
+    assert.ok(!artistsMatch('', ''));
   });
 });
 

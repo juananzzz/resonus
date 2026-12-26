@@ -177,7 +177,13 @@ export async function exportManyToFolder(
 ): Promise<{ saved: number; failed: number }> {
   const parent = new Directory(folderUri);
   const name = sanitize(subfolder, 200);
-  const dir = name ? parent.createDirectory(name) : parent;
+  let dir = parent;
+  try {
+    if (name) dir = parent.createDirectory(name);
+  } catch {
+    // The folder is gone or will not be written to: none of them made it.
+    return { saved: 0, failed: items.length };
+  }
   let saved = 0;
   let failed = 0;
   for (const { song, uri } of items) {
