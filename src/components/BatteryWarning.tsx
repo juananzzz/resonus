@@ -20,6 +20,7 @@ import { AppState } from 'react-native';
 
 import { useT } from '@/i18n';
 import { isBatteryOptimized, openBatterySettings } from '@/lib/batteryOpt';
+import { usePlayHistory } from '@/store/playHistory';
 import { useSettings } from '@/store/settings';
 import { Dialog } from './Dialog';
 
@@ -31,6 +32,7 @@ export function BatteryWarning() {
   const enabled = useSettings((s) => s.batteryWarning);
   const setEnabled = useSettings((s) => s.setBatteryWarning);
   const hydrated = useSettings((s) => s.hydrated);
+  const historyRead = usePlayHistory((s) => s.hydrated);
   const [visible, setVisible] = useState(false);
 
   // Only once the settings are read from disk: before that `batteryWarning` is
@@ -39,10 +41,11 @@ export function BatteryWarning() {
     // Settings that arrive after it opened (a profile's own, read late) have
     // the last word.
     if (!enabled) setVisible(false);
-    if (asked || !hydrated || !enabled || !isBatteryOptimized()) return;
+    if (asked || !hydrated || !historyRead || !enabled || !isBatteryOptimized()) return;
     asked = true;
-    setVisible(true);
-  }, [hydrated, enabled]);
+    // Nothing played yet: a first run is no time for it, the next launch is.
+    if (usePlayHistory.getState().entries.length > 0) setVisible(true);
+  }, [hydrated, historyRead, enabled]);
 
   // Coming back from the system screen: if it was granted there, the dialog
   // has nothing left to say, so it closes itself instead of waiting for an

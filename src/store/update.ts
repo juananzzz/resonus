@@ -43,6 +43,8 @@ interface UpdateState {
   progress: number;
   /** A check somebody is waiting for, so the button can say it is working. */
   checking: boolean;
+  /** Signing in failed this run: the prompt no longer waits for a profile. */
+  signInFailed: boolean;
   /**
    * `ok` is whether GitHub answered at all, which is not the same as finding
    * nothing: a button that says "you're on the latest version" because the
@@ -62,6 +64,7 @@ export const useUpdate = create<UpdateState>((set, get) => ({
   release: null,
   progress: 0,
   checking: false,
+  signInFailed: false,
 
   check: async (force = false) => {
     if (get().checking) return { ok: false, release: null };

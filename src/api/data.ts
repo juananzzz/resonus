@@ -739,6 +739,39 @@ export function getSongList(
 }
 
 /**
+ * The songs played most or last, for the shelves that say so. Navidrome and
+ * Jellyfin sort the whole library by it, unplayed songs at the end, so those
+ * are left out; elsewhere the counts may be missing and the list is taken as is.
+ */
+export async function getPlayedSongs(
+  sort: 'recent' | 'frequent',
+  count: number,
+): Promise<Subsonic.Song[]> {
+  const songs = await getSongList(sort, count);
+  if (isOffline()) return songs;
+  const a = auth();
+  if (!canListNative(a) && a.serverType !== 'jellyfin') return songs;
+  return songs.filter((s) => (s.playCount ?? 0) > 0);
+}
+
+/** Has anything been played since that year began? The phone's own history is
+ *  asked first, which is almost always enough. */
+export async function playedInYear(year: number): Promise<boolean> {
+  const from = new Date(year, 0, 1).getTime();
+  await usePlayHistory.getState().hydrate();
+  if (usePlayHistory.getState().entries.some((e) => e.playedAt >= from)) return true;
+  const a = auth();
+  const [last] =
+    canListNative(a) || a.serverType === 'jellyfin'
+      ? (await playedSongsPage(1, 0)).songs
+      : await getAlbumList('recent', 1);
+  if (!last) return false;
+  if (last.played) return Date.parse(last.played) >= from;
+  // No date: only a server that never sends one leaves the question open.
+  return !canListNative(a) && a.serverType !== 'jellyfin';
+}
+
+/**
  * Songs with the last time they were played, a page at a time, for the year's
  * Wrapped. Navidrome and Jellyfin hand them over newest play first, so the
  * caller stops at the first song played before the year; `ordered` is false

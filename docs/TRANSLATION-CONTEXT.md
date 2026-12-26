@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1174 of them.
+Every string the app can show, under the screen it shows up on. 1175 of them.
 The second column is only filled in where the English is ambiguous on its own.
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -509,11 +509,15 @@ you are actually typing into, which is easier than reading it here.
 | `Advanced` | The link that expands the advanced connection options |
 | `All the music on your device.` | The line under `Scan the whole phone` |
 | `API key` | Login field placeholder when signing in with an OpenSubsonic API key instead of a password. Keep 'API' as is. |
+| `Can't reach the server over https. If yours uses http, type http:// in front of the address.` |  |
 | `Can't reach the server. Check the address and the port and, if the server is at home, that you're on the same network.` |  |
 | `Choose a folder (recommended)` | One of the two ways to find the phone's own music: point at a folder |
 | `Choose the server type` | The line above the list of server kinds |
+| `Couldn't download the update` |  |
+| `Couldn't open the installer` |  |
 | `Couldn't sign in` | Error when we do not know why it failed |
 | `Couldn't sign in; check the account` | Error when the server answered and refused the credentials |
+| `Installing updates needs permission` | Shown when the user came back from Android's «install unknown apps» screen without granting it |
 | `Instead of your password, a key you create on the server and can revoke at any time. Needs Navidrome 0.65 or newer.` | Description under 'Sign in with an API key'. Keep 'Navidrome 0.65' as is. |
 | `Its downloads and its offline copy of the library will be deleted from this device.` | The line under that title |
 | `Language` |  |

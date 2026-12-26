@@ -21,7 +21,9 @@ import { AppState } from 'react-native';
 import { bump } from '@/lib/perfLog';
 
 import { reachable } from '@/api/backend';
+import { SubsonicRequestError } from '@/api/subsonic';
 import { tg } from '@/i18n';
+import { queryClient } from '@/lib/query';
 import { byProbePriority, primaryUrl } from '@/lib/serverUrls';
 import { useAuthStore } from './auth';
 import { hasDownloads } from './downloads';
@@ -45,6 +47,8 @@ let consecutiveFails = 0;
  * current one is done.
  */
 let again = false;
+/** The last probe got no answer: screens may be sitting on an error. */
+let wasDown = false;
 /** What the phone last said about its network; until it speaks, there is one. */
 let connected = true;
 /**
@@ -126,11 +130,14 @@ async function check(): Promise<void> {
     // off, or there is nothing downloaded to fall back to. One blind fix has
     // already been shipped against this (#122) and it was aimed at the wrong
     // one of the four.
+    if (!up) wasDown = true;
     bump(up ? 'offline · probe answered' : 'offline · probe found nothing');
     if (!autoSwitch) bump('offline · switching turned off');
     if (up) {
       consecutiveFails = 0;
       returnTries = 0;
+      const cameBack = wasDown;
+      wasDown = false;
       if (now.autoOffline && autoSwitch) {
         // Not held back by the cooldown: coming back is the direction worth
         // being eager about, and the fall being gated already bounds the
@@ -147,6 +154,10 @@ async function check(): Promise<void> {
       ) {
         // Normal URL switching (same different network: local ↔ remote).
         await now.setActiveUrl(up);
+      } else if (cameBack && !now.offline) {
+        // Same address, server back: what failed meanwhile is asked again, so
+        // nobody has to press Retry on every screen.
+        void queryClient.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' });
       }
     } else if (!now.offline && autoSwitch && (await downloadsToFallBackTo())) {
       // No server responds and there are downloads. We confirm with a 2nd probe
@@ -165,7 +176,8 @@ async function check(): Promise<void> {
         // is not free to follow yet. Ask again when it is.
         retryAfterCooldown();
       }
-    } else if (now.autoOffline && autoSwitch) {
+    } else if (!now.offline || autoSwitch) {
+      // Offline by itself, or online with nothing to fall back to.
       retryReturn();
     }
   } finally {
@@ -292,6 +304,12 @@ export function initAutoUrl(): void {
     if (state !== 'active') return;
     returnTries = 0;
     schedule();
+  });
+  // A screen that could not reach the server: any of them, not only Home.
+  queryClient.getQueryCache().subscribe((event) => {
+    if (event.type !== 'updated' || event.action.type !== 'error' || wasDown) return;
+    const { error } = event.action;
+    if (error instanceof SubsonicRequestError && error.network && !useAuthStore.getState().offline) schedule();
   });
   // Initial check (when opening the app we may already not be at home).
   schedule();

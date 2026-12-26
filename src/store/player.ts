@@ -12,6 +12,7 @@
  * One MediaSession on purpose: Android Auto needs it (see `modules/car-auto`),
  * and it uses its own `JsProxyPlayer`, not this player.
  */
+import { followsOnAlbum } from '@/lib/albumOrder';
 import { artworkNetworkAllowed } from '@/lib/artworkMotionPolicy';
 import {
   AudioModule,
@@ -2207,6 +2208,18 @@ function replaceSource(p: AudioPlayer, source: AudioSource) {
 }
 
 /**
+ * Is what comes next the following track of the same record? Those are never
+ * crossfaded: a live album or a mix already runs from one into the other.
+ */
+function nextFollowsOnAlbum(): boolean {
+  const { queue, index } = usePlayerStore.getState();
+  const ni = nextIndex(false);
+  const current = queue[index];
+  const next = ni == null ? undefined : queue[ni];
+  return !!current && !!next && followsOnAlbum(current, next);
+}
+
+/**
  * Does queueing the next track make sense right now?
  *
  * Not a preference: nobody asks to have silence put back between their songs,
@@ -2217,7 +2230,7 @@ function gaplessReady(): boolean {
   const settings = useSettings.getState();
   // Crossfade drives the advance itself, starting the next track early on the
   // reserve player. Both cannot own the change.
-  if (settings.crossfadeSec > 0) return false;
+  if (settings.crossfadeSec > 0 && !nextFollowsOnAlbum()) return false;
   if (remoteKind()) return false;
   const st = usePlayerStore.getState();
   // 'one' repeats through the native `loop`, and "stop at end of song" needs
@@ -2706,7 +2719,7 @@ function maybeStartCrossfade(status: AudioStatus) {
   const ni = nextIndex(false);
   if (ni == null) return;
   const next = st.queue[ni];
-  if (!next || next.url) return;
+  if (!next || next.url || followsOnAlbum(current, next)) return;
   startCrossfade(ni, Math.min(fadeSec, remaining));
 }
 

@@ -7,6 +7,7 @@
  * which the toast on closing says.
  */
 import { LinearGradient } from 'expo-linear-gradient';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -19,12 +20,13 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { playedInYear } from '@/api/data';
 import Icon from '@/components/Icon';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { getItem, setItem } from '@/lib/storage';
 import { wrappedYear } from '@/lib/wrapped';
-import { useAuthStore } from '@/store/auth';
+import { profileScopeId, useAuthStore } from '@/store/auth';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
 
@@ -38,6 +40,13 @@ export function WrappedCard() {
   const online = useAuthStore((s) => !!s.auth && !s.offline);
   const year = wrappedYear();
   const [hidden, setHidden] = useState<boolean | null>(null);
+  const profile = useAuthStore(() => profileScopeId());
+  // Nothing to look back on yet: a new account is not offered an empty one.
+  const { data: played } = useQuery({
+    queryKey: ['playedInYear', year, profile],
+    queryFn: () => playedInYear(year),
+    enabled: online && hidden === false,
+  });
   const bob = useSharedValue(0);
   const turn = useSharedValue(0);
 
@@ -67,7 +76,7 @@ export function WrappedCard() {
   }));
   const square = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
 
-  if (!online || hidden !== false) return null;
+  if (!online || hidden !== false || !played) return null;
 
   const hide = () => {
     haptic('light');

@@ -5,6 +5,7 @@
  * salt (s), and the token (t = md5(password + salt)). This way the password
  * is never sent in the clear. See https://www.subsonic.org/pages/api.jsp
  */
+import { normalizeUrl } from '@/lib/serverUrls';
 import { isJamList } from '@/lib/jam';
 import * as Crypto from 'expo-crypto';
 // Not the global `fetch`. React Native's stops delivering answers once the app
@@ -449,13 +450,6 @@ export async function makeApiKeyAuth(
   return auth;
 }
 
-/** Strips trailing slash and ensures the http(s) scheme. */
-export function normalizeUrl(url: string): string {
-  let u = url.trim().replace(/\/+$/, '');
-  if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
-  return u;
-}
-
 function authParams(auth: SubsonicAuth): URLSearchParams {
   // The spec treats `u` next to `apiKey` as an error.
   if (auth.apiKey) {
@@ -515,6 +509,8 @@ const agentSlots = createSlots(2);
  * song that is not there are both "the server answered with an error", and
  * only one of them is a reason to suspect the ids have moved underneath us.
  */
+export { normalizeUrl };
+
 export class SubsonicRequestError extends Error {
   network: boolean;
   code?: number;

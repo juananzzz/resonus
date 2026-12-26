@@ -77,6 +77,11 @@ export function UpdatePrompt() {
   // (`offline` with no account) and a fall to offline are both `offline` too,
   // and neither of them is somebody asking for radio silence.
   const byChoice = useAuthStore((s) => s.offline && !s.autoOffline && !!s.auth);
+  // Not on top of the welcome of a new install. Somebody who cannot get past
+  // the sign in is still told: a newer version may be what they need.
+  const noProfile = useAuthStore((s) => !s.auth && !s.offline && s.profiles.length === 0);
+  const signInFailed = useUpdate((s) => s.signInFailed);
+  const waiting = noProfile && !signInFailed;
   const phase = useUpdate((s) => s.phase);
   const release = useUpdate((s) => s.release);
   const progress = useUpdate((s) => s.progress);
@@ -101,7 +106,7 @@ export function UpdatePrompt() {
   // what makes "the network came back" one of the occasions: the effect re-runs
   // on the change and the first thing it does is ask.
   useEffect(() => {
-    if (!hydrated || !enabled || !connected || byChoice) return;
+    if (!hydrated || !enabled || !connected || byChoice || waiting) return;
     void check();
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') void check();
@@ -111,7 +116,7 @@ export function UpdatePrompt() {
       sub.remove();
       clearInterval(timer);
     };
-  }, [hydrated, enabled, connected, byChoice, check]);
+  }, [hydrated, enabled, connected, byChoice, waiting, check]);
 
   // The answer to «install unknown apps» is not returned to us: the system
   // screen is another app, and coming back is the only news we get.

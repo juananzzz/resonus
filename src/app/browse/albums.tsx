@@ -118,12 +118,15 @@ export function AlbumsBrowser({
    * each visit is its own screen, so there is nothing here to keep in step.
    */
   const { sort: sortParam } = useLocalSearchParams<{ sort?: string }>();
-  const [sort, setSort] = useBrowseSort<AlbumListType>(
+  const [chosen, setSort, byDefault] = useBrowseSort<AlbumListType>(
     downloaded ? 'downloadedAlbums' : 'browseAlbums',
     SORTS.map((s) => s.key),
     downloaded ? 'newest' : 'recent',
     sortFromParam(sortParam),
   );
+  // Nothing played yet: the default order would open on an empty list.
+  const [neverPlayed, setNeverPlayed] = useState(false);
+  const sort = byDefault && neverPlayed ? 'newest' : chosen;
   const layout = useSettings((s) => s.browseAlbumsLayout);
   const setLayout = useSettings((s) => s.setBrowseAlbumsLayout);
   const grid = layout === 'grid';
@@ -149,6 +152,10 @@ export function AlbumsBrowser({
       // Downloads change with no word to this list, and asking costs no network.
       refetchOnMount: downloaded || sort === 'recent' ? 'always' : undefined,
     });
+
+  if (byDefault && !neverPlayed && sort === 'recent' && data?.pages[0]?.length === 0) {
+    setNeverPlayed(true);
+  }
 
   const queryClient = useQueryClient();
   /** The albums whole, in the order on screen, up to a queue's worth. */

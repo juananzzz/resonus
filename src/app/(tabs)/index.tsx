@@ -22,7 +22,7 @@ import {
   getRandomArtists,
   getPlaylists,
   getRandomSongs,
-  getSongList,
+  getPlayedSongs,
   type Album,
   type Artist,
   type Playlist,
@@ -478,7 +478,7 @@ function MostPlayedSongsSection({ title }: { title: string }) {
   const count = unwanted ? MOST_PLAYED_SONGS * 2 : MOST_PLAYED_SONGS;
   const { data: all, isLoading } = useQuery({
     queryKey: ['browseSongs', 'frequent', count],
-    queryFn: () => getSongList('frequent', count),
+    queryFn: () => getPlayedSongs('frequent', count),
     enabled: canFetch,
   });
   const data = useMemo(
@@ -519,7 +519,7 @@ function RecentSongsSection({ title }: { title: string }) {
   const profile = useAuthStore(() => profileScopeId());
   const { data } = useQuery({
     queryKey: ['browseSongs', 'recent', MOST_PLAYED_SONGS, lastPlayedAt, profile],
-    queryFn: () => getSongList('recent', MOST_PLAYED_SONGS),
+    queryFn: () => getPlayedSongs('recent', MOST_PLAYED_SONGS),
     enabled: canFetch,
     // Every play is a new key. Without the last answer standing in while the
     // new one is read, the row vanished for that moment and everything under

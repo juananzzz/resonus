@@ -12,6 +12,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Settings › Appearance › Accent color: the green leads the "Resonus" row.
 - Adding an album or a long list to a playlist asks the server once every 40 songs, not once per song.
 - Downloads: playlists, favorites and Your library do less work while songs come down.
+- Crossfade leaves out songs that follow each other on the same album, which now play without a gap.
+- The battery warning waits until something has been played before showing up.
 
 ### Fixed
 
@@ -47,6 +49,11 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Undoing "stop and clear" forgot that the queue was shuffled.
 - Local favorites and playlists could lose a change made just as the app opened.
 - Android Auto: opening the app with the server out of reach no longer empties the lists the car had.
+- Signing in to a server at home without typing http:// said it could not be reached. A public address now says to type it.
+- Screens that failed while the server was down load by themselves when it is back.
+- New accounts: Home no longer offers Wrapped, nor lists songs never played as the most or last played ones.
+- New accounts: Explore › Albums opens by date added instead of empty.
+- The update notice no longer covers the welcome screen on a new install.
 
 ## [0.8.15] - 2026-12-25
 

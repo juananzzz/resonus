@@ -904,6 +904,7 @@
   "No server? Play the music on your phone": "¿No tienes servidor? Escucha la música del móvil",
   "Show password": "Mostrar contraseña",
   "Hide password": "Ocultar contraseña",
+  "Can't reach the server over https. If yours uses http, type http:// in front of the address.": "No se encuentra el servidor por https. Si el tuyo usa http, escribe http:// delante de la dirección.",
   "Can't reach the server. Check the address and the port and, if the server is at home, that you're on the same network.": "No se encuentra el servidor. Revisa la dirección y el puerto y, si el servidor está en casa, que estés en la misma red.",
   "This server doesn't take the usual sign in. Turn on plain-text password authentication under Advanced.": "Este servidor no acepta el inicio de sesión habitual. Activa la «Autenticación con contraseña en claro» en Avanzado.",
   "That address doesn't answer like a music server. Check it, and the port.": "Esa dirección no responde como un servidor de música. Revísala, y también el puerto.",

@@ -27,6 +27,7 @@ import { deleteProfileData } from '@/lib/profileData';
 import { avatarKey, useAvatars } from './avatars';
 import { settleUndo } from './toast';
 import { setOfflineMode } from '@/api/netGate';
+import { resolveServerUrl } from '@/api/serverAddress';
 import { clearProfileCache, queryClient } from '@/lib/query';
 import { deleteItem, getItem, setItem } from '@/lib/storage';
 
@@ -312,7 +313,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   login: async (serverUrl, username, password, serverType, plainAuth, apiKey) => {
     await settleUndo();
-    const base = await makeAuth(serverUrl, username, password, serverType, plainAuth, apiKey);
+    const base = await makeAuth(
+      await resolveServerUrl(serverUrl),
+      username,
+      password,
+      serverType,
+      plainAuth,
+      apiKey,
+    );
     const auth: ServerProfile = {
       ...base,
       // Born with its URL as the only candidate; more are added from Settings › Network.
@@ -458,7 +466,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   addServerUrl: async (url) => {
     const current = get().auth;
     if (!current) return 'unreachable';
-    const norm = normalizeUrl(url);
+    const norm = await resolveServerUrl(url);
     const urls = current.urls ?? [current.serverUrl];
     if (urls.includes(norm)) return 'duplicate';
     // Must respond with current credentials: this confirms it's the same
@@ -476,7 +484,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   editServerUrl: async (url, next) => {
     const current = get().auth;
     if (!current) return 'unreachable';
-    const norm = normalizeUrl(next);
+    const norm = await resolveServerUrl(next);
     const urls = current.urls ?? [current.serverUrl];
     if (!urls.includes(url)) return 'unreachable';
     if (norm === url) return 'ok';
