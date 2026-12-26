@@ -151,10 +151,21 @@ function mergePending(fromDisk: QueueData, pending: QueueData): QueueData {
       return true;
     })
     .slice(-PLAYS_MAX);
+  // A playlist's changes add up: renaming it does not undo the songs already
+  // put in, and what those started from stays the first of the two.
+  const playlists = { ...fromDisk.playlists };
+  for (const [id, now] of Object.entries(pending.playlists ?? {})) {
+    const was = playlists[id];
+    playlists[id] = {
+      ...was,
+      ...now,
+      ...(was?.songIds || was?.created ? { base: was.base } : {}),
+    };
+  }
   return {
     favs: { ...fromDisk.favs, ...pending.favs },
     ratings: { ...fromDisk.ratings, ...pending.ratings },
-    playlists: { ...fromDisk.playlists, ...pending.playlists },
+    playlists,
     songMeta: { ...fromDisk.songMeta, ...pending.songMeta },
     plays,
   };

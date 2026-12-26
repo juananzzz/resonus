@@ -82,6 +82,20 @@ describe('Offline queue across profiles', () => {
     assert.deepEqual(Object.keys(saved('ana').favs).sort(), ['new', 'old']);
   });
 
+  it('renaming a playlist before the file is read keeps the songs put in it', async () => {
+    state.files[file('ana')] = JSON.stringify({
+      playlists: { p: { songIds: ['1', '2'], base: ['1'] }, tmp_1: { created: true, songIds: ['9'] } },
+    });
+    signIn('ana');
+    useOfflineQueue.getState().setPlaylist('p', { name: 'New' });
+    useOfflineQueue.getState().setPlaylist('tmp_1', { songIds: ['9', '8'], base: ['9'] });
+    await settle();
+    assert.deepEqual(saved('ana').playlists, {
+      p: { songIds: ['1', '2'], base: ['1'], name: 'New' },
+      tmp_1: { created: true, songIds: ['9', '8'] },
+    });
+  });
+
   it('a slow read of the profile left behind does not come back over the new one', async () => {
     state.files[file('ana')] = JSON.stringify({ favs: { a: { type: 'song', starred: true } } });
     let open = () => {};
