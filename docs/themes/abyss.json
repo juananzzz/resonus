@@ -1,0 +1,80 @@
+{
+  "resonusTheme": 1,
+  "name": "Abyss",
+  "background": "#020B12",
+  "background2": "#00708A",
+  "surface": "#06202C",
+  "text": "#CFFBFF",
+  "accent": "#4DFFD2",
+  "corners": 28,
+  "ground": "glow",
+  "shadow": "glow",
+  "font": "app",
+  "headingFont": "serif",
+  "icons": "outline",
+  "cover": "circle",
+  "cards": "plain",
+  "cardSize": 115,
+  "nav": "floating",
+  "navLabels": false,
+  "navMark": "dot",
+  "mini": "card",
+  "pages": "theme",
+  "playerBack": "theme",
+  "align": "center",
+  "play": "outline",
+  "playColor": "accent",
+  "progress": "wave",
+  "coverSize": 92,
+  "order": [ "cover", "controls", "progress", "title", "buttons" ],
+  "layout": {
+    "home": [
+      { "type": "text", "text": "how deep today?", "size": "huge", "align": "center" },
+      { "type": "artists", "from": "random", "shape": "row", "count": 10 },
+      { "type": "albums", "title": "Drifting by", "from": "random", "shape": "grid", "columns": 2, "count": 6 },
+      { "type": "songs", "title": "Echoes", "from": "recent", "count": 5 }
+    ],
+    "artist": { "header": "round", "align": "center", "albums": "grid" },
+    "album": { "align": "center", "coverSize": 110 },
+    "hide": [ "homeTitle", "homeCards", "showAll", "songMenu", "playerTimes" ]
+  },
+  "advanced": {
+    "sizes": { "space": 130, "navHeight": 64, "icons": 95 },
+    "text": {
+      "huge": { "size": 40, "weight": 300, "italic": true, "color": "#4DFFD2" },
+      "title": { "size": 28, "weight": 300, "italic": true },
+      "heading": { "size": 24, "weight": 300, "italic": true },
+      "normal": { "weight": 300, "spacing": 0.5 },
+      "small": { "weight": 300, "spacing": 1 }
+    },
+    "parts": {
+      "nav": { "background": "#06202C", "corners": 32, "border": 1, "borderColor": "#0E5A6B", "shadow": "glow" },
+      "play": { "corners": 60, "border": 2, "borderColor": "#4DFFD2", "shadow": "glow" },
+      "button": { "corners": 60, "shadow": "glow" },
+      "mini": { "corners": 32, "border": 1, "borderColor": "#0E5A6B" }
+    },
+    "icons": { "home": "water", "albums": "planet", "library": "fish", "heart": "water" },
+    "player": {
+      "controls": [ "shuffle", "previous", "play", "next", "repeat" ],
+      "playSize": 96,
+      "skipSize": 28,
+      "smallSize": 20,
+      "titleSize": 30,
+      "artistSize": 15,
+      "buttons": [ "lyrics", "jam", "queue" ],
+      "buttonSize": 22
+    },
+    "rows": {
+      "left": [ "cover" ],
+      "lines": [
+        [ "title" ],
+        [ "artist" ]
+      ],
+      "right": [ "heart" ],
+      "cover": 56,
+      "padding": 10
+    },
+    "motion": { "speed": 45, "screens": "fade" },
+    "lyrics": { "size": 32, "weight": 300, "align": "center", "color": "#4DFFD2", "rest": "#2C5B66" }
+  }
+}

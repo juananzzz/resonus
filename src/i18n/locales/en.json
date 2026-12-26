@@ -1185,5 +1185,8 @@
   "Playlists in this folder": "Playlists in this folder",
   "In “{name}”": "In “{name}”",
   "This folder is empty": "This folder is empty",
-  "Put playlists in it to keep them together.": "Put playlists in it to keep them together."
+  "Put playlists in it to keep them together.": "Put playlists in it to keep them together.",
+  "There is a typo on line {line} of the file": "There is a typo on line {line} of the file",
+  "Some of this theme was left out": "Some of this theme was left out",
+  "The rest is on. This is what the file has wrong:": "The rest is on. This is what the file has wrong:"
 }

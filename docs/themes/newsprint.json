@@ -1,0 +1,87 @@
+{
+  "resonusTheme": 1,
+  "name": "Newsprint",
+  "background": "#F7F5F0",
+  "background2": "#DDD8CC",
+  "surface": "#F7F5F0",
+  "text": "#141414",
+  "accent": "#B3151B",
+  "corners": 0,
+  "border": 1,
+  "font": "serif",
+  "icons": "outline",
+  "cover": "square",
+  "cards": "plain",
+  "cardSize": 120,
+  "nav": "solid",
+  "navMark": "text",
+  "navLabels": true,
+  "mini": "card",
+  "pages": "theme",
+  "playerBack": "theme",
+  "align": "center",
+  "play": "bare",
+  "playColor": "text",
+  "progress": "thin",
+  "coverSize": 84,
+  "colors": { "line": "#141414", "surfaceHighlight": "#ECE8DE", "onAccent": "#FFFFFF" },
+  "layout": {
+    "tabs": [
+      { "to": "index", "label": "Front page", "icon": "newspaper" },
+      { "to": "search", "label": "Index", "icon": "search" },
+      { "to": "library", "label": "Archive", "icon": "archive" },
+      { "to": "options", "label": "Editor", "icon": "settings" }
+    ],
+    "home": [
+      { "type": "text", "text": "The Daily Record", "size": "huge", "align": "center" },
+      { "type": "line" },
+      { "type": "albums", "from": "newest", "title": "Just in", "shape": "row", "count": 8 },
+      { "type": "line" },
+      { "type": "songs", "title": "Most read", "from": "frequent", "count": 6 },
+      { "type": "line" },
+      { "type": "artists", "title": "Obituaries & returns", "from": "random", "shape": "grid", "columns": 3, "count": 6 }
+    ],
+    "artist": { "header": "round", "align": "center" },
+    "album": { "align": "center", "coverSize": 120 },
+    "hide": [ "homeTitle", "homeCards", "songMenu", "miniProgress" ]
+  },
+  "advanced": {
+    "sizes": { "side": 22, "navIcon": 20, "navText": 12 },
+    "text": {
+      "huge": { "size": 46, "weight": 900, "spacing": -1.5 },
+      "title": { "size": 30, "weight": 700 },
+      "heading": { "size": 24, "weight": 700, "italic": true },
+      "normal": { "size": 18 },
+      "small": { "size": 13, "italic": true },
+      "tiny": { "size": 11, "spacing": 1, "upper": true }
+    },
+    "parts": {
+      "nav": { "background": "#F7F5F0", "border": 0 },
+      "chip": { "background": "#F7F5F0", "corners": 0, "border": 1, "borderColor": "#141414" },
+      "button": { "corners": 0 },
+      "mini": { "background": "#F7F5F0", "border": 1, "borderColor": "#141414", "corners": 0 },
+      "card": { "border": 0 }
+    },
+    "player": {
+      "controls": [ "previous", "play", "next" ],
+      "playSize": 90,
+      "spread": "center",
+      "gap": 44,
+      "titleSize": 34,
+      "artistSize": 18,
+      "buttons": [ "lyrics", "queue" ]
+    },
+    "rows": {
+      "left": [ "number" ],
+      "lines": [
+        [ "title" ],
+        [ "artist", "album" ]
+      ],
+      "right": [ "duration" ],
+      "separator": ", ",
+      "padding": 12
+    },
+    "motion": { "speed": 0, "screens": "none" },
+    "lyrics": { "size": 30, "weight": 400, "align": "center", "color": "#141414", "rest": "#A8A399" }
+  }
+}

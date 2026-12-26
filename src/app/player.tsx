@@ -76,6 +76,7 @@ import { artistTargets } from '@/lib/artistNav';
 import { routeLook } from '@/lib/audioRouteTypes';
 import { formatGroupedDeviceLabel } from '@/lib/format';
 import { applyStarChange, resyncFavorites } from '@/lib/favoritesCache';
+import { CONTROLS } from '@/theme/advanced';
 import { haptic } from '@/lib/haptics';
 import { listeners } from '@/lib/jam';
 import { SkipPeek } from '@/components/SkipPeek';
@@ -102,7 +103,7 @@ import {
 } from '@/store/player';
 import { setPlayerLeaving } from '@/store/playerLeaving';
 import { usePlaylistPicker } from '@/store/playlistPicker';
-import { useSettings, type CoverTapAction } from '@/store/settings';
+import { useSettings, type CoverTapAction, type PlayerButton } from '@/store/settings';
 import { useSongMenu } from '@/store/songMenu';
 import { useToast } from '@/store/toast';
 import { useUpnp } from '@/store/upnp';
@@ -113,6 +114,7 @@ import {
   fontSize,
   hasCustomTheme,
   look,
+  partLook,
   radius,
   spacing,
   themed,
@@ -140,6 +142,9 @@ const COVER_TOP_SHARE = 0.4;
  * the middle of what is left instead of hanging off the artwork with a hole
  * under them (#259).
  */
+/** How a theme spreads the row of controls. */
+const SPREAD = { between: 'space-between', around: 'space-evenly', center: 'center', left: 'flex-start', right: 'flex-end' } as const;
+
 const STARS_GAP_MIN = spacing.md;
 /** How far a finger has to travel across the cover to count as a skip. */
 const SWIPE_SHARE = 0.25;
@@ -271,7 +276,7 @@ function SleepButton({ onPress, color }: { onPress: () => void; color: string })
       onPress={onPress}
       style={styles.bottomButton}
     >
-      <Icon name="moon-outline" size={26} color={on ? colors.accent : color} />
+      <Icon name="moon-outline" size={look().advanced.player?.buttonSize ?? 26} color={on ? colors.accent : color} />
       <OnDot on={on} />
       {endsAt ? (
         <Text style={styles.speedText}>
@@ -368,7 +373,9 @@ export default function PlayerScreen() {
   const coverTapAction = useSettings((s) => s.coverTapAction);
   const coverDoubleTapAction = useSettings((s) => s.coverDoubleTapAction);
   const marqueeTitles = useSettings((s) => s.marqueeTitles);
-  const playerButtons = useSettings((s) => s.playerButtons);
+  const ownButtons = useSettings((s) => s.playerButtons);
+  const themeButtons = look().advanced.player?.buttons;
+  const playerButtons: PlayerButton[] = themeButtons ? themeButtons.map((key) => ({ key, enabled: true })) : ownButtons;
   const coverCorners = useSettings((s) => s.coverCorners);
   const coverStyle = useSettings((s) => s.coverStyle);
   const coverStyleMotion = useSettings((s) => s.coverStyleMotion);
@@ -1215,6 +1222,7 @@ export default function PlayerScreen() {
   });
 
   /** One button of the bottom row, or nothing when it is hidden. */
+  const buttonSize = theme.advanced.player?.buttonSize ?? 26;
   const bottomButton = ({ key, enabled }: { key: string; enabled: boolean }) => {
     switch (key) {
       case 'devices':
@@ -1234,7 +1242,7 @@ export default function PlayerScreen() {
           >
             <Icon
               name={routeShown?.icon ?? 'laptop-outline'}
-              size={26}
+              size={buttonSize}
               color={deviceLabel ? colors.accent : ink}
             />
             {deviceLabel ? (
@@ -1255,7 +1263,7 @@ export default function PlayerScreen() {
             onPress={() => pushOnce('/lyrics')}
             style={[styles.bottomButton, !canOpenLyrics && styles.bottomButtonOff]}
           >
-            <Icon name="mic-outline" size={26} color={ink} />
+            <Icon name="mic-outline" size={buttonSize} color={ink} />
           </Pressable>
         ) : null;
       case 'speed':
@@ -1273,7 +1281,7 @@ export default function PlayerScreen() {
           >
             <Icon
               name="speedometer-outline"
-              size={26}
+              size={buttonSize}
               color={speed === 1 ? ink : colors.accent}
             />
             {/* The number only once it says something, in the accent
@@ -1300,7 +1308,7 @@ export default function PlayerScreen() {
             onPress={openJamSheet}
             style={styles.bottomButton}
           >
-            <Icon name="people-outline" size={26} color={jamRole === 'off' ? ink : colors.accent} />
+            <Icon name="people-outline" size={buttonSize} color={jamRole === 'off' ? ink : colors.accent} />
             <OnDot on={jamRole !== 'off'} />
           </Pressable>
         ) : null;
@@ -1314,7 +1322,7 @@ export default function PlayerScreen() {
             onPress={() => pushOnce('/queue')}
             style={styles.bottomButton}
           >
-            <Icon name="layers-outline" size={26} color={ink} />
+            <Icon name="layers-outline" size={buttonSize} color={ink} />
           </Pressable>
         ) : null;
     }
@@ -1324,6 +1332,173 @@ export default function PlayerScreen() {
   // devices button to put there: without one the row is grouped as before.
   const devicesShown = buttonOn('devices') && canDevices ? true : !!remoteDevice;
   const splitRow = buttonsLayout === 'split' && devicesShown;
+
+  const fine = theme.advanced.player;
+  const skipSize = fine?.skipSize ?? 34;
+  const smallSize = fine?.smallSize ?? 26;
+  const playShare = (fine?.playSize ?? 72) / 72;
+  // Each one by its name, for a theme to choose which and in what order.
+  const control = {
+    shuffle: (
+      <Pressable
+              key="shuffle"
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Shuffle')}
+                  onPress={toggleShuffle}
+                  disabled={inOthersJam}
+                  style={inOthersJam && { opacity: 0.35 }}
+                >
+                  <Icon
+                    name="shuffle"
+                    size={smallSize}
+                    color={shuffle ? colors.accent : ink}
+                  />
+                  <OnDot on={shuffle} />
+                </Pressable>
+    ),
+    previous: (
+      <Pressable
+              key="previous"
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Previous')}
+                  onPress={previous}
+                  onLongPress={() => holdPeek('previous')}
+                  delayLongPress={300}
+                  onPressOut={() => setPeek(null)}
+                >
+                  <Icon name="play-skip-back" size={skipSize} color={ink} />
+                </Pressable>
+    ),
+    back: seekButtonsSec > 0 ? (
+      <Pressable
+              key="back"
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('Back {count}', { count: secondsLabel(seekButtonsSec, lang) })}
+                onPress={() =>
+                  seekTo(
+                    Math.max(0, usePlayerStore.getState().positionSec - seekButtonsSec),
+                  )
+                }
+              >
+                <MaterialIcons
+                  name={`replay-${seekButtonsSec}` as 'replay-10'}
+                  size={28}
+                  color={ink}
+                />
+              </Pressable>
+    ) : null,
+    play: (
+      <Pressable
+              key="play"
+              style={[
+                styles.playButton,
+                { backgroundColor: hollow ? 'transparent' : playFill },
+                playShare !== 1 && { width: 72 * playShare, height: 72 * playShare },
+                theme.play === 'square' && { borderRadius: radius.md },
+                theme.play === 'pill' && { width: 104 * playShare },
+                theme.play === 'outline' && { borderRadius: radius.lg, borderWidth: Math.max(2, theme.border), borderColor: playFill },
+                hasCustomTheme() && theme.play !== 'bare' && theme.border >= 2 && { borderWidth: theme.border, borderColor: cardEdge().borderColor },
+                hasCustomTheme() && !hollow && { boxShadow: cardEdge().boxShadow },
+                partLook('play'),
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={isPlaying ? t('Pause') : t('Play')}
+              onPress={() => {
+                playGlyph.release();
+                toggle();
+              }}
+               // Real stop: stops and clears queue, mini player and
+               // notification. No need to close the player manually: the
+               // "no song" effect already closes it, and the Undo toast stays
+               // on the screen underneath.
+              onLongPress={() => {
+                haptic('medium');
+                void usePlayerStore
+                  .getState()
+                  .stopAndClear()
+                  .then((undo) => {
+                    if (!undo) return;
+                    useToast.getState().show(t('Playback stopped'), { label: t('Undo'), run: undo });
+                  });
+              }}
+            >
+              {/* Phosphor's play triangle is not centred in its own box: it is
+                  drawn from 256 to 960 of a 1024-unit em, so the tip almost
+                  touches the right edge while the base sits a quarter of the
+                  way in. Centred as it comes, the icon still reads as pushed
+                  right, so the box itself moves left - padding on the right,
+                  the only side with room to take it. */}
+              {playGlyph.glyph === 'spinner' ? (
+                <ActivityIndicator size="small" color={playInk} />
+              ) : (
+                <Icon
+                  name={playGlyph.glyph}
+                  size={(theme.play === 'bare' ? 52 : 34) * playShare}
+                  color={playInk}
+                  style={playGlyph.glyph === 'play' && { paddingRight: 4.5 }}
+                />
+              )}
+            </Pressable>
+    ),
+    forward: seekButtonsSec > 0 ? (
+      <Pressable
+              key="forward"
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('Forward {count}', { count: secondsLabel(seekButtonsSec, lang) })}
+                onPress={() =>
+                  // Cap before the end: skipping past didJustFinish manually
+                  // would leave auto-advance without triggering.
+                  seekTo(
+                    duration > 0
+                      ? Math.min(duration - 1, usePlayerStore.getState().positionSec + seekButtonsSec)
+                      : usePlayerStore.getState().positionSec + seekButtonsSec,
+                  )
+                }
+              >
+                <MaterialIcons
+                  name={`forward-${seekButtonsSec}` as 'forward-10'}
+                  size={28}
+                  color={ink}
+                />
+              </Pressable>
+    ) : null,
+    next: (
+      <Pressable
+              key="next"
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Next')}
+                  onPress={next}
+                  onLongPress={() => holdPeek('next')}
+                  delayLongPress={300}
+                  onPressOut={() => setPeek(null)}
+                >
+                  <Icon name="play-skip-forward" size={skipSize} color={ink} />
+                </Pressable>
+    ),
+    repeat: (
+      <Pressable
+              key="repeat"
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Repeat')}
+                  onPress={cycleRepeat}
+                  disabled={inOthersJam}
+                  style={inOthersJam && { opacity: 0.35 }}
+                >
+                  <Icon
+                    name={repeat === 'one' ? 'repeat-outline' : 'repeat'}
+                    size={smallSize}
+                    color={repeatActive ? colors.accent : ink}
+                  />
+                  <OnDot on={repeatActive} />
+                </Pressable>
+    ),
+  };
 
   // The page's pieces but the cover, which has a slot of its own. A theme can
   // move them, and what it puts before the cover goes over it.
@@ -1456,130 +1631,20 @@ export default function PlayerScreen() {
     // Lifted while the card is up, which sits over the seek bar.
     controls: (
       <Fragment key="controls">
-          <View style={[styles.controls, peek && styles.controlsOver]}>
+          <View
+            style={[
+              styles.controls,
+              fine?.spread && { justifyContent: SPREAD[fine.spread] },
+              fine?.gap !== undefined && { gap: fine.gap },
+              peek && styles.controlsOver,
+            ]}
+          >
             {peek ? <SkipPeek key={`${peek.dir}:${peek.song.id}`} song={peek.song} dir={peek.dir} /> : null}
             {jamHeld ? (
-              <JamControl icon="heart" label={t('Vote')} color={ink} onPress={() => pushOnce('/queue')} />
-            ) : (
               <>
-                <Pressable
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Shuffle')}
-                  onPress={toggleShuffle}
-                  disabled={inOthersJam}
-                  style={inOthersJam && { opacity: 0.35 }}
-                >
-                  <Icon
-                    name="shuffle"
-                    size={26}
-                    color={shuffle ? colors.accent : ink}
-                  />
-                  <OnDot on={shuffle} />
-                </Pressable>
-                <Pressable
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Previous')}
-                  onPress={previous}
-                  onLongPress={() => holdPeek('previous')}
-                  delayLongPress={300}
-                  onPressOut={() => setPeek(null)}
-                >
-                  <Icon name="play-skip-back" size={34} color={ink} />
-                </Pressable>
-              </>
-            )}
-            {seekButtonsSec > 0 && !jamHeld ? (
-              <Pressable
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={t('Back {count}', { count: secondsLabel(seekButtonsSec, lang) })}
-                onPress={() =>
-                  seekTo(
-                    Math.max(0, usePlayerStore.getState().positionSec - seekButtonsSec),
-                  )
-                }
-              >
-                <MaterialIcons
-                  name={`replay-${seekButtonsSec}` as 'replay-10'}
-                  size={28}
-                  color={ink}
-                />
-              </Pressable>
-            ) : null}
-            <Pressable
-              style={[
-                styles.playButton,
-                { backgroundColor: hollow ? 'transparent' : playFill },
-                theme.play === 'square' && { borderRadius: radius.md },
-                theme.play === 'pill' && { width: 104 },
-                theme.play === 'outline' && { borderRadius: radius.lg, borderWidth: Math.max(2, theme.border), borderColor: playFill },
-                hasCustomTheme() && theme.play !== 'bare' && theme.border >= 2 && { borderWidth: theme.border, borderColor: cardEdge().borderColor },
-                hasCustomTheme() && !hollow && { boxShadow: cardEdge().boxShadow },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={isPlaying ? t('Pause') : t('Play')}
-              onPress={() => {
-                playGlyph.release();
-                toggle();
-              }}
-               // Real stop: stops and clears queue, mini player and
-               // notification. No need to close the player manually: the
-               // "no song" effect already closes it, and the Undo toast stays
-               // on the screen underneath.
-              onLongPress={() => {
-                haptic('medium');
-                void usePlayerStore
-                  .getState()
-                  .stopAndClear()
-                  .then((undo) => {
-                    if (!undo) return;
-                    useToast.getState().show(t('Playback stopped'), { label: t('Undo'), run: undo });
-                  });
-              }}
-            >
-              {/* Phosphor's play triangle is not centred in its own box: it is
-                  drawn from 256 to 960 of a 1024-unit em, so the tip almost
-                  touches the right edge while the base sits a quarter of the
-                  way in. Centred as it comes, the icon still reads as pushed
-                  right, so the box itself moves left - padding on the right,
-                  the only side with room to take it. */}
-              {playGlyph.glyph === 'spinner' ? (
-                <ActivityIndicator size="small" color={playInk} />
-              ) : (
-                <Icon
-                  name={playGlyph.glyph}
-                  size={theme.play === 'bare' ? 52 : 34}
-                  color={playInk}
-                  style={playGlyph.glyph === 'play' && { paddingRight: 4.5 }}
-                />
-              )}
-            </Pressable>
-            {seekButtonsSec > 0 && !jamHeld ? (
-              <Pressable
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={t('Forward {count}', { count: secondsLabel(seekButtonsSec, lang) })}
-                onPress={() =>
-                  // Cap before the end: skipping past didJustFinish manually
-                  // would leave auto-advance without triggering.
-                  seekTo(
-                    duration > 0
-                      ? Math.min(duration - 1, usePlayerStore.getState().positionSec + seekButtonsSec)
-                      : usePlayerStore.getState().positionSec + seekButtonsSec,
-                  )
-                }
-              >
-                <MaterialIcons
-                  name={`forward-${seekButtonsSec}` as 'forward-10'}
-                  size={28}
-                  color={ink}
-                />
-              </Pressable>
-            ) : null}
-            {jamHeld ? (
-              <JamControl
+                <JamControl icon="heart" label={t('Vote')} color={ink} onPress={() => pushOnce('/queue')} />
+                {control.play}
+                <JamControl
                 icon="add"
                 label={t('Add song')}
                 color={ink}
@@ -1589,35 +1654,9 @@ export default function PlayerScreen() {
                   router.navigate('/search');
                 }}
               />
-            ) : (
-              <>
-                <Pressable
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Next')}
-                  onPress={next}
-                  onLongPress={() => holdPeek('next')}
-                  delayLongPress={300}
-                  onPressOut={() => setPeek(null)}
-                >
-                  <Icon name="play-skip-forward" size={34} color={ink} />
-                </Pressable>
-                <Pressable
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Repeat')}
-                  onPress={cycleRepeat}
-                  disabled={inOthersJam}
-                  style={inOthersJam && { opacity: 0.35 }}
-                >
-                  <Icon
-                    name={repeat === 'one' ? 'repeat-outline' : 'repeat'}
-                    size={26}
-                    color={repeatActive ? colors.accent : ink}
-                  />
-                  <OnDot on={repeatActive} />
-                </Pressable>
               </>
+            ) : (
+              (fine?.controls ?? CONTROLS).map((name) => control[name])
             )}
           </View>
       </Fragment>
@@ -2176,7 +2215,7 @@ const styles = themed((colors) => ({
   // when tapping the empty space on the right.
   // Hugs the text: the tappable area is just the title/artist, not the row.
   tapText: { alignSelf: 'flex-start', maxWidth: '100%' },
-  title: { color: colors.text, fontSize: fontSize.xl, letterSpacing: tracking.title, fontWeight: '500' },
+  title: { color: colors.text, fontSize: look().advanced.player?.titleSize ?? fontSize.xl, letterSpacing: tracking.title, fontWeight: '500' },
   // The gap the artist line used to keep for itself now belongs to the row it
   // shares with the badge, so the two line up on their middles.
   artistRow: {
@@ -2188,7 +2227,7 @@ const styles = themed((colors) => ({
   // In the text colour, so artist and album are two steps and not one grey.
   artist: {
     color: colors.text,
-    fontSize: fontSize.md,
+    fontSize: look().advanced.player?.artistSize ?? fontSize.md,
     flexShrink: 1,
   },
   // The gap belongs to the line and not to the text: the text is handed to a

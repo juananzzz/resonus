@@ -56,7 +56,7 @@ import {
   type LyricsWeight,
   useSettings,
 } from '@/store/settings';
-import { colors, fontSize, radius, spacing, themed, useTheme } from '@/theme';
+import { colors, fontSize, look, radius, spacing, themed, useTheme } from '@/theme';
 import { motion } from '@/theme/motion';
 
 /** No lines picked: one shared empty set, so "nothing" is always the same value. */
@@ -77,7 +77,7 @@ export function LyricsCard() {
   );
   const bg = tinted ? dominant : colors.surface;
   const lineStyle = useLyricsLineStyle();
-  const centered = useSettings((s) => s.lyricsAlign) === 'center';
+  const centered = useLyricsCentered();
 
   if (!data) return null;
 
@@ -122,7 +122,7 @@ export function CoverLyrics({ size, onClose }: { size: number; onClose: () => vo
   const song = usePlayerStore(currentSong);
   const { data, isLoading } = useLyrics(song ?? undefined);
   const lineStyle = useLyricsLineStyle();
-  const centered = useSettings((s) => s.lyricsAlign) === 'center';
+  const centered = useLyricsCentered();
 
   return (
     // Transparent background: the lyrics go directly over the player background
@@ -264,7 +264,7 @@ export function SyncedLyricsView({
   const anchor = large ? 0.42 : 0.3;
   const size = useSettings((s) => s.lyricsSize);
   const weight = useSettings((s) => s.lyricsWeight);
-  const centered = useSettings((s) => s.lyricsAlign) === 'center';
+  const centered = useLyricsCentered();
   const blurInactiveLyrics = useSettings((s) => s.blurInactiveLyrics);
   const blurEnabled = blurInactiveLyrics && !browsing;
 
@@ -620,6 +620,7 @@ const LyricRow = memo(({
       filter: radius > 0.01 ? [{ blur: radius }] : undefined,
     };
   });
+  const own = look().advanced.lyrics;
   const lineStyle = lyricsLineStyle(large, size, weight, centered, customFont);
   const flattened = StyleSheet.flatten(lineStyle) as TextStyle;
   // No `undefined` keys, ever: RN's flatten copies them over earlier styles,
@@ -651,12 +652,12 @@ const LyricRow = memo(({
             active={active}
             centered={centered}
             textStyle={wordTextStyle}
-            activeColor={colors.text}
-            inactiveColor={`${colors.text}6B`}
+            activeColor={look().advanced.lyrics?.color ?? colors.text}
+            inactiveColor={look().advanced.lyrics?.rest ?? `${colors.text}6B`}
             paddingVertical={paddingVertical}
           />
         ) : (
-          <Text style={lineStyle}>{text}</Text>
+          <Text style={[lineStyle, !active && !!own?.rest && { color: own.rest }]}>{text}</Text>
         )}
       </Animated.View>
     </View>
@@ -754,6 +755,12 @@ function gapBounds(lines: LyricLine[], i: number): { start: number; end: number 
   return { start: lineEndMs(lines[i], nextStart) ?? nextStart, end: nextStart };
 }
 
+/** In the middle or at the left: the theme that is on has the first word. */
+function useLyricsCentered(): boolean {
+  const set = useSettings((s) => s.lyricsAlign);
+  return (look().advanced.lyrics?.align ?? set) === 'center';
+}
+
 /** Typography shared by the card and the full screen. */
 export const lyricsStyles = themed((colors) => ({
   line: {
@@ -771,7 +778,7 @@ export const lyricsStyles = themed((colors) => ({
 export function useLyricsLineStyle(large?: boolean) {
   const size = useSettings((s) => s.lyricsSize);
   const weight = useSettings((s) => s.lyricsWeight);
-  const centered = useSettings((s) => s.lyricsAlign) === 'center';
+  const centered = useLyricsCentered();
   // A user-picked font file holds a single face: on iOS naming both it and a
   // weight makes CoreText miss the file and fall back to the system font, so
   // the custom font would never apply to lyrics. With one, the weight goes.
@@ -791,7 +798,8 @@ function lyricsLineStyle(
   // The setting is expressed in full-screen points. Compact surfaces retain
   // the old 20:28 ratio, so the default is visually unchanged while every
   // other size still follows the listener's choice.
-  const points = LYRICS_SIZE_POINTS[size];
+  const own = look().advanced.lyrics;
+  const points = own?.size ?? LYRICS_SIZE_POINTS[size];
   const textSize = large
     ? points
     : Math.max(16, Math.round((points * 20) / LYRICS_SIZE_POINTS.normal));
@@ -803,6 +811,9 @@ function lyricsLineStyle(
     // `undefined` would read as set here.
     { fontSize: textSize, lineHeight, ...(customFont ? {} : { fontWeight: weight }) },
     centered && lyricsStyles.centered,
+    own?.weight !== undefined && { fontWeight: String(own.weight) as LyricsWeight },
+    own?.upper && { textTransform: 'uppercase' as const },
+    !!own?.color && { color: own.color },
   ];
 }
 

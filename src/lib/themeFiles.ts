@@ -3,7 +3,9 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
-import { themeFile, themeFromFile, type CustomTheme } from '@/theme/custom';
+import { hasIcon } from '@/components/Icon';
+import { brokenLine, unknownIcons, type Problem } from '@/theme/check';
+import { readThemeFile, themeFile, type CustomTheme } from '@/theme/custom';
 
 /** Far more than a theme takes: past this it is some other file. */
 const MAX_BYTES = 100_000;
@@ -19,8 +21,15 @@ export async function shareTheme(theme: CustomTheme): Promise<boolean> {
   return true;
 }
 
-/** Asks for a file. Null when nothing was picked; throws when it is no theme. */
-export async function pickTheme(): Promise<CustomTheme | null> {
+export type Picked =
+  | { theme: CustomTheme; problems: Problem[] }
+  /** Not JSON: the line where it stops being it. */
+  | { line: number }
+  /** JSON, but no theme. */
+  | { line: null };
+
+/** Asks for a file. Null when nothing was picked. */
+export async function pickTheme(): Promise<Picked | null> {
   const result = await DocumentPicker.getDocumentAsync({
     // Anything: chat apps hand a .json back as `application/octet-stream`.
     type: '*/*',
@@ -29,7 +38,11 @@ export async function pickTheme(): Promise<CustomTheme | null> {
   });
   if (result.canceled || !result.assets?.[0]) return null;
   const file = new File(result.assets[0].uri);
-  const theme = (file.size ?? 0) <= MAX_BYTES ? themeFromFile(await file.text()) : null;
-  if (!theme) throw new Error('Not a Resonus theme');
-  return theme;
+  if ((file.size ?? 0) > MAX_BYTES) return { line: null };
+  const text = await file.text();
+  // Something else altogether has no line worth pointing at.
+  if (!/^[\s\uFEFF]*\{/.test(text)) return { line: null };
+  const read = readThemeFile(text);
+  if (!read) return { line: brokenLine(text) };
+  return { theme: read.theme, problems: [...read.problems, ...unknownIcons(read.raw, hasIcon)] };
 }

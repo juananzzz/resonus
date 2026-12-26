@@ -37,7 +37,7 @@ import { themeTabs, type BarTab } from '@/lib/themeTabs';
 import { rememberTab, reselectTab, tabOrigin, TABS } from '@/lib/tabOrigin';
 import { usePlayerLeaving } from '@/store/playerLeaving';
 import { useSettings } from '@/store/settings';
-import { cardEdge, look, MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, radius, themed, useTheme, useThemeMode } from '@/theme';
+import { cardEdge, look, partLook, MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT, PILL_MARGIN, PILL_RADIUS, radius, themed, useTheme, useThemeMode } from '@/theme';
 
 
 /**
@@ -89,6 +89,8 @@ export function GlobalTabBar() {
   // where else it shows.
   const theme = look();
   const own = theme.nav === 'app';
+  const part = partLook('nav');
+  const sizes = theme.advanced.sizes;
   const blurSet = useBarBlur('tabs');
   const blur = blurSet && own;
   const pillsSet = useSettings((s) => s.navbarPills);
@@ -195,11 +197,12 @@ export function GlobalTabBar() {
         fadeStyle,
         pills && { left: insets.left + PILL_MARGIN, right: insets.right + PILL_MARGIN, bottom: Math.max(insets.bottom, PILL_MARGIN), height: barHeight, paddingBottom: 0, borderRadius: own ? PILL_RADIUS : Math.min(PILL_RADIUS, radius.xxl), overflow: 'hidden' },
         !own && [styles.themed, pills ? [cardEdge(), styles.themedFloating] : styles.themedEdge],
+        part,
       ]}
     >
-      {blur && blurOn ? <BarBlur tint={colors.bar} alpha={mode === 'light' ? 0.88 : undefined} /> : null}
+      {blur && blurOn && !part?.backgroundColor ? <BarBlur tint={colors.bar} alpha={mode === 'light' ? 0.88 : undefined} /> : null}
       {/* The fill, under everything else in here. */}
-      {navStyle === 'gradient' ? (
+      {navStyle === 'gradient' && !part?.backgroundColor ? (
         <LinearGradient
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { top: -GRADIENT_REACH }]}
@@ -218,8 +221,8 @@ export function GlobalTabBar() {
         const on = here || from;
         const mark = on ? theme.navMark : null;
         const rest = theme.colors.navText ?? colors.textSecondary;
-        const color = !on ? rest : mark === 'accent' ? colors.accent : mark === 'pill' ? colors.onAccent : colors.text;
-        const labelColor = mark === 'pill' ? colors.text : color;
+        const color = !on ? rest : mark === 'accent' ? colors.accent : mark === 'pill' ? colors.onAccent : (theme.colors.navText ?? colors.text);
+        const labelColor = mark === 'pill' ? (theme.colors.navText ?? colors.text) : color;
         return (
           <Pressable
             key={tab.href}
@@ -243,7 +246,7 @@ export function GlobalTabBar() {
             <View style={[styles.iconBox, mark === 'pill' && styles.markPill]}>
               <Icon
                 name={(on || !hasOutline(tab.icon) ? tab.icon : `${tab.icon}-outline`) as keyof typeof Icon.glyphMap}
-                size={25}
+                size={sizes?.navIcon ?? 25}
                 color={color}
               />
               {mark === 'dot' ? <View style={styles.markDot} /> : null}
@@ -251,7 +254,7 @@ export function GlobalTabBar() {
             {showLabels ? (
               // Five tabs leave a name little room: it shrinks before it is cut.
               <Text
-                style={[styles.label, compact && styles.labelCompact, { color: labelColor }]}
+                style={[styles.label, compact && styles.labelCompact, { color: labelColor }, sizes?.navText !== undefined && { fontSize: sizes.navText, lineHeight: undefined }]}
                 numberOfLines={1}
                 maxFontSizeMultiplier={1.3}
                 adjustsFontSizeToFit

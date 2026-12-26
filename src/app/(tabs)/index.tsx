@@ -52,7 +52,14 @@ export default function HomeScreen() {
   // Increments on each pull-to-refresh to force that the random rows (artists
   // and Discover) bring a new selection even if the library hasn't changed.
   const [reshuffleKey, setReshuffleKey] = useState(0);
-  const homeButtons = useSettings((s) => s.homeButtons);
+  const ownButtons = useSettings((s) => s.homeButtons);
+  // A theme with tabs of its own and no Settings among them: the way there, and
+  // to taking the theme off, is always up here, whatever the settings say.
+  const tabs = look().layout.tabs;
+  const homeButtons =
+    tabs.length > 0 && !tabs.some((x) => x.to === 'options') && !ownButtons.some((b) => b.key === 'settings' && b.enabled)
+      ? [...ownButtons.filter((b) => b.key !== 'settings'), { key: 'settings' as const, enabled: true }]
+      : ownButtons;
   const showQuickGrid = useSettings((s) => s.showQuickGrid);
   const showPlayingElsewhere = useSettings((s) => s.showPlayingElsewhere);
   const showGreeting = useSettings((s) => s.showGreeting);

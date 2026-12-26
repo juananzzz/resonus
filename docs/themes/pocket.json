@@ -1,0 +1,84 @@
+{
+  "resonusTheme": 1,
+  "name": "Pocket",
+  "background": "#9BBC0F",
+  "background2": "#8BAC0F",
+  "surface": "#8BAC0F",
+  "text": "#0F380F",
+  "accent": "#0F380F",
+  "corners": 0,
+  "border": 2,
+  "ground": "grid",
+  "font": "mono",
+  "headings": "upper",
+  "icons": "filled",
+  "cover": "square",
+  "cards": "boxed",
+  "cardSize": 85,
+  "nav": "solid",
+  "navLabels": false,
+  "navMark": "pill",
+  "mini": "accent",
+  "pages": "theme",
+  "playerBack": "theme",
+  "align": "center",
+  "play": "square",
+  "playColor": "accent",
+  "progress": "blocks",
+  "coverSize": 70,
+  "colors": { "onAccent": "#9BBC0F", "line": "#0F380F", "textSecondary": "#306230", "textMuted": "#306230", "surfaceHighlight": "#8BAC0F" },
+  "layout": {
+    "home": [
+      { "type": "text", "text": "> PLAYER 1 READY", "size": "large" },
+      {
+        "type": "buttons",
+        "columns": 2,
+        "items": [
+          { "to": "shuffle", "label": "START", "icon": "game-controller" },
+          { "to": "history", "label": "CONTINUE", "icon": "save" }
+        ]
+      },
+      { "type": "songs", "title": "High scores", "from": "frequent", "count": 6 },
+      { "type": "albums", "title": "Cartridges", "from": "random", "shape": "grid", "columns": 3, "count": 9 }
+    ],
+    "hide": [ "homeTitle", "homeCards", "songMenu" ],
+    "labels": { "Your library": "Inventory", "Favorites": "Hearts" }
+  },
+  "advanced": {
+    "sizes": { "space": 85, "navIcon": 28 },
+    "text": {
+      "normal": { "size": 15, "weight": 700, "upper": true },
+      "small": { "size": 12, "upper": true },
+      "heading": { "size": 18, "weight": 700, "upper": true },
+      "title": { "size": 20, "weight": 700, "upper": true },
+      "huge": { "size": 28, "weight": 700, "upper": true }
+    },
+    "parts": {
+      "chip": { "corners": 0, "border": 2, "borderColor": "#0F380F" },
+      "button": { "corners": 0 },
+      "cover": { "corners": 0, "border": 3, "borderColor": "#0F380F" },
+      "play": { "corners": 0 }
+    },
+    "icons": { "home": "game-controller", "albums": "grid", "library": "briefcase", "settings": "construct", "heart": "heart" },
+    "player": {
+      "controls": [ "previous", "play", "next" ],
+      "spread": "around",
+      "titleSize": 20,
+      "artistSize": 14,
+      "playSize": 66,
+      "buttons": [ "queue", "lyrics" ],
+      "buttonSize": 24
+    },
+    "rows": {
+      "left": [ "number" ],
+      "right": [ "plays" ],
+      "lines": [
+        [ "title" ],
+        [ "artist" ]
+      ],
+      "padding": 6
+    },
+    "motion": { "speed": 0, "screens": "none" },
+    "lyrics": { "size": 22, "weight": 700, "upper": true, "color": "#0F380F", "rest": "#5E8020" }
+  }
+}

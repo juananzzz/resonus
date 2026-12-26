@@ -15,7 +15,8 @@ import type { ComponentProps } from 'react';
 
 import MAP from './icon-map.json';
 import { FILL, REGULAR } from './iconGlyphs';
-import { look } from '@/theme';
+import { iconSize, look } from '@/theme';
+import { iconIn } from '@/theme/advanced';
 
 const Regular = createIconSet(REGULAR, 'phosphor', require('../../assets/fonts/Phosphor.ttf'));
 const Fill = createIconSet(FILL, 'phosphor-fill', require('../../assets/fonts/Phosphor-Fill.ttf'));
@@ -27,7 +28,12 @@ const SAYS_IT_FILLED = /^(heart|star|pin|arrow-down-circle|cloud-done)/;
 
 type Props = ComponentProps<typeof Ionicons>;
 
-export default function Icon({ name, ...props }: Props) {
+/** Whether there is a drawing by that name (docs/THEMES.md: Ionicons'). */
+export const hasIcon = (name: string) => name in map || name in Ionicons.glyphMap;
+
+export default function Icon({ name: asked, size: askedSize, ...rest }: Props) {
+  const name = iconIn(look().advanced.icons, asked as string, hasIcon) as Props['name'];
+  const props = typeof askedSize === 'number' ? { ...rest, size: iconSize(askedSize) } : rest;
   const to = map[name as string];
   if (!to) return <Ionicons name={name} {...props} />;
   const { icons } = look();

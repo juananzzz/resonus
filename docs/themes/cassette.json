@@ -1,0 +1,82 @@
+{
+  "resonusTheme": 1,
+  "name": "Cassette",
+  "background": "#D9D2C0",
+  "background2": "#B9AF97",
+  "surface": "#EDE7D8",
+  "text": "#2B2A28",
+  "accent": "#C23B12",
+  "corners": 6,
+  "ground": "lines",
+  "font": "mono",
+  "icons": "filled",
+  "cover": "soft",
+  "cards": "plain",
+  "nav": "floating",
+  "navMark": "accent",
+  "mini": "card",
+  "pages": "theme",
+  "playerBack": "theme",
+  "align": "center",
+  "play": "square",
+  "playColor": "accent",
+  "progress": "blocks",
+  "coverSize": 78,
+  "border": 1,
+  "order": [ "title", "cover", "progress", "controls", "buttons" ],
+  "colors": { "nav": "#2B2A28", "navText": "#EDE7D8", "mini": "#2B2A28", "miniText": "#EDE7D8", "line": "#2B2A28", "onAccent": "#FFFFFF", "playIcon": "#FFFFFF" },
+  "layout": {
+    "tabs": [
+      { "to": "index", "label": "Deck", "icon": "recording" },
+      { "to": "search", "label": "Find", "icon": "search" },
+      { "to": "library", "label": "Shelf", "icon": "file-tray-stacked" }
+    ],
+    "home": [
+      { "type": "text", "text": "SIDE A", "size": "large" },
+      { "type": "songs", "from": "recent", "count": 6 },
+      { "type": "line" },
+      { "type": "text", "text": "SIDE B", "size": "large" },
+      { "type": "songs", "from": "random", "count": 6 },
+      { "type": "albums", "title": "Tapes", "from": "recent", "shape": "grid", "columns": 3, "count": 6 }
+    ],
+    "hide": [ "homeTitle", "homeCards", "songMenu" ]
+  },
+  "advanced": {
+    "sizes": { "space": 110, "navHeight": 62 },
+    "text": {
+      "normal": { "size": 15, "weight": 700, "upper": true },
+      "small": { "size": 12 },
+      "heading": { "size": 18, "spacing": 2, "upper": true },
+      "title": { "size": 22, "spacing": 1, "upper": true },
+      "huge": { "size": 34, "spacing": 3, "upper": true }
+    },
+    "parts": {
+      "nav": { "background": "#2B2A28", "corners": 10 },
+      "mini": { "corners": 4, "border": 0 },
+      "row": { "background": "#EDE7D8", "border": 1, "borderColor": "#2B2A28", "corners": 4 },
+      "cover": { "corners": 4, "border": 6, "borderColor": "#2B2A28" },
+      "play": { "corners": 6, "shadow": "soft" },
+      "chip": { "corners": 4, "border": 1, "borderColor": "#2B2A28" }
+    },
+    "icons": { "play-skip-back": "play-back", "play-skip-forward": "play-forward" },
+    "player": {
+      "controls": [ "shuffle", "previous", "play", "next", "repeat" ],
+      "playSize": 64,
+      "spread": "center",
+      "gap": 26,
+      "titleSize": 22,
+      "buttons": [ "queue" ]
+    },
+    "rows": {
+      "left": [ "number" ],
+      "lines": [
+        [ "title" ],
+        [ "artist", "year" ]
+      ],
+      "right": [ "duration" ],
+      "separator": " // "
+    },
+    "motion": { "speed": 60 },
+    "lyrics": { "size": 22, "align": "center", "color": "#C23B12", "rest": "#8E8671" }
+  }
+}

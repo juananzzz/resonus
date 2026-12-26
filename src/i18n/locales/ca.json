@@ -1189,5 +1189,8 @@
   "Playlists in this folder": "Llistes d'aquesta carpeta",
   "In “{name}”": "A «{name}»",
   "This folder is empty": "Aquesta carpeta és buida",
-  "Put playlists in it to keep them together.": "Posa-hi llistes per tenir-les juntes."
+  "Put playlists in it to keep them together.": "Posa-hi llistes per tenir-les juntes.",
+  "There is a typo on line {line} of the file": "Hi ha una errada a la línia {line} del fitxer",
+  "Some of this theme was left out": "S'ha ignorat una part d'aquest tema",
+  "The rest is on. This is what the file has wrong:": "La resta està posada. Això és el que el fitxer té malament:"
 }

@@ -7,6 +7,8 @@
  * docs/THEMES.md is what whoever writes one reads.
  */
 
+import { NO_ADVANCED, parseAdvanced, type Advanced } from './advanced';
+import { problemsOf, type Problem } from './check';
 import { NO_LAYOUT, parseLayout, type Layout } from './layout';
 
 export const CHOICES = {
@@ -65,6 +67,8 @@ export interface CustomTheme extends Choices {
   colors: Partial<Record<ThemeColour, string>>;
   /** What is where (`theme/layout`). */
   layout: Layout;
+  /** The fine print, in no setting (`theme/advanced`). */
+  advanced: Advanced;
 }
 
 /** The colours a theme can set one by one. */
@@ -94,6 +98,7 @@ export const BASE_THEME: CustomTheme = {
   hidden: [],
   colors: {},
   layout: NO_LAYOUT,
+  advanced: NO_ADVANCED,
   ground: 'flat',
   shadow: 'none',
   font: 'app',
@@ -324,9 +329,52 @@ export function parseTheme(raw: unknown): CustomTheme | null {
   }
   out.colors = colors;
   out.layout = parseLayout(r.layout);
+  out.advanced = parseAdvanced(r.advanced);
   out.id = typeof r.id === 'string' && r.id ? r.id.slice(0, 40) : newThemeId();
   out.name = typeof r.name === 'string' && r.name.trim() ? r.name.trim().slice(0, NAME_MAX) : 'Theme';
-  return out as unknown as CustomTheme;
+  return withWayOut(out as unknown as CustomTheme);
+}
+
+/** Under this two colours are the same one to whoever looks. */
+const SEEN = 1.6;
+
+/**
+ * The theme with nothing in it that would hide the way to Settings, where it
+ * is taken off: text the colour of what it lies on, or a bar with unseen icons.
+ * Hard to read is up to whoever made it (`unreadable`); invisible is not.
+ */
+function withWayOut(theme: CustomTheme): CustomTheme {
+  const out = { ...theme, colors: { ...theme.colors } };
+  if (contrastOf(out.text, out.background) < SEEN) out.text = inkOn(out.background);
+  if (contrastOf(out.surface, out.text) < SEEN) out.surface = mix(out.background, out.text, 0.1);
+  const { parts, text } = out.advanced;
+  const nav = parts?.nav?.background ?? out.colors.nav ?? out.surface;
+  if (out.colors.navText && contrastOf(out.colors.navText, nav) < SEEN) delete out.colors.navText;
+  if (!out.colors.navText && contrastOf(out.text, nav) < SEEN) out.colors.navText = inkOn(nav);
+  const advanced = { ...out.advanced };
+  if (parts) {
+    advanced.parts = Object.fromEntries(
+      Object.entries(parts).map(([name, part]) => {
+        // These two bring an ink of their own.
+        if (name === 'nav' || name === 'button' || name === 'play' || !part.background) return [name, part];
+        if (contrastOf(out.text, part.background) >= SEEN) return [name, part];
+        const { background: _hidden, ...rest } = part;
+        return [name, rest];
+      }),
+    );
+  }
+  if (text) {
+    const lies = [out.background, out.surface, ...['card', 'sheet'].map((n) => advanced.parts?.[n as 'card']?.background)];
+    advanced.text = Object.fromEntries(
+      Object.entries(text).map(([role, look]) => {
+        if (!look.color || lies.every((g) => !g || contrastOf(look.color!, g) >= SEEN)) return [role, look];
+        const { color: _hidden, ...rest } = look;
+        return [role, rest];
+      }),
+    );
+  }
+  out.advanced = advanced;
+  return out;
 }
 
 export function newThemeId(): string {
@@ -342,13 +390,18 @@ export function themeFile(theme: CustomTheme): string {
   return `${JSON.stringify({ resonusTheme: 1, ...rest }, null, 2)}\n`;
 }
 
-/** The theme in a file somebody shared, new to this phone. */
-export function themeFromFile(text: string): CustomTheme | null {
+/** The theme in a file somebody shared, new to this phone, and what of the file it does not have. */
+export function readThemeFile(text: string): { theme: CustomTheme; problems: Problem[]; raw: unknown } | null {
   try {
     // Some editors leave a byte order mark in front.
-    const theme = parseTheme(JSON.parse(text.replace(/^\uFEFF/, '')));
-    return theme && { ...theme, id: newThemeId() };
+    const raw: unknown = JSON.parse(text.replace(/^\uFEFF/, ''));
+    const theme = parseTheme(raw);
+    return theme && { theme: { ...theme, id: newThemeId() }, problems: problemsOf(raw, theme), raw };
   } catch {
     return null;
   }
+}
+
+export function themeFromFile(text: string): CustomTheme | null {
+  return readThemeFile(text)?.theme ?? null;
 }

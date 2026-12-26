@@ -34,7 +34,7 @@ import { usePlaylistPicker } from '@/store/playlistPicker';
 import { CONTENT_MAX_WIDTH, useScreenSize } from '@/hooks/useScreenSize';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { cardEdge, look, colors, fontSize, PILL_RADIUS, radius, restyled, spacing, themed, useThemeMode } from '@/theme';
+import { cardEdge, look, partLook, colors, fontSize, PILL_RADIUS, radius, restyled, spacing, themed, useThemeMode } from '@/theme';
 import { motion } from '@/theme/motion';
 import { BarBlur, useBarBlur } from './BarBlur';
 import { Cover } from './Cover';
@@ -199,14 +199,15 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
   const dominant = drawn ? tintForMode(stationLook(drawn).body, mode) : coverTint;
   const theme = look();
   const own = theme.mini === 'app';
-  const bg = !own
+  const part = partLook('mini');
+  const bg = part?.backgroundColor ? (part.backgroundColor as string) : !own
     ? (theme.colors.mini ?? (theme.mini === 'accent' ? colors.accent : colors.surface))
     : miniColor
       ? dominant
       : colors.surfaceHighlight;
   const ink = own ? colors.text : (theme.colors.miniText ?? (theme.mini === 'accent' ? colors.onAccent : colors.text));
   const blurSet = useBarBlur('miniPlayer');
-  const blur = blurSet && own;
+  const blur = blurSet && own && !part?.backgroundColor;
   const pillsSet = useSettings((s) => s.miniPlayerPills);
   const pills = pillsSet && own;
   const { hide } = look().layout;
@@ -245,9 +246,9 @@ export function MiniPlayer({ active = true }: { active?: boolean }) {
             and nothing about a bar with three things in it needs 1280 points
             (#131). */}
         {/* The shadow sits outside the card, which clips its own contents. */}
-        <View style={[styles.card, wide && styles.narrow, pills && { borderRadius: PILL_RADIUS, boxShadow: undefined }, !own && [cardEdge(), theme.border > 0 && { overflow: 'hidden' }]]}>
+        <View style={[styles.card, wide && styles.narrow, pills && { borderRadius: PILL_RADIUS, boxShadow: undefined }, !own && [cardEdge(), theme.border > 0 && { overflow: 'hidden' }], part && [part, { overflow: 'hidden' }]]}>
         <Pressable
-          style={[styles.container, { backgroundColor: blur ? 'transparent' : bg }, pills && { borderRadius: PILL_RADIUS }]}
+          style={[styles.container, { backgroundColor: blur ? 'transparent' : bg }, pills && { borderRadius: PILL_RADIUS }, part?.borderRadius !== undefined && { borderRadius: part.borderRadius }]}
           onPress={() => pushOnce('/player')}
         >
           {blur ? <BarBlur tint={bg} alpha={0.55} /> : null}

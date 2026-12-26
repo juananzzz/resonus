@@ -70,7 +70,7 @@ import { useSavedQueues } from '@/store/savedQueues';
 import { APP_FONT_FAMILY, useSettings } from '@/store/settings';
 import { useSongCache } from '@/store/songCache';
 import { useSortPrefs } from '@/store/sortPrefs';
-import { colors, themeMode, useTheme } from '@/theme';
+import { screenMove, colors, themeMode, useTheme } from '@/theme';
 
 // Patches Text/TextInput once, before the first render.
 installAppFont();
@@ -447,7 +447,7 @@ export default function RootLayout() {
                 // transition, a short slide in from the right with a fade, so
                 // going in and coming back look different. It was 'fade',
                 // which looks the same both ways.
-                animation: 'default',
+                animation: screenMove() ?? 'default',
                 // A screen you have navigated away from stops re-rendering
                 // until you come back. It stays mounted either way, which is
                 // the point of a stack, but without this every screen still

@@ -1,0 +1,84 @@
+{
+  "resonusTheme": 1,
+  "name": "Riso",
+  "background": "#F3EBDD",
+  "background2": "#FF5A8A",
+  "surface": "#FFF9EE",
+  "text": "#23309B",
+  "accent": "#FF3D74",
+  "corners": 0,
+  "border": 2,
+  "shadow": "hard",
+  "ground": "dots",
+  "font": "condensed",
+  "headings": "normal",
+  "icons": "filled",
+  "cover": "square",
+  "cards": "boxed",
+  "nav": "solid",
+  "navMark": "pill",
+  "mini": "accent",
+  "pages": "theme",
+  "playerBack": "theme",
+  "align": "left",
+  "play": "square",
+  "playColor": "accent",
+  "progress": "thick",
+  "coverSize": 90,
+  "colors": {
+    "onAccent": "#FFF9EE",
+    "nav": "#23309B",
+    "navText": "#FFE45C",
+    "line": "#23309B",
+    "textSecondary": "#4A54B0",
+    "progress": "#FF3D74",
+    "playIcon": "#FFF9EE"
+  },
+  "layout": {
+    "home": [
+      { "type": "text", "text": "PRESS PLAY", "size": "huge" },
+      {
+        "type": "buttons",
+        "columns": 2,
+        "items": [
+          { "to": "shuffle", "label": "Surprise me", "icon": "dice" },
+          { "to": "favorites", "label": "The good ones", "icon": "heart" }
+        ]
+      },
+      { "type": "albums", "title": "Hot off the press", "from": "newest", "shape": "grid", "columns": 2, "count": 4 },
+      { "type": "songs", "title": "Reprints", "from": "frequent", "count": 5 },
+      "randomAlbums"
+    ],
+    "hide": [ "homeTitle", "homeCards" ]
+  },
+  "advanced": {
+    "sizes": { "navHeight": 66 },
+    "text": {
+      "huge": { "size": 54, "weight": 900, "spacing": -1.5, "upper": true, "color": "#FF3D74" },
+      "title": { "size": 30, "weight": 900, "upper": true },
+      "heading": { "size": 26, "weight": 900, "upper": true, "spacing": -0.5 },
+      "normal": { "weight": 700 }
+    },
+    "parts": {
+      "nav": { "background": "#23309B" },
+      "chip": { "background": "#FFE45C", "corners": 0, "border": 2, "borderColor": "#23309B" },
+      "button": { "corners": 0, "border": 2, "borderColor": "#23309B", "shadow": "hard" },
+      "box": { "background": "#FFE45C" },
+      "play": { "corners": 0, "border": 3, "borderColor": "#23309B", "shadow": "hard" },
+      "row": { "background": "#FFF9EE", "border": 2, "borderColor": "#23309B", "corners": 0 }
+    },
+    "icons": { "home": "color-palette", "library": "file-tray-full", "albums": "copy" },
+    "player": {
+      "controls": [ "previous", "play", "next", "shuffle", "repeat" ],
+      "playSize": 84,
+      "titleSize": 34,
+      "spread": "between",
+      "buttons": [ "lyrics", "queue" ]
+    },
+    "rows": {
+      "right": [ "plays", "menu" ]
+    },
+    "motion": { "speed": 200, "screens": "slide" },
+    "lyrics": { "size": 36, "weight": 900, "upper": true, "color": "#FF3D74", "rest": "#A9AEDB" }
+  }
+}

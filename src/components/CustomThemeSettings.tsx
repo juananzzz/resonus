@@ -4,8 +4,9 @@
  * done outside, in the file itself (docs/THEMES.md).
  */
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Dialog } from '@/components/Dialog';
 import Icon from '@/components/Icon';
 import { SettingRow, SettingsGroup } from '@/components/SettingsUI';
 import { useT } from '@/i18n';
@@ -13,6 +14,7 @@ import { pickTheme, shareTheme } from '@/lib/themeFiles';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { familyOf, fontSize, spacing, themed } from '@/theme';
+import type { Problem } from '@/theme/check';
 import { BASE_THEME, findTheme, inkOn, lineOf, PRESETS, unreadable, type CustomTheme } from '@/theme/custom';
 
 /** A theme as a small card in its own colours, corners and font. */
@@ -61,6 +63,9 @@ function ThemeCard({ theme, active, onPress }: { theme: CustomTheme; active: boo
   );
 }
 
+/** Past these it is another file altogether, or one to look at on a computer. */
+const PROBLEMS_SHOWN = 30;
+
 export function CustomThemeSettings() {
   const t = useT();
   const toast = useToast((s) => s.show);
@@ -69,6 +74,8 @@ export function CustomThemeSettings() {
   const id = useSettings((s) => s.customThemeId);
   const setId = useSettings((s) => s.setCustomThemeId);
   const [busy, setBusy] = useState(false);
+  // Kept while the sheet slides out, or it would empty on its way.
+  const [report, setReport] = useState<{ open: boolean; problems: Problem[] }>({ open: false, problems: [] });
   const on = findTheme(id, own);
   const mine = own.some((x) => x.id === id);
 
@@ -76,15 +83,21 @@ export function CustomThemeSettings() {
     if (busy) return;
     setBusy(true);
     try {
-      const theme = await pickTheme();
-      if (!theme) return;
+      const got = await pickTheme();
+      if (!got) return;
+      if (!('theme' in got)) {
+        toast(got.line === null ? t('That file is not a Resonus theme') : t('There is a typo on line {line} of the file', { line: got.line }));
+        return;
+      }
+      const { theme, problems } = got;
       // The same name again is the next version of it: it takes its place, so
       // somebody making one does not end up with twenty.
       const old = own.find((x) => x.name === theme.name);
       const next = old ? { ...theme, id: old.id } : theme;
       setOwn(old ? own.map((x) => (x.id === old.id ? next : x)) : [...own, next]);
       setId(next.id);
-      if (unreadable(next)) toast(t('Some of this theme may be hard to read'));
+      if (problems.length > 0) setReport({ open: true, problems });
+      else if (unreadable(next)) toast(t('Some of this theme may be hard to read'));
     } catch {
       toast(t('That file is not a Resonus theme'));
     } finally {
@@ -131,6 +144,26 @@ export function CustomThemeSettings() {
         />
         {mine ? <SettingRow label={t('Remove theme')} icon="trash-outline" destructive onPress={remove} /> : null}
       </SettingsGroup>
+      <Dialog
+        visible={report.open}
+        title={t('Some of this theme was left out')}
+        message={t('The rest is on. This is what the file has wrong:')}
+        confirmLabel={t('Done')}
+        onCancel={() => setReport((r) => ({ ...r, open: false }))}
+        onConfirm={() => setReport((r) => ({ ...r, open: false }))}
+      >
+        <ScrollView style={styles.problems}>
+          {report.problems.slice(0, PROBLEMS_SHOWN).map((p) => (
+            <View key={`${p.path}${p.value}`} style={styles.problem}>
+              <Text style={styles.path}>{p.path}</Text>
+              <Text style={styles.value}>{p.used ? `${p.value} → ${p.used}` : p.value}</Text>
+            </View>
+          ))}
+          {report.problems.length > PROBLEMS_SHOWN ? (
+            <Text style={styles.value}>{t('And {count} more', { count: report.problems.length - PROBLEMS_SHOWN })}</Text>
+          ) : null}
+        </ScrollView>
+      </Dialog>
     </>
   );
 }
@@ -168,4 +201,8 @@ const styles = themed((colors) => ({
   sample: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm },
   name: { flex: 1, fontSize: fontSize.sm, fontWeight: '500' },
   gap: { height: spacing.lg },
+  problems: { maxHeight: 260 },
+  problem: { paddingVertical: spacing.xs },
+  path: { color: colors.text, fontSize: fontSize.sm },
+  value: { color: colors.textSecondary, fontSize: fontSize.xs },
 }));

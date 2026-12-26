@@ -24,6 +24,7 @@ import { Appearance, AppState, Platform } from 'react-native';
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
 import { setTextScale, setThemeFont } from '@/lib/appFont';
+import { ROLE_SIZES, TEXT_ROLES, type PartName, type TextRole } from './advanced';
 import { BASE_THEME, alpha, cornersOf, isLight, lineOf, themeGreys, type CustomTheme } from './custom';
 
 /** The accent the app comes in: its icon's green. */
@@ -629,7 +630,8 @@ function getVersion(): number {
   return version;
 }
 
-function subscribe(listener: () => void): () => void {
+/** Calls back on every change of theme, for what is no component. */
+export function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -671,9 +673,101 @@ export function familyOf(font: CustomTheme['font']): string | undefined {
 export function applyCustomTheme(theme: CustomTheme | null): void {
   custom = theme;
   Object.assign(radius, theme ? cornersOf(theme.corners) : borderStyle === 'round' ? RADIUS_ROUND : RADIUS_POINTIER);
+  applyMeasures(theme);
   setThemeFont(theme ? FAMILIES[theme.font] : undefined);
   currentMode = theme ? (isLight(theme) ? 'light' : 'dark') : askedMode;
   rebuild();
+}
+
+/** The gaps and the type sizes of the theme that is on, or the app's own. */
+function applyMeasures(theme: CustomTheme | null): void {
+  const { sizes, text } = theme?.advanced ?? {};
+  const share = (sizes?.space ?? 100) / 100;
+  for (const key of Object.keys(SPACING) as (keyof typeof SPACING)[]) spacing[key] = Math.round(SPACING[key] * share);
+  if (sizes?.side !== undefined) spacing.lg = sizes.side;
+  TEXT_ROLES.forEach((role, i) => {
+    // A hair apart from any other number, so a style says which step it is
+    // even when a theme gives two of them the same size.
+    fontSize[STEP_OF[role]] = text ? (text[role]?.size ?? ROLE_SIZES[role]) + (i + 1) / 10_000 : ROLE_SIZES[role];
+  });
+}
+
+const STEP_OF = { tiny: 'xs', small: 'sm', normal: 'md', heading: 'lg', title: 'xl', huge: 'xxl' } as const;
+
+/** What the theme that is on says of one part of the app, over everything else. */
+export function partLook(name: PartName): ViewStyle | null {
+  const part = custom?.advanced.parts?.[name];
+  if (!custom || !part) return null;
+  const out: ViewStyle = {};
+  if (part.background) out.backgroundColor = part.background;
+  if (part.corners !== undefined) out.borderRadius = part.corners;
+  if (part.border !== undefined) out.borderWidth = part.border;
+  if (part.border || part.borderColor) out.borderColor = part.borderColor ?? lineOf(custom);
+  if (part.shadow) out.boxShadow = shadowOf(part.shadow, custom);
+  return out;
+}
+
+function shadowOf(shadow: CustomTheme['shadow'], theme: CustomTheme): string | undefined {
+  if (shadow === 'soft') return `0px 4px 14px ${alpha(theme.text, 0.16)}`;
+  if (shadow === 'hard') return `4px 4px 0px ${theme.text}`;
+  if (shadow === 'glow') return `0px 0px 14px ${alpha(theme.accent, 0.45)}`;
+  return undefined;
+}
+
+/** Which part of the app a box is, by how it is painted. */
+function partOfStyle(s: ViewStyle): PartName | null {
+  if (s.borderTopLeftRadius && s.borderTopRightRadius && !s.borderRadius) return s.backgroundColor ? 'sheet' : null;
+  if (!s.borderRadius) return null;
+  const pill = s.borderRadius === radius.pill;
+  if (s.backgroundColor === colors.accent) {
+    // Dots and progress bars are filled with it too, and are no buttons.
+    return typeof s.height === 'number' && s.height < 24 ? null : 'button';
+  }
+  if (s.backgroundColor === colors.surfaceHighlight) {
+    if (typeof s.height === 'number' && s.height < 20) return null;
+    return pill ? 'chip' : 'box';
+  }
+  return s.backgroundColor === colors.surface && !pill ? 'card' : null;
+}
+
+/** A sheet's corners are its two upper ones. */
+function partStyle(name: PartName): ViewStyle | null {
+  const look = partLook(name);
+  if (!look || name !== 'sheet' || look.borderRadius === undefined) return look;
+  const { borderRadius: corner, ...rest } = look;
+  return { ...rest, borderTopLeftRadius: corner, borderTopRightRadius: corner };
+}
+
+/** The letters of one step of the scale, as the theme that is on wants them. */
+function textStyle(s: TextStyle, theme: CustomTheme): TextStyle | null {
+  const { text } = theme.advanced;
+  const role = text && TEXT_ROLES.find((r) => fontSize[STEP_OF[r]] === s.fontSize);
+  if (!role) return null;
+  const own = text[role];
+  const out: TextStyle = {};
+  if (typeof s.lineHeight === 'number') out.lineHeight = s.lineHeight * ((own?.size ?? ROLE_SIZES[role]) / ROLE_SIZES[role]);
+  if (!own) return out;
+  if (own.weight !== undefined) out.fontWeight = String(own.weight) as TextStyle['fontWeight'];
+  if (own.spacing !== undefined) out.letterSpacing = own.spacing;
+  if (own.upper !== undefined) out.textTransform = own.upper ? 'uppercase' : 'none';
+  if (own.italic !== undefined) out.fontStyle = own.italic ? 'italic' : 'normal';
+  if (own.font) out.fontFamily = FAMILIES[own.font];
+  const plain = s.color === colors.text || s.color === colors.textSecondary || s.color === colors.textMuted;
+  if (own.color && plain) out.color = own.color;
+  return out;
+}
+
+/** The size of an icon in the theme that is on. */
+export function iconSize(size: number): number {
+  const share = custom?.advanced.sizes?.icons;
+  return share ? Math.round((size * share) / 100) : size;
+}
+
+/** How a screen comes in, when the theme that is on has a say. */
+export function screenMove(): 'fade' | 'slide_from_right' | 'fade_from_bottom' | 'none' | undefined {
+  const move = custom?.advanced.motion?.screens;
+  if (!move || move === 'app') return undefined;
+  return ({ fade: 'fade', slide: 'slide_from_right', rise: 'fade_from_bottom', none: 'none' } as const)[move];
 }
 
 /** The palette of the theme that is on. */
@@ -697,9 +791,8 @@ export function cardEdge(): ViewStyle {
   if (!custom) return {};
   const line = lineOf(custom);
   const out: ViewStyle = custom.border > 0 ? { borderWidth: custom.border, borderColor: line } : {};
-  if (custom.shadow === 'soft') out.boxShadow = `0px 4px 14px ${alpha(custom.text, 0.16)}`;
-  if (custom.shadow === 'hard') out.boxShadow = `4px 4px 0px ${custom.text}`;
-  if (custom.shadow === 'glow') out.boxShadow = `0px 0px 14px ${alpha(custom.accent, 0.45)}`;
+  const cast = shadowOf(custom.shadow, custom);
+  if (cast) out.boxShadow = cast;
   return out;
 }
 
@@ -717,19 +810,29 @@ function dressed<T extends NamedStyles<T> | NamedStyles<any>>(sheet: T, theme: C
   const edge = cardEdge();
   const headFamily = theme.headingFont === 'same' ? undefined : FAMILIES[theme.headingFont];
   const out: Record<string, unknown> = {};
+  const { parts, text } = theme.advanced;
   for (const [name, value] of Object.entries(sheet)) {
     const s = value as ViewStyle & TextStyle;
-    if (s.backgroundColor === colors.surface && !!s.borderRadius && s.borderWidth === undefined) {
-      out[name] = { ...s, ...edge };
-    } else if (typeof s.fontSize === 'number' && s.fontSize >= fontSize.lg && s.color === colors.text) {
-      out[name] = {
-        ...s,
-        ...(headFamily ? { fontFamily: headFamily } : null),
-        ...(theme.headings === 'upper'
-          ? { textTransform: 'uppercase', letterSpacing: 1.5, fontSize: s.fontSize * 0.86 }
-          : null),
-      };
-    } else out[name] = value;
+    if (typeof s.fontSize === 'number') {
+      const heading = s.fontSize >= fontSize.lg && s.color === colors.text;
+      const base = heading
+        ? {
+            ...s,
+            ...(headFamily ? { fontFamily: headFamily } : null),
+            ...(theme.headings === 'upper'
+              ? { textTransform: 'uppercase', letterSpacing: 1.5, fontSize: s.fontSize * 0.86 }
+              : null),
+          }
+        : s;
+      const own = text ? textStyle(s, theme) : null;
+      out[name] = own ? { ...base, ...own } : base;
+      continue;
+    }
+    const lined = s.backgroundColor === colors.surface && !!s.borderRadius && s.borderWidth === undefined;
+    const base = lined ? { ...s, ...edge } : s;
+    const part = parts ? partOfStyle(s) : null;
+    const own = part ? partStyle(part) : null;
+    out[name] = own ? { ...base, ...own } : base;
   }
   return out as T;
 }
@@ -1000,14 +1103,11 @@ export function useThemeMode(): ThemeMode {
   return currentMode;
 }
 
-export const spacing = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  xxl: 32,
-} as const;
+const SPACING = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+
+/** The gaps in force. A theme can stretch them (`applyMeasures`), so what is
+ *  worked out from one when a file loads keeps the app's own. */
+export const spacing = { ...SPACING };
 
 /**
  * The corners, from the smallest control to the biggest surface.
@@ -1106,14 +1206,14 @@ export function restyled(round: number, pointy: number): number {
  * size to everybody who is not measuring: a step nobody can see is not a step,
  * it is a second name for one that already exists.
  */
-export const fontSize = {
-  xs: 12,
-  sm: 14,
-  md: 16,
-  lg: 20,
-  xl: 24,
-  xxl: 32,
-} as const;
+export const fontSize: Record<(typeof STEP_OF)[TextRole], number> = {
+  xs: ROLE_SIZES.tiny,
+  sm: ROLE_SIZES.small,
+  md: ROLE_SIZES.normal,
+  lg: ROLE_SIZES.heading,
+  xl: ROLE_SIZES.title,
+  xxl: ROLE_SIZES.huge,
+};
 
 /**
  * Fixed line heights for one-line text set side by side, at what Roboto gives

@@ -8,7 +8,7 @@ import { CACHED_COVER, COVER } from '@/api/data';
 import { cacheWrite } from '@/lib/boundedCache';
 import { bump } from '@/lib/perfLog';
 import { useSettings, type CoverCorners } from '@/store/settings';
-import { cardEdge, colors, hasCustomTheme, look, radius, useThemeMode } from '@/theme';
+import { cardEdge, colors, hasCustomTheme, look, partLook, radius, useThemeMode } from '@/theme';
 import { StationArt } from './StationArt';
 
 /**
@@ -21,7 +21,10 @@ import { StationArt } from './StationArt';
  */
 export function coverRadius(corners: CoverCorners, size: number): number {
   if (hasCustomTheme()) {
-    const { cover } = look();
+    const { cover, advanced } = look();
+    const own = advanced.parts?.cover?.corners;
+    // Said for a cover of the player's size; a small one keeps the shape.
+    if (own !== undefined) return size <= 56 ? Math.min(own, size / 3) : own;
     if (cover === 'square') return 0;
     if (cover === 'circle' || cover === 'vinyl') return size / 2;
     if (cover === 'round') return size <= 56 ? radius.md : radius.xl;
@@ -444,7 +447,8 @@ export function Cover({
   // one; on the dark page covers already stand out, and it would read as a
   // grey rim instead.
   const light = useThemeMode() === 'light';
-  const themeLine = hasCustomTheme() && look().border > 0 ? cardEdge() : null;
+  const part = partLook('cover');
+  const themeLine = part?.borderWidth !== undefined ? part : hasCustomTheme() && look().border > 0 ? cardEdge() : null;
   const edge = themeLine
     ? { borderWidth: themeLine.borderWidth as number, borderColor: themeLine.borderColor as string }
     : light

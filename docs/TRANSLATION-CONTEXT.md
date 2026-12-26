@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1187 of them.
+Every string the app can show, under the screen it shows up on. 1190 of them.
 The second column is only filled in where the English is ambiguous on its own.
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1010,6 +1010,7 @@ you are actually typing into, which is easier than reading it here.
 | `{n} cards` | How many tiles fit across the quick grid. `{n}` is a number of columns |
 | `Always show the navigation bar` |  |
 | `Always shown` | Said where a switch would be, on the Home tab, which cannot be taken off the bar |
+| `And {count} more` | Under the Jam's queue: how many more songs are not shown |
 | `As a file you can also edit and import back` | The line under “Share theme”, explaining it |
 | `Blur` | How blurred the photo behind the app is, and a value of `Navigation bar style` |
 | `Couldn't share the theme` |  |
@@ -1048,9 +1049,12 @@ you are actually typing into, which is easier than reading it here.
 | `Size` | The size of the quick grid tiles |
 | `Solid` | A value of `Navigation bar style`: a bar nothing shows through |
 | `Some of this theme may be hard to read` |  |
+| `Some of this theme was left out` |  |
 | `Start on your playlists` | A switch: with it on, Your library with no chip pressed shows the Favorites entry and the playlists, the way it used to, instead of albums, artists and playlists mixed together |
 | `That file is not a Resonus theme` |  |
+| `The rest is on. This is what the file has wrong:` |  |
 | `Theme removed` |  |
+| `There is a typo on line {line} of the file` |  |
 | `Turn off the theme “{name}”` |  |
 | `With more than five tabs, only the icons are shown.` | Description under Show tab names in Home & tabs: tab names are hidden when the bar has six or more tabs. |
 | `With no chip selected, shows Favorites and your playlists, not everything mixed.` |  |
@@ -1164,6 +1168,7 @@ you are actually typing into, which is easier than reading it here.
 | `After the name` | Option of Album version: in brackets after the album's name, on the same line |
 | `Album pages` | Chip: how the screen of an album looks |
 | `Album version` | Album page setting: where an album's edition shows, such as "Deluxe" or "2011 remaster". Options: After the name / Under the name / Hide |
+| `And {count} more` | Under the Jam's queue: how many more songs are not shown |
 | `Appearance` |  |
 | `As a file you can also edit and import back` | The line under “Share theme”, explaining it |
 | `Background` | What is drawn behind the player (`Plain` or `Blurred cover`), and behind the whole app: there it is a chip in Settings › Appearance, with `None`, `Photo` and `Color` |
@@ -1233,6 +1238,7 @@ you are actually typing into, which is easier than reading it here.
 | `Show rating` |  |
 | `Show song duration` | Whether a song row says how long the song is |
 | `Some of this theme may be hard to read` |  |
+| `Some of this theme was left out` |  |
 | `Spacious` | List density option: roomier rows with bigger covers. |
 | `Square` | Corners of the cover art: sharp, not rounded at all |
 | `Swipe left` | What dragging a song to the left in a list does |
@@ -1241,7 +1247,9 @@ you are actually typing into, which is easier than reading it here.
 | `Text size` | Settings > Appearance > Font: picker that scales the app's text. |
 | `That file is not a Resonus theme` |  |
 | `The accent Android takes from the wallpaper` | The line under “Use the system colors”, explaining it |
+| `The rest is on. This is what the file has wrong:` |  |
 | `Theme removed` |  |
+| `There is a typo on line {line} of the file` |  |
 | `Tone` | Heading over the shades of grey the app's background can take when it has no photo or colour |
 | `Turn off the theme “{name}”` |  |
 | `Under the name` | Option of Album version: on its own line under the album's name |
@@ -1262,7 +1270,6 @@ you are actually typing into, which is easier than reading it here.
 | `By track` | Volume normalization (ReplayGain) mode: even out loudness track by track |
 | `Convert lossless files only (streaming)` | Switch: files that are already compressed, like MP3, are not converted again |
 | `Crossfade` | One song fading into the next |
-| `Done` | The button that accepts a fine-tuned number |
 | `Equalizer` |  |
 | `Exact seeking, but some tracks take a moment to start. Off, they start at once and a seek may land slightly off.` |  |
 | `Fade on pause and resume` | Setting: the volume ramps down/up briefly when pausing or resuming, instead of cutting. Options are Off or a length in ms. |
@@ -1423,7 +1430,6 @@ you are actually typing into, which is easier than reading it here.
 | String | What it is |
 | --- | --- |
 | `A song counts as played at whichever comes first.` | At the top of the `Scrobbling` screen, over the two rows below it |
-| `Done` | The button that accepts a fine-tuned number |
 | `Part of the song` | How much of a song must have played before it counts, as a percentage. One of the two scrobble rules, and it can be `Off` |
 | `Scrobbling` | Reporting a song as played, to the user's own server and from there to Last.fm or ListenBrainz. The title of its own screen and the row that opens it. The word comes from Last.fm and most languages keep it; use whatever those services call it in yours if they do |
 | `Time played` | How long a song must have played before it counts, as a time. The other scrobble rule, and it can be `Off` too. Whichever of the two comes first is the one that counts |
@@ -1599,6 +1605,7 @@ you are actually typing into, which is easier than reading it here.
 | `Descending` | Sort option: the order of a list |
 | `Direction` | Sort sheet: the ascending vs descending toggle. Not a compass direction |
 | `Discover` | Home section: discovery suggestions |
+| `Done` | The button that accepts a fine-tuned number |
 | `Download` | The confirm button of the download dialog, and what the screen reader calls the download button. A verb |
 | `Download “{name}”?` | Dialog title. `{name}` is an album, artist or playlist |
 | `Download new episodes` | A show's menu: when on, the latest episodes it publishes from now on download by themselves. Never its back catalog |

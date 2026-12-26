@@ -80,7 +80,9 @@ export function useCompactTabBar(): boolean {
 
 /** The navigation bar's height, not counting the bottom safe area. */
 export function useTabBarHeight(): number {
-  return useCompactTabBar() ? TAB_BAR_HEIGHT_COMPACT : TAB_BAR_HEIGHT;
+  useTheme();
+  const own = look().advanced.sizes?.navHeight;
+  return useCompactTabBar() ? TAB_BAR_HEIGHT_COMPACT : (own ?? TAB_BAR_HEIGHT);
 }
 
 /** What is below the bar: the safe area, and at least the margin of a pill. */

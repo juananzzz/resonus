@@ -17,7 +17,9 @@
  */
 import { Easing, ReduceMotion } from 'react-native-reanimated';
 
-export const motion = {
+import { look, subscribe } from '@/theme';
+
+const OWN = {
   /**
    * Leaving is quicker than arriving, always. What is on its way in is
    * something to look at; what is on its way out has already been decided
@@ -83,15 +85,40 @@ export const motion = {
   },
 } as const;
 
-/** The two halves of a sheet's travel, which every sheet in the app shares. */
-export const SHEET_IN = {
-  duration: motion.duration.enter,
-  easing: motion.easing.enter,
-  reduceMotion: motion.reduceMotion.essential,
-} as const;
+/** These go round for ever, or say a finger is there: a theme leaves them be. */
+const FIXED = new Set(['pulse', 'press']);
 
-export const SHEET_OUT = {
-  duration: motion.duration.exit,
-  easing: motion.easing.exit,
-  reduceMotion: motion.reduceMotion.essential,
-} as const;
+/** The timings in force, at the speed of the theme that is on. */
+function paced() {
+  const speed = look().advanced.motion?.speed ?? 100;
+  const duration = { ...OWN.duration } as Record<keyof typeof OWN.duration, number>;
+  for (const key of Object.keys(duration) as (keyof typeof duration)[]) {
+    // Twice the speed is half the time, and none at all is there at once.
+    if (!FIXED.has(key)) duration[key] = speed === 0 ? 0 : Math.round((OWN.duration[key] * 100) / speed);
+  }
+  return { ...OWN, duration };
+}
+
+const half = (way: 'enter' | 'exit') => ({
+  duration: motion.duration[way],
+  easing: OWN.easing[way],
+  reduceMotion: OWN.reduceMotion.essential,
+});
+
+// New objects each time and never the same ones changed: a worklet keeps the
+// one it was handed, and Reanimated freezes it.
+export let motion = paced();
+
+/** The two halves of a sheet's travel, which every sheet in the app shares. */
+export let SHEET_IN = half('enter');
+export let SHEET_OUT = half('exit');
+
+let speed = look().advanced.motion?.speed;
+subscribe(() => {
+  const next = look().advanced.motion?.speed;
+  if (next === speed) return;
+  speed = next;
+  motion = paced();
+  SHEET_IN = half('enter');
+  SHEET_OUT = half('exit');
+});

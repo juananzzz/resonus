@@ -1188,5 +1188,8 @@
   "Playlists in this folder": "Listas de esta carpeta",
   "In “{name}”": "En «{name}»",
   "This folder is empty": "Esta carpeta está vacía",
-  "Put playlists in it to keep them together.": "Mete listas para tenerlas juntas."
+  "Put playlists in it to keep them together.": "Mete listas para tenerlas juntas.",
+  "There is a typo on line {line} of the file": "Hay una errata en la línea {line} del archivo",
+  "Some of this theme was left out": "Parte de este tema se ha ignorado",
+  "The rest is on. This is what the file has wrong:": "El resto está puesto. Esto es lo que el archivo tiene mal:"
 }

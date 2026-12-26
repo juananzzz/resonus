@@ -25,8 +25,8 @@ import { useSongMenu, type SongMenuContext } from '@/store/songMenu';
 import { useSettings, type SwipeAction } from '@/store/settings';
 import { haptic } from '@/lib/haptics';
 import { useToast } from '@/store/toast';
-import { useT } from '@/i18n';
-import { look, colors, DIM_OPACITY, fontSize, markedText, radius, spacing, themed, useTheme } from '@/theme';
+import { useCountWord, useT } from '@/i18n';
+import { look, partLook, colors, DIM_OPACITY, fontSize, markedText, radius, spacing, themed, useTheme } from '@/theme';
 import { Cover, useCoverRadius } from './Cover';
 import { usePressFeedback } from '@/hooks/usePressFeedback';
 import { bump } from '@/lib/perfLog';
@@ -177,6 +177,7 @@ function TrackRowBase({
   const artistLine = guestsLine(song.artist, song.artists, pageArtist);
   const openMenu = useSongMenu((s) => s.open);
   const t = useT();
+  const plays = useCountWord();
   const press = usePressFeedback();
   // Memoized below, and with its own `propsEqual` at that: the list repainting
   // does not reach the rows, so each one asks for the appearance itself.
@@ -184,7 +185,9 @@ function TrackRowBase({
   const showDuration = useSettings((s) => s.showSongDuration);
   const showRating = useSettings((s) => s.showListRating);
   const density = useSettings((s) => s.listDensity);
-  const art = density === 'compact' ? ART_COMPACT : density === 'spacious' ? ART_SPACIOUS : ART;
+  // What the theme that is on says of a song's row; an episode keeps its own.
+  const fine = episode ? undefined : look().advanced.rows;
+  const art = fine?.cover ? fine.cover : density === 'compact' ? ART_COMPACT : density === 'spacious' ? ART_SPACIOUS : ART;
   const swipeAction = useSettings((s) => s.swipeAction);
   const swipeLeftAction = useSettings((s) => s.swipeLeftAction);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
@@ -299,6 +302,86 @@ function TrackRowBase({
     }
   }
 
+  const own = partLook('row');
+  // A row in a box needs room inside it, and between it and the next.
+  const box = own && [own, (!!own.backgroundColor || !!own.borderWidth) && styles.boxed];
+  const numbered = position !== undefined && !hide.includes('songNumber') && (!fine?.left || fine.left.includes('number'));
+  const number = numbered ? (
+        // The slot says which track this is, so on the one playing it says so
+        // with the bars instead of the number. Same slot, so nothing shifts
+        // when the song changes.
+        <View key="number" style={styles.leftSlot}>
+          {isCurrent ? (
+            <PlayingBars />
+          ) : (
+            <Text style={styles.position} numberOfLines={1}>
+              {position}
+            </Text>
+          )}
+        </View>
+      ) : null;
+  const picture = showArtwork || fine?.left?.includes('cover') ? (
+        <View key="cover" style={{ width: art, height: art }}>
+          <Cover uri={songCoverUrl(song, COVER.thumb)} size={art} station={stationOf(song)} />
+          {/* Over the picture where there is no number to give up, behind a
+              scrim so the bars read on artwork of any colour. */}
+          {isCurrent && !numbered ? (
+            <ArtworkPlaying size={art} />
+          ) : null}
+        </View>
+      ) : null;
+  const facts = {
+    title: song.title,
+    artist: hide.includes('songArtist') ? undefined : artistLine,
+    album: song.album,
+    year: song.year ? String(song.year) : undefined,
+    genre: song.genre,
+    duration: song.duration ? formatDuration(song.duration) : undefined,
+    plays: song.playCount ? `${song.playCount} ${plays('play', song.playCount)}` : undefined,
+  };
+  const side = (text: string | undefined, key: string) =>
+    text ? (
+      <Text key={key} style={styles.duration}>
+        {text}
+      </Text>
+    ) : null;
+  const right = {
+    heart: favorited && !selecting && !unavailable ? (
+        <FavoriteButton
+          key="heart"
+          id={song.id}
+          starred
+          undo
+          size={20}
+          podcast={episodeHeart(song)}
+        />
+      ) : null,
+    rating: showRating && song.userRating ? (
+        <View key="rating" style={styles.rating} accessibilityLabel={t('Rate {n} stars', { n: song.userRating })}>
+          {Array.from({ length: song.userRating }).map((_, i) => (
+            <Icon key={i} name="star" size={12} color={colors.accent} />
+          ))}
+        </View>
+      ) : null,
+    // An episode carries its duration in the meta line under the title, so the
+    // right edge stays quiet for it; a track still answers the setting.
+    duration: (fine?.right || showDuration) && !episode ? side(formatDuration(song.duration), 'duration') : null,
+    plays: side(facts.plays, 'plays'),
+    year: side(facts.year, 'year'),
+    menu: showMenu && !selecting && !unavailable && !hide.includes('songMenu') ? (
+        <Pressable
+          key="menu"
+          hitSlop={8}
+          style={styles.menuButton}
+          accessibilityRole="button"
+          accessibilityLabel={t('More options')}
+          onPress={() => openMenu(song, menuContext)}
+        >
+          <Icon name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
+        </Pressable>
+      ) : null,
+  };
+
   const row = (
     <AnimatedPressable
       // The row dims late rather than not at all: it used to light up on the
@@ -314,6 +397,8 @@ function TrackRowBase({
         styles.row,
         density === 'compact' && styles.rowCompact,
         density === 'spacious' && styles.rowSpacious,
+        !episode && box,
+        fine?.padding !== undefined && { paddingVertical: fine.padding },
         unavailable && !selecting ? styles.dimmed : press.style,
       ]}
       onPressIn={() => {
@@ -336,32 +421,29 @@ function TrackRowBase({
       {/* One line whatever happens: the slot fits any track number worth
           having, and past that a number that does not fit should be cut rather
           than push the row taller than every other one. */}
-      {position !== undefined && !hide.includes('songNumber') ? (
-        // The slot says which track this is, so on the one playing it says so
-        // with the bars instead of the number. Same slot, so nothing shifts
-        // when the song changes.
-        <View style={styles.leftSlot}>
-          {isCurrent ? (
-            <PlayingBars />
-          ) : (
-            <Text style={styles.position} numberOfLines={1}>
-              {position}
-            </Text>
-          )}
-        </View>
-      ) : null}
-      {showArtwork ? (
-        <View style={{ width: art, height: art }}>
-          <Cover uri={songCoverUrl(song, COVER.thumb)} size={art} station={stationOf(song)} />
-          {/* Over the picture where there is no number to give up, behind a
-              scrim so the bars read on artwork of any colour. */}
-          {isCurrent && position === undefined ? (
-            <ArtworkPlaying size={art} />
-          ) : null}
-        </View>
-      ) : null}
+      {fine?.left ? fine.left.map((side) => (side === 'number' ? number : picture)) : [number, picture]}
 
       <View style={styles.info}>
+        {fine?.lines ? (
+          fine.lines.map((line, n) => {
+            const words = line.map((fact) => facts[fact]).filter(Boolean).join(fine.separator ?? ' · ');
+            const badge = n === fine.lines!.length - 1 && (downloaded || explicit);
+            if (!words && !badge) return null;
+            return (
+              <View key={n} style={styles.subRow}>
+                {badge && downloaded ? <Icon name="arrow-down-circle" size={13} color={colors.accent} /> : null}
+                {badge ? <ExplicitBadge status={song.explicitStatus} /> : null}
+                <Text
+                  style={line.includes('title') ? [styles.title, isCurrent && markedText()] : styles.artist}
+                  numberOfLines={1}
+                >
+                  {words}
+                </Text>
+              </View>
+            );
+          })
+        ) : (
+        <>
         <Text
           style={[styles.title, isCurrent && markedText()]}
           // An episode's title is a sentence, so it gets the two lines it needs;
@@ -471,38 +553,11 @@ function TrackRowBase({
             </View>
           ) : null}</>
         )}
+        </>
+        )}
       </View>
 
-      {favorited && !selecting && !unavailable ? (
-        <FavoriteButton
-          id={song.id}
-          starred
-          undo
-          size={20}
-          podcast={episodeHeart(song)}
-        />
-      ) : null}
-      {showRating && song.userRating ? (
-        <View style={styles.rating} accessibilityLabel={t('Rate {n} stars', { n: song.userRating })}>
-          {Array.from({ length: song.userRating }).map((_, i) => (
-            <Icon key={i} name="star" size={12} color={colors.accent} />
-          ))}
-        </View>
-      ) : null}
-      {/* An episode carries its duration in the meta line under the title, so
-          the right edge stays quiet for it; a track still answers the setting. */}
-      {showDuration && !episode ? <Text style={styles.duration}>{formatDuration(song.duration)}</Text> : null}
-      {showMenu && !selecting && !unavailable && !hide.includes('songMenu') ? (
-        <Pressable
-          hitSlop={8}
-          style={styles.menuButton}
-          accessibilityRole="button"
-          accessibilityLabel={t('More options')}
-          onPress={() => openMenu(song, menuContext)}
-        >
-          <Icon name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
-        </Pressable>
-      ) : null}
+      {(fine?.right ?? (['heart', 'rating', 'duration', 'menu'] as const)).map((piece) => right[piece])}
       {/* The grip a row answers a hold with, on a list whose rows travel: it
           sits where the ⋯ used to be, which selection already took away, so the
           row's furniture stays put. Coming down on it arms the drag at once;
@@ -661,6 +716,7 @@ const styles = themed((colors) => ({
     // the first rows, like Spotify. The swipe action no longer needs to be
     // covered: it hides on its own at rest (see QueueAction).
   },
+  boxed: { paddingHorizontal: spacing.sm, marginBottom: spacing.sm },
   // Settings › Appearance › Lists › Density: the same row, tighter, for
   // fitting more songs on a screen.
   rowCompact: {
