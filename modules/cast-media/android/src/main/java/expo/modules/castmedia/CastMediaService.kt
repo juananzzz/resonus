@@ -219,7 +219,7 @@ class CastMediaService : Service() {
     if (token != null) style.setMediaSession(token)
 
     val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-      .setSmallIcon(applicationInfo.icon)
+      .setSmallIcon(R.drawable.cm_ic_resonus)
       .setContentTitle(info.title ?: "")
       .setContentText(info.artist ?: "")
       .setOnlyAlertOnce(true)

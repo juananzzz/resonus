@@ -714,7 +714,15 @@ const styles = themed((colors) => ({
   noServer: { alignSelf: 'center', paddingVertical: spacing.md, marginTop: spacing.sm },
   noServerText: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
   hero: { alignItems: 'center', marginBottom: spacing.xl },
-  appIcon: { width: 88, height: 88, borderRadius: 22, marginBottom: spacing.md },
+  appIcon: {
+    width: 88,
+    height: 88,
+    borderRadius: 22,
+    // Its tile is black: without an edge it is lost on the dark background.
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.md,
+  },
   topBar: { height: 32, justifyContent: 'center', marginBottom: spacing.md },
   langBtn: {
     alignSelf: 'flex-end',

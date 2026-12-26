@@ -25,7 +25,7 @@
       "package": "com.juananzzz.resonus",
       "versionCode": 72,
       "adaptiveIcon": {
-        "backgroundColor": "#1CD667",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },

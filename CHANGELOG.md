@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- A new logo and app icon.
+
 ## [0.8.15] - 2026-12-25
 
 ### Added

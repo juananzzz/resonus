@@ -41,7 +41,7 @@ const body = rows.map((r, i) => {
 writeFileSync(
   process.argv[2],
   `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${rows.length * ROW}" role="img" aria-label="Translation progress per language">` +
-    '<style>text{font:13px -apple-system,Segoe UI,Helvetica,Arial,sans-serif;fill:#1f2328}.dim{fill:#656d76}.track{fill:#d0d7de}.fill{fill:#1cd667}' +
+    '<style>text{font:13px -apple-system,Segoe UI,Helvetica,Arial,sans-serif;fill:#1f2328}.dim{fill:#656d76}.track{fill:#d0d7de}.fill{fill:#35c2a5}' +
     '@media (prefers-color-scheme:dark){text{fill:#e6edf3}.dim{fill:#8b949e}.track{fill:#30363d}}</style>' +
     `${body.join('')}</svg>\n`,
 );

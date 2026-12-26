@@ -77,7 +77,7 @@ const styles = themed((colors) => ({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  icon: { width: 48, height: 48, borderRadius: radius.md },
+  icon: { width: 48, height: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   title: { color: colors.text, fontSize: fontSize.lg, fontWeight: '700' },
   message: { color: colors.textSecondary, fontSize: fontSize.md, lineHeight: 22 },
   kofi: {
