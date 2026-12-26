@@ -554,9 +554,8 @@ export function getAlbumsByGenre(
   if (isOffline()) return Promise.resolve([]);
   const a = auth();
   if ((sort !== 'server' || dir) && canListNative(a)) {
-    return ndGenreMap(a)
-      .then((byName) => {
-        const id = byName.get(genre.toLowerCase());
+    return ndGenreId(a, genre)
+      .then((id) => {
         if (!id) throw new Error('unknown genre');
         return Navidrome.listAlbums(
           a,
@@ -824,12 +823,27 @@ export function songListSorts(): Subsonic.SongListSort[] {
  * profile so a second account does not inherit the first one's ids, which are
  * not the same numbers on another server.
  */
-const ndGenreIds = new Map<string, Promise<Map<string, string>>>();
+const ndGenreIds = new Map<string, { at: number; list: Promise<Map<string, string>> }>();
+/** How soon the list is asked for again over a name that is not in it. */
+const GENRES_AGAIN_MS = 60_000;
+
+/** The id of a genre, or undefined. One that is not in the list may have come
+ *  with a scan since, so the list is read again before giving up on it. */
+async function ndGenreId(a: Subsonic.SubsonicAuth, genre: string): Promise<string | undefined> {
+  const key = profileScopeId();
+  const name = genre.toLowerCase();
+  const id = (await ndGenreMap(a)).get(name);
+  if (id) return id;
+  const known = ndGenreIds.get(key);
+  if (!known || Date.now() - known.at < GENRES_AGAIN_MS || key !== profileScopeId()) return undefined;
+  ndGenreIds.delete(key);
+  return (await ndGenreMap(a)).get(name);
+}
 
 function ndGenreMap(a: Subsonic.SubsonicAuth): Promise<Map<string, string>> {
   const key = profileScopeId();
   const known = ndGenreIds.get(key);
-  if (known) return known;
+  if (known) return known.list;
   const asking = Navidrome.listGenres(a)
     .then((list) => new Map(list.map((g) => [g.name.toLowerCase(), g.id])))
     .catch((e: unknown) => {
@@ -838,7 +852,7 @@ function ndGenreMap(a: Subsonic.SubsonicAuth): Promise<Map<string, string>> {
       ndGenreIds.delete(key);
       throw e;
     });
-  ndGenreIds.set(key, asking);
+  ndGenreIds.set(key, { at: Date.now(), list: asking });
   return asking;
 }
 
@@ -910,9 +924,8 @@ export function getSongsByGenre(
   if (isOffline()) return Promise.resolve([]);
   const a = auth();
   if (canListNative(a)) {
-    return ndGenreMap(a)
-      .then((byName) => {
-        const id = byName.get(genre.toLowerCase());
+    return ndGenreId(a, genre)
+      .then((id) => {
         // The server knows no genre by that name: nothing to filter by, and
         // guessing would list the whole library under one genre's heading.
         if (!id) throw new Error('unknown genre');
@@ -1916,7 +1929,7 @@ export async function addToPlaylist(playlistId: string, songId: string): Promise
     if (song) useOfflineQueue.getState().rememberSongs([song]);
     return;
   }
-  return Subsonic.addToPlaylist(auth(), playlistId, songId);
+  return Subsonic.addToPlaylist(auth(), playlistId, [songId]);
 }
 
 /** Creates an empty playlist and returns its id (temporary if offline). */
@@ -2145,7 +2158,7 @@ export async function addSongsToPlaylist(id: string, songs: Subsonic.Song[]): Pr
   const a = auth();
   const { playlist, songs: current } = await Subsonic.getPlaylist(a, id);
   const adding = missingFrom(current.map((s) => s.id), songs);
-  for (const s of adding) await Subsonic.addToPlaylist(a, id, s.id);
+  await Subsonic.addToPlaylist(a, id, adding.map((s) => s.id));
   saveMembershipChange(id, playlist, [...current, ...adding]);
 }
 

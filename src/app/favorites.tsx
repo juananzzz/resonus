@@ -3,7 +3,7 @@ import Icon from '@/components/Icon';
 import { AddFavoriteArt, FavoritesArt } from '@/components/FavoritesArt';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -21,7 +21,7 @@ import { songsLabel, useT } from '@/i18n';
 import { formatTotalDuration } from '@/lib/format';
 import { useAuthStore } from '@/store/auth';
 import { FAVORITES_AUTODL_ID, useAutoDownloads } from '@/store/autoDownloads';
-import { groupDownloadState, useDownloads } from '@/store/downloads';
+import { fromFiles, groupDownloadState, useDownloads } from '@/store/downloads';
 import { currentSong, SOURCE_FAVORITES, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
 import { showUndoToast, useToast } from '@/store/toast';
@@ -63,12 +63,15 @@ export default function FavoritesScreen() {
     enabled: canFetch,
   });
 
-  const songIds = (data?.songs ?? []).map((s) => s.id);
+  const songs = data?.songs;
+  const songIds = useMemo(() => (songs ?? []).map((s) => s.id), [songs]);
   // Exact, like the playlist screen's: the songs are here, so the option only
   // shows when some of them are on the device, and it says how many it removed.
   // Only whether there are any: subscribing to the map would re-render the
   // screen with every song that finishes downloading (#50).
-  const hasDownloads = useDownloads((s) => songIds.some((sid) => !!s.files[sid]));
+  const hasDownloads = useDownloads(
+    useMemo(() => fromFiles((files) => songIds.some((sid) => !!files[sid])), [songIds]),
+  );
   const download = useDownloads(useShallow((s) => groupDownloadState(s, 'favorites', songIds)));
   const downloadFavorites = useDownloads((s) => s.downloadFavorites);
   const cancelDownload = useDownloads((s) => s.cancelDownload);

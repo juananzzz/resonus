@@ -9,7 +9,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
-import { addToPlaylist, createPlaylist, type Song } from '@/api/data';
+import { addSongsToPlaylist, createPlaylist, type Song } from '@/api/data';
 import Icon from '@/components/Icon';
 import { useT } from '@/i18n';
 import { radioTracks } from '@/lib/radioBuild';
@@ -49,7 +49,7 @@ export function RadioMenuSheet() {
   async function saveAsPlaylist(def: RadioDef, songs: Song[]) {
     try {
       const id = await createPlaylist(t('{artist} Radio', { artist: def.seed.name }));
-      for (const s of songs) await addToPlaylist(id, s.id);
+      await addSongsToPlaylist(id, songs);
       void queryClient.invalidateQueries({ queryKey: ['playlists'] });
       toast(t('Playlist created'));
     } catch {

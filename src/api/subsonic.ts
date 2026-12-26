@@ -998,16 +998,21 @@ export async function getPlaylist(
   return { playlist, songs: entry ?? [] };
 }
 
-/** Adds a song to an existing playlist. */
+/** Songs added per request: as many as fit in a URL any server takes. */
+const ADD_AT_ONCE = 40;
+
+/** Adds songs to the end of an existing playlist, in this order. */
 export async function addToPlaylist(
   auth: SubsonicAuth,
   playlistId: string,
-  songId: string,
+  songIds: string[],
 ): Promise<void> {
-  await request(auth, 'updatePlaylist.view', {
-    playlistId,
-    songIdToAdd: songId,
-  });
+  for (let i = 0; i < songIds.length; i += ADD_AT_ONCE) {
+    await request(auth, 'updatePlaylist.view', {
+      playlistId,
+      songIdToAdd: songIds.slice(i, i + ADD_AT_ONCE),
+    });
+  }
 }
 
 /** Creates an empty playlist and returns its id. */

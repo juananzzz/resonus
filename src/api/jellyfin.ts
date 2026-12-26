@@ -961,17 +961,22 @@ export async function getPlaylist(
   return { playlist: toPlaylist(item), songs: (children.Items ?? []).map(toSong) };
 }
 
+/** Songs added per request: the ids go in the URL. */
+const ADD_AT_ONCE = 40;
+
 export async function addToPlaylist(
   auth: SubsonicAuth,
   playlistId: string,
-  songId: string,
+  songIds: string[],
 ): Promise<void> {
-  await request(
-    auth,
-    `/Playlists/${playlistId}/Items`,
-    { Ids: songId, UserId: auth.jfUserId },
-    { method: 'POST' },
-  );
+  for (let i = 0; i < songIds.length; i += ADD_AT_ONCE) {
+    await request(
+      auth,
+      `/Playlists/${playlistId}/Items`,
+      { Ids: songIds.slice(i, i + ADD_AT_ONCE).join(','), UserId: auth.jfUserId },
+      { method: 'POST' },
+    );
+  }
 }
 
 export async function createPlaylist(auth: SubsonicAuth, name: string): Promise<string> {

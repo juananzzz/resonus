@@ -16,7 +16,7 @@ import { type Song } from '@/api/subsonic';
 import { songsLabel, useT } from '@/i18n';
 import { transcodeTarget } from '@/lib/audioQuality';
 import { formatBytes } from '@/lib/format';
-import { useDownloads } from '@/store/downloads';
+import { fromFiles, useDownloads } from '@/store/downloads';
 import { useSettings } from '@/store/settings';
 
 /** What pressing Download would fetch: what is on the phone, or not a file of
@@ -70,7 +70,9 @@ export function useDownloadMessage(songs: Song[]): { message: string; tight: boo
   const losslessOnly = useSettings((s) => s.downloadLosslessOnly);
 
   // The number, not the list: only this many changing redraws the screen.
-  const missing = useDownloads((s) => missingSongs(songs, s.files).length);
+  const missing = useDownloads(
+    useMemo(() => fromFiles((files) => missingSongs(songs, files).length), [songs]),
+  );
 
   return useMemo(() => {
     const label = songsLabel(missing, lang);

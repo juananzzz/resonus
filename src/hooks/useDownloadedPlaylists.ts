@@ -2,11 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 
 import { downloadedPlaylistIds } from '@/api/data';
 import { profileScopeId } from '@/store/auth';
-import { useDownloads } from '@/store/downloads';
+import { fromFiles, useDownloads } from '@/store/downloads';
+
+const countFiles = fromFiles((files) => Object.keys(files).length);
 
 /** The playlists with every song on the phone; undefined while it is worked out. */
 export function useDownloadedPlaylists(): Set<string> | undefined {
-  const fileCount = useDownloads((s) => Object.keys(s.files).length);
+  const fileCount = useDownloads(countFiles);
   const profile = profileScopeId();
   const { data } = useQuery({
     queryKey: ['downloadedPlaylists', profile, fileCount],

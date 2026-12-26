@@ -2,7 +2,7 @@
 import Icon from '@/components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -38,7 +38,7 @@ import { isEditable } from '@/lib/playlistEdits';
 import { useSharePicker } from '@/store/sharePicker';
 import { useAuthStore } from '@/store/auth';
 import { useAutoDownloads } from '@/store/autoDownloads';
-import { groupDownloadState, useDownloads } from '@/store/downloads';
+import { fromFiles, groupDownloadState, useDownloads } from '@/store/downloads';
 import { usePins } from '@/store/pins';
 import { useFolderSheet, usePlaylistFolders } from '@/store/playlistFolders';
 import { currentSong, usePlayerStore } from '@/store/player';
@@ -96,14 +96,17 @@ export default function PlaylistScreen() {
     enabled: (!!auth || offline) && !!id,
   });
 
-  const songIds = (data?.songs ?? []).map((s) => s.id);
+  const songs = data?.songs;
+  const songIds = useMemo(() => (songs ?? []).map((s) => s.id), [songs]);
   // Exact, unlike the album menu's guess: the songs are right here, so the
   // option only shows when some of them are actually on the device. Only
   // whether there are any, though: the map itself is replaced with every song
   // that finishes downloading, and subscribing to it re-rendered the screen on
   // each one (#50). Which ones they are is settled when the delete is
   // confirmed, where it is asked once.
-  const hasDownloads = useDownloads((s) => songIds.some((sid) => !!s.files[sid]));
+  const hasDownloads = useDownloads(
+    useMemo(() => fromFiles((files) => songIds.some((sid) => !!files[sid])), [songIds]),
+  );
   const downloadMsg = useDownloadMessage(data?.songs ?? []);
   const download = useDownloads(
     useShallow((s) => groupDownloadState(s, `playlist:${id}`, songIds)),

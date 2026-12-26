@@ -1062,6 +1062,23 @@ export function countSongs(files: Record<string, string>): number {
 }
 
 /**
+ * A selector that works something out from `files` and does it again only when
+ * they change. The store also changes with the progress of every download,
+ * several times a second, and a list of thousands was walked each time.
+ */
+export function fromFiles<T>(work: (files: Record<string, string>) => T) {
+  let last: Record<string, string> | undefined;
+  let value: T;
+  return (s: { files: Record<string, string> }): T => {
+    if (s.files !== last) {
+      value = work(s.files);
+      last = s.files;
+    }
+    return value;
+  };
+}
+
+/**
  * Is anything downloaded at all? A selector, not a count.
  *
  * `Object.keys(files).length > 0` was the way to ask, and on a library of
