@@ -1041,7 +1041,8 @@ async function listFolder(treeUri: string, found?: (n: number) => void): Promise
         });
       } else if (PLAYLIST_FILE.test(names[i])) {
         listing.playlists.push(entryUri);
-      } else if (!/\.[a-z0-9]{1,5}$/i.test(names[i])) {
+      } else if (tree ? tree.children.has(entryUri) : !/\.[a-z0-9]{1,5}$/i.test(names[i])) {
+        // The name only decides without the tree: "Hits Vol.2" is a folder too.
         await walk(entryUri, depth + 1, artist, cover);
       }
     }
