@@ -131,8 +131,10 @@ function decodeWithEncoding(enc: number, data: Uint8Array): string {
     case 0x01: {
       if (data.length < 2) return '';
       // BOM: FF FE = little-endian, FE FF = big-endian.
-      const littleEndian = data[0] === 0xff && data[1] === 0xfe;
-      return decodeUtf16(data.subarray(2), littleEndian);
+      if (data[0] === 0xff && data[1] === 0xfe) return decodeUtf16(data.subarray(2), true);
+      if (data[0] === 0xfe && data[1] === 0xff) return decodeUtf16(data.subarray(2), false);
+      // Left out by some taggers, nearly all of them on Windows.
+      return decodeUtf16(data, true);
     }
     case 0x02:
       return decodeUtf16(data, false); // UTF-16BE without BOM
@@ -164,7 +166,7 @@ function nullTerminatedIndex(b: Uint8Array, start: number, max: number): number 
  * description> <text>`: the lyrics (USLT) and the comment (COMM) are laid out
  * the same, so skipping past the description is the same walk in both.
  */
-function decodeDescribedText(data: Uint8Array): string | undefined {
+function decodeDescribedText(data: Uint8Array, skip?: RegExp): string | undefined {
   if (data.length < 5) return undefined;
   const enc = data[0];
   const wide = enc === 0x01 || enc === 0x02; // UTF-16: two-byte null
@@ -176,6 +178,7 @@ function decodeDescribedText(data: Uint8Array): string | undefined {
     p = nullTerminatedIndex(data, p, data.length) + 1;
   }
   if (p >= data.length) return undefined;
+  if (skip?.test(decodeWithEncoding(enc, data.subarray(4, p)).replace(/\0+$/, ''))) return undefined;
   const text = decodeWithEncoding(enc, data.subarray(p)).replace(/\0+$/, '').trim();
   return text || undefined;
 }
@@ -376,7 +379,8 @@ function parseID3v2(input: Uint8Array): ID3Tags {
         // A file can carry several, one per language, and some encoders leave
         // their own behind ("Created by…"). The first non-empty one is the one
         // a person typed, and the one they expect to read back (#59).
-        if (!tags.comment) tags.comment = decodeDescribedText(data);
+        // iTunes keeps its own numbers in some (iTunNORM, iTunSMPB): not words.
+        if (!tags.comment) tags.comment = decodeDescribedText(data, /^iTun/i);
         break;
       }
       case 'TXXX': {
@@ -471,9 +475,10 @@ export function parseID3(buffer: Uint8Array): ID3Tags {
 }
 
 export function uint8ToBase64(bytes: Uint8Array): string {
+  // By blocks: a cover is hundreds of thousands of bytes.
   let binary = '';
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
+  for (let i = 0; i < bytes.length; i += 8192) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192) as unknown as number[]);
   }
   return globalThis.btoa(binary);
 }

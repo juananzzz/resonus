@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { base64ToUint8, parseID3 } from '@/lib/id3';
+import { base64ToUint8, parseID3, uint8ToBase64 } from '@/lib/id3';
 
 const latin1 = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0) & 0xff);
 
@@ -276,5 +276,34 @@ describe('parseID3, what it refuses to throw on', () => {
   it('stops at the padding instead of reading it as frames', () => {
     const withPadding = Uint8Array.from([...v23([['TIT2', textBody('A song')]]), ...new Uint8Array(64)]);
     assert.equal(parseID3(withPadding).title, 'A song');
+  });
+});
+
+describe('parseID3, comments and text without a mark', () => {
+  const comm = (description: string, text: string) =>
+    Uint8Array.from([0x00, ...latin1('eng'), ...latin1(description), 0, ...latin1(text)]);
+
+  it("reads the comment somebody typed, not iTunes's own numbers", () => {
+    const tags = parseID3(
+      v23([
+        ['TIT2', textBody('A song')],
+        ['COMM', comm('iTunNORM', ' 00000A2B 00000C3D')],
+        ['COMM', comm('', 'Bought in Lisbon')],
+      ]),
+    );
+    assert.equal(tags.comment, 'Bought in Lisbon');
+  });
+
+  it('reads UTF-16 text whose byte order mark was left out', () => {
+    const body = utf16Body('Canción');
+    const bare = Uint8Array.from([0x01, ...body.subarray(3)]);
+    assert.equal(parseID3(v23([['TIT2', bare]])).title, 'Canción');
+  });
+});
+
+describe('uint8ToBase64', () => {
+  it('goes there and back across its blocks', () => {
+    const bytes = Uint8Array.from({ length: 20_001 }, (_, i) => (i * 31) % 256);
+    assert.deepEqual(base64ToUint8(uint8ToBase64(bytes)), bytes);
   });
 });
