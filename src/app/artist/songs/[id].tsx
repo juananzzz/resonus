@@ -33,7 +33,7 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 
-import { getAlbum, getAppearsOn, getArtist, type Song } from '@/api/data';
+import { getAppearsOn, getArtist, type Song } from '@/api/data';
 import { BackChevron } from '@/components/BackChevron';
 import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
@@ -51,9 +51,9 @@ import { useSongSort } from '@/hooks/useSongSort';
 import { songsLabel, useT } from '@/i18n';
 import { splitArtistAlbums } from '@/lib/artistAlbums';
 import { formatTotalDuration } from '@/lib/format';
+import { songsOfAlbums } from '@/lib/albumSongs';
 import { haptic } from '@/lib/haptics';
 import { listPerf } from '@/lib/listPerf';
-import { queryClient } from '@/lib/query';
 import { useAuthStore } from '@/store/auth';
 import { groupDownloadState, useDownloads } from '@/store/downloads';
 import { usePlaylistPicker } from '@/store/playlistPicker';
@@ -126,19 +126,9 @@ export default function ArtistSongsScreen() {
     // The albums are part of what is being gathered, so a discography that
     // grew is a different answer rather than a stale one.
     queryKey: ['artistSongs', id, albums.map((a) => a.id).join(',')],
-    queryFn: async () => {
-      const parts = await Promise.all(
-        albums.map((al) =>
-          queryClient
-            .fetchQuery({ queryKey: ['album', al.id], queryFn: () => getAlbum(al.id) })
-            .then((d) => d.songs)
-            // One album that will not load is a gap, not a failure: the rest
-            // of the discography is still worth showing.
-            .catch(() => [] as Song[]),
-        ),
-      );
-      return parts.flat();
-    },
+    // One album that will not load is a gap, not a failure: the rest of the
+    // discography is still worth showing.
+    queryFn: () => songsOfAlbums(albums).then((r) => r.songs),
     enabled: canFetch && albums.length > 0,
   });
 

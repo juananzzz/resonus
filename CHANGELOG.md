@@ -20,6 +20,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A genre added by a server scan could not be sorted until the app was restarted.
 - Switching profiles quickly could lose the last thing played from Recents, or keep what the other server supports.
 - Podcasts: switching profiles during a refresh could put one profile's shows in the other.
+- Songs: marking some and then searching for more lost the first ones when you used the selection.
+- Artists with many albums could fail to play, shuffle or download on a slow server.
+- Search: emptying the box no longer shows the old results for a moment.
 - Undoing "stop and clear" forgot that the queue was shuffled.
 - Local favorites and playlists could lose a change made just as the app opened.
 - Android Auto: opening the app with the server out of reach no longer empties the lists the car had.

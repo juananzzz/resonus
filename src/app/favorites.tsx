@@ -19,6 +19,7 @@ import { useDownloadMessage } from '@/hooks/useDownloadMessage';
 import { useSongSort } from '@/hooks/useSongSort';
 import { songsLabel, useT } from '@/i18n';
 import { formatTotalDuration } from '@/lib/format';
+import { pooled } from '@/lib/pooled';
 import { useAuthStore } from '@/store/auth';
 import { FAVORITES_AUTODL_ID, useAutoDownloads } from '@/store/autoDownloads';
 import { fromFiles, groupDownloadState, useDownloads } from '@/store/downloads';
@@ -135,7 +136,10 @@ export default function FavoritesScreen() {
         : t('{n} removed from favorites', { n: sel.length }),
       t('Undo'),
       {
-        commit: () => Promise.all(sel.map((s) => unstar(s.id))),
+        commit: async () => {
+          const failed = (await pooled(sel, 5, (s) => unstar(s.id))).find((r) => r.status === 'rejected');
+          if (failed) throw failed.reason;
+        },
         failed: t("Couldn't complete the action"),
         refresh: () => void queryClient.invalidateQueries({ queryKey: ['starred'] }),
         undo: () => {

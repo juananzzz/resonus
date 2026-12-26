@@ -27,7 +27,6 @@ import { ScrollView } from 'react-native-gesture-handler';
 
 import {
   coverArtUrl,
-  getAlbum,
   getAppearsOn,
   getArtist,
   getArtistInfo,
@@ -35,6 +34,7 @@ import {
   COVER,
 } from '@/api/data';
 import { type Album, type Artist, type Song } from '@/api/subsonic';
+import { songsOfAlbums } from '@/lib/albumSongs';
 import { AlbumCard } from '@/components/AlbumCard';
 import { Cover } from '@/components/Cover';
 import { CoverViewer } from '@/components/CoverViewer';
@@ -384,7 +384,7 @@ export default function ArtistScreen() {
     }
     setShuffling(true);
     try {
-      const songs = await fetchAlbumSongs();
+      const songs = await fetchAlbumSongs(albums, false);
       if (!songs || songs.length === 0) return;
       await playQueue(songs, 0, name, `/artist/${id}`, { shuffled: true });
     } finally {
@@ -398,16 +398,12 @@ export default function ArtistScreen() {
    * full album because this one sings on a track is not what was asked. Shared
    * by download, add-to-playlist and shuffle-all.
    */
-  async function fetchAlbumSongs(list: typeof albums = albums): Promise<Song[] | null> {
+  async function fetchAlbumSongs(list: typeof albums = albums, whole = true): Promise<Song[] | null> {
     try {
-      const parts = await Promise.all(
-        list.map((a) =>
-          // Same cache key as the album screen: if you've already entered one,
-          // it comes from cache instead of refetching.
-          queryClient.fetchQuery({ queryKey: ['album', a.id], queryFn: () => getAlbum(a.id) }),
-        ),
-      );
-      return parts.flatMap((p) => p.songs);
+      const { songs, missed } = await songsOfAlbums(list);
+      // To play, an album that did not answer is a gap; to keep, it is not.
+      if (missed > 0 && whole) throw new Error('albums missing');
+      return songs;
     } catch {
       toast(t("Couldn't load albums."));
       return null;
@@ -419,10 +415,10 @@ export default function ArtistScreen() {
    * It covers ONLY this phase: if it stretched to cover the download, the button
    * would be deaf while downloading and couldn't be stopped.
    */
-  async function gatherSongs(list: typeof albums = albums) {
+  async function gatherSongs(list: typeof albums = albums, whole = true) {
     setGathering(true);
     try {
-      return await fetchAlbumSongs(list);
+      return await fetchAlbumSongs(list, whole);
     } finally {
       setGathering(false);
     }
@@ -450,7 +446,7 @@ export default function ArtistScreen() {
 
   async function playDiscography() {
     const chrono = [...albums].sort((a, b) => (a.year ?? Infinity) - (b.year ?? Infinity));
-    const songs = await gatherSongs(chrono);
+    const songs = await gatherSongs(chrono, false);
     if (songs && songs.length > 0) await playQueue(songs, 0, name, `/artist/${id}`);
   }
 
