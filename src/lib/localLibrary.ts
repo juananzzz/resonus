@@ -1081,9 +1081,9 @@ async function scanFolder(
     const bump = progressBumper(rawSongs.length);
     const songs = await mapPool(rawSongs, SCAN_CONCURRENCY, async (raw) => {
       let known = previous?.songs.get(raw.id);
-      if (known && previous?.force) {
-        // SAF gives no date with the listing, so noticing a retag is one stat
-        // per file; the tag read is what is skipped (#338).
+      if (known && (previous?.force || raw.mtime !== undefined)) {
+        // Without a date in the listing, noticing a retag is one stat per
+        // file; the tag read is what is skipped (#338).
         if (songNeedsReread(known, raw.mtime ?? (await readMtime(raw.uri)))) known = undefined;
       }
       let song: Song;
@@ -1171,9 +1171,9 @@ export function localPlaylistFiles(sourceMode: string, uris: string[]): string[]
  * Looking is a walk of the folders with no file opened. Updating reads the tags
  * of the files that are new and keeps the rest as they were read, covers
  * included, so copying a record onto the phone costs that record. A file
- * retagged in place keeps its old tags in folder mode, where SAF does not hand
- * its date over with the listing: `force` — the manual "Rescan" — opens every
- * file for its date and reads again only the ones that moved (#338).
+ * retagged in place is noticed by its date. In folder mode without the native
+ * listing there is none to look at, and it keeps its old tags until `force` —
+ * the manual "Rescan" — opens every file for its date (#338).
  */
 export async function refreshSource(sourceMode: string, uris: string[], force = false): Promise<boolean> {
   const setKey = sourceMode === 'folder' ? folderSetKey(uris) : undefined;
@@ -1195,7 +1195,12 @@ export async function refreshSource(sourceMode: string, uris: string[], force = 
     const sideFiles = sideFilesOf(listings);
     const before = await getItem(`${SIDE_FILES_KEY}.${name}`).catch(() => null);
     changed =
-      ids.size !== stamps.size || [...ids].some((id) => !stamps.has(id)) || sideFiles !== (before ?? hashKey(''));
+      ids.size !== stamps.size ||
+      [...ids].some((id) => !stamps.has(id)) ||
+      sideFiles !== (before ?? hashKey('')) ||
+      listings.some((l) =>
+        l.files.some((f) => f.mtime !== undefined && songNeedsReread({ addedAt: stamps.get(f.id) }, f.mtime)),
+      );
   } else {
     device = await listDevice();
     if (device.length === 0) return false;

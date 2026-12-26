@@ -83,6 +83,8 @@ export function cacheBytes(entries: Record<string, CacheEntry>): number {
 }
 
 let hydrateRun = 0;
+/** Whose entries are in memory. */
+let loadedDir: string | null = null;
 let wanted: { song: Song; target: Target }[] = [];
 /** The window of the queue, which eviction leaves alone. */
 let keep = new Set<string>();
@@ -177,6 +179,9 @@ export const useSongCache = create<SongCacheState>((set, get) => ({
     const run = ++hydrateRun;
     wanted = [];
     const dir = activeDir();
+    // The last profile's: two accounts of one server share their song ids.
+    if (dir !== loadedDir) set({ entries: {} });
+    loadedDir = dir;
     let entries: Record<string, CacheEntry> = {};
     if (dir && (await FileSystem.getInfoAsync(dir).catch(() => null))?.exists) {
       try {

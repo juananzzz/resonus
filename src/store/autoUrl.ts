@@ -22,7 +22,7 @@ import { bump } from '@/lib/perfLog';
 
 import { reachable } from '@/api/backend';
 import { tg } from '@/i18n';
-import { byProbePriority } from '@/lib/serverUrls';
+import { byProbePriority, primaryUrl } from '@/lib/serverUrls';
 import { useAuthStore } from './auth';
 import { hasDownloads } from './downloads';
 import { useSettings } from './settings';
@@ -111,6 +111,12 @@ async function check(): Promise<void> {
     // Profile may have changed while probing: revalidate against live state.
     const now = useAuthStore.getState();
     if (!now.auth) return;
+    // Another account: what answered, or did not, is not its server.
+    if (primaryUrl(now.auth) !== primaryUrl(auth) || now.auth.username !== auth.username) {
+      consecutiveFails = 0;
+      again = true;
+      return;
+    }
     // Automatic online↔offline change: the user can disable it to control the
     // mode manually. URL switching (autoUrl) is separate and not gated.
     const autoSwitch = useSettings.getState().autoOfflineSwitch;
@@ -129,10 +135,7 @@ async function check(): Promise<void> {
         // Not held back by the cooldown: coming back is the direction worth
         // being eager about, and the fall being gated already bounds the
         // flapping (see MODE_COOLDOWN_MS).
-        await now.goOnline();
-        if (up !== now.auth.serverUrl && now.auth.urls?.includes(up)) {
-          await now.setActiveUrl(up);
-        }
+        await now.goOnline(up);
         // Cross-screen notification (visible on any screen, not just Home).
         useToast.getState().show(tg('Back online'));
       } else if (
