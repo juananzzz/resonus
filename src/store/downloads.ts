@@ -569,6 +569,12 @@ export async function albumHasDownloads(albumId: string): Promise<boolean> {
   return Db.albumHasSongs(dir, albumId);
 }
 
+/** A download as the catalog has it, which knows whether it was converted. */
+export async function downloadedSong(id: string): Promise<Song | undefined> {
+  const dir = activeServerDir();
+  return dir ? (await Db.songsByIds(dir, [id])).get(id) : undefined;
+}
+
 /** Albums the server gave a new id to: one of each offline, downloads included. */
 export async function settleMovedAlbums(): Promise<void> {
   const dir = activeServerDir();

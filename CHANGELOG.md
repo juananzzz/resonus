@@ -42,6 +42,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Navidrome: one sign-in when the app opens instead of two.
 - Renaming a playlist offline right after opening the app no longer drops songs added to it offline before.
 - Local files: the comment is no longer iTunes's internal numbers, and tags in UTF-16 without a mark read right.
+- Exporting a song downloaded in a converted format puts back its cover and tags: the cover was missing from MP3 and Opus, and everything from AAC.
 - Undoing "stop and clear" forgot that the queue was shuffled.
 - Local favorites and playlists could lose a change made just as the app opened.
 - Android Auto: opening the app with the server out of reach no longer empties the lists the car had.
