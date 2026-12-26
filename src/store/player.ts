@@ -599,10 +599,12 @@ async function ensureTranscodeOffsetSupport(): Promise<boolean> {
   if (transcodeOffsetAsking) return transcodeOffsetAsking;
   const auth = useAuthStore.getState().auth;
   if (!auth) return false; // no session yet: don't cache, re-check later
-  transcodeOffsetAsking = (async () => {
+  const ask = async (): Promise<boolean> => {
     try {
-      transcodeOffsetSupported = await supportsTranscodeOffset(auth);
-      return transcodeOffsetSupported;
+      const supported = await supportsTranscodeOffset(auth);
+      // Another profile came in meanwhile: this is not its server's answer.
+      if (transcodeOffsetAsking === asking) transcodeOffsetSupported = supported;
+      return supported;
     } catch {
       // Transient network failure: do NOT cache as "not supported", or a single
       // hiccup would leave all seeks in native mode (restart) for the rest of the
@@ -612,10 +614,12 @@ async function ensureTranscodeOffsetSupport(): Promise<boolean> {
       // Only the answer is kept, never the asking: a failure that cached itself
       // here would be the same hiccup lasting the whole session by another
       // route.
-      transcodeOffsetAsking = null;
+      if (transcodeOffsetAsking === asking) transcodeOffsetAsking = null;
     }
-  })();
-  return transcodeOffsetAsking;
+  };
+  const asking = ask();
+  transcodeOffsetAsking = asking;
+  return asking;
 }
 
 /**
@@ -1416,23 +1420,28 @@ let playbackReportAsking: Promise<boolean> | null = null;
 async function ensurePlaybackReportSupport(auth: SubsonicAuth): Promise<boolean> {
   if (playbackReportSupported != null) return playbackReportSupported;
   if (playbackReportAsking) return playbackReportAsking;
-  playbackReportAsking = (async () => {
+  const ask = async (): Promise<boolean> => {
     try {
-      playbackReportSupported = await supportsPlaybackReport(auth);
-      return playbackReportSupported;
+      const supported = await supportsPlaybackReport(auth);
+      if (playbackReportAsking === asking) playbackReportSupported = supported;
+      return supported;
     } catch (e) {
       // A server that refuses the question has answered it: an old Subsonic
       // doesn't know the method, and remembering that keeps every pause from
       // asking again. A network failure is not an answer, and caching it would
       // leave the whole session on the announcement over one hiccup, so that one
       // is asked again on the next change.
-      if (e instanceof SubsonicRequestError && !e.network) playbackReportSupported = false;
+      if (e instanceof SubsonicRequestError && !e.network && playbackReportAsking === asking) {
+        playbackReportSupported = false;
+      }
       return false;
     } finally {
-      playbackReportAsking = null;
+      if (playbackReportAsking === asking) playbackReportAsking = null;
     }
-  })();
-  return playbackReportAsking;
+  };
+  const asking = ask();
+  playbackReportAsking = asking;
+  return asking;
 }
 
 /**
@@ -1926,7 +1935,23 @@ function artistOfQueue(sourceHref: string | null): string | null {
  * in that time. Pulling the whole discography at once is dozens of requests for
  * someone who may well stop after the popular tracks (#50).
  */
-async function extendWithArtistCatalog(auth: SubsonicAuth, artistId: string, href: string) {
+function extendWithArtistCatalog(auth: SubsonicAuth, artistId: string, href: string, tail: string) {
+  // Two skips in a row near the end ask twice: the second one, finding the
+  // album just added by the first, moved on and dropped the album after it.
+  if (artistRound?.tail === tail && artistRound.href === href) return artistRound.done;
+  const round = { tail, href, done: addNextAlbum(auth, artistId, href) };
+  artistRound = round;
+  const over = () => {
+    if (artistRound === round) artistRound = null;
+  };
+  round.done.then(over, over);
+  return round.done;
+}
+
+/** The round of an artist's catalogue under way, by the queue's tail it was asked for. */
+let artistRound: { tail: string; href: string; done: Promise<boolean> } | null = null;
+
+async function addNextAlbum(auth: SubsonicAuth, artistId: string, href: string): Promise<boolean> {
   if (artistFill?.href !== href) {
     const { albums } = await getArtist(auth, artistId);
     // Oldest first, like "Play discography": once the popular tracks are done,
@@ -2039,9 +2064,9 @@ async function maybeQueueAutoplay() {
     }
   }
   const artistId = radioMode ? null : artistOfQueue(sourceHref);
-  if (artistId) {
+  if (artistId && tail) {
     try {
-      if (await extendWithArtistCatalog(auth, artistId, sourceHref!)) return;
+      if (await extendWithArtistCatalog(auth, artistId, sourceHref!, tail.id)) return;
     } catch {
       // The catalogue is unreachable; the mix below is still worth a try.
     }
@@ -3563,10 +3588,12 @@ let queueTakesOver = false;
  * header being right and its link stale.
  */
 export function remapQueueIds(f: Remap) {
-  const { queue, radioSeed } = usePlayerStore.getState();
+  const { queue, originalQueue, radioSeed } = usePlayerStore.getState();
   if (queue.length === 0 && !radioSeed) return;
   usePlayerStore.setState({
     queue: queue.map((s) => remapSong(s, f)),
+    // Or turning shuffle off would not find a song of it in the queue.
+    originalQueue: originalQueue?.map((s) => remapSong(s, f)) ?? null,
     radioSeed: radioSeed ? remapSong(radioSeed, f) : radioSeed,
   });
   saveQueueLocal(true);
@@ -4509,9 +4536,16 @@ async function applySavedQueue(
     if (here.length > 0 && here !== songs) return true;
   }
   attachAppState();
+  // What the queue it replaces had asked for or put next is not this one's.
+  autoplayFetchedFor = null;
+  autoplayRound = null;
+  artistFill = null;
+  resetWarmed();
   usePlayerStore.setState({
     queue: songs,
     index,
+    queuedCount: 0,
+    originalQueue: null,
     positionSec,
     durationSec: songs[index]?.duration ?? 0,
     isPlaying: false,
@@ -4567,6 +4601,7 @@ function resumeLater(from: PlayerState): () => Promise<void> {
     positionSec,
     queuedCount,
     originalQueue,
+    queueDealt,
     shuffle,
     source,
     sourceHref,
@@ -4585,6 +4620,7 @@ function resumeLater(from: PlayerState): () => Promise<void> {
       isPlaying: false,
       queuedCount,
       originalQueue,
+      queueDealt,
       shuffle,
       source,
       sourceHref,

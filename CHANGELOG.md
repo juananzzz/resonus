@@ -6,6 +6,23 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- New installs start with the green of the app's icon as the accent color again. Yours stays as it is.
+- Settings › Appearance › Accent color: the green leads the "Resonus" row.
+- Adding an album or a long list to a playlist asks the server once every 40 songs, not once per song.
+- Downloads: playlists, favorites and Your library do less work while songs come down.
+
+### Fixed
+
+- A saved queue brought back with shuffle on kept the order and the "Next in queue" of the one it replaced.
+- Artist queues: skipping twice near the end could leave an album out.
+- A genre added by a server scan could not be sorted until the app was restarted.
+- Switching profiles quickly could lose the last thing played from Recents, or keep what the other server supports.
+- Undoing "stop and clear" forgot that the queue was shuffled.
+- Local favorites and playlists could lose a change made just as the app opened.
+- Android Auto: opening the app with the server out of reach no longer empties the lists the car had.
+
 ## [0.8.15] - 2026-12-25
 
 ### Added

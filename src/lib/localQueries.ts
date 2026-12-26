@@ -52,34 +52,47 @@ interface LocalFavStore {
   artists: string[];
 }
 
-// The cache is tagged with the profile key it was loaded for: if the profile
-// changes, `loadFavs` discards it and re-reads on its own (without relying on
-// someone calling clearLocalFavs on every transition).
-let favCache: LocalFavStore | null = null;
-let favCacheKey: string | null = null;
+/**
+ * What a profile keeps, in memory: read once however many ask for it at the
+ * same time, and never handed to another profile.
+ */
+function keptPerProfile<T>(keyOf: () => string, read: (key: string) => Promise<T>) {
+  let kept: { key: string; value: Promise<T> } | null = null;
+  return {
+    load(): Promise<T> {
+      const key = keyOf();
+      if (kept?.key === key) return kept.value;
+      kept = { key, value: read(key) };
+      return kept.value;
+    },
+    async save(value: T): Promise<void> {
+      const key = keyOf();
+      kept = { key, value: Promise.resolve(value) };
+      await setItem(key, JSON.stringify(value));
+    },
+    clear() {
+      kept = null;
+    },
+  };
+}
 
-async function loadFavs(): Promise<LocalFavStore> {
-  const key = favsKey();
-  if (favCache && favCacheKey === key) return favCache;
-  favCacheKey = key;
+const favsKept = keptPerProfile<LocalFavStore>(favsKey, async (key) => {
   try {
     // The local profile inherits the favorites from the old (global) key until
     // something changes; every other profile starts empty.
     const raw =
       (await getItem(key)) ??
       (profileScopeId() === 'local' ? await getItem(FAVS_KEY) : null);
-    favCache = raw ? (JSON.parse(raw) as LocalFavStore) : { songs: [], albums: [], artists: [] };
+    if (raw) return JSON.parse(raw) as LocalFavStore;
   } catch {
-    favCache = { songs: [], albums: [], artists: [] };
+    // Starts empty.
   }
-  return favCache;
-}
+  return { songs: [], albums: [], artists: [] };
+});
+const loadFavs = favsKept.load;
 
 async function saveFavs(favs: LocalFavStore) {
-  const key = favsKey();
-  favCache = favs;
-  favCacheKey = key;
-  await setItem(key, JSON.stringify(favs));
+  await favsKept.save(favs);
   // Migration: now that we write under the profile key, drop the inherited global one.
   if (profileScopeId() === 'local') await deleteItem(FAVS_KEY);
 }
@@ -137,8 +150,7 @@ export function resetLocalLoading(): void {
 
 /** Clears the favorites cache (on source change). */
 export function clearLocalFavs() {
-  favCache = null;
-  favCacheKey = null;
+  favsKept.clear();
 }
 
 function sourceInfo() {
@@ -1036,45 +1048,27 @@ interface LocalPlaylistRec {
 }
 
 // Cache tagged with the profile key: re-reads itself when the profile changes.
-let playlistCache: LocalPlaylistRec[] | null = null;
-let playlistCacheKey: string | null = null;
-
-async function loadPlaylists(): Promise<LocalPlaylistRec[]> {
-  const key = playlistsKey();
-  if (playlistCache && playlistCacheKey === key) return playlistCache;
-  playlistCacheKey = key;
+const playlistsKept = keptPerProfile<LocalPlaylistRec[]>(playlistsKey, async (key) => {
   try {
     const raw = await getItem(key);
-    if (raw) {
-      playlistCache = JSON.parse(raw) as LocalPlaylistRec[];
-    } else {
-      // Migration from the old (shared global key) version: each profile
-      // inherits only its own by id prefix — the local one the hand-made ones
-      // (`lp_`), the server account those downloaded from its playlists (`dl_`).
-      const legacy = await getItem(PLAYLISTS_KEY);
-      const all = legacy ? (JSON.parse(legacy) as LocalPlaylistRec[]) : [];
-      const local = profileScopeId() === 'local';
-      playlistCache = all.filter((p) =>
-        local ? p.id.startsWith('lp_') : p.id.startsWith('dl_'),
-      );
-    }
+    if (raw) return JSON.parse(raw) as LocalPlaylistRec[];
+    // Migration from the old (shared global key) version: each profile
+    // inherits only its own by id prefix — the local one the hand-made ones
+    // (`lp_`), the server account those downloaded from its playlists (`dl_`).
+    const local = profileScopeId() === 'local';
+    const legacy = await getItem(PLAYLISTS_KEY);
+    const all = legacy ? (JSON.parse(legacy) as LocalPlaylistRec[]) : [];
+    return all.filter((p) => p.id.startsWith(local ? 'lp_' : 'dl_'));
   } catch {
-    playlistCache = [];
+    return [];
   }
-  return playlistCache;
-}
-
-async function savePlaylists(list: LocalPlaylistRec[]) {
-  const key = playlistsKey();
-  playlistCache = list;
-  playlistCacheKey = key;
-  await setItem(key, JSON.stringify(list));
-}
+});
+const loadPlaylists = playlistsKept.load;
+const savePlaylists = playlistsKept.save;
 
 /** Clears the playlists cache (on source/profile change). */
 export function clearLocalPlaylists() {
-  playlistCache = null;
-  playlistCacheKey = null;
+  playlistsKept.clear();
 }
 
 function newPlaylistId(): string {

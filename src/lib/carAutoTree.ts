@@ -288,6 +288,13 @@ export async function buildBrowseTree(deep = true): Promise<CarTree> {
   // Home asks for these very lists, and the car was asking again for its own
   // copy on every launch. Whoever gets there first pays; the other reads it.
   await ratingsReady();
+  // With no answer, what the screens still have of a list.
+  let missing = 0;
+  const kept = <T>(key: string[], empty: T) => (): T => {
+    const had = queryClient.getQueryData<T>(key);
+    if (had === undefined) missing += 1;
+    return had ?? empty;
+  };
   const shelves = await Promise.all(
     HOME_SHELVES.map(async (s) => {
       const albums = await queryClient
@@ -295,7 +302,7 @@ export async function buildBrowseTree(deep = true): Promise<CarTree> {
           queryKey: ['albumList', s.type],
           queryFn: () => data.getAlbumList(s.type, HOME_SIZE),
         })
-        .catch(() => [] as Album[]);
+        .catch(kept(['albumList', s.type], [] as Album[]));
       return { title: tg(s.titleKey), albums: albums.filter(albumWanted).slice(0, HOME_SHELF_SIZE) };
     }),
   );
@@ -307,14 +314,20 @@ export async function buildBrowseTree(deep = true): Promise<CarTree> {
   const [starred, playlists] = await Promise.all([
     queryClient
       .fetchQuery({ queryKey: ['starred'], queryFn: () => data.getStarred() })
-      .catch(() => ({ songs: [] as Song[], albums: [] as Album[], artists: [] as Artist[] })),
+      .catch(kept(['starred'], { songs: [] as Song[], albums: [] as Album[], artists: [] as Artist[] })),
     // The same query the Library and the Home grid ask for: in the car it is
     // free, since by the time this runs somebody has usually paid for it.
     queryClient
       .fetchQuery({ queryKey: ['playlists'], queryFn: () => data.getPlaylists() })
-      .catch(() => [] as Playlist[]),
+      .catch(kept(['playlists'], [] as Playlist[])),
   ]);
   if (profile !== profileScopeId()) return { nodes: {}, profile };
+  // The server is out of reach: empty lists would take the place of the ones
+  // the car has kept.
+  if (missing === HOME_SHELVES.length + 2) {
+    delete tree['tab:home'];
+    return { nodes: tree, partial: true, profile, failed: true };
+  }
 
   // Favourites lead the playlists: they are the one list nobody made and
   // everybody plays, and on a phone they sit above them too.
