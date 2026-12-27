@@ -79,7 +79,8 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 - **Controls**: queue with undo, shuffle, repeat, sleep timer, background & lock-screen controls
 - **Autoplay & mixes**: keep the music going with similar songs, or start a mix from any track
 - **Synced lyrics**: karaoke view with tap-to-seek, word-by-word highlighting (TTML and enhanced LRC), full-screen mode, optional lookup on [LRCLIB](https://lrclib.net) and [lrc.red](https://lrc.red)
-- **Internet radio**: browse and manage your stations
+- **Internet radio**: browse and manage your stations, in a grid or as rows
+- **Artist radios**: mixes around the artists you listen to, on Home
 - **Podcasts**: search for a show or paste its feed, no server needed; download episodes, favorite them and queue them
 - **Cast to speakers**: Chromecast, UPnP/DLNA renderers and Sonos, with room grouping; local music streams to them too
 - **Jam**: on Navidrome, people on the same server hear the same song at the same time, each on their own phone, with a shared queue to add to and vote on
@@ -95,7 +96,7 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 
 - **Offline mode**: your favorites, playlists and albums stay browsable with no connection; downloaded songs play, the rest show grayed out, and it switches automatically when the server is unreachable
 - **Downloads**: albums, playlists, an artist's whole discography or single songs, in original quality or transcoded
-- **Organize**: multi-select (queue, playlist or download in batch), star ratings, pinned items, play history
+- **Organize**: folders for your playlists, multi-select (queue, playlist or download in batch), star ratings, pinned items, play history
 - **Your year's Wrapped**: stories of your year and a shareable poster of your top artists, songs, minutes and genre, all made on the phone
 
 </details>
@@ -105,6 +106,8 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 
 - **Themes**: dark, light, the phone's own or on a schedule, with a palette of accent colors, one of your own or your wallpaper's (Material You)
 - **Make it yours**: reorder and show/hide Home sections, chips and tabs, app fonts, lyrics size, mini player buttons, swipe actions and more
+- **Cover styles**: show the player's cover as a vinyl, a CD, a CD case or a cassette
+- **Settings backup**: export your settings to a file and import them on another phone
 - **Landscape and tablet layouts**
 - **Updates from the app**: it tells you when a new version is out and installs it, with what's new
 - **In 16 languages**, see [Translations](#translations)

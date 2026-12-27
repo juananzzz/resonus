@@ -5,14 +5,18 @@
 <li><b>Local mode</b>: play music straight from your phone or a folder, no server needed</li>
 <li><b>Offline mode</b>: favorites, playlists and albums stay browsable with no connection, and downloaded songs play</li>
 <li><b>Downloads</b>: albums, playlists, whole discographies or single songs, original or transcoded</li>
+<li><b>Jam</b>: on Navidrome, people on the same server hear the same song at the same time, with a shared queue to add to and vote on</li>
 <li><b>Synced lyrics</b>: karaoke view with tap to seek and word by word highlighting, with optional lookup on LRCLIB and lrc.red</li>
 <li><b>Podcasts and internet radio</b></li>
-<li><b>Cast to speakers</b>: UPnP/DLNA renderers and Sonos, with room grouping</li>
+<li><b>Cast to speakers</b>: Chromecast, UPnP/DLNA renderers and Sonos, with room grouping</li>
 <li><b>Playback</b>: gapless, crossfade, equalizer, ReplayGain, playback speed, sleep timer and a queue with undo</li>
-<li><b>Autoplay and mixes</b> built from similar songs</li>
+<li><b>Autoplay, mixes and artist radios</b> built from similar songs</li>
+<li><b>Organize</b>: folders for your playlists, star ratings, pinned items and play history</li>
+<li><b>Your year's Wrapped</b>: your top artists, songs and minutes, made on the phone</li>
 <li><b>Themes</b>: dark, light or the phone's own, with any accent color</li>
 <li><b>Make it yours</b>: reorder Home sections, tabs, mini player buttons, swipe actions and more</li>
 <li><b>Android Auto</b> (experimental), landscape and tablet layouts</li>
+<li><b>In 16 languages</b></li>
 </ul>
 
 <p>Podcast search and charts use the iTunes directory, and animated album covers come from Apple Music. Both are optional.</p>
