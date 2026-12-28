@@ -56,6 +56,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - New accounts: Home no longer offers Wrapped, nor lists songs never played as the most or last played ones.
 - New accounts: Explore › Albums opens by date added instead of empty.
 - The update notice no longer covers the welcome screen on a new install.
+- Artist: The gradient below the header picture now draws without a flicker on a quick scroll up.
 
 ## [0.8.15] - 2026-12-25
 
