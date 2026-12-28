@@ -5,6 +5,19 @@ OpenSubsonic, Jellyfin and Ampache servers, plus a local mode with no server.
 Android comes first, and there is an experimental iOS build. This guide gets
 you from zero to a running app on Android and a pull request.
 
+## Pick something to work on
+
+- **Bug fixes**: go ahead, no need to ask first. If there is an issue for it,
+  leave a comment so nobody else starts on the same one.
+- **New features and big changes**: ask first, in the issue or in a new one,
+  and start once it is assigned to you. Not every idea fits the app, and this
+  way nobody works for nothing.
+- **Can't finish it?** No problem, just say so. After two weeks without news
+  the issue is free for somebody else.
+
+Questions are welcome on [Discord](https://discord.gg/pecE8MTPVr), but say in
+the issue what you are working on, where everybody can see it.
+
 ## Prerequisites
 
 - **Node.js 24**: <https://nodejs.org>. It is what the checks run on. The app
