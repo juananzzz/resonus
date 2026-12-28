@@ -126,7 +126,8 @@ function segments(path: string): string[] {
   for (const part of clean.split('/')) {
     if (!part || part === '.') continue;
     if (part === '..') out.pop();
-    else out.push(part.toLowerCase());
+    // Macs often write an é as two characters, an e and an accent.
+    else out.push(part.normalize('NFC').toLowerCase());
   }
   return out;
 }

@@ -49,6 +49,14 @@ describe('m3u', () => {
     assert.equal(match('nada.mp3', 'primary:Music'), undefined);
   });
 
+  it('matches accented names however the accents are written', () => {
+    const names = ['Beyoncé/Déjà Vu.mp3', 'Beyoncé/Halo.mp3'];
+    for (const [file, entry] of [['NFC', 'NFD'], ['NFD', 'NFC']]) {
+      const match = m3uMatcher(names.map((name) => ({ id: name, uri: doc(name.normalize(file)) })));
+      for (const name of names) assert.equal(match(name.normalize(entry), 'primary:Music'), name);
+    }
+  });
+
   it('writes one that reads back', () => {
     const text = buildM3u([{ title: 'uno', artist: 'Rojuu', duration: 61.4, localUri: songs[0].uri }]);
     assert.equal(text, '#EXTM3U\n#EXTINF:61,Rojuu - uno\n/storage/emulated/0/Music/Rojuu/CiTY ROc/01 uno.mp3\n');

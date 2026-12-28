@@ -56,6 +56,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - New accounts: Home no longer offers Wrapped, nor lists songs never played as the most or last played ones.
 - New accounts: Explore › Albums opens by date added instead of empty.
 - The update notice no longer covers the welcome screen on a new install.
+- Playlist files: songs with accents in their names were left out when the file came from a Mac.
 
 ## [0.8.15] - 2026-12-25
 
