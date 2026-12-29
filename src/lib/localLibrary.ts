@@ -38,7 +38,7 @@ import { isFlac, isMp4, readFlacTags, readMp4Tags } from './containerTags';
 import { base64ToUint8, parseID3, type ID3Tags } from './id3';
 import * as Db from './localDb';
 import { getItem, setItem } from './storage';
-import { songNeedsReread } from './songReread';
+import { missedByReader, songNeedsReread, TAG_READER } from './songReread';
 import { decodeUri } from './localPaths';
 
 const AUDIO_EXT = /\.(mp3|flac|m4a|aac|ogg|opus|wav|wma|alac|aif|aiff)$/i;
@@ -1175,6 +1175,8 @@ export function localPlaylistFiles(sourceMode: string, uris: string[]): string[]
  * retagged in place is noticed by its date. In folder mode without the native
  * listing there is none to look at, and it keeps its old tags until `force` —
  * the manual "Rescan" — opens every file for its date (#338).
+ *
+ * The songs an older version could not read the tags of are read again too.
  */
 export async function refreshSource(sourceMode: string, uris: string[], force = false): Promise<boolean> {
   const setKey = sourceMode === 'folder' ? folderSetKey(uris) : undefined;
@@ -1209,11 +1211,12 @@ export async function refreshSource(sourceMode: string, uris: string[], force = 
       device.length !== stamps.size || device.some((f) => stamps.get(f.id) !== f.mtime);
   }
   await setItem(`${CHECKED_KEY}.${name}`, String(Date.now())).catch(() => {});
-  if (!changed && !force) return false;
+  const missed = await missedSongs(src);
+  if (!changed && !force && missed.size === 0) return false;
 
   const old = await Db.loadCatalog<LocalAlbum, LocalArtist>(CATALOG_DIR, name);
   const previous: Previous = {
-    songs: new Map((old?.songs ?? []).map((s) => [s.id, s])),
+    songs: new Map((old?.songs ?? []).filter((s) => !missed.has(s.id)).map((s) => [s.id, s])),
     covers: new Map(
       (old?.albums ?? []).flatMap((a) => (a.coverUri ? [[a.id, a.coverUri] as [string, string]] : [])),
     ),
@@ -1424,14 +1427,22 @@ function dbName(sourceMode: string, uri?: string): string {
   return `c_${hashKey(cacheKey(sourceMode, uri))}.db`;
 }
 
-/**
- * Bumped when the scan learns to read something it used to miss, so a catalog
- * made before that is scanned again once rather than waiting for somebody to
- * think of it. 2: M4A and FLAC tags (#249).
- */
-const TAG_READER = '2';
+/** Which `TAG_READER` a catalog was made with. */
 const TAG_READER_KEY = 'resonus.localTagReader';
-const NON_ID3 = /\.(m4a|mp4|alac|flac)$/i;
+
+/**
+ * The ids of the songs in a catalog that was made before the scan could read
+ * their tags. One with none of them is marked as up to date, so its songs are
+ * only gone through once.
+ */
+async function missedSongs(src: Db.Source): Promise<Set<string>> {
+  const key = `${TAG_READER_KEY}.${src.name}`;
+  const reader = await getItem(key).catch(() => null);
+  if (reader === TAG_READER) return new Set();
+  const missed = (await Db.songUris(src)).filter((s) => missedByReader(s, reader));
+  if (missed.length === 0) await setItem(key, TAG_READER).catch(() => {});
+  return new Set(missed.map((s) => s.id));
+}
 
 async function saveCatalogToDisk(sourceMode: string, uri: string | undefined, catalog: LocalCatalog): Promise<void> {
   try {
@@ -1451,10 +1462,10 @@ async function loadCatalogFromDisk(sourceMode: string, uri?: string): Promise<Lo
       (await Db.loadCatalog<LocalAlbum, LocalArtist>(CATALOG_DIR, dbName(sourceMode, uri))) ??
       (await migrateCatalogFile(sourceMode, uri));
     if (!stored?.songs?.length) return null;
-    // Read before the scan knew these formats: they are all filed under their
-    // file name. Only when there are any, so an MP3 library is left alone.
+    // Read before the scan knew these tags: they are all filed under their
+    // file name. Only when there are any, so any other library is left alone.
     const reader = await getItem(`${TAG_READER_KEY}.${dbName(sourceMode, uri)}`).catch(() => null);
-    if (reader !== TAG_READER && stored.songs.some((s) => NON_ID3.test(s.localUri ?? ''))) {
+    if (reader !== TAG_READER && stored.songs.some((s) => missedByReader({ uri: s.localUri, artist: s.artist }, reader))) {
       return null;
     }
     const catalog: LocalCatalog = stored;

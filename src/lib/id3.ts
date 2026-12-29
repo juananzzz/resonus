@@ -1,6 +1,6 @@
 /**
  * ID3 parser for React Native (Hermes).
- * Supports ID3v2 (header) and ID3v1 (end of file, as fallback).
+ * Supports ID3v2.2 to 2.4 (header) and ID3v1 (end of file, as fallback).
  * Reads title, artist, album, track number, year and embedded cover art (ID3v2).
  *
  * A word on how strict it is, because that turned out to be the whole of a bug
@@ -48,8 +48,8 @@ function deUnsynchronise(data: Uint8Array): Uint8Array {
 }
 
 /** The bytes a frame id is made of: capitals and digits, nothing else. */
-function looksLikeFrameId(b: Uint8Array, at: number): boolean {
-  for (let i = at; i < at + 4; i++) {
+function looksLikeFrameId(b: Uint8Array, at: number, length = 4): boolean {
+  for (let i = at; i < at + length; i++) {
     const c = b[i];
     if (!((c >= 0x41 && c <= 0x5a) || (c >= 0x30 && c <= 0x39))) return false;
   }
@@ -94,6 +94,25 @@ function frameSizeAt(b: Uint8Array, at: number, verMajor: number, tagEnd: number
   // picture.
   return at + 10 + plain > tagEnd ? plain : sync;
 }
+
+/**
+ * The 2.2 frames worth reading, under the names 2.3 gave them. That version,
+ * which iTunes wrote for years, spells its ids with three letters and its sizes
+ * with three bytes, and has no flags: a six byte header instead of a ten byte
+ * one. The bodies are the same except for the picture's.
+ */
+const V22_FRAMES: Record<string, string> = {
+  TT2: 'TIT2',
+  TP1: 'TPE1',
+  TP2: 'TPE2',
+  TAL: 'TALB',
+  TRK: 'TRCK',
+  TYE: 'TYER',
+  ULT: 'USLT',
+  COM: 'COMM',
+  TXX: 'TXXX',
+  PIC: 'APIC',
+};
 
 const utf8Decoder = new TextDecoder('utf-8');
 
@@ -218,16 +237,20 @@ function decodeUserText(data: Uint8Array): { name: string; value: string } | und
  * first single zero left the second one in front of the picture, and a JPEG
  * with a byte in front of it is not a JPEG: the cover came whole out of the
  * tag and was then thrown away by everything that tried to draw it.
+ *
+ * In 2.2 the mime type is three letters with no terminator: `JPG` or `PNG`.
  */
-function readPicture(data: Uint8Array, tags: ID3Tags): void {
+function readPicture(data: Uint8Array, tags: ID3Tags, verMajor: number): void {
   if (data.length < 4) return;
   const enc = data[0];
-  const mimeEnd = nullTerminatedIndex(data, 1, data.length);
-  const mime = decodeLatin1(data.subarray(1, mimeEnd)).trim() || 'image/jpeg';
+  const short = verMajor === 2;
+  const mimeEnd = short ? 4 : nullTerminatedIndex(data, 1, data.length);
+  let mime = decodeLatin1(data.subarray(1, mimeEnd)).trim() || 'image/jpeg';
   // The spec lets a frame carry a link to a picture instead of the picture,
   // spelled with this mime type. There is nothing in it to draw.
   if (mime === '-->') return;
-  let at = mimeEnd + 2; // past the terminator and the picture type byte
+  if (short) mime = mime.toUpperCase() === 'PNG' ? 'image/png' : 'image/jpeg';
+  let at = mimeEnd + (short ? 1 : 2); // past the picture type byte, and the terminator
   if (enc === 0x01 || enc === 0x02) {
     while (at + 1 < data.length && (data[at] !== 0 || data[at + 1] !== 0)) at += 2;
     at += 2;
@@ -310,6 +333,12 @@ function parseID3v2(input: Uint8Array): ID3Tags {
     tagSize = body.length;
   }
 
+  const short = verMajor === 2;
+  // In 2.2 this flag says the tag is compressed, in a way nobody ever defined.
+  if (short && (flags & 0x40)) return tags;
+  const idLength = short ? 3 : 4;
+  const headerLength = short ? 6 : 10;
+
   let offset = 10;
   if ((flags & 0x40) && offset + 4 <= buffer.length) {
     // 2.4 writes a synchsafe size that counts the whole extended header; 2.3
@@ -322,18 +351,19 @@ function parseID3v2(input: Uint8Array): ID3Tags {
   const tagEnd = Math.min(10 + tagSize, buffer.length);
   let prevFrameId = '';
 
-  while (offset + 10 <= tagEnd) {
-    const frameId = String.fromCharCode(
-      buffer[offset], buffer[offset + 1], buffer[offset + 2], buffer[offset + 3],
-    );
+  while (offset + headerLength <= tagEnd) {
     // Where the frames end there is padding, all zeros, which fails this for
     // the same reason anything else that is not a frame id does.
-    if (!looksLikeFrameId(buffer, offset)) break;
+    if (!looksLikeFrameId(buffer, offset, idLength)) break;
+    const writtenId = decodeLatin1(buffer.subarray(offset, offset + idLength));
+    const frameId = short ? (V22_FRAMES[writtenId] ?? writtenId) : writtenId;
 
-    const frameSize = frameSizeAt(buffer, offset, verMajor, tagEnd);
+    const frameSize = short
+      ? (buffer[offset + 3] << 16) | (buffer[offset + 4] << 8) | buffer[offset + 5]
+      : frameSizeAt(buffer, offset, verMajor, tagEnd);
     if (frameSize < 0 || frameSize > 50_000_000) break;
 
-    const dataStart = offset + 10;
+    const dataStart = offset + headerLength;
     if (dataStart >= tagEnd) break;
     // The frame doesn't fully fit in what was read. This is normal on the
     // first scan pass, which only requests the tag header to skip the cover
@@ -394,7 +424,7 @@ function parseID3v2(input: Uint8Array): ID3Tags {
         break;
       }
       case 'APIC': {
-        readPicture(data, tags);
+        readPicture(data, tags, verMajor);
         break;
       }
     }
@@ -414,7 +444,7 @@ function parseID3v2(input: Uint8Array): ID3Tags {
   //
   // Only tried where the walk left tag behind and no cover with it, so a tag
   // that reads cleanly never comes near it.
-  if (!tags.coverBase64 && !tags.cutFrame && offset + 10 < tagEnd) {
+  if (!short && !tags.coverBase64 && !tags.cutFrame && offset + 10 < tagEnd) {
     const at = findPictureFrame(buffer, offset, tagEnd);
     if (at >= 0) {
       const size = frameSizeAt(buffer, at, verMajor, tagEnd);
@@ -432,7 +462,7 @@ function parseID3v2(input: Uint8Array): ID3Tags {
           end = tagEnd;
           while (end > at + 10 && buffer[end - 1] === 0) end--;
         }
-        readPicture(buffer.subarray(at + 10, end), tags);
+        readPicture(buffer.subarray(at + 10, end), tags, verMajor);
       }
     }
   }

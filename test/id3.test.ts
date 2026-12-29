@@ -301,6 +301,62 @@ describe('parseID3, comments and text without a mark', () => {
   });
 });
 
+describe('parseID3, the short frames of 2.2', () => {
+  // What iTunes wrote for years: three letters, three bytes of size and no flags.
+  const v22 = (frames: [string, Uint8Array][], flags = 0) =>
+    tag(
+      2,
+      frames.map(([id, body]) => Uint8Array.from([...latin1(id), ...plainSize(body.length).slice(1), ...body])),
+      flags,
+    );
+  const jpeg = Array.from({ length: 300 }, (_, i) => (i === 0 ? 0xff : i % 255));
+  const pic = (format: string, bytes: number[]) =>
+    Uint8Array.from([0x00, ...latin1(format), 0x03, ...latin1('front'), 0x00, ...bytes]);
+
+  it('reads the same fields as from the later versions', () => {
+    const tags = parseID3(
+      v22([
+        ['TT2', utf16Body('Canción')],
+        ['TP1', textBody('An artist')],
+        ['TP2', textBody('Various')],
+        ['TAL', textBody('An album')],
+        ['TRK', textBody('4/12')],
+        ['TYE', textBody('2004')],
+        ['TEN', textBody('iTunes v4.6')],
+        ['COM', Uint8Array.from([0x00, ...latin1('eng'), 0x00, ...latin1('Bought in Lisbon')])],
+      ]),
+    );
+    assert.deepEqual(tags, {
+      title: 'Canción',
+      artist: 'An artist',
+      albumArtist: 'Various',
+      album: 'An album',
+      track: 4,
+      year: 2004,
+      comment: 'Bought in Lisbon',
+    });
+  });
+
+  it('reads the cover, whose format is three letters and not a mime type', () => {
+    for (const [format, mime] of [['JPG', 'image/jpeg'], ['PNG', 'image/png']]) {
+      const tags = parseID3(v22([['TT2', textBody('A song')], ['PIC', pic(format, jpeg)]]));
+      assert.equal(tags.coverMime, mime);
+      assert.deepEqual([...base64ToUint8(tags.coverBase64 as string)], jpeg);
+    }
+  });
+
+  it('says a cover was cut by the name the scan looks for', () => {
+    const whole = v22([['TT2', textBody('A song')], ['PIC', pic('JPG', jpeg)]]);
+    const tags = parseID3(whole.subarray(0, 60));
+    assert.equal(tags.title, 'A song');
+    assert.equal(tags.cutFrame, 'APIC');
+  });
+
+  it('leaves a compressed tag alone', () => {
+    assert.deepEqual(parseID3(v22([['TT2', textBody('A song')]], 0x40)), {});
+  });
+});
+
 describe('uint8ToBase64', () => {
   it('goes there and back across its blocks', () => {
     const bytes = Uint8Array.from({ length: 20_001 }, (_, i) => (i * 31) % 256);
