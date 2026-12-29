@@ -1549,16 +1549,19 @@ index 196a5d57f887c2667a88543bd2f6a80044a044f2..5b4269c4031d5610479742144c852f4f
      const val SEEK_INTERVAL_MS = 10000L
    }
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-index 839aaef12d7699ea1a89037b31849775daa079f4..97cc2d7ea824fa87ac958031a283cc56b8676031 100644
+index 839aaef12d7699ea1a89037b31849775daa079f4..fc8b3d9007357968a2d752a3e821508b668d8f48 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-@@ -1,40 +1,54 @@
+@@ -1,40 +1,58 @@
  package expo.modules.audio.service
  
 +import android.content.Intent
 +import android.os.Build
  import android.os.Bundle
++import android.os.Handler
++import android.os.Looper
 +import android.view.KeyEvent
++import android.view.ViewConfiguration
  import androidx.media3.common.Player
  import androidx.media3.session.MediaSession
  import androidx.media3.session.SessionCommand
@@ -1566,6 +1569,7 @@ index 839aaef12d7699ea1a89037b31849775daa079f4..97cc2d7ea824fa87ac958031a283cc56
  import androidx.media3.session.SessionResult
  import androidx.annotation.OptIn
  import androidx.media3.common.util.UnstableApi
++import androidx.media3.common.util.Util
  import com.google.common.util.concurrent.ListenableFuture
  
  @OptIn(UnstableApi::class)
@@ -1621,7 +1625,7 @@ index 839aaef12d7699ea1a89037b31849775daa079f4..97cc2d7ea824fa87ac958031a283cc56
              .build()
          )
          .build()
-@@ -43,6 +57,54 @@ class AudioMediaSessionCallback : MediaSession.Callback {
+@@ -43,6 +61,80 @@ class AudioMediaSessionCallback : MediaSession.Callback {
      }
    }
  
@@ -1637,6 +1641,26 @@ index 839aaef12d7699ea1a89037b31849775daa079f4..97cc2d7ea824fa87ac958031a283cc56
 +      else -> return super.onPlayerCommandRequest(session, controller, playerCommand)
 +    }
 +    return SessionError.ERROR_NOT_SUPPORTED
++  }
++
++  private val handler = Handler(Looper.getMainLooper())
++  private var taps = 0
++
++  /** The one button of wired earphones: play or pause, twice next, three times previous. */
++  private fun onHeadsetTap(session: MediaSession) {
++    taps++
++    handler.removeCallbacksAndMessages(null)
++    val finish = Runnable {
++      val count = taps
++      taps = 0
++      when {
++        count >= 3 -> onSkipPrevious()
++        count == 2 -> onSkipNext()
++        else -> Util.handlePlayPauseButtonAction(session.player)
++      }
++    }
++    if (taps >= 3) finish.run()
++    else handler.postDelayed(finish, ViewConfiguration.getDoubleTapTimeout().toLong())
 +  }
 +
 +  /**
@@ -1668,6 +1692,12 @@ index 839aaef12d7699ea1a89037b31849775daa079f4..97cc2d7ea824fa87ac958031a283cc56
 +          onSkipPrevious()
 +          return true
 +        }
++        // Media3 counts two taps itself but skips on its own player, which has
++        // nothing to skip to, and it knows nothing of three.
++        KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
++          if (keyEvent.repeatCount == 0) onHeadsetTap(session)
++          return true
++        }
 +      }
 +    }
 +    return super.onMediaButtonEvent(session, controllerInfo, intent)
@@ -1676,7 +1706,7 @@ index 839aaef12d7699ea1a89037b31849775daa079f4..97cc2d7ea824fa87ac958031a283cc56
    override fun onCustomCommand(
      session: MediaSession,
      controller: MediaSession.ControllerInfo,
-@@ -56,6 +118,9 @@ class AudioMediaSessionCallback : MediaSession.Callback {
+@@ -56,6 +148,9 @@ class AudioMediaSessionCallback : MediaSession.Callback {
        AudioControlsService.ACTION_SEEK_BACKWARD -> {
          session.player.seekTo(session.player.currentPosition - AudioControlsService.SEEK_INTERVAL_MS)
        }

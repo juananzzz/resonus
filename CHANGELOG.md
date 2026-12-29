@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Wired earphones: press the button twice for the next song and three times for the previous one.
+
 ### Changed
 
 - Appearance › Background: Intensity now goes all the way up, to see your photo as it is.
