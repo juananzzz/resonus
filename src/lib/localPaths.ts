@@ -122,6 +122,8 @@ function segments(path: string): string[] {
       // Not encoded after all: a name with a percent sign in it.
     }
   }
+  // A Mac can write "é" as an "e" plus an accent; the phone, as one letter.
+  clean = clean.normalize('NFC');
   const out: string[] = [];
   for (const part of clean.split('/')) {
     if (!part || part === '.') continue;

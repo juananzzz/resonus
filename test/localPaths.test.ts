@@ -49,6 +49,13 @@ describe('m3u', () => {
     assert.equal(match('nada.mp3', 'primary:Music'), undefined);
   });
 
+  it('finds a song whose accents the file spells the other way', () => {
+    const composed = '\u00e1rbol.mp3';
+    const split = 'a\u0301rbol.mp3';
+    assert.equal(m3uMatcher([{ id: 'x', uri: doc(composed) }])(split, 'primary:Music'), 'x');
+    assert.equal(m3uMatcher([{ id: 'x', uri: doc(split) }])(composed, 'primary:Music'), 'x');
+  });
+
   it('writes one that reads back', () => {
     const text = buildM3u([{ title: 'uno', artist: 'Rojuu', duration: 61.4, localUri: songs[0].uri }]);
     assert.equal(text, '#EXTM3U\n#EXTINF:61,Rojuu - uno\n/storage/emulated/0/Music/Rojuu/CiTY ROc/01 uno.mp3\n');
