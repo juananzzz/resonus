@@ -8,7 +8,7 @@
  */
 import { Paths } from 'expo-file-system';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Dialog } from '@/components/Dialog';
@@ -25,10 +25,13 @@ import { albumsLabel, playlistsLabel, songsLabel, downloadsLabel, useT } from '@
 import { appStorageParts, appStorageTotal, type StorageParts } from '@/lib/appStorage';
 import { clearTemporaryData } from '@/lib/clearCache';
 import { formatBytes } from '@/lib/format';
+import { getAllSongs } from '@/api/data';
 import { isManualOffline } from '@/api/netGate';
+import type { Song } from '@/api/subsonic';
+import { useDownloadMessage } from '@/hooks/useDownloadMessage';
 import { useAuthStore } from '@/store/auth';
 import { useMyDownloadJobs } from '@/store/downloadJobs';
-import { fetchMissingCovers, useDownloads } from '@/store/downloads';
+import { fetchMissingCovers, LIBRARY_GROUP, useDownloads } from '@/store/downloads';
 import { useLibraryMirror, type MirrorStats } from '@/store/libraryMirror';
 import {
   BITRATE_OPTIONS,
@@ -86,6 +89,8 @@ const CACHE_COLOR = '#8a6bb0';
  *  still counted in the bar; it just isn't worth a line of its own. */
 const LISTED_MIN = 100 * 1024;
 
+const NO_SONGS: Song[] = [];
+
 export default function DownloadsSettings() {
   // Repaints on a change of appearance or accent: a stack keeps this screen
   // mounted while you are on another one, out of reach of anything else.
@@ -130,6 +135,48 @@ export default function DownloadsSettings() {
   const usageBytes = useDownloads((s) => s.usageBytes);
   const jobCount = Object.keys(useMyDownloadJobs()).length;
   const clearAll = useDownloads((s) => s.clearAll);
+
+  const downloadLibrary = useDownloads((s) => s.downloadLibrary);
+  const libraryRunning = useDownloads((s) => !!s.active[LIBRARY_GROUP]);
+  /** Songs of the library read so far, while it is being read. */
+  const [counting, setCounting] = useState<number | null>(null);
+  const [librarySongs, setLibrarySongs] = useState<Song[]>(NO_SONGS);
+  const [confirmLibrary, setConfirmLibrary] = useState(false);
+  const libraryMsg = useDownloadMessage(librarySongs);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
+  async function onDownloadLibrary() {
+    if (libraryRunning) {
+      router.push('/settings/active-downloads');
+      return;
+    }
+    if (counting != null) return;
+    setCounting(0);
+    try {
+      const songs = await getAllSongs((n) => {
+        if (here.current) setCounting(n);
+        return here.current;
+      });
+      if (!songs || !here.current) return;
+      const got = useDownloads.getState().files;
+      if (songs.length === 0) toast(t('No songs yet'));
+      else if (songs.every((s) => got[s.id])) toast(t('Your whole library is already downloaded'));
+      else {
+        setLibrarySongs(songs);
+        setConfirmLibrary(true);
+      }
+    } catch {
+      if (here.current) toast(t("Couldn't load songs."));
+    } finally {
+      if (here.current) setCounting(null);
+    }
+  }
 
   const [usage, setUsage] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -254,6 +301,18 @@ export default function DownloadsSettings() {
             ]}
           />
         </SettingsGroup>
+        {hasServer ? (
+          <View style={{ marginTop: spacing.md }}>
+            <SettingRow
+              icon="cloud-download-outline"
+              label={t('Download the whole library')}
+              right={counting != null ? songsLabel(counting, lang) : undefined}
+              chevron={libraryRunning}
+              disabled={offlineNow}
+              onPress={() => void onDownloadLibrary()}
+            />
+          </View>
+        ) : null}
         <Text style={settingsStyles.sectionTitle}>{t('Song cache')}</Text>
         <SettingsGroup>
           <SwitchList
@@ -430,6 +489,17 @@ export default function DownloadsSettings() {
         ) : null}
       </SettingsScroll>
 
+      <Dialog
+        visible={confirmLibrary}
+        title={t('Download the whole library?')}
+        message={libraryMsg.message}
+        confirmLabel={t('Download')}
+        onCancel={() => setConfirmLibrary(false)}
+        onConfirm={() => {
+          setConfirmLibrary(false);
+          void downloadLibrary(librarySongs);
+        }}
+      />
       <Dialog
         visible={confirmDelete}
         title={t('Delete all downloads?')}

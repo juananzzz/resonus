@@ -738,6 +738,49 @@ export function getSongList(
   return subsonicSongList(a, sort, count, offset);
 }
 
+/** Songs asked for at once when reading the whole library. */
+const ALL_PAGE = 500;
+
+/**
+ * Every song of the libraries turned on, album by album, or null if `onCount`
+ * says to stop (it returns false). One way of listing for the whole walk: two
+ * with different orders would repeat songs and miss others.
+ */
+export async function getAllSongs(onCount: (n: number) => boolean): Promise<Subsonic.Song[] | null> {
+  const a = auth();
+  const ids = enabledFolderIds(a);
+  const native = (from: number) => Navidrome.listSongs(a, 'album', ALL_PAGE, from, ids);
+  const plain = (from: number) => subsonicSongList(a, 'server', ALL_PAGE, from);
+  let page = plain;
+  let first: Subsonic.Song[] | null = null;
+  if (canListNative(a)) {
+    first = await native(0).catch(() => null);
+    if (first) page = native;
+  }
+  const all = new Map<string, Subsonic.Song>();
+  for (let from = 0; ; ) {
+    const songs: Subsonic.Song[] = first ?? (await page(from));
+    first = null;
+    const before = all.size;
+    for (const s of songs) all.set(s.id, s);
+    // Not a short page: some servers send fewer than asked. One that ignores
+    // the offset sends the same songs again.
+    if (all.size === before) break;
+    from += songs.length;
+    if (!onCount(all.size)) return null;
+  }
+  const key = (s: Subsonic.Song) => `${s.album ?? ''}\n${s.albumId ?? ''}`;
+  return [...all.values()]
+    .map((s) => ({ s, k: key(s) }))
+    .sort(
+      (x, y) =>
+        (x.k < y.k ? -1 : x.k > y.k ? 1 : 0) ||
+        (x.s.discNumber ?? 0) - (y.s.discNumber ?? 0) ||
+        (x.s.track ?? 0) - (y.s.track ?? 0),
+    )
+    .map((x) => x.s);
+}
+
 /**
  * The songs played most or last, for the shelves that say so. Navidrome and
  * Jellyfin sort the whole library by it, unplayed songs at the end, so those

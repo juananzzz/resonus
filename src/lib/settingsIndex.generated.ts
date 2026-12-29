@@ -161,6 +161,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Download the whole library",
+    "screen": "downloads",
+    "root": "downloads",
+    "path": [
+      "Downloads & offline"
+    ]
+  },
+  {
     "label": "Cache songs you play",
     "screen": "downloads",
     "root": "downloads",

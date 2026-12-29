@@ -1176,5 +1176,9 @@
   "Playlists in this folder": "Listas de esta carpeta",
   "In “{name}”": "En «{name}»",
   "This folder is empty": "Esta carpeta está vacía",
-  "Put playlists in it to keep them together.": "Mete listas para tenerlas juntas."
+  "Put playlists in it to keep them together.": "Mete listas para tenerlas juntas.",
+  "Download the whole library": "Descargar toda la biblioteca",
+  "Download the whole library?": "¿Descargar toda la biblioteca?",
+  "Your whole library is already downloaded": "Ya tienes toda la biblioteca descargada",
+  "Download stopped: this device is almost full": "Descarga detenida: el dispositivo está casi lleno"
 }

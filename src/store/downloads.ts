@@ -14,6 +14,7 @@
  * another quality. The artist id is normalized to the local key (`normKey(name)`)
  * so artists merge with those from scanning.
  */
+import { Paths } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Network from 'expo-network';
 import { create } from 'zustand';
@@ -987,6 +988,8 @@ interface DownloadsState {
   /** Every song of a genre, gathered by the screen that asks (see the genre page). */
   downloadGenre: (genre: string, songs: Song[]) => Promise<void>;
   downloadFavorites: (songs: Song[]) => Promise<void>;
+  /** Every song of the server (group 'library'), gathered by Settings › Downloads. */
+  downloadLibrary: (songs: Song[]) => Promise<void>;
   downloadSong: (song: Song) => Promise<void>;
   /** Downloads a loose batch of songs (multiple selection). */
   downloadSongs: (songs: Song[]) => Promise<void>;
@@ -1118,6 +1121,20 @@ async function onMobileData(): Promise<boolean> {
   }
 }
 
+/** The group that downloads everything there is. */
+export const LIBRARY_GROUP = 'library';
+/** Room left on the phone for everything else when downloading the library. */
+const KEEP_FREE_BYTES = 500_000_000;
+
+function almostFull(): boolean {
+  try {
+    const free = Paths.availableDiskSpace;
+    return free >= 0 && free < KEEP_FREE_BYTES;
+  } catch {
+    return false; // it will not say
+  }
+}
+
 export const useDownloads = create<DownloadsState>((set, get) => {
   // Groups with a stop requested: workers check this and stop picking new
   // songs. Already downloaded items are kept.
@@ -1231,6 +1248,7 @@ export const useDownloads = create<DownloadsState>((set, get) => {
     const jobs = hashKey(`${primaryUrl(auth)}|${auth.username}`);
     const failed = new Set<string>();
     let onData = false;
+    let full = false;
     set((st) => ({ active: { ...st.active, [groupKey]: { done, total, fraction: 0 } } }));
 
     try {
@@ -1427,11 +1445,15 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       // As many workers as slots at most: more would only queue up on the way in.
       const workers = Array.from({ length: Math.min(maxSlots(), pending.length) }, async () => {
         while (next < pending.length) {
-          if (cancelling.has(groupKey) || onData) break; // stop requested by user
+          if (cancelling.has(groupKey) || onData || full) break; // stop requested by user
           // The Wi-Fi went while the group ran: what is in flight finishes,
           // nothing new starts on mobile data.
           if (await lostWifi()) {
             onData = true;
+            break;
+          }
+          if (groupKey === LIBRARY_GROUP && almostFull()) {
+            full = true;
             break;
           }
           const song = pending[next++];
@@ -1489,6 +1511,8 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       if (!cancelling.has(groupKey)) void mirrorAlbumTracklists(auth, pending);
       if (cancelling.has(groupKey)) {
         useToast.getState().show(tg('Download stopped'));
+      } else if (full) {
+        useToast.getState().show(tg('Download stopped: this device is almost full'));
       } else if (onData) {
         useToast.getState().show(tg('Connect to Wi-Fi to download'));
       } else if (failed.size > 0 && useAuthStore.getState().offline) {
@@ -1507,7 +1531,8 @@ export const useDownloads = create<DownloadsState>((set, get) => {
       }
     } finally {
       endJob(jobs, groupKey, {
-        stopped: cancelling.has(groupKey),
+        // Full, going on by itself would only fill what gets freed.
+        stopped: cancelling.has(groupKey) || full,
         // With the server gone everything left fails at once, and none of it is
         // the songs' fault.
         cutShort: onData || (failed.size > 0 && useAuthStore.getState().offline),
@@ -1912,6 +1937,15 @@ export const useDownloads = create<DownloadsState>((set, get) => {
         if (!byId.has(al.id)) byId.set(al.id, al);
       }
       await downloadGroup('favorites', songs, Array.from(byId.values()));
+    },
+
+    downloadLibrary: async (songs) => {
+      const byId = new Map<string, Album>();
+      for (const s of songs) {
+        const al = albumFromSong(s);
+        if (!byId.has(al.id)) byId.set(al.id, al);
+      }
+      await downloadGroup(LIBRARY_GROUP, songs, Array.from(byId.values()));
     },
 
     cancelDownload: (groupKey) => {

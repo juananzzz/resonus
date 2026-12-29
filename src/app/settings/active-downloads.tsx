@@ -20,7 +20,7 @@ import { songsLabel, useT } from '@/i18n';
 import type { DownloadJob } from '@/lib/downloadJobs';
 import { useAuthStore } from '@/store/auth';
 import { useMyDownloadJobs } from '@/store/downloadJobs';
-import { useDownloads } from '@/store/downloads';
+import { LIBRARY_GROUP, useDownloads } from '@/store/downloads';
 import { useNetworkType } from '@/store/networkType';
 import { useSettings } from '@/store/settings';
 import { colors, fontSize, spacing, themed, tracking, useTheme } from '@/theme';
@@ -53,7 +53,12 @@ function JobRow({ job }: { job: DownloadJob }) {
 
   const items: { id: string; title?: string }[] = job.episodes ?? job.songs;
   const title =
-    job.title ?? (job.key === 'favorites' ? t('Favorites') : songsLabel(job.total ?? items.length, lang));
+    job.title ??
+    (job.key === 'favorites'
+      ? t('Favorites')
+      : job.key === LIBRARY_GROUP
+        ? t('Your library')
+        : songsLabel(job.total ?? items.length, lang));
   const href = hrefOf(job.key);
   const onData = cellular && (wifiOnly || !!job.wifiOnly);
   const status = job.failed

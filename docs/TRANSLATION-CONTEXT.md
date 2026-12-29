@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1175 of them.
+Every string the app can show, under the screen it shows up on. 1179 of them.
 The second column is only filled in where the English is ambiguous on its own.
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -496,7 +496,6 @@ you are actually typing into, which is easier than reading it here.
 | `Nothing here yet` |  |
 | `Podcast` | The kind word: a search result's type and a show's metadata line. A noun, not the verb 'to broadcast' |
 | `Public` | Playlist filter chip: the ones anybody on the server can see. Navidrome's word for it |
-| `Your library` | The tab with your albums, artists and playlists |
 | `Your playlists and favorites show up here.` |  |
 | `Yours` | Playlist filter chip: only the ones you made. The other one is `Public` |
 
@@ -944,6 +943,8 @@ you are actually typing into, which is easier than reading it here.
 | `Download codec` |  |
 | `Download over Wi-Fi only` |  |
 | `Download quality` |  |
+| `Download the whole library` |  |
+| `Download the whole library?` |  |
 | `Downloading` | Section header over the download settings. A heading, not something happening right now |
 | `Downloads` | In the storage bar: the room the downloaded songs take |
 | `Downloads & offline` |  |
@@ -955,6 +956,7 @@ you are actually typing into, which is easier than reading it here.
 | `Library metadata copy` | The offline copy of the library: the album, artist and playlist lists kept so the app works with no connection. Not the songs themselves, which are the downloads |
 | `Local library index` | A line of the storage breakdown: what the app remembers about the phone's own music files. A size, not a setting |
 | `No covers were missing` | Toast after Fetch missing covers when every cover was already there |
+| `No songs yet` | Empty state when the library has no songs |
 | `Not used` | Replaces the codec's value when that network's quality is `Original`. Nothing is transcoded then, so the codec setting has nothing to do and the row is greyed out |
 | `Offline library` | In the storage bar: the room the offline copy of the library takes. The same thing the line under it calls `Library metadata copy`, so the two should agree |
 | `Only lossless files like FLAC are converted. MP3, AAC and Opus are downloaded as they are.` |  |
@@ -970,6 +972,7 @@ you are actually typing into, which is easier than reading it here.
 | `Storage used` | Section header over the bar showing what is taking up room on the phone |
 | `Temporary data cleared` | Toast: what was remembered from the server was thrown away. Downloads are untouched |
 | `Your server must support it.` |  |
+| `Your whole library is already downloaded` |  |
 
 ## Settings › Equalizer
 
@@ -1001,7 +1004,6 @@ you are actually typing into, which is easier than reading it here.
 | `Turn off` | Turn off the sleep timer |
 | `Turning it off also clears it.` | The line under “Save search history”, explaining it |
 | `Warn about battery optimization` | Switch: the app's own notice that Android may stop it in the background |
-| `Your library` | The tab with your albums, artists and playlists |
 | `Your recent searches will be removed.` |  |
 
 ## Settings › Home navigation
@@ -1044,7 +1046,6 @@ you are actually typing into, which is easier than reading it here.
 | `Start on your playlists` | A switch: with it on, Your library with no chip pressed shows the Favorites entry and the playlists, the way it used to, instead of albums, artists and playlists mixed together |
 | `With more than five tabs, only the icons are shown.` | Description under Show tab names in Home & tabs: tab names are hidden when the bar has six or more tabs. |
 | `With no chip selected, shows Favorites and your playlists, not everything mixed.` |  |
-| `Your library` | The tab with your albums, artists and playlists |
 | `Your library chips` | Which filter chips the Your library tab has, and their order. `Chips` are the small rounded buttons |
 
 ## Settings › Language
@@ -1582,6 +1583,7 @@ you are actually typing into, which is easier than reading it here.
 | `Download “{name}”?` | Dialog title. `{name}` is an album, artist or playlist |
 | `Download new episodes` | A show's menu: when on, the latest episodes it publishes from now on download by themselves. Never its back catalog |
 | `Download stopped` | Toast: the download was stopped part way |
+| `Download stopped: this device is almost full` |  |
 | `Downloading…` | Toast: the download has started. The songs arrive one by one after this |
 | `Episode downloaded` | Toast when one episode finished downloading |
 | `Example lyrics` |  |
@@ -1683,4 +1685,5 @@ you are actually typing into, which is easier than reading it here.
 | `You lead the Jam now` | Notice: control of the Jam was given to the user |
 | `You were removed from the Jam` | Notice |
 | `You're offline` | Said when a manual 'use no network' refused an action that needs the network |
+| `Your library` | The tab with your albums, artists and playlists |
 | `Your server doesn't let accounts be changed from apps` | Navidrome can turn off account editing for users (EnableUserEditing); shown when it is off |
