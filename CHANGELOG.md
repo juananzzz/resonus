@@ -59,6 +59,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Artist: The gradient below the header picture now draws without a flicker on a quick scroll up.
 - Wrapped: The dot under the posters now follows the one in view, and a crash on the last poster is now fixed.
 - Home: The Random, Most played and Recently played song carousels now snap cleanly to their last page.
+- Android Auto: Home, Recents, Library and the rows inside them have their icons back.
 
 ## [0.8.15] - 2026-12-25
 
