@@ -68,6 +68,16 @@ export function WrappedPosters({ stats }: { stats: WrappedStats }) {
   const room = height - insets.top - 110 - insets.bottom - 154;
   const posterW = Math.min(width - 48, room / (POSTER_H / POSTER_W));
 
+  const syncDot = (offsetX: number) => {
+    const page = Math.round(offsetX / width);
+    // This could previously crash the app when accessing POSTER_DESIGNS[undefined].
+    // We now strictly check before updating the design.
+    if (!Number.isFinite(page)) {
+      return
+    };
+    setDesign(POSTER_DESIGNS[Math.max(0, Math.min(POSTER_DESIGNS.length - 1, page))]);
+  };
+
   const share = async () => {
     if (!ready || sharing || !(await Sharing.isAvailableAsync())) return;
     setSharing(true);
@@ -122,10 +132,8 @@ export function WrappedPosters({ stats }: { stats: WrappedStats }) {
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             scrollEventThrottle={32}
-            onScroll={(e) => {
-              const page = Math.round(e.nativeEvent.contentOffset.x / width);
-              setDesign(POSTER_DESIGNS[Math.max(0, Math.min(POSTER_DESIGNS.length - 1, page))]);
-            }}
+            onScroll={(e) => syncDot(e.nativeEvent.contentOffset.x)}
+            onMomentumScrollEnd={(e) => syncDot(e.nativeEvent.contentOffset.x)}
           >
             {POSTER_DESIGNS.map((d) => (
               <View key={d} style={[styles.center, { width }]}>

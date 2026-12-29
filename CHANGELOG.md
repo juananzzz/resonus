@@ -57,6 +57,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - New accounts: Explore › Albums opens by date added instead of empty.
 - The update notice no longer covers the welcome screen on a new install.
 - Artist: The gradient below the header picture now draws without a flicker on a quick scroll up.
+- Wrapped: The dot under the posters now follows the one in view, and a crash on the last poster is now fixed.
 
 ## [0.8.15] - 2026-12-25
 
