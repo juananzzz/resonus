@@ -319,7 +319,7 @@ export function BackgroundSettings() {
               min={BACKDROP_INTENSITY_MIN}
               max={BACKDROP_INTENSITY_MAX}
               step={5}
-              formatValue={(v) => `${Math.round((v / BACKDROP_INTENSITY_MAX) * 100)} %`}
+              formatValue={(v) => `${v} %`}
               onChange={setIntensity}
             />
           </SettingsGroup>

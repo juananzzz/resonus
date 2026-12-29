@@ -8,6 +8,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Appearance › Background: Intensity now goes all the way up, to see your photo as it is.
 - New installs start with the green of the app's icon as the accent color again. Yours stays as it is.
 - Settings › Appearance › Accent color: the green leads the "Resonus" row.
 - Adding an album or a long list to a playlist asks the server once every 40 songs, not once per song.

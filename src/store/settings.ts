@@ -994,7 +994,7 @@ export type BackdropKind = 'none' | 'photo' | 'color';
 export type BackdropColorStyle = 'plain' | 'gradient';
 export const BACKDROP_BLUR_MAX = 80;
 export const BACKDROP_INTENSITY_MIN = 10;
-export const BACKDROP_INTENSITY_MAX = 50;
+export const BACKDROP_INTENSITY_MAX = 100;
 
 /** Everything that is saved per profile: all of `DEFAULTS` but the language,
  *  which is global (see LANG_KEY). */

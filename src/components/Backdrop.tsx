@@ -13,8 +13,9 @@ import { backdropUri } from '@/lib/backdrop';
 import { useSettings } from '@/store/settings';
 import { groundOf, useTheme, useThemeMode } from '@/theme';
 
-/** Dark text on a pale page has less to spare: a photo's shadows eat it. */
-const LIGHT_SHARE = 0.7;
+/** Dark text on a pale page has less to spare: a photo's shadows eat it. From
+ *  the middle of the slider up it gives way, so the top is the photo as it is. */
+const lightShare = (intensity: number) => 0.7 + 0.3 * Math.max(0, intensity / 50 - 1);
 
 export function Backdrop() {
   const colors = useTheme();
@@ -32,7 +33,7 @@ export function Backdrop() {
   }
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
-      <View style={[StyleSheet.absoluteFill, { opacity: (intensity / 100) * (light ? LIGHT_SHARE : 1) }]}>
+      <View style={[StyleSheet.absoluteFill, { opacity: (intensity / 100) * (light ? lightShare(intensity) : 1) }]}>
         {kind === 'photo' && photo ? (
           <Image
             source={{ uri: backdropUri(photo) }}
