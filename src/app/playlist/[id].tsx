@@ -473,6 +473,7 @@ export default function PlaylistScreen() {
         onPlay={(start, opts) =>
           playQueue(displaySongs, start, data.playlist.name, `/playlist/${id}`, opts)
         }
+        sourceHref={`/playlist/${id}`}
       />
       <PlaylistPickerSheet
         songs={addingSongs}

@@ -280,6 +280,7 @@ export default function AlbumScreen() {
             : undefined,
         }}
         onPlay={(start, opts) => playAlbum(start, opts)}
+        sourceHref={`/album/${id}`}
       />
       <PlaylistPickerSheet songs={addingSongs} onClose={() => setAddingSongs(null)} />
       <CoverViewer

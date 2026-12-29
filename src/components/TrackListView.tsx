@@ -281,6 +281,13 @@ interface Props {
   /** `opts` goes straight to `playQueue`: the shuffle button asks for the list
    *  dealt, which the screen owning the songs is the one who can request. */
   onPlay: (startIndex: number, opts?: { shuffled?: boolean }) => void | Promise<void | boolean>;
+  /**
+   *  sourceHref is the list's own href. It is the same one the screen hands to
+   *  `playQueue`. Note that we supply it as a prop rather than reading it off
+   *  `usePathname()`. We do it this way, because the pathname is the top of the
+   *  stack, which flips to `/player` whenever the player modal is up.
+   */
+  sourceHref?: string;
 }
 
 export function TrackListView({
@@ -326,6 +333,7 @@ export function TrackListView({
   searchPlaceholder,
   selection,
   onPlay,
+  sourceHref,
 }: Props) {
   const router = useRouter();
   const t = useT();
@@ -364,9 +372,11 @@ export function TrackListView({
   const washStyle = useMemo(() => [styles.backdropWash, { backgroundColor: wash }], [wash]);
   const shuffle = usePlayerStore((s) => s.shuffle);
   // This page is what is playing (it started the queue): the big button is the
-  // player's own play/pause then, rather than starting the list over.
-  const pathname = usePathname();
-  const isSource = useIsSource(pathname);
+  // player's own play/pause then, rather than starting the list over. Compared
+  // against the list's own href, not `usePathname()`. The pathname is the top
+  // of the stack, so opening the player modal flipped it to `/player` and
+  // isSource changed with nothing about the playback changing.
+  const isSource = useIsSource(sourceHref ?? '');
   const playing = usePlaying();
   const toggle = usePlayerStore((s) => s.toggle);
   const showPause = isSource && playing;
