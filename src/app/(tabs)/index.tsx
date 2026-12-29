@@ -438,7 +438,13 @@ function SongListCarousel({
       snapToInterval={pageWidth + gap}
       snapToAlignment="start"
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: spacing.lg }}
+      // The trailing padding has to be wide enough for the last page to snap
+      // start-aligned. Without this change, max scroll stops short of the last
+      // snap and leaves the previous page peeking in from the left (#434).
+      contentContainerStyle={{
+        paddingLeft: spacing.lg,
+        paddingRight: Math.max(spacing.lg, screenWidth - pageWidth - gap - spacing.lg),
+      }}
       renderItem={({ item: page, index: pi }) => (
         <View style={[songListStyles.page, { width: pageWidth, marginRight: gap }]}>
           {page.map((song, ri) => {
