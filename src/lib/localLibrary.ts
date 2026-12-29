@@ -1209,11 +1209,18 @@ export async function refreshSource(sourceMode: string, uris: string[], force = 
       device.length !== stamps.size || device.some((f) => stamps.get(f.id) !== f.mtime);
   }
   await setItem(`${CHECKED_KEY}.${name}`, String(Date.now())).catch(() => {});
-  if (!changed && !force) return false;
+  // Once per catalog from before 2.2 tags were read: its MP3s without an
+  // artist are opened again, the rest stay as they are.
+  const oldTags = `${OLD_TAGS_KEY}.${name}`;
+  const again = (await getItem(oldTags).catch(() => null)) ? new Set<string>() : await Db.untaggedMp3s(src);
+  if (!changed && !force && again.size === 0) {
+    await setItem(oldTags, '1').catch(() => {});
+    return false;
+  }
 
   const old = await Db.loadCatalog<LocalAlbum, LocalArtist>(CATALOG_DIR, name);
   const previous: Previous = {
-    songs: new Map((old?.songs ?? []).map((s) => [s.id, s])),
+    songs: new Map((old?.songs ?? []).filter((s) => !again.has(s.id)).map((s) => [s.id, s])),
     covers: new Map(
       (old?.albums ?? []).flatMap((a) => (a.coverUri ? [[a.id, a.coverUri] as [string, string]] : [])),
     ),
@@ -1432,12 +1439,15 @@ function dbName(sourceMode: string, uri?: string): string {
 const TAG_READER = '2';
 const TAG_READER_KEY = 'resonus.localTagReader';
 const NON_ID3 = /\.(m4a|mp4|alac|flac)$/i;
+/** Set on a catalog whose MP3s were read with ID3v2.2 known. */
+const OLD_TAGS_KEY = 'resonus.localOldTags';
 
 async function saveCatalogToDisk(sourceMode: string, uri: string | undefined, catalog: LocalCatalog): Promise<void> {
   try {
     await FileSystem.makeDirectoryAsync(CATALOG_DIR, { intermediates: true }).catch(() => {});
     await Db.saveCatalog(CATALOG_DIR, dbName(sourceMode, uri), catalog);
     await setItem(`${TAG_READER_KEY}.${dbName(sourceMode, uri)}`, TAG_READER);
+    await setItem(`${OLD_TAGS_KEY}.${dbName(sourceMode, uri)}`, '1');
     await setItem(`${CHECKED_KEY}.${dbName(sourceMode, uri)}`, String(Date.now()));
   } catch {
     // If it cannot be saved, the next time will read it again. No harm done.

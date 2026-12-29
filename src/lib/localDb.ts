@@ -368,6 +368,15 @@ export async function songUris(
   return rows.flatMap((r) => (r.uri ? [{ id: r.id, uri: r.uri, albumId: r.album_id ?? undefined }] : []));
 }
 
+/** The MP3s with no artist: no tags, or tags the scan could not read. */
+export async function untaggedMp3s(src: Source): Promise<Set<string>> {
+  const handle = await db(src.dir, src.name);
+  const rows = await handle.getAllAsync<{ id: string }>(
+    "SELECT id FROM songs WHERE coalesce(artist, '') = '' AND json_extract(data, '$.localUri') LIKE '%.mp3'",
+  );
+  return new Set(rows.map((r) => r.id));
+}
+
 /** How many songs a catalog holds. */
 export async function songCount(src: Source): Promise<number> {
   const handle = await db(src.dir, src.name);

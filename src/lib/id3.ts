@@ -1,6 +1,6 @@
 /**
  * ID3 parser for React Native (Hermes).
- * Supports ID3v2 (header) and ID3v1 (end of file, as fallback).
+ * Supports ID3v2.2, 2.3 and 2.4 (header) and ID3v1 (end of file, as fallback).
  * Reads title, artist, album, track number, year and embedded cover art (ID3v2).
  *
  * A word on how strict it is, because that turned out to be the whole of a bug
@@ -286,6 +286,69 @@ export interface ID3Tags {
   cutFrame?: string;
 }
 
+/** What the frames read here are called in 2.2. */
+const OLD_IDS = new Map([
+  ['TT2', 'TIT2'],
+  ['TP1', 'TPE1'],
+  ['TP2', 'TPE2'],
+  ['TAL', 'TALB'],
+  ['TRK', 'TRCK'],
+  ['TYE', 'TYER'],
+  ['COM', 'COMM'],
+  ['ULT', 'USLT'],
+  ['TXX', 'TXXX'],
+  ['PIC', 'APIC'],
+]);
+
+/**
+ * A 2.2 tag, what iTunes wrote until 2005 or so, laid out again as a 2.3 one,
+ * so the rest of the parser only knows one layout. 2.2 has three letter ids,
+ * three byte sizes, no frame flags, and `JPG` or `PNG` for a mime type.
+ *
+ * A frame cut short by the read keeps the size it declares: that is how the
+ * walk notices the cut.
+ */
+function upgradeV22(buffer: Uint8Array, tagEnd: number): Uint8Array {
+  const parts: Uint8Array[] = [Uint8Array.from([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0])];
+  let at = 10;
+  while (at + 6 < tagEnd) {
+    const oldId = String.fromCharCode(buffer[at], buffer[at + 1], buffer[at + 2]);
+    if (!/^[A-Z0-9]{3}$/.test(oldId)) break;
+    let size = buffer[at + 3] * 65536 + buffer[at + 4] * 256 + buffer[at + 5];
+    const start = at + 6;
+    at = start + size;
+    const id = OLD_IDS.get(oldId);
+    if (!id) continue;
+    let body = buffer.subarray(start, Math.min(at, tagEnd));
+    if (id === 'APIC' && body.length > 4) {
+      const format = String.fromCharCode(body[1], body[2], body[3]).toUpperCase();
+      const mime = format === '-->' ? format : format === 'PNG' ? 'image/png' : 'image/jpeg';
+      const head = Uint8Array.from([body[0], ...Array.from(mime, (c) => c.charCodeAt(0)), 0]);
+      size += head.length - 4;
+      parts.push(frameHeader(id, size), head);
+      body = body.subarray(4);
+    } else {
+      parts.push(frameHeader(id, size));
+    }
+    parts.push(body);
+  }
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let to = 0;
+  for (const p of parts) {
+    out.set(p, to);
+    to += p.length;
+  }
+  return out;
+}
+
+function frameHeader(id: string, size: number): Uint8Array {
+  return Uint8Array.from([
+    ...Array.from(id, (c) => c.charCodeAt(0)),
+    size >>> 24, (size >>> 16) & 0xff, (size >>> 8) & 0xff, size & 0xff,
+    0, 0,
+  ]);
+}
+
 function parseID3v2(input: Uint8Array): ID3Tags {
   const tags: ID3Tags = {};
   let buffer = input;
@@ -308,6 +371,13 @@ function parseID3v2(input: Uint8Array): ID3Tags {
     joined.set(body, 10);
     buffer = joined;
     tagSize = body.length;
+  }
+
+  if (verMajor === 2) {
+    // Here this bit means compressed, by a method that was never defined.
+    if (flags & 0x40) return tags;
+    buffer = upgradeV22(buffer, Math.min(10 + tagSize, buffer.length));
+    tagSize = buffer.length - 10;
   }
 
   let offset = 10;

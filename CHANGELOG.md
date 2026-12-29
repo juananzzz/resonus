@@ -60,6 +60,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Wrapped: The dot under the posters now follows the one in view, and a crash on the last poster is now fixed.
 - Home: The Random, Most played and Recently played song carousels now snap cleanly to their last page.
 - Android Auto: Home, Recents, Library and the rows inside them have their icons back.
+- Local music: MP3s tagged by old versions of iTunes show their title, artist and cover instead of the file name.
 
 ## [0.8.15] - 2026-12-25
 

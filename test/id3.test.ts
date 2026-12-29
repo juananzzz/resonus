@@ -301,6 +301,52 @@ describe('parseID3, comments and text without a mark', () => {
   });
 });
 
+describe('parseID3, ID3v2.2', () => {
+  const old = (id: string, body: ArrayLike<number>) =>
+    Uint8Array.from([...latin1(id), ...plainSize(body.length).slice(1), ...Array.from(body)]);
+  const oldTag = (frames: Uint8Array[], flags = 0) => {
+    const body = frames.flatMap((f) => [...f]);
+    return Uint8Array.from([...latin1('ID3'), 2, 0, flags, ...synchsafeSize(body.length), ...body]);
+  };
+  const image = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x00, 0x51, 0x52, 0x53, 0xff, 0xd9];
+  const picture = (format: string) => old('PIC', [0, ...latin1(format), 3, ...latin1('cover'), 0, ...image]);
+
+  it('reads the text, past a frame it does not know', () => {
+    const tags = parseID3(
+      oldTag([
+        old('TEN', textBody('iTunes 4')),
+        old('TT2', textBody('Song')),
+        old('TP1', textBody('Artist')),
+        old('TAL', textBody('Album')),
+        old('TRK', textBody('7/9')),
+        old('TYE', textBody('2003')),
+      ]),
+    );
+    assert.deepEqual(tags, { title: 'Song', artist: 'Artist', album: 'Album', track: 7, year: 2003 });
+  });
+
+  it('reads the cover byte for byte, as JPEG or PNG', () => {
+    for (const [format, mime] of [['JPG', 'image/jpeg'], ['PNG', 'image/png']]) {
+      const tags = parseID3(oldTag([old('TT2', textBody('Song')), picture(format)]));
+      assert.equal(tags.coverMime, mime);
+      assert.deepEqual([...base64ToUint8(tags.coverBase64!)], image);
+    }
+  });
+
+  it('says where the read was cut, in the picture or before it', () => {
+    const whole = oldTag([old('TT2', textBody('Song')), picture('JPG')]);
+    const inPicture = parseID3(whole.subarray(0, whole.length - 4));
+    assert.equal(inPicture.title, 'Song');
+    assert.equal(inPicture.cutFrame, 'APIC');
+    assert.equal(parseID3(whole.subarray(0, 18)).cutFrame, 'TIT2');
+  });
+
+  it('does not take a link for a picture, nor a compressed tag for a plain one', () => {
+    assert.equal(parseID3(oldTag([picture('-->')])).coverBase64, undefined);
+    assert.deepEqual(parseID3(oldTag([old('TT2', textBody('Song'))], 0x40)), {});
+  });
+});
+
 describe('uint8ToBase64', () => {
   it('goes there and back across its blocks', () => {
     const bytes = Uint8Array.from({ length: 20_001 }, (_, i) => (i * 31) % 256);
