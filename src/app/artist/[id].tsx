@@ -220,8 +220,8 @@ export default function ArtistScreen() {
     extrapolate: 'clamp',
   });
   const imgTranslate = scrollY.interpolate({
-    inputRange: [-headerH, 0, headerH],
-    outputRange: [headerH / 2, 0, -headerH / 3],
+    inputRange: [0, headerH],
+    outputRange: [0, -headerH / 3],
     extrapolate: 'clamp',
   });
 
