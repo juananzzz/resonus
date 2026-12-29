@@ -58,6 +58,8 @@ export interface CarTree {
   profile?: string;
   /** Something in it could not be fetched. Only read on this side. */
   failed?: boolean;
+  /** A partial tree to write to the snapshot all the same: the layout changed. */
+  keep?: boolean;
 }
 
 export interface CarTrack {

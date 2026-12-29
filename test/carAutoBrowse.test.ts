@@ -3,6 +3,7 @@ import { registerHooks } from 'node:module';
 import { beforeEach, describe, it } from 'node:test';
 
 import type { Song } from '@/api/subsonic';
+import { type CarItem, carTabs, DEFAULT_CAR_HOME, DEFAULT_CAR_TABS, normalizeCarItems } from '@/lib/carLayout';
 
 const target = 'eminem-expanded';
 const songs = Array.from({ length: 38 }, (_, i) => ({
@@ -13,6 +14,8 @@ const state = {
   target,
   profile: 'account-a', calls: [] as string[], queues: [] as { songs: Song[]; index: number }[],
   load: async () => songs,
+  carTabs: DEFAULT_CAR_TABS,
+  carHome: DEFAULT_CAR_HOME,
 };
 Object.assign(globalThis, { __carBrowseTest: state });
 const stub = (code: string) => `data:text/javascript,${encodeURIComponent(code)}`;
@@ -41,7 +44,7 @@ const hooks = registerHooks({ resolve(name, context, next) {
     })};`,
     '@/store/ratings': 'export const albumWanted=()=>true;export const ratingsReady=async()=>{};',
     '@/store/player': prelude + 'export const usePlayerStore={getState:()=>({playQueue:async(songs,index)=>s.queues.push({songs,index})})};',
-    '@/store/settings': 'export const useSettings={getState:()=>({language:"en"})};',
+    '@/store/settings': prelude + 'export const useSettings={getState:()=>({language:"en",carTabs:s.carTabs,carHome:s.carHome})};',
   };
   return name in modules ? { shortCircuit: true, url: stub(modules[name]) } : next(name, context);
 } });
@@ -153,5 +156,35 @@ describe('Android Auto album loading on demand', () => {
     assert.equal(state.calls.length, 1);
     assert.equal(first?.nodes[`album:${target}`].length, 38);
     assert.deepEqual(first, second);
+  });
+});
+
+describe('Android Auto layout', () => {
+  const on = <K extends string>(items: CarItem<K>[], keys: K[]) =>
+    [...keys, ...items.map((i) => i.key).filter((k) => !keys.includes(k))].map((key) => ({ key, enabled: keys.includes(key) }));
+
+  it('draws the tabs and the shelves of Home in the order chosen', async () => {
+    Object.assign(state, {
+      carTabs: on(DEFAULT_CAR_TABS, ['playlists', 'home', 'artists']),
+      carHome: on(DEFAULT_CAR_HOME, ['recent', 'frequent', 'shuffle']),
+    });
+    const { nodes } = await treeModule.buildBrowseTree(false);
+    assert.deepEqual(nodes.root.map((n) => n.id), ['lib:playlists', 'tab:home', 'lib:artists']);
+    const groups = [...new Set(nodes['tab:home'].map((n) => n.group ?? n.id))];
+    assert.deepEqual(groups, ['Recently played', 'Most played', 'shuffle:all']);
+    Object.assign(state, { carTabs: DEFAULT_CAR_TABS, carHome: DEFAULT_CAR_HOME });
+  });
+
+  it('keeps Home within the four tabs', () => {
+    const all = DEFAULT_CAR_TABS.map((i) => ({ ...i, enabled: true }));
+    assert.deepEqual(carTabs(all), ['home', 'recents', 'library', 'favorites']);
+    assert.deepEqual(carTabs([...all.slice(1), all[0]]), ['recents', 'library', 'favorites', 'home']);
+    assert.deepEqual(carTabs(all.map((i) => ({ ...i, enabled: false }))), ['home']);
+  });
+
+  it('reads a saved list with keys missing or unknown', () => {
+    const read = normalizeCarItems([{ key: 'library', enabled: false }, { key: 'nope', enabled: true }], DEFAULT_CAR_TABS);
+    assert.deepEqual(read[0], { key: 'library', enabled: false });
+    assert.equal(read.length, DEFAULT_CAR_TABS.length);
   });
 });

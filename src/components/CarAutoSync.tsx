@@ -26,13 +26,14 @@ import {
   setQueueIndex,
   type CarTrack,
 } from '@/lib/carAuto';
-import { buildAlbumChildren, buildBrowseTree, buildLatestRecent, handleBrowsePlay } from '@/lib/carAutoTree';
+import { buildAlbumChildren, buildBrowseTree, buildLatestRecent, carLayoutKey, handleBrowsePlay } from '@/lib/carAutoTree';
 import { RESTORE_WAIT_MS, waitFor } from '@/lib/homeWidget';
 import { bump } from '@/lib/perfLog';
 import { getItem, setItem } from '@/lib/storage';
 import { profileScopeId, useAuthStore } from '@/store/auth';
 import { useLastPlayed } from '@/store/lastPlayed';
 import { favoriteLabel, favoriteState, onFavoritesChange, toggleFavorite } from '@/lib/remoteFavorite';
+import { useSettings } from '@/store/settings';
 import { bringPlaybackToPhone, currentSong, usePlayerStore, type StreamInfo } from '@/store/player';
 
 const REBUILD_DEBOUNCE_MS = 600;
@@ -55,8 +56,8 @@ const POSITION_STUCK_MS = 8000;
  */
 const CAR_SEEN_KEY = 'resonus.carSeen';
 /**
- * When the full tree was last built, and for which profile. The native side
- * keeps it on disk, so a launch only pays for another once a day; a car
+ * When the full tree was last built, for which profile and with which layout.
+ * The native side keeps it on disk, so a launch only pays for another once a day; a car
  * connecting asks for a fresh one whatever this says.
  */
 const CAR_TREE_KEY = 'resonus.carTree';
@@ -64,9 +65,9 @@ const TREE_KEEPS_MS = 24 * 60 * 60_000;
 
 async function treeIsRecent(): Promise<boolean> {
   try {
-    const saved = JSON.parse((await getItem(CAR_TREE_KEY)) ?? 'null') as { profile: string; at: number } | null;
+    const saved = JSON.parse((await getItem(CAR_TREE_KEY)) ?? 'null') as { profile: string; at: number; layout?: string } | null;
     const age = Date.now() - (saved?.at ?? 0);
-    return saved?.profile === profileScopeId() && age >= 0 && age < TREE_KEEPS_MS;
+    return saved?.profile === profileScopeId() && saved.layout === carLayoutKey() && age >= 0 && age < TREE_KEEPS_MS;
   } catch {
     return false;
   }
@@ -115,16 +116,21 @@ export function CarAutoSync() {
     // album in them once the app is done opening. Filling it in is dozens of
     // requests, and doing that within a second of launch competed with the
     // start itself for anyone who was never going to plug in a car (#50).
+    // The layout changed and the copy the car starts from does not have it yet.
+    let layoutDirty = false;
     const rebuild = (deep: boolean) => {
       if (rebuildTimer) clearTimeout(rebuildTimer);
       rebuildTimer = setTimeout(async () => {
         const { auth, offline } = useAuthStore.getState();
         if (!auth && !offline) return;
+        const layout = carLayoutKey();
         const tree = await buildBrowseTree(deep).catch(() => null);
         if (cancelled || !tree || tree.profile !== profileScopeId()) return;
-        setNodes(tree);
+        const keep = layoutDirty && !tree.failed && layout === carLayoutKey();
+        setNodes(keep ? { ...tree, keep } : tree);
+        if (keep) layoutDirty = false;
         if (deep && !tree.failed) {
-          void setItem(CAR_TREE_KEY, JSON.stringify({ profile: tree.profile, at: Date.now() })).catch(() => {});
+          void setItem(CAR_TREE_KEY, JSON.stringify({ profile: tree.profile, at: Date.now(), layout })).catch(() => {});
         }
       }, REBUILD_DEBOUNCE_MS);
     };
@@ -163,6 +169,18 @@ export function CarAutoSync() {
       // Invalidate the native account immediately, before the debounced lists
       // arrive or an old album response can be delivered to the car.
       setNodes({ nodes: {}, partial: true, profile: profileScopeId() });
+      rebuild(false);
+      scheduleDeep();
+    });
+    // Settings › Android Auto changed the tabs or its Home: the lists now, and
+    // the full tree later, which is the one the car finds on a cold start.
+    let layoutNow = carLayoutKey();
+    const unsubLayout = useSettings.subscribe((s, prev) => {
+      if (s.carTabs === prev.carTabs && s.carHome === prev.carHome) return;
+      const next = carLayoutKey();
+      if (next === layoutNow) return;
+      layoutNow = next;
+      layoutDirty = true;
       rebuild(false);
       scheduleDeep();
     });
@@ -338,6 +356,7 @@ export function CarAutoSync() {
       if (recentTimer) clearTimeout(recentTimer);
       clearInterval(interval);
       unsubAuth();
+      unsubLayout();
       unsubRecent();
       unsubPlayer();
       unsubFavorites();

@@ -8,6 +8,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Settings › Android Auto: choose the tabs shown in the car and what its Home holds, in the order you like.
 - Settings › Downloads: download the whole library, after telling you how many songs it is and the space they need.
 - Wired earphones: press the button twice for the next song and three times for the previous one.
 

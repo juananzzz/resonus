@@ -1180,5 +1180,10 @@
   "Download the whole library": "Descargar toda la biblioteca",
   "Download the whole library?": "¿Descargar toda la biblioteca?",
   "Your whole library is already downloaded": "Ya tienes toda la biblioteca descargada",
-  "Download stopped: this device is almost full": "Descarga detenida: el dispositivo está casi lleno"
+  "Download stopped: this device is almost full": "Descarga detenida: el dispositivo está casi lleno",
+  "Android Auto": "Android Auto",
+  "The tabs and Home shown in the car": "Las pestañas y el Inicio que salen en el coche",
+  "Tabs in the car": "Pestañas en el coche",
+  "Home in the car": "Inicio en el coche",
+  "Android Auto shows up to {n}. If the car is connected, changes may need it to connect again.": "Android Auto muestra hasta {n}. Si el coche está conectado, puede que tengas que volver a conectarlo para ver los cambios."
 }

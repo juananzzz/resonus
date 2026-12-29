@@ -1177,5 +1177,10 @@
   "Download the whole library": "Download the whole library",
   "Download the whole library?": "Download the whole library?",
   "Your whole library is already downloaded": "Your whole library is already downloaded",
-  "Download stopped: this device is almost full": "Download stopped: this device is almost full"
+  "Download stopped: this device is almost full": "Download stopped: this device is almost full",
+  "Android Auto": "Android Auto",
+  "The tabs and Home shown in the car": "The tabs and Home shown in the car",
+  "Tabs in the car": "Tabs in the car",
+  "Home in the car": "Home in the car",
+  "Android Auto shows up to {n}. If the car is connected, changes may need it to connect again.": "Android Auto shows up to {n}. If the car is connected, changes may need it to connect again."
 }

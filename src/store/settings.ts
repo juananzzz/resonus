@@ -9,6 +9,14 @@ import { matchLanguage, systemLocale } from '@/i18n/systemLanguage';
 import { pushArtworkEncodeFps } from '@/lib/artworkEncode';
 import { type TabSegment } from '@/lib/tabOrigin';
 import { hashKey } from '@/lib/localLibrary';
+import {
+  type CarHomeKey,
+  type CarItem,
+  type CarTabKey,
+  DEFAULT_CAR_HOME,
+  DEFAULT_CAR_TABS,
+  normalizeCarItems,
+} from '@/lib/carLayout';
 import { setPerfEnabled } from '@/lib/perfLog';
 import { profileScopeGuard } from '@/lib/profileScope';
 import { queryClient } from '@/lib/query';
@@ -1007,6 +1015,8 @@ type Reshaped =
   | 'lyricsSize'
   | 'homeSections'
   | 'homeChips'
+  | 'carTabs'
+  | 'carHome'
   | 'exploreSections'
   | 'libraryChips'
   | 'bottomTabs'
@@ -1402,6 +1412,9 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   /** Home explore chips, in order (each with its state). With none active, the
    *  row disappears: that replaces the old toggle. */
   homeChips: HomeChip[];
+  /** Android Auto's tabs, and what its Home shows. */
+  carTabs: CarItem<CarTabKey>[];
+  carHome: CarItem<CarHomeKey>[];
   /** The order of the pills at the top of Explore. */
   exploreSections: ExploreSection[];
   libraryChips: LibraryChip[];
@@ -1750,6 +1763,8 @@ const DEFAULTS = {
   showGreeting: false,
   customGreeting: '',
   homeChips: DEFAULT_HOME_CHIPS.map((c) => ({ ...c })),
+  carTabs: normalizeCarItems(null, DEFAULT_CAR_TABS),
+  carHome: normalizeCarItems(null, DEFAULT_CAR_HOME),
   exploreSections: DEFAULT_EXPLORE_SECTIONS.map((s) => ({ ...s })),
   libraryChips: DEFAULT_LIBRARY_CHIPS.map((c) => ({ ...c })),
   bottomTabs: DEFAULT_BOTTOM_TABS.map((t) => ({ ...t })),
@@ -1882,6 +1897,8 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
     showAudioQuality?: string | boolean;
     homeSections?: unknown;
     homeChips?: unknown;
+    carTabs?: unknown;
+    carHome?: unknown;
     exploreSections?: unknown;
     libraryChips?: unknown;
     bottomTabs?: unknown;
@@ -2170,6 +2187,8 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   if (typeof chipIcons === 'boolean') {
     set({ homeChipIcons: chipIcons });
   }
+  if (parsed.carTabs) set({ carTabs: normalizeCarItems(parsed.carTabs, DEFAULT_CAR_TABS) });
+  if (parsed.carHome) set({ carHome: normalizeCarItems(parsed.carHome, DEFAULT_CAR_HOME) });
   const chips = parsed.homeChips ?? parsed.exploreChips;
   if (Array.isArray(chips)) {
     set({ homeChips: normalizeHomeChips(chips) });

@@ -75,8 +75,10 @@ object BrowseTreeCache {
       val file = File(context.filesDir, SNAPSHOT_FILE)
       // Only a whole tree is worth keeping for the next time the car starts
       // the service on its own. A partial one holds no songs, and the point of
-      // the snapshot is precisely the songs.
-      if (!incoming.partial) writeSnapshot(context)
+      // the snapshot is precisely the songs. Unless the menu itself was just
+      // laid out again: laid over what is here it keeps the songs there were,
+      // and the next cold start must not show the old one.
+      if (!incoming.partial || (incoming.keep && keepWhatWeHave)) writeSnapshot(context)
       // Nothing to lay this over, so what is on disk is another account's.
       else if (!sameAccount) file.delete()
     }
@@ -308,6 +310,7 @@ object BrowseTreeCache {
   private data class Snapshot(
     val nodes: Map<String, List<BrowseNode>>,
     val partial: Boolean,
+    val keep: Boolean,
     val profile: String?,
     val demandedAlbums: Set<String>,
   )
@@ -325,6 +328,7 @@ object BrowseTreeCache {
     Snapshot(
       nodes = map,
       partial = root.optBoolean("partial", false),
+      keep = root.optBoolean("keep", false),
       profile = root.optString("profile").takeIf { it.isNotEmpty() },
       demandedAlbums = root.optJSONArray("demandedAlbums")?.let { arr ->
         (0 until arr.length()).map { arr.optString(it) }.filter { it.startsWith("album:") }.toSet()

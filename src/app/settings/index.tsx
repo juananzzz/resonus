@@ -11,6 +11,7 @@ import { BackChevron } from '@/components/BackChevron';
 import { SettingsScroll, SettingsSafeArea, settingsStyles } from '@/components/SettingsUI';
 import { SearchBox } from '@/components/SearchBox';
 import { useT } from '@/i18n';
+import { carAutoAvailable } from '@/lib/carAuto';
 import { haptic } from '@/lib/haptics';
 import { searchSettings } from '@/lib/settingsSearch';
 import { useAuthStore } from '@/store/auth';
@@ -141,6 +142,17 @@ export default function SettingsScreen({ asTab = false }: { asTab?: boolean }) {
       hint: t('Home, navigation bar, Explore, Your library'),
       icon: 'grid-outline' as const,
     },
+    ...(carAutoAvailable
+      ? [
+          {
+            key: 'car',
+            group: 'look' as const,
+            title: 'Android Auto',
+            hint: t('The tabs and Home shown in the car'),
+            icon: 'car-outline' as const,
+          },
+        ]
+      : []),
     // How the app behaves as an app, whatever is playing.
     {
       key: 'general',

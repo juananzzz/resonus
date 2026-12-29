@@ -107,6 +107,28 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Android Auto",
+    "screen": "car",
+    "root": "car",
+    "path": []
+  },
+  {
+    "label": "Tabs in the car",
+    "screen": "car",
+    "root": "car",
+    "path": [
+      "Android Auto"
+    ]
+  },
+  {
+    "label": "Home in the car",
+    "screen": "car",
+    "root": "car",
+    "path": [
+      "Android Auto"
+    ]
+  },
+  {
     "label": "Downloads & offline",
     "screen": "downloads",
     "root": "downloads",

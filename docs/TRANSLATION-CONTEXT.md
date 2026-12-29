@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1179 of them.
+Every string the app can show, under the screen it shows up on. 1184 of them.
 The second column is only filled in where the English is ambiguous on its own.
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -829,6 +829,7 @@ you are actually typing into, which is easier than reading it here.
 | `Streaming, equalizer, autoplay` |  |
 | `Switch profile` | Profile card button that opens the list of saved profiles. |
 | `The music on your device is not touched.` | The rest of that warning: only the account's own downloads go |
+| `The tabs and Home shown in the car` |  |
 | `Theme` | Settings › Appearance: the chip for the mode, dark or light |
 | `Theme, font, lists, album pages, gestures` |  |
 | `Version, help, updates, settings backup` |  |
@@ -903,6 +904,16 @@ you are actually typing into, which is easier than reading it here.
 | `Remove from cache` |  |
 | `Song cache cleared` |  |
 | `Songs you stream will show up here.` |  |
+
+## Settings › Car
+
+| String | What it is |
+| --- | --- |
+| `Always shown` | Said where a switch would be, on the Home tab, which cannot be taken off the bar |
+| `Android Auto` |  |
+| `Android Auto shows up to {n}. If the car is connected, changes may need it to connect again.` |  |
+| `Home in the car` |  |
+| `Tabs in the car` |  |
 
 ## Settings › Diagnostics
 
@@ -1012,7 +1023,6 @@ you are actually typing into, which is easier than reading it here.
 | --- | --- |
 | `{n} cards` | How many tiles fit across the quick grid. `{n}` is a number of columns |
 | `Always show the navigation bar` |  |
-| `Always shown` | Said where a switch would be, on the Home tab, which cannot be taken off the bar |
 | `Blur` | How blurred the photo behind the app is, and a value of `Navigation bar style` |
 | `Custom greeting` | A greeting of your own, replacing Home's "Good morning" line |
 | `Explore` | The tab holding everything the server has: all albums, artists, songs, genres, stations and folders |
