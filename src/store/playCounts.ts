@@ -57,7 +57,19 @@ function keepMostPlayed(counts: Record<string, number>, justPlayed?: string): Re
 
 const scope = profileScopeGuard();
 
+/** Played before this profile's counts came off the disk; they join them then. */
+let early: { key: string; counts: Record<string, number> } | null = null;
+
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let unsaved: { key: string; counts: Record<string, number> } | null = null;
+
+function flushSave() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
+  if (unsaved) void setItem(unsaved.key, JSON.stringify(unsaved.counts));
+  unsaved = null;
+}
+
 function scheduleSave(counts: Record<string, number>) {
   // The key is resolved here and not when the timer fires: a profile change
   // inside the debounced second would otherwise write these counts under the
@@ -65,10 +77,11 @@ function scheduleSave(counts: Record<string, number>) {
   // is in memory is not this key's, nothing is written (see `profileScopeGuard`).
   const key = storageKey();
   if (!scope.owns(key)) return;
+  // Another profile's, still waiting: written now, not dropped.
+  if (unsaved && unsaved.key !== key) flushSave();
   if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    void setItem(key, JSON.stringify(counts));
-  }, 1000);
+  unsaved = { key, counts };
+  saveTimer = setTimeout(flushSave, 1000);
 }
 
 export const usePlayCounts = create<PlayCountsState>((set, get) => ({
@@ -76,6 +89,12 @@ export const usePlayCounts = create<PlayCountsState>((set, get) => ({
   hydrated: false,
 
   bump: (songId) => {
+    const key = storageKey();
+    if (!scope.owns(key)) {
+      if (early?.key !== key) early = { key, counts: {} };
+      early.counts[songId] = (early.counts[songId] ?? 0) + 1;
+      return;
+    }
     const counts = keepMostPlayed(
       { ...get().counts, [songId]: (get().counts[songId] ?? 0) + 1 },
       songId,
@@ -91,11 +110,17 @@ export const usePlayCounts = create<PlayCountsState>((set, get) => ({
     const token = scope.start();
     try {
       const raw = await getItem(key);
-      const counts = raw
+      let counts = raw
         ? keepMostPlayed(JSON.parse(raw) as Record<string, number>)
         : await legacyCounts();
       // Overtaken by a newer hydration: that one owns the counts now.
       if (!scope.accept(token, key)) return;
+      if (early?.key === key) {
+        counts = { ...counts };
+        for (const [id, n] of Object.entries(early.counts)) counts[id] = (counts[id] ?? 0) + n;
+        scheduleSave(counts);
+      }
+      early = null;
       set({ counts, hydrated: true });
       if (!raw && Object.keys(counts).length > 0) {
         // Written under this profile's key before the shared one goes, so a
