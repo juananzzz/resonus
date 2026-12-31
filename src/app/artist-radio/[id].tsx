@@ -169,6 +169,7 @@ export default function ArtistRadioScreen() {
         ) : undefined
       }
       onPlay={play}
+      sourceHref={href}
     />
   );
 }

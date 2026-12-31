@@ -222,6 +222,7 @@ export default function FavoritesScreen() {
             : undefined,
         }}
         onPlay={(start, opts) => playQueue(displaySongs, start, SOURCE_FAVORITES, '/favorites', opts)}
+        sourceHref="/favorites"
       />
       <PlaylistPickerSheet songs={addingSongs} onClose={() => setAddingSongs(null)} />
       {sortSheet}

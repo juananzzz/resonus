@@ -261,6 +261,7 @@ export default function PodcastScreen() {
           <EmptyState icon="headset-outline" title={t('No episodes')} />
         }
         onPlay={play}
+        sourceHref={`/podcast/${ch.id}`}
       />
       {sortSheet}
       <PodcastDownloadDialog channel={confirming} onClose={() => setConfirming(null)} />
