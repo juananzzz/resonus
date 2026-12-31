@@ -131,6 +131,12 @@ export function HomeTopSettings() {
                 onChange: st.setShowPlayingElsewhere,
                 disabled: offline,
               },
+              {
+                label: t('What others are listening to'),
+                value: st.showListeningNow,
+                onChange: st.setShowListeningNow,
+                disabled: offline,
+              },
             ]}
           />
         ) : null}

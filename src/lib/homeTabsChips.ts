@@ -13,7 +13,7 @@ export const HOME_TABS_CHIPS: { key: HomeTabsChip; label: string; settings: stri
   {
     key: 'home',
     label: 'Home',
-    settings: ['Show greeting', 'Custom greeting', 'Playing on other devices', 'Home buttons'],
+    settings: ['Show greeting', 'Custom greeting', 'Playing on other devices', 'What others are listening to', 'Home buttons'],
   },
   { key: 'chips', label: 'Home chips', settings: ['Show icons'] },
   {

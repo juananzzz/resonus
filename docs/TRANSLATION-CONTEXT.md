@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1184 of them.
+Every string the app can show, under the screen it shows up on. 1186 of them.
 The second column is only filled in where the English is ambiguous on its own.
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -442,6 +442,7 @@ you are actually typing into, which is easier than reading it here.
 | `Hide` | Closes the Wrapped card on Home until next year |
 | `Join` | Button: join a Jam |
 | `Left on {player}` | Same card, when that app is no longer playing but its queue is the last one saved: where the person left off. {player} is the app's name |
+| `Listening now` | Title of a row on Home: songs other users of the server are playing right now |
 | `Loading covers…` | Still pulling the pictures out of the phone's own files |
 | `Looking for music…` | Reading the phone's own files, before anything can be shown |
 | `Most played albums` | A section of Home: the records played most |
@@ -449,6 +450,7 @@ you are actually typing into, which is easier than reading it here.
 | `New radios` | What a screen reader says for the button that changes the radios on Home for others |
 | `New releases` | Home shelf and album sort: albums by the year they came out, newest first. Not "Recently added", which is when the server got hold of them |
 | `Next episode` | A section of Home, and its switch in settings: a sideways carousel of the shows you hearted — per show its two newest episodes, not fully listened yet, and behind them its episodes started but not finished. Not the track up next in the queue |
+| `Paused` | A state, not an action: the song is stopped for now. Under a person in a Jam, and after the artist on Discord |
 | `Paused on {player}` | Same card as `Playing on {player}`, while that player has the song paused |
 | `Play here` | Button on that card: takes the song and the queue over to this phone |
 | `Playing on {player}` | Heading of the card at the top of Home: a song playing right now in another app or on another device of the same account. {player} is that app's name, like Feishin |
@@ -1054,6 +1056,7 @@ you are actually typing into, which is easier than reading it here.
 | `Size` | The size of the quick grid tiles |
 | `Solid` | A value of `Navigation bar style`: a bar nothing shows through |
 | `Start on your playlists` | A switch: with it on, Your library with no chip pressed shows the Favorites entry and the playlists, the way it used to, instead of albums, artists and playlists mixed together |
+| `What others are listening to` | Switch: the row on Home with the songs other users of the server are on. That row is titled `Listening now` |
 | `With more than five tabs, only the icons are shown.` | Description under Show tab names in Home & tabs: tab names are hidden when the bar has six or more tabs. |
 | `With no chip selected, shows Favorites and your playlists, not everything mixed.` |  |
 | `Your library chips` | Which filter chips the Your library tab has, and their order. `Chips` are the small rounded buttons |

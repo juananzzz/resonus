@@ -700,6 +700,8 @@
   "another device": "otro dispositivo",
   "Play here": "Reproducir aquí",
   "Playing on other devices": "Lo que suena en otros dispositivos",
+  "What others are listening to": "Lo que escuchan los demás",
+  "Listening now": "Escuchando ahora",
   "Left on {player}": "Lo dejaste en {player}",
   "Mini player blur": "Desenfoque del mini reproductor",
   "Uses no data. Choose otherwise if your downloads are smaller copies. Offline they always play from the phone.": "No gasta datos. Elige otra opción si tus descargas son copias más pequeñas. Sin conexión siempre suenan desde el móvil.",
