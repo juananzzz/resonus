@@ -336,6 +336,7 @@ export async function saveEntry(
       db.withTransactionAsync(() => putEntry(db, kind, id, value, songs)),
     ),
   );
+  forgetEntry(profile, kind, id);
 }
 
 export async function dropEntry(
@@ -349,6 +350,7 @@ export async function dropEntry(
   await serialized(() =>
     db.runAsync('DELETE FROM entries WHERE kind = ? AND id = ?', [kind, id]),
   );
+  forgetEntry(profile, kind, id);
 }
 
 /**
@@ -488,6 +490,7 @@ export async function playlistSongIds(
   // fifty playlists and thousands of songs in them it was measured at nearly
   // three seconds, and Home and the Library ask for it on every refresh.
   if (idsCache?.profile === profile) return idsCache.map;
+  const before = writes;
   const db = await mirrorDb(dir, profile);
   const rows = await timed('mirror read ids', () =>
     db.getAllAsync<{ id: string; ids: string | null }>(
@@ -505,7 +508,7 @@ export async function playlistSongIds(
       out.set(r.id, []);
     }
   }
-  idsCache = { profile, map: out };
+  if (before === writes) idsCache = { profile, map: out };
   return out;
 }
 
@@ -527,8 +530,13 @@ function entryKey(profile: string, kind: Kind, id: string): string {
   return `${profile}|${kind}|${id}`;
 }
 
-/** Drops what a write has just made wrong. */
+/** Goes up with every write: a read that one crossed may hold what was there
+ *  before it, and is not kept. */
+let writes = 0;
+
+/** Drops what a write makes wrong. Called before it and once it is done. */
 function forgetEntry(profile: string, kind: Kind, id: string): void {
+  writes++;
   parsed.delete(entryKey(profile, kind, id));
   // A tracklist that changed changes the ids drawn from all of them.
   if (kind === 'playlist' || kind === 'playlists') idsCache = null;
@@ -542,6 +550,7 @@ async function getEntry<T>(
 ): Promise<T | undefined> {
   const key = entryKey(profile, kind, id);
   if (LISTS.includes(kind) && parsed.has(key)) return parsed.get(key) as T;
+  const before = writes;
   const db = await mirrorDb(dir, profile);
   // Timed like the writes: reading one is a row and a `JSON.parse` of whatever
   // is in it, and a playlist of a thousand songs is not a small one.
@@ -552,7 +561,7 @@ async function getEntry<T>(
     ]),
   );
   const value = row ? (JSON.parse(row.data) as T) : undefined;
-  if (LISTS.includes(kind) && value !== undefined) parsed.set(key, value);
+  if (LISTS.includes(kind) && value !== undefined && before === writes) parsed.set(key, value);
   return value;
 }
 
@@ -703,6 +712,7 @@ export async function dropEntries(
       db.runAsync(`DELETE FROM entries WHERE kind = ? AND id IN (${marks})`, [kind, ...part]),
     );
   }
+  for (const id of ids) forgetEntry(profile, kind, id);
 }
 
 /** Which albums are already stored, to know which ones are missing. */
@@ -882,6 +892,7 @@ export async function remapMirrorIds(
       await db.runAsync('DELETE FROM entries');
     }),
   );
+  for (const kind of LISTS) forgetEntry(profile, kind, '');
 
   return {
     songs: songUpdates.length,
