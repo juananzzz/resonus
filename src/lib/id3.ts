@@ -239,6 +239,11 @@ function readPicture(data: Uint8Array, tags: ID3Tags): void {
   tags.coverBase64 = uint8ToBase64(data.subarray(at));
 }
 
+/** Whether an APIC body says it is the front cover (picture type 3). */
+function isFrontCover(data: Uint8Array): boolean {
+  return data[nullTerminatedIndex(data, 1, data.length) + 1] === 3;
+}
+
 /**
  * Where the picture frame starts, found by its own name instead of by walking to
  * it. `-1` when there is none to find.
@@ -265,6 +270,8 @@ export interface ID3Tags {
   albumArtist?: string;
   album?: string;
   track?: number;
+  /** Which disc of the album: track numbers start again on each. */
+  disc?: number;
   year?: number;
   coverMime?: string;
   coverBase64?: string;
@@ -293,6 +300,7 @@ const OLD_IDS = new Map([
   ['TP2', 'TPE2'],
   ['TAL', 'TALB'],
   ['TRK', 'TRCK'],
+  ['TPA', 'TPOS'],
   ['TYE', 'TYER'],
   ['COM', 'COMM'],
   ['ULT', 'USLT'],
@@ -391,6 +399,7 @@ function parseID3v2(input: Uint8Array): ID3Tags {
 
   const tagEnd = Math.min(10 + tagSize, buffer.length);
   let prevFrameId = '';
+  let front = false;
 
   while (offset + 10 <= tagEnd) {
     const frameId = String.fromCharCode(
@@ -434,6 +443,9 @@ function parseID3v2(input: Uint8Array): ID3Tags {
         if (!isNaN(num)) tags.track = num;
         break;
       }
+      case 'TPOS':
+        tags.disc = parseInt(decodeText(data, 0, data.length), 10) || undefined;
+        break;
       case 'TYER':
       case 'TDRC': {
         const raw = decodeText(data, 0, data.length);
@@ -464,7 +476,9 @@ function parseID3v2(input: Uint8Array): ID3Tags {
         break;
       }
       case 'APIC': {
-        readPicture(data, tags);
+        // A file can carry the artist or the back too: the front one, else the first.
+        if (!tags.coverBase64 || (!front && isFrontCover(data))) readPicture(data, tags);
+        front ||= isFrontCover(data);
         break;
       }
     }

@@ -51,6 +51,7 @@ function m4a(): Uint8Array {
     item('©alb', 1, enc.encode('The Album')),
     item('©day', 1, enc.encode('2019-05-01T00:00:00Z')),
     item('trkn', 0, new Uint8Array([0, 0, 0, 7, 0, 12, 0, 0])),
+    item('disk', 0, new Uint8Array([0, 0, 0, 2, 0, 2])),
     item('rtng', 21, new Uint8Array([1])),
     item('covr', 13, JPEG),
   );
@@ -62,7 +63,7 @@ function m4a(): Uint8Array {
 }
 
 function flac(): Uint8Array {
-  const comments = ['TITLE=Título', 'ARTIST=Some Artist', 'ALBUMARTIST=Album Guy', 'ALBUM=The Album', 'TRACKNUMBER=7/12', 'DATE=2019'];
+  const comments = ['TITLE=Título', 'ARTIST=Some Artist', 'ALBUMARTIST=Album Guy', 'ALBUM=The Album', 'TRACKNUMBER=7/12', 'DISCNUMBER=2/2', 'DATE=2019'];
   const vorbis = concat(
     u32LE(4),
     latin('test'),
@@ -93,6 +94,7 @@ describe('readMp4Tags', () => {
       album: 'The Album',
       year: 2019,
       track: 7,
+      disc: 2,
       explicitStatus: 'explicit',
       cutFrame: 'APIC',
     });
@@ -120,6 +122,7 @@ describe('readFlacTags', () => {
       albumArtist: 'Album Guy',
       album: 'The Album',
       track: 7,
+      disc: 2,
       year: 2019,
       cutFrame: 'APIC',
     });

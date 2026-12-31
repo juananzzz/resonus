@@ -658,6 +658,7 @@ function applyTags(base: Record<string, unknown>, fallbackTitle: string, tags: I
   base.artist = tags?.albumArtist || tags?.artist;
   base.album = tags?.album;
   base.track = tags?.track;
+  if (tags?.disc) base.discNumber = tags.disc;
   if (tags?.coverBase64) {
     base.coverBase64 = tags.coverBase64;
     base.coverMime = tags.coverMime;
@@ -1218,12 +1219,17 @@ export async function refreshSource(sourceMode: string, uris: string[], force = 
       device.length !== stamps.size || device.some((f) => stamps.get(f.id) !== f.mtime);
   }
   await setItem(`${CHECKED_KEY}.${name}`, String(Date.now())).catch(() => {});
-  // Once per catalog from before 2.2 tags were read: its MP3s without an
-  // artist are opened again, the rest stay as they are.
+  // Once per catalog from before 2.2 tags and disc numbers were read: its MP3s
+  // without an artist and its albums with a track number twice are opened
+  // again, the rest stay as they are.
   const oldTags = `${OLD_TAGS_KEY}.${name}`;
-  const again = (await getItem(oldTags).catch(() => null)) ? new Set<string>() : await Db.untaggedMp3s(src);
+  const read = await getItem(oldTags).catch(() => null);
+  const again = new Set([
+    ...(read ? [] : await Db.untaggedMp3s(src)),
+    ...(read === TAGS_READ ? [] : await Db.mixedDiscs(src)),
+  ]);
   if (!changed && !force && again.size === 0) {
-    await setItem(oldTags, '1').catch(() => {});
+    await setItem(oldTags, TAGS_READ).catch(() => {});
     return false;
   }
 
@@ -1450,13 +1456,15 @@ const TAG_READER_KEY = 'resonus.localTagReader';
 const NON_ID3 = /\.(m4a|mp4|alac|flac)$/i;
 /** Set on a catalog whose MP3s were read with ID3v2.2 known. */
 const OLD_TAGS_KEY = 'resonus.localOldTags';
+/** '1' was 2.2 tags; '2' is disc numbers too. */
+const TAGS_READ = '2';
 
 async function saveCatalogToDisk(sourceMode: string, uri: string | undefined, catalog: LocalCatalog): Promise<void> {
   try {
     await FileSystem.makeDirectoryAsync(CATALOG_DIR, { intermediates: true }).catch(() => {});
     await Db.saveCatalog(CATALOG_DIR, dbName(sourceMode, uri), catalog);
     await setItem(`${TAG_READER_KEY}.${dbName(sourceMode, uri)}`, TAG_READER);
-    await setItem(`${OLD_TAGS_KEY}.${dbName(sourceMode, uri)}`, '1');
+    await setItem(`${OLD_TAGS_KEY}.${dbName(sourceMode, uri)}`, TAGS_READ);
     await setItem(`${CHECKED_KEY}.${dbName(sourceMode, uri)}`, String(Date.now()));
   } catch {
     // If it cannot be saved, the next time will read it again. No harm done.

@@ -11,6 +11,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - iPhone: local music comes from a folder you choose in the Files app, and exporting to a folder works.
 - iPhone: downloads and cached songs are still there after an update. Playing one could make it disappear from the list.
 - Local music: the last song played before changing profile now counts in the most played.
+- Local music: albums with several discs play in order, disc by disc.
+- Local music: MP3s with several pictures show the front cover.
 - Wrapped: in January, songs you play again no longer drop out of last year's.
 
 ## [0.8.16] - 2026-12-31

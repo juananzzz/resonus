@@ -75,9 +75,11 @@ describe('parseID3, ID3v2 text', () => {
         ['TPE2', textBody('Radiohead')],
         ['TALB', textBody('OK Computer')],
         ['TRCK', textBody('2/12')],
+        ['TPOS', textBody('2/3')],
         ['TYER', textBody('1997')],
       ]),
     );
+    assert.equal(tags.disc, 2);
     assert.equal(tags.title, 'Paranoid Android');
     assert.equal(tags.artist, 'Radiohead');
     assert.equal(tags.albumArtist, 'Radiohead');
@@ -344,6 +346,20 @@ describe('parseID3, ID3v2.2', () => {
   it('does not take a link for a picture, nor a compressed tag for a plain one', () => {
     assert.equal(parseID3(oldTag([picture('-->')])).coverBase64, undefined);
     assert.deepEqual(parseID3(oldTag([old('TT2', textBody('Song'))], 0x40)), {});
+  });
+});
+
+describe('parseID3, several pictures', () => {
+  const picture = (type: number, byte: number): [string, Uint8Array] => [
+    'APIC',
+    Uint8Array.from([0, ...latin1('image/jpeg'), 0, type, 0, 0xff, 0xd8, byte]),
+  ];
+  const last = (frames: [string, Uint8Array][]) => base64ToUint8(parseID3(v23(frames)).coverBase64!)[2];
+
+  it('takes the front cover wherever it is, and the first when none says so', () => {
+    assert.equal(last([picture(8, 1), picture(3, 2), picture(4, 3)]), 2);
+    assert.equal(last([picture(3, 1), picture(3, 2)]), 1);
+    assert.equal(last([picture(0, 1), picture(8, 2)]), 1);
   });
 });
 

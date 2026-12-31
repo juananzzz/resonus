@@ -383,6 +383,17 @@ export async function untaggedMp3s(src: Source): Promise<Set<string>> {
   return new Set(rows.map((r) => r.id));
 }
 
+/** The songs of albums where a track number comes twice and no disc is known. */
+export async function mixedDiscs(src: Source): Promise<Set<string>> {
+  const handle = await db(src.dir, src.name);
+  const rows = await handle.getAllAsync<{ id: string }>(
+    `SELECT id FROM songs WHERE disc IS NULL AND album_id IN (
+       SELECT album_id FROM songs WHERE disc IS NULL AND track IS NOT NULL
+       GROUP BY album_id, track HAVING COUNT(*) > 1)`,
+  );
+  return new Set(rows.map((r) => r.id));
+}
+
 /** How many songs a catalog holds. */
 export async function songCount(src: Source): Promise<number> {
   const handle = await db(src.dir, src.name);
