@@ -1015,7 +1015,10 @@ export default function PlayerScreen() {
   const closePlayer = () => router.back();
   const dismissPan = Gesture.Pan()
     .enabled(atTop)
-    .activeOffsetY(15)
+    // With a card below, the page scrolls, and Android's scroll view keeps any
+    // drag past 8dp: this has to claim it before that, or only a fast swipe
+    // closed the player (#446).
+    .activeOffsetY(showsLyricsCard || wantsArtistCard ? 6 : 15)
     .failOffsetX([-25, 25])
     .onUpdate((e) => {
       transY.value = Math.max(0, e.translationY);

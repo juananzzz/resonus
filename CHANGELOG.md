@@ -70,6 +70,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Local music: MP3s tagged by old versions of iTunes show their title, artist and cover instead of the file name.
 - Local music: playlist files made on a Mac no longer miss the songs with accents in their name.
 - Playlists, albums and the other list pages: The play button no longer flips between play and pause when the player is opened over them.
+- Player: with the artist or lyrics card on, a slow swipe down closes the player again.
 
 ## [0.8.15] - 2026-12-25
 
