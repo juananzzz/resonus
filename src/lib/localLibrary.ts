@@ -2,7 +2,8 @@
  * Getting at the music on the phone, for the offline mode. Two sources:
  *
  * - 'device': everything on the device, through expo-media-library.
- * - 'folder': one SAF folder, chosen by hand.
+ * - 'folder': one folder, chosen by hand: over SAF on Android, from the Files
+ *   app on iOS.
  *
  * It reads each file's ID3v2 tags (title, artist, album, track number, embedded
  * cover) and builds a catalog of albums and artists out of them. The catalog is
@@ -12,6 +13,7 @@ import { File as FsFile } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import { StorageAccessFramework } from 'expo-file-system/legacy';
 import { requireOptionalNativeModule } from 'expo-modules-core';
+import { Platform } from 'react-native';
 /**
  * The legacy entry point, spelled out, and it has to stay spelled out.
  *
@@ -819,7 +821,12 @@ export async function loadDeviceSongs(): Promise<Song[]> {
 
 // ── Source: one folder (Storage Access Framework) ─────────────────────────
 
+/** iOS keeps the phone's music to itself: there, only folders of the Files app
+ *  can be read (#450). */
+export const CAN_SCAN_DEVICE = Platform.OS !== 'ios';
+
 export async function pickFolder(): Promise<string | null> {
+  if (Platform.OS === 'ios') return (await safTree?.pick()) ?? null;
   const res = await StorageAccessFramework.requestDirectoryPermissionsAsync();
   return res.granted ? res.directoryUri : null;
 }
@@ -968,6 +975,8 @@ function leafName(uri: string): string {
  * No file is opened, so this is also what a check for new music costs.
  */
 const safTree = requireOptionalNativeModule<{
+  /** iOS only: the Files folder picker, null when it was closed. */
+  pick(): Promise<string | null>;
   list(treeUri: string, maxDepth: number): Promise<{ dirs: string[]; parent: number[]; uris: string[]; mtimes: number[] }>;
 }>('SafTree');
 

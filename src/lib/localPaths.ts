@@ -32,7 +32,8 @@ export function pathOfUri(uri: string): string {
 /** The path of the folder a tree URI was granted for (`primary:Music`). */
 export function pathOfTree(treeUri: string): string {
   const tree = treeUri.lastIndexOf('/tree/');
-  const raw = tree >= 0 ? treeUri.slice(tree + '/tree/'.length).split('/')[0] : treeUri;
+  // On iOS the folder is a plain `file://`.
+  const raw = tree >= 0 ? treeUri.slice(tree + '/tree/'.length).split('/')[0] : treeUri.replace(/^file:\/\//, '');
   return decodeUri(raw);
 }
 

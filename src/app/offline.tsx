@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  CAN_SCAN_DEVICE,
   ensureAudioPermission,
   pickFolder,
 } from '@/lib/localLibrary';
@@ -60,14 +61,16 @@ export default function OfflineScreen() {
           <Icon name="chevron-forward" size={20} color={colors.textMuted} />
         </Pressable>
 
-        <Pressable style={styles.option} onPress={chooseDevice}>
-          <Icon name="phone-portrait-outline" size={28} color={colors.accent} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.optionTitle}>{t('Scan the whole phone')}</Text>
-            <Text style={styles.optionSub}>{t('All the music on your device.')}</Text>
-          </View>
-          <Icon name="chevron-forward" size={20} color={colors.textMuted} />
-        </Pressable>
+        {CAN_SCAN_DEVICE ? (
+          <Pressable style={styles.option} onPress={chooseDevice}>
+            <Icon name="phone-portrait-outline" size={28} color={colors.accent} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.optionTitle}>{t('Scan the whole phone')}</Text>
+              <Text style={styles.optionSub}>{t('All the music on your device.')}</Text>
+            </View>
+            <Icon name="chevron-forward" size={20} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
       </View>
     </SafeAreaView>
   );

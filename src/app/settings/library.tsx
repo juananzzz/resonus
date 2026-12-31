@@ -12,7 +12,7 @@ import { useServerSongs } from '@/hooks/useServerSongs';
 import { useT } from '@/i18n';
 import { clearTemporaryData } from '@/lib/clearCache';
 import { formatCount, formatDateTime } from '@/lib/format';
-import { ensureAudioPermission, folderNameFromUri, pickFolder } from '@/lib/localLibrary';
+import { CAN_SCAN_DEVICE, ensureAudioPermission, folderNameFromUri, pickFolder } from '@/lib/localLibrary';
 import { queryClient } from '@/lib/query';
 import { useAuthStore } from '@/store/auth';
 import { profileKeyOf, useLibraries } from '@/store/libraries';
@@ -241,13 +241,15 @@ export default function LibrarySettings() {
               </View>
             </Pressable>
 
-            <Pressable style={sheetStyles.option} onPress={() => close(() => void chooseDevice())}>
-              <Icon name="phone-portrait-outline" size={26} color={colors.accent} />
-              <View style={{ flex: 1 }}>
-                <Text style={sheetStyles.optionTitle}>{t('Scan the whole phone')}</Text>
-                <Text style={sheetStyles.optionSub}>{t('All the music on your device.')}</Text>
-              </View>
-            </Pressable>
+            {CAN_SCAN_DEVICE ? (
+              <Pressable style={sheetStyles.option} onPress={() => close(() => void chooseDevice())}>
+                <Icon name="phone-portrait-outline" size={26} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={sheetStyles.optionTitle}>{t('Scan the whole phone')}</Text>
+                  <Text style={sheetStyles.optionSub}>{t('All the music on your device.')}</Text>
+                </View>
+              </Pressable>
+            ) : null}
           </View>
         )}
       </SheetModal>

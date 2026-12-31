@@ -20,6 +20,7 @@ describe('paths', () => {
     assert.equal(pathOfUri(songs[2].uri), 'primary:Music/document/02 dos.mp3');
     assert.equal(pathOfUri('file:///storage/emulated/0/Music/a%20b.mp3'), '/storage/emulated/0/Music/a b.mp3');
     assert.equal(pathOfTree(TREE), 'primary:Music');
+    assert.equal(pathOfTree('file:///private/var/Files/My%20music'), '/private/var/Files/My music');
     assert.equal(baseOf('primary:Music'), 'Music');
     assert.equal(filePathOf(songs[3].uri), '/storage/emulated/0/Music/suelta.mp3');
   });

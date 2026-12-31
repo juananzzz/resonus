@@ -23,7 +23,7 @@ import {
   useAuthStore,
 } from '@/store/auth';
 import { Dialog } from '@/components/Dialog';
-import { ensureAudioPermission, pickFolder } from '@/lib/localLibrary';
+import { CAN_SCAN_DEVICE, ensureAudioPermission, pickFolder } from '@/lib/localLibrary';
 import { HTTPS_ONLY_TEXT, LOGIN_PROBLEM_TEXT, loginProblem } from '@/lib/loginError';
 import { accountLabel } from '@/lib/serverLogo';
 import { hasScheme, isPrivateHost } from '@/lib/serverUrls';
@@ -424,14 +424,16 @@ export default function LoginScreen() {
                     <Icon name="chevron-forward" size={20} color={colors.textMuted} />
                   </Pressable>
 
-                  <Pressable style={styles.localOption} onPress={startLocalDevice}>
-                    <Icon name="phone-portrait-outline" size={26} color={colors.accent} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.localOptTitle}>{t('Scan the whole phone')}</Text>
-                      <Text style={styles.localOptSub}>{t('All the music on your device.')}</Text>
-                    </View>
-                    <Icon name="chevron-forward" size={20} color={colors.textMuted} />
-                  </Pressable>
+                  {CAN_SCAN_DEVICE ? (
+                    <Pressable style={styles.localOption} onPress={startLocalDevice}>
+                      <Icon name="phone-portrait-outline" size={26} color={colors.accent} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.localOptTitle}>{t('Scan the whole phone')}</Text>
+                        <Text style={styles.localOptSub}>{t('All the music on your device.')}</Text>
+                      </View>
+                      <Icon name="chevron-forward" size={20} color={colors.textMuted} />
+                    </Pressable>
+                  ) : null}
                 </View>
               ) : (
                 <View style={styles.form}>
