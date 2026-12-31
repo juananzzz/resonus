@@ -1395,6 +1395,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   showQuickGrid: boolean;
   /** The card at the top of Home with what plays on the user's other players. */
   showPlayingElsewhere: boolean;
+  /** The row on Home with what the other users of the server listen to. */
+  showListeningNow: boolean;
   /** Pin the Favorites tile first in the quick grid. */
   quickGridFavorites: boolean;
   /** Include recent albums in the quick grid. */
@@ -1755,6 +1757,7 @@ const DEFAULTS = {
   homeSections: DEFAULT_HOME_SECTIONS.map((s) => ({ ...s })),
   showQuickGrid: false,
   showPlayingElsewhere: true,
+  showListeningNow: false,
   quickGridFavorites: true,
   quickGridAlbums: true,
   quickGridPlaylists: true,
@@ -2763,6 +2766,7 @@ export const LIST_LOOK_KEYS = [
 export const HOME_TABS_LOOK_KEYS = [
   'showGreeting',
   'showPlayingElsewhere',
+  'showListeningNow',
   'homeButtons',
   'homeChips',
   'homeChipIcons',

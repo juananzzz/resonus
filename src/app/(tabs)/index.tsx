@@ -41,6 +41,7 @@ import { AlbumCard } from '@/components/AlbumCard';
 import { AlbumCardsSkeleton } from '@/components/AlbumCardsSkeleton';
 import { ArtistCard } from '@/components/ArtistCard';
 import { JamCards } from '@/components/jam/JamCard';
+import { ListeningNowRow } from '@/components/ListeningNowRow';
 import { PlayingElsewhereCard } from '@/components/PlayingElsewhereCard';
 import { Cover } from '@/components/Cover';
 import { FavoritesArt } from '@/components/FavoritesArt';
@@ -1215,6 +1216,7 @@ export default function HomeScreen() {
   const homeButtons = useSettings((s) => s.homeButtons);
   const showQuickGrid = useSettings((s) => s.showQuickGrid);
   const showPlayingElsewhere = useSettings((s) => s.showPlayingElsewhere);
+  const showListeningNow = useSettings((s) => s.showListeningNow);
   const showGreeting = useSettings((s) => s.showGreeting);
   const customGreeting = useSettings((s) => s.customGreeting);
   const language = useSettings((s) => s.language);
@@ -1339,6 +1341,7 @@ export default function HomeScreen() {
         ) : (
           <>
             {showQuickGrid ? <QuickGrid /> : null}
+            {showListeningNow ? <ListeningNowRow /> : null}
 
             {/* Toggleable and reorderable rows (Settings → Personalization →
                 Home sections). «Recently played» doesn't exist offline. */}

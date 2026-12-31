@@ -11,6 +11,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Settings › Android Auto: choose the tabs shown in the car and what its Home holds, in the order you like.
 - Settings › Downloads: download the whole library, after telling you how many songs it is and the space they need.
 - Wired earphones: press the button twice for the next song and three times for the previous one.
+- Home: a row with what the other users of your server are listening to. Off by default, in Settings › Home & tabs.
 
 ### Changed
 

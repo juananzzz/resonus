@@ -15,19 +15,20 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { getNowPlaying, getPlayQueue } from '@/api/backend';
+import { getPlayQueue } from '@/api/backend';
 import { COVER, songCoverUrl } from '@/api/data';
 import { CLIENT_NAME, type NowPlayingEntry, type SavedQueue } from '@/api/subsonic';
 import { Cover } from '@/components/Cover';
 import Icon from '@/components/Icon';
+import { useNowPlaying } from '@/hooks/useNowPlaying';
 import { useT } from '@/i18n';
 import { stationOf } from '@/lib/stationLook';
 import { haptic } from '@/lib/haptics';
-import { ownReports } from '@/lib/ownReports';
+import { isListening } from '@/lib/listeningNow';
 import { queryClient } from '@/lib/query';
 import { useAuthStore } from '@/store/auth';
 import { usePlayerStore } from '@/store/player';
@@ -37,11 +38,6 @@ import { motion } from '@/theme/motion';
 const COVER_SIZE = 84;
 /** The second voice over the shaded cover. */
 const ON_SHADE = 'rgba(255,255,255,0.82)';
-/** How often Home asks while it is on screen. */
-const POLL_MS = 20_000;
-/** Without the playback report a server says nothing of pauses; past this an
- *  entry is taken to be a player that stopped. */
-const STALE_MINUTES = 10;
 /** A queue left on another player is offered for this long. */
 const LEFT_DAYS = 3;
 /** The saved queue is the heavy request: asked for less often. */
@@ -92,9 +88,7 @@ function pickEntry(
   ownPlaying: boolean,
 ): NowPlayingEntry | null {
   const candidates = entries.filter((e) => {
-    if (e.username !== username || e.song.url) return false;
-    if (e.state === 'stopped') return false;
-    if (!e.state && e.minutesAgo > STALE_MINUTES) return false;
+    if (e.username !== username || !isListening(e)) return false;
     // This phone's own report of the song it has loaded.
     if (e.playerName === CLIENT_NAME && e.song.id === ownSongId) return false;
     // Already carried on here.
@@ -140,7 +134,6 @@ export function PlayingElsewhereCard() {
   const offline = useAuthStore((s) => s.offline);
   const ownSongId = usePlayerStore((s) => s.queue[s.index]?.id);
   const ownPlaying = usePlayerStore((s) => s.isPlaying);
-  const [focused, setFocused] = useState(true);
   const [busy, setBusy] = useState(false);
   const [playedUntil, setPlayedUntil] = useState(0);
   // While rendering and not in an effect: frozen behind another screen, a
@@ -150,25 +143,7 @@ export function PlayingElsewhereCard() {
     setWasPlaying(ownPlaying);
     if (wasPlaying) setPlayedUntil(Date.now());
   }
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true);
-      return () => setFocused(false);
-    }, []),
-  );
-  const { data, dataUpdatedAt, isError } = useQuery({
-    queryKey: ['nowPlaying'],
-    queryFn: async () => {
-      const [entries, own] = await Promise.all([getNowPlaying(auth!), ownReports()]);
-      // This phone's entry about a song it is no longer on (see `ownReports`).
-      return entries.filter((e) => e.playerName !== CLIENT_NAME || !own.has(e.song.id));
-    },
-    enabled: !!auth && !offline && auth.serverType !== 'jellyfin',
-    staleTime: POLL_MS,
-    // The card is what shows this, so none of the retries a list gets.
-    retry: false,
-    refetchInterval: focused ? POLL_MS : false,
-  });
+  const { data, dataUpdatedAt, isError, focused } = useNowPlaying();
   const live = data && auth ? pickEntry(data, auth.username, ownSongId, ownPlaying) : null;
   const serverSide = !!auth && !offline && auth.serverType !== 'jellyfin';
   // Only asked for when nothing is playing elsewhere: it is the whole queue.

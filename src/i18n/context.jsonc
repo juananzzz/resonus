@@ -1092,6 +1092,8 @@
     "Your library chips": "Which filter chips the Your library tab has, and their order. `Chips` are the small rounded buttons",
     "Explore sections": "Which sections the Explore tab has, and their order",
     "Playing on other devices": "Switch: the card on Home with what another app or device is playing",
+    "What others are listening to": "Switch: the row on Home with the songs other users of the server are on. That row is titled `Listening now`",
+    "Listening now": "Title of a row on Home: songs other users of the server are playing right now",
     "Navigation bar style": "The bar at the bottom of the app: `Solid`, `Blur` or `Gradient`",
     "Pill-shaped navigation bar": "Switch: the bar floats with round ends instead of going edge to edge",
 
