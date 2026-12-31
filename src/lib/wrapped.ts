@@ -15,6 +15,7 @@ import {
   playedSongsPage,
 } from '@/api/data';
 import type { Song } from '@/api/subsonic';
+import { heardBefore, stamp } from '@/lib/heardBefore';
 
 /** How many songs each request reads. */
 const PAGE = 500;
@@ -94,12 +95,6 @@ export interface WrappedStats {
  */
 export function wrappedYear(now = new Date()): number {
   return now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
-}
-
-function stamp(value?: string): number | null {
-  if (!value) return null;
-  const t = Date.parse(value);
-  return Number.isFinite(t) ? t : null;
 }
 
 function toTrack(song: Song, plays: number): WrappedTrack {
@@ -323,7 +318,7 @@ export async function collectWrapped(
         }
         continue;
       }
-      if (at < to) songs.push(song);
+      if (heardBefore(song, at, to)) songs.push(song);
     }
     if (past || page.length < PAGE) break;
   }

@@ -328,6 +328,7 @@ interface NdSong {
   size?: number;
   playCount?: number;
   playDate?: string;
+  createdAt?: string;
   starred?: boolean;
   starredAt?: string;
   rating?: number;
@@ -379,6 +380,7 @@ function toSong(m: NdSong): Song {
     isrc: m.tags?.isrc?.length ? m.tags.isrc : undefined,
     playCount: m.playCount,
     played: m.playDate,
+    created: m.createdAt,
     starred: m.starred ? (m.starredAt ?? new Date().toISOString()) : undefined,
     userRating: m.rating || undefined,
     ...(gain === undefined

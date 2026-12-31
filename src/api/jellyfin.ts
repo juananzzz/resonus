@@ -384,6 +384,7 @@ function toSong(it: JfItem): Song {
     // library's songs.
     playCount: it.UserData?.PlayCount,
     played: it.UserData?.LastPlayedDate,
+    created: it.DateCreated,
     suffix: src?.Container,
     bitRate: src?.Bitrate ? Math.round(src.Bitrate / 1000) : undefined,
     bitDepth: audio?.BitDepth,

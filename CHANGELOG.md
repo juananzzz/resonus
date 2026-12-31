@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Wrapped: in January, songs you play again no longer drop out of last year's.
+
 ## [0.8.16] - 2026-12-31
 
 ### Added
