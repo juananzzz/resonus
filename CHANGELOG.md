@@ -14,6 +14,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Local music: albums with several discs play in order, disc by disc.
 - Local music: MP3s with several pictures show the front cover.
 - Offline: favorites and playlists changed just before losing the connection show up to date.
+- Podcasts: a downloaded or favorite episode stays when its show drops it from the feed. The download used to be deleted.
 - Wrapped: in January, songs you play again no longer drop out of last year's.
 
 ## [0.8.16] - 2026-12-31

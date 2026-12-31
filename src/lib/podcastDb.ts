@@ -18,6 +18,7 @@ import * as SQLite from 'expo-sqlite';
 
 import { homeColumns } from '@/lib/appHome';
 import { hashKey, urlExtension } from '@/lib/localLibrary';
+import { putEpisodes } from '@/lib/podcastEpisodes';
 
 import type { PodcastChannel, PodcastEpisode } from '@/api/subsonic';
 
@@ -197,60 +198,17 @@ export async function saveChannel(scope: string, channel: PodcastChannel): Promi
   );
 }
 
-/** Five placeholders each, well under SQLite's limit. */
-const EPISODES_PER_INSERT = 100;
-
-/**
- * A channel's episodes, replaced by what its feed lists now: an episode the
- * publisher pulled goes too.
- *
- * A download whose episode the publisher renamed or pulled points at a file
- * nothing can reach any more: the row goes with it, and the file goes with
- * the row — left alone, those bytes would sit in „Storage used" under a badge
- * and a row no surface shows.
- */
+/** A channel's episodes, replaced by what its feed lists now (see `putEpisodes`). */
 export async function replaceEpisodes(
   scope: string,
   channelId: string,
   episodes: PodcastEpisode[],
 ): Promise<void> {
   const db = await podcastDb(scope);
-  const orphans: string[] = [];
+  let orphans: string[] = [];
   await serialized(() =>
     db.withTransactionAsync(async () => {
-      await db.runAsync('DELETE FROM podcast_episodes WHERE channel_id = ?', [channelId]);
-      // In batches: an old show lists thousands, and this runs on every refresh.
-      for (let i = 0; i < episodes.length; i += EPISODES_PER_INSERT) {
-        const part = episodes.slice(i, i + EPISODES_PER_INSERT);
-        await db.runAsync(
-          `INSERT OR REPLACE INTO podcast_episodes
-             (id, channel_id, published_at, url, data)
-           VALUES ${part.map(() => '(?, ?, ?, ?, ?)').join(',')}`,
-          part.flatMap((e) => [
-            e.id,
-            e.channelId,
-            e.publishedAt ?? null,
-            e.url ?? null,
-            JSON.stringify(e),
-          ]),
-        );
-      }
-      // Read once the new episodes are in: these are the downloads this very
-      // read orphaned. The file's own address is in the row, so the file can
-      // go with it.
-      const rows = await db.getAllAsync<{ file: string }>(
-        `SELECT d.file FROM podcast_downloads AS d
-         WHERE d.channel_id = ?
-         AND NOT EXISTS (SELECT 1 FROM podcast_episodes AS e WHERE e.id = d.episode_id)`,
-        [channelId],
-      );
-      for (const r of rows) orphans.push(r.file);
-      await db.runAsync(
-        `DELETE FROM podcast_downloads
-         WHERE channel_id = ?
-         AND NOT EXISTS (SELECT 1 FROM podcast_episodes AS e WHERE e.id = episode_id)`,
-        [channelId],
-      );
+      orphans = await putEpisodes(db, channelId, episodes);
     }),
   );
   // Outside the transaction: the rows are gone, the files follow them.

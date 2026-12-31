@@ -326,6 +326,9 @@ export async function refreshChannel(input: string): Promise<PodcastChannel> {
   // The episodes first: the row carries the validators, and filed without its
   // episodes it would be told "unchanged" from then on and never get them.
   await Db.replaceEpisodes(s, id, episodes);
+  // A downloaded episode may be listed under another id now.
+  const files = await Db.listDownloads(s);
+  if (s === scope()) useDownloads.setState((st) => ({ files: { ...st.files, ...files } }));
   await Db.saveChannel(s, channel);
   if (landed > 0 && had.size > 0 && (await Db.autoDownloadIds(s)).has(id)) {
     const newest = episodes.filter((e) => e.firstSeenAt === landedAt && e.url).slice(0, AUTO_DOWNLOAD_EPISODES);
