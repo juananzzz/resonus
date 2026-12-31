@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.16] - 2026-12-31
+
 ### Added
 
 - Settings › Android Auto: choose the tabs shown in the car and what its Home holds, in the order you like.
@@ -14,6 +16,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Light mode is softer: an off-white page, with grey cards and navigation bar.
+- Genre cards are back to a color of their own for each genre.
 - Appearance › Background: Intensity now goes all the way up, to see your photo as it is.
 - New installs start with the green of the app's icon as the accent color again. Yours stays as it is.
 - Settings › Appearance › Accent color: the green leads the "Resonus" row.
@@ -21,11 +25,16 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Downloads: playlists, favorites and Your library do less work while songs come down.
 - Crossfade leaves out songs that follow each other on the same album, which now play without a gap.
 - The battery warning waits until something has been played before showing up.
-- Genre cards are back to a color of their own for each genre.
-- Light mode is softer: an off-white page, with grey cards and navigation bar.
 
 ### Fixed
 
+- Player: with the artist or lyrics card on, a slow swipe down closes the player again.
+- Android Auto: Home, Recents, Library and the rows inside them have their icons back.
+- Playlists, albums and the other list pages: The play button no longer flips between play and pause when the player is opened over them.
+- Local music: MP3s tagged by old versions of iTunes show their title, artist and cover instead of the file name.
+- Local music: playlist files made on a Mac no longer miss the songs with accents in their name.
+- Exporting a song downloaded in a converted format puts back its cover and tags: the cover was missing from MP3 and Opus, and everything from AAC.
+- Signing in to a server at home without typing http:// said it could not be reached. A public address now says to type it.
 - A saved queue brought back with shuffle on kept the order and the "Next in queue" of the one it replaced.
 - Artist queues: skipping twice near the end could leave an album out.
 - A genre added by a server scan could not be sorted until the app was restarted.
@@ -53,12 +62,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Navidrome: one sign-in when the app opens instead of two.
 - Renaming a playlist offline right after opening the app no longer drops songs added to it offline before.
 - Local files: the comment is no longer iTunes's internal numbers, and tags in UTF-16 without a mark read right.
-- Exporting a song downloaded in a converted format puts back its cover and tags: the cover was missing from MP3 and Opus, and everything from AAC.
 - Local music: folders whose name ends like a file extension ("Hits Vol.2") are no longer skipped.
 - Undoing "stop and clear" forgot that the queue was shuffled.
 - Local favorites and playlists could lose a change made just as the app opened.
 - Android Auto: opening the app with the server out of reach no longer empties the lists the car had.
-- Signing in to a server at home without typing http:// said it could not be reached. A public address now says to type it.
 - Screens that failed while the server was down load by themselves when it is back.
 - New accounts: Home no longer offers Wrapped, nor lists songs never played as the most or last played ones.
 - New accounts: Explore › Albums opens by date added instead of empty.
@@ -66,11 +73,6 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Artist: The gradient below the header picture now draws without a flicker on a quick scroll up.
 - Wrapped: The dot under the posters now follows the one in view, and a crash on the last poster is now fixed.
 - Home: The Random, Most played and Recently played song carousels now snap cleanly to their last page.
-- Android Auto: Home, Recents, Library and the rows inside them have their icons back.
-- Local music: MP3s tagged by old versions of iTunes show their title, artist and cover instead of the file name.
-- Local music: playlist files made on a Mac no longer miss the songs with accents in their name.
-- Playlists, albums and the other list pages: The play button no longer flips between play and pause when the player is opened over them.
-- Player: with the artist or lyrics card on, a slow swipe down closes the player again.
 
 ## [0.8.15] - 2026-12-25
 

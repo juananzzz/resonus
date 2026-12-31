@@ -1,0 +1,14 @@
+{
+  "highlights": [
+    {
+      "image": "android-auto.webp",
+      "title": "Choose what Android Auto shows",
+      "body": "Pick the tabs shown in the car and what its Home has, in the order you like. It is in Settings › Android Auto."
+    },
+    {
+      "image": "whole-library.webp",
+      "title": "Download the whole library",
+      "body": "Save all your music on this device from Settings › Downloads & offline. It tells you how many songs there are and the space they need before it starts."
+    }
+  ]
+}
