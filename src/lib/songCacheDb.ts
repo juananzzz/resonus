@@ -10,6 +10,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as SQLite from 'expo-sqlite';
 
 import type { Song } from '@/api/subsonic';
+import { homeColumns } from './appHome';
 
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
@@ -47,6 +48,7 @@ async function openDb(dir: string): Promise<SQLite.SQLiteDatabase> {
   await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => {});
   const db = await SQLite.openDatabaseAsync('cache.db', {}, dir.replace(/^file:\/\//, ''));
   await db.execAsync(SCHEMA);
+  await homeColumns(db, [['songs', 'local_uri']]);
   return db;
 }
 

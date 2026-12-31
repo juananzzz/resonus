@@ -18,6 +18,7 @@
 import * as SQLite from 'expo-sqlite';
 
 import type { Song } from '@/api/subsonic';
+import { homeColumns } from './appHome';
 import { timed } from './perfLog';
 
 const SCHEMA = `
@@ -175,6 +176,11 @@ function db(dir: string, name: string): Promise<SQLite.SQLiteDatabase> {
   const work = (async () => {
     const handle = await SQLite.openDatabaseAsync(name, {}, dir.replace(/^file:\/\//, ''));
     await handle.execAsync(SCHEMA);
+    await homeColumns(handle, [
+      ['songs', 'data'],
+      ['albums', 'data'],
+      ['artists', 'data'],
+    ]);
     await backfillNorm(handle);
     return handle;
   })();

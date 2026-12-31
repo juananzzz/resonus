@@ -22,6 +22,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as SQLite from 'expo-sqlite';
 
 import type { Album, Song } from '@/api/subsonic';
+import { homeColumns } from './appHome';
 import { normQ } from './librarySort';
 import type { Remap, RemapPair } from './navidromeRemap';
 import { planRemap, remapAlbum, remapSong } from './navidromeRemap';
@@ -115,6 +116,13 @@ async function openDb(dir: string): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync(DB_NAME, {}, dir.replace(/^file:\/\//, ''));
   await db.execAsync(SCHEMA);
   await migrateFromJson(dir, db);
+  await homeColumns(db, [
+    ['songs', 'local_uri'],
+    ['songs', 'data'],
+    ['albums', 'cover_uri'],
+    ['albums', 'data'],
+    ['artists', 'cover_uri'],
+  ]);
   return db;
 }
 

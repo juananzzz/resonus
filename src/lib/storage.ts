@@ -7,6 +7,8 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
+import { homeText } from './appHome';
+
 const isWeb = Platform.OS === 'web';
 
 export async function getItem(key: string): Promise<string | null> {
@@ -21,7 +23,8 @@ export async function getItem(key: string): Promise<string | null> {
   // was nothing saved" reads as an empty app to whoever called, and the next
   // write would put that emptiness on top of profiles that were fine. The
   // callers that matter already catch (see `auth.ts` hydration).
-  return SecureStore.getItemAsync(key);
+  const value = await SecureStore.getItemAsync(key);
+  return value && homeText(value);
 }
 
 export async function setItem(key: string, value: string): Promise<void> {

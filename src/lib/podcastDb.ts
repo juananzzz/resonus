@@ -16,6 +16,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as SQLite from 'expo-sqlite';
 
+import { homeColumns } from '@/lib/appHome';
 import { hashKey, urlExtension } from '@/lib/localLibrary';
 
 import type { PodcastChannel, PodcastEpisode } from '@/api/subsonic';
@@ -129,6 +130,10 @@ async function openDb(dir: string): Promise<SQLite.SQLiteDatabase> {
     "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'podcast_added'",
   );
   await db.execAsync(SCHEMA);
+  await homeColumns(db, [
+    ['podcast_downloads', 'file'],
+    ['podcast_channels', 'data'],
+  ]);
   // Shows from before the table may have been added by hand: nothing says which.
   if (!hadAdded) {
     await db.runAsync(

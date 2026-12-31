@@ -16,6 +16,7 @@
 import { create } from 'zustand';
 import * as FileSystem from 'expo-file-system/legacy';
 
+import { homeText } from '@/lib/appHome';
 import { hashKey } from '@/lib/localLibrary';
 import { profileScopeId, useAuthStore } from './auth';
 import {
@@ -327,7 +328,7 @@ export const useSavedQueues = create<SavedQueuesState>((set, get) => {
           forgotten = null;
         }
         readPath = path;
-        const raw = await FileSystem.readAsStringAsync(path);
+        const raw = homeText(await FileSystem.readAsStringAsync(path));
         // Yet another profile came in meanwhile, and its own read is on the way.
         if (readPath !== path) return;
         // What this session already put up, oldest first: the boot restores the
