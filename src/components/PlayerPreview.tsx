@@ -36,6 +36,7 @@ import { CACHED_COVER, COVER, coverArtUrl, getAlbum, getAlbumList, getArtistInfo
 import { useLyricsLineStyle } from '@/components/LyricsCard';
 import { FRAMELESS, useFrameless, useInZoom, useZoneReport, ZoomStage } from '@/components/PreviewZoom';
 import { BleedFades } from '@/components/BleedArtwork';
+import { SeekBarLook } from '@/components/SeekBarLook';
 import { StyledCover } from '@/components/StyledCover';
 import { MarqueeText } from '@/components/MarqueeText';
 import { useBarBlur } from '@/components/BarBlur';
@@ -416,6 +417,23 @@ export function Zone<Z extends string>({
   );
 }
 
+/** The seek bar in its style, a third of the way in. */
+function PreviewSeekBar({ duration }: { duration: number }) {
+  const look = useSettings((s) => s.seekBarStyle);
+  const share = useSharedValue(0.35);
+  return (
+    <View style={styles.track}>
+      <SeekBarLook
+        look={look}
+        share={share}
+        playing
+        color={colors.text}
+        times={[formatDuration(duration * 0.35), formatDuration(duration)]}
+      />
+    </View>
+  );
+}
+
 function PlayerScreen(zones: ZoneProps) {
   useTheme();
   const t = useT();
@@ -426,6 +444,7 @@ function PlayerScreen(zones: ZoneProps) {
   const background = useSettings((s) => s.playerBackground);
   const fullBleed = useSettings((s) => s.playerFullBleed);
   const showAlbumInfo = useSettings((s) => s.showAlbumInfo);
+  const seekLook = useSettings((s) => s.seekBarStyle);
   const showQuality = useSettings((s) => s.showAudioQuality);
   const showRatingSetting = useSettings((s) => s.showRating);
   const swap = useSettings((s) => s.swapPlayerButtons);
@@ -584,15 +603,13 @@ function PlayerScreen(zones: ZoneProps) {
         </Zone>
 
         <View style={styles.progress}>
-          <View style={styles.track}>
-            <View style={styles.trackRest} />
-            <View style={styles.trackFill} />
-            <View style={styles.thumb} />
-          </View>
-          <View style={styles.times}>
-            <Text style={styles.time}>{formatDuration(duration * 0.35)}</Text>
-            <Text style={styles.time}>{formatDuration(duration)}</Text>
-          </View>
+          <PreviewSeekBar duration={duration} />
+          {seekLook === 'inside' ? null : (
+            <View style={styles.times}>
+              <Text style={styles.time}>{formatDuration(duration * 0.35)}</Text>
+              <Text style={styles.time}>{formatDuration(duration)}</Text>
+            </View>
+          )}
         </View>
 
         <Zone id="controls" zones={zones} style={styles.controls}>
@@ -777,7 +794,7 @@ export function LyricsScreenPreview({ scale, stage }: { scale?: number; stage?: 
   const frameless = stage ? FRAMELESS : null;
   useTheme();
   const t = useT();
-  const { song, title, artist, cover } = usePreviewSong();
+  const { song, title, artist, cover, duration } = usePreviewSong();
   const background = useSettings((s) => s.lyricsBackground);
   const blurInactive = useSettings((s) => s.blurInactiveLyrics) && Platform.OS === 'android';
   const size = useSettings((s) => s.lyricsSize);
@@ -855,11 +872,7 @@ export function LyricsScreenPreview({ scale, stage }: { scale?: number; stage?: 
           })}
         </View>
         <View style={styles.lyricsControls}>
-          <View style={styles.track}>
-            <View style={styles.trackRest} />
-            <View style={styles.trackFill} />
-            <View style={styles.thumb} />
-          </View>
+          <PreviewSeekBar duration={duration} />
           <View style={styles.lyricsButtons}>
             <Icon name="play-skip-back" size={32} color={colors.text} />
             <View style={[styles.playButton, { width: 60, height: 60 }]}>
@@ -998,19 +1011,8 @@ const styles = themed((colors) => ({
   album: { color: colors.textSecondary, fontSize: fontSize.sm },
   subInfo: { marginTop: -spacing.sm, marginBottom: spacing.xs, alignSelf: 'flex-start' },
   progress: { marginBottom: spacing.xs, marginTop: spacing.sm },
-  track: { height: 14, justifyContent: 'center' },
-  trackRest: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: colors.textSecondary, opacity: 0.5 },
-  trackFill: { position: 'absolute', left: 0, width: '35%', height: 3, borderRadius: 2, backgroundColor: colors.text },
-  thumb: {
-    position: 'absolute',
-    left: '35%',
-    marginLeft: -7,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: colors.text,
-  },
-  times: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  track: { height: 24 },
+  times: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 1 },
   time: { color: colors.textTime, fontSize: fontSize.xs },
   controls: {
     flexDirection: 'row',

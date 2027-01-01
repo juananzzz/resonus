@@ -15,10 +15,11 @@
  *
  * On Android the bar you see is drawn here, over the system's own, which still
  * takes the finger and speaks to TalkBack. That one cuts any song into 128
- * steps, so it stood still for a couple of seconds and then jumped.
+ * steps, so it stood still for a couple of seconds and then jumped. On iOS the
+ * system's is the normal style, and the others are drawn here as well.
  */
 import Slider from '@react-native-community/slider';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   PixelRatio,
   Platform,
@@ -29,38 +30,38 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useDerivedValue,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 
+import { SeekBarLook } from '@/components/SeekBarLook';
 import { usePositionClock } from '@/hooks/usePositionClock';
 import { useT } from '@/i18n';
 import { formatDuration } from '@/lib/format';
+import { usePlaying } from '@/store/jam';
 import { currentSong, usePlayerStore } from '@/store/player';
-import { useSettings } from '@/store/settings';
+import { useSettings, type SeekBarStyle } from '@/store/settings';
 import { colors, fontSize, themed, useTheme } from '@/theme';
-import { motion } from '@/theme/motion';
 
-const DRAWN = Platform.OS === 'android';
 /** Finer than the bar has pixels, so the finger is not held to the 128 either. */
 const STEPS = 2000;
-const THUMB = 12;
-const HELD_SCALE = 1.4;
 
 /** The bar itself, moved on the UI thread. */
-function DrawnBar({ duration, held, color }: { duration: number; held: number | null; color: string }) {
+function DrawnBar({
+  look,
+  duration,
+  held,
+  color,
+  times,
+}: {
+  look: SeekBarStyle;
+  duration: number;
+  held: number | null;
+  color: string;
+  times: [string, string];
+}) {
   const stalled = usePlayerStore((s) => s.isBuffering);
+  const playing = usePlaying();
   const clockMs = usePositionClock(held, stalled);
   const width = useSharedValue(0);
-  const scale = useSharedValue(1);
-  const holding = held != null;
-
-  useEffect(() => {
-    scale.value = withTiming(holding ? HELD_SCALE : 1, { duration: motion.duration.exit });
-  }, [holding, scale]);
 
   const totalMs = duration * 1000;
   const density = PixelRatio.get();
@@ -72,26 +73,25 @@ function DrawnBar({ duration, held, color }: { duration: number; held: number | 
     const pixels = width.value * density;
     return pixels > 0 ? Math.round(at * pixels) / pixels : at;
   });
-  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: `${(share.value - 1) * 100}%` }] }));
-  const carrier = useAnimatedStyle(() => ({ transform: [{ translateX: `${share.value * 100}%` }] }));
-  const thumb = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return (
     <View
       style={styles.drawn}
       pointerEvents="none"
       importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
       onLayout={(e) => {
         width.value = e.nativeEvent.layout.width;
       }}
     >
-      <View style={styles.track} />
-      <View style={styles.fillClip}>
-        <Animated.View style={[styles.fill, { backgroundColor: color }, fill]} />
-      </View>
-      <Animated.View style={[styles.carrier, carrier]}>
-        <Animated.View style={[styles.thumb, { backgroundColor: color }, thumb]} />
-      </Animated.View>
+      <SeekBarLook
+        look={look}
+        share={share}
+        held={held != null}
+        playing={playing && !stalled}
+        color={color}
+        times={times}
+      />
     </View>
   );
 }
@@ -123,6 +123,12 @@ export function SeekBar({
   const setRemaining = useSettings((s) => s.setShowRemainingTime);
 
   const color = tint ?? colors.text;
+  const look = useSettings((s) => s.seekBarStyle);
+  const drawn = Platform.OS === 'android' || look !== 'normal';
+  const times: [string, string] = [
+    formatDuration(shown),
+    remaining ? `-${formatDuration(Math.max(0, duration - shown))}` : formatDuration(duration),
+  ];
 
   return (
     <View style={style}>
@@ -132,7 +138,7 @@ export function SeekBar({
           thumbSize={Platform.OS === 'ios' ? 12 : undefined}
           minimumValue={0}
           maximumValue={duration}
-          step={DRAWN ? duration / STEPS : 0}
+          step={Platform.OS === 'android' ? duration / STEPS : 0}
           value={shown}
           // Held down without moving yet: the thumb is already the finger's, so
           // the position stops being sent to it from here on.
@@ -148,26 +154,28 @@ export function SeekBar({
             // It ended while the finger was down: the place was in that one.
             if (currentSong(usePlayerStore.getState())?.id === heldSong.current) seekTo(value);
           }}
-          minimumTrackTintColor={DRAWN ? 'transparent' : color}
-          maximumTrackTintColor={DRAWN ? 'transparent' : colors.mediaTrack}
-          thumbTintColor={DRAWN ? 'transparent' : color}
+          minimumTrackTintColor={drawn ? 'transparent' : color}
+          maximumTrackTintColor={drawn ? 'transparent' : colors.mediaTrack}
+          thumbTintColor={drawn ? 'transparent' : color}
         />
-        {DRAWN ? <DrawnBar duration={duration} held={held} color={color} /> : null}
+        {drawn ? <DrawnBar look={look} duration={duration} held={held} color={color} times={times} /> : null}
       </View>
-      <View style={styles.times}>
-        <Text style={styles.time}>{formatDuration(shown)}</Text>
-        <Pressable
-          // Not upward: that is the end of the bar, which has to seek.
-          hitSlop={{ top: 0, bottom: 12, left: 12, right: 12 }}
-          accessibilityRole="button"
-          accessibilityLabel={remaining ? t('Show total time') : t('Show remaining time')}
-          onPress={() => setRemaining(!remaining)}
-        >
-          <Text style={styles.time}>
-            {remaining ? `-${formatDuration(Math.max(0, duration - shown))}` : formatDuration(duration)}
-          </Text>
-        </Pressable>
-      </View>
+      {/* The bar with them on it takes the finger all along, so there the right
+          one stays as it was last left. */}
+      {look === 'inside' ? null : (
+        <View style={styles.times}>
+          <Text style={styles.time}>{times[0]}</Text>
+          <Pressable
+            // Not upward: that is the end of the bar, which has to seek.
+            hitSlop={{ top: 0, bottom: 12, left: 12, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel={remaining ? t('Show total time') : t('Show remaining time')}
+            onPress={() => setRemaining(!remaining)}
+          >
+            <Text style={styles.time}>{times[1]}</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
@@ -181,11 +189,6 @@ const styles = themed((colors) => ({
   sliderIos: { marginHorizontal: 0 },
   // Where the system draws its own: 16 of padding, less the margin above.
   drawn: { ...StyleSheet.absoluteFill, left: 1, right: 1, justifyContent: 'center' },
-  track: { height: 1, backgroundColor: colors.mediaTrack },
-  fillClip: { position: 'absolute', left: 0, right: 0, height: 3.5, overflow: 'hidden' },
-  fill: { flex: 1 },
-  carrier: { position: 'absolute', left: 0, right: 0, height: THUMB },
-  thumb: { marginLeft: -THUMB / 2, width: THUMB, height: THUMB, borderRadius: THUMB / 2 },
   // Snug against the bar: the slider brings lots of vertical space (touch area).
   times: {
     flexDirection: 'row',

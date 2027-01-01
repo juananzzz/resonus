@@ -36,7 +36,7 @@ export const PLAYER_CHIPS: { key: PlayerChip; label: string; settings: string[] 
   {
     key: 'elements',
     label: 'Elements',
-    settings: ['Show album & year', 'Show quality label', 'Show rating', 'Scroll long titles', 'Show artist card'],
+    settings: ['Progress bar', 'Show album & year', 'Show quality label', 'Show rating', 'Scroll long titles', 'Show artist card'],
   },
   {
     key: 'controls',

@@ -1112,6 +1112,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ]
   },
   {
+    "label": "Progress bar",
+    "screen": "player",
+    "root": "player",
+    "path": [
+      "Player"
+    ]
+  },
+  {
     "label": "Show album & year",
     "screen": "player",
     "root": "player",

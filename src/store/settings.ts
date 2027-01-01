@@ -430,6 +430,9 @@ export type CoverCorners = 'square' | 'rounded' | 'round';
 export const COVER_STYLES = ['normal', 'vinyl', 'cd', 'case', 'cassette'] as const;
 export type CoverStyle = (typeof COVER_STYLES)[number];
 
+export const SEEK_BAR_STYLES = ['normal', 'thin', 'thick', 'wavy', 'dots', 'gap', 'segments', 'inside'] as const;
+export type SeekBarStyle = (typeof SEEK_BAR_STYLES)[number];
+
 /**
  * When a song that is downloaded plays from the file instead of the server.
  *
@@ -1272,6 +1275,8 @@ interface SettingsState extends Omit<AutoSetters, CustomSetter> {
   coverStyle: CoverStyle;
   /** Whether that object moves while the music plays: the disc turns, the record slides out. */
   coverStyleMotion: boolean;
+  /** How the seek bar is drawn, in the player and the lyrics screen. */
+  seekBarStyle: SeekBarStyle;
   /** Which corner ladder the app draws: this one or the flatter one. */
   borderStyle: BorderStyle;
   /** Size of the text inside the app, on top of the phone's own setting. */
@@ -1706,6 +1711,7 @@ const DEFAULTS = {
   coverCorners: 'rounded' as CoverCorners,
   coverStyle: 'normal' as CoverStyle,
   coverStyleMotion: true,
+  seekBarStyle: 'normal' as SeekBarStyle,
   borderStyle: 'round' as BorderStyle,
   textSize: 'normal' as TextSize,
   preferDownloads: 'always' as PreferDownloads,
@@ -2104,6 +2110,9 @@ function applySaved(raw: unknown, set: (partial: Partial<SettingsState>) => void
   }
   if (oneOf(parsed.coverStyle, COVER_STYLES)) {
     set({ coverStyle: parsed.coverStyle });
+  }
+  if (oneOf(parsed.seekBarStyle, SEEK_BAR_STYLES)) {
+    set({ seekBarStyle: parsed.seekBarStyle });
   }
   if (oneOf(parsed.borderStyle, ['round', 'pointier'] as const)) {
     set({ borderStyle: parsed.borderStyle });
@@ -2714,6 +2723,7 @@ export const PLAYER_LOOK_KEYS = [
   'fitCoverArt',
   'coverStyle',
   'coverStyleMotion',
+  'seekBarStyle',
   'showAlbumInfo',
   'showAudioQuality',
   'showRating',

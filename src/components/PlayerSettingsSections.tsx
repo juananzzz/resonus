@@ -34,6 +34,7 @@ import {
   type MiniPlayerButtons,
   type PreviousButtonMode,
   type ScreenBackground,
+  type SeekBarStyle,
   useSettings,
 } from '@/store/settings';
 
@@ -103,6 +104,8 @@ export function ElementsSettings() {
   const canRate = useAuthStore((s) => !!s.auth && s.auth.serverType !== 'jellyfin');
   const local = useLocalProfile();
   const s = {
+    seekBarStyle: useSettings((st) => st.seekBarStyle),
+    setSeekBarStyle: useSettings((st) => st.setSeekBarStyle),
     showAlbumInfo: useSettings((st) => st.showAlbumInfo),
     setShowAlbumInfo: useSettings((st) => st.setShowAlbumInfo),
     showAudioQuality: useSettings((st) => st.showAudioQuality),
@@ -116,6 +119,21 @@ export function ElementsSettings() {
   };
   return (
     <SettingsGroup>
+      <SelectList<SeekBarStyle>
+        label={t('Progress bar')}
+        options={[
+          { value: 'normal', label: t('Normal') },
+          { value: 'thin', label: t('Thin') },
+          { value: 'thick', label: t('Thick') },
+          { value: 'wavy', label: t('Wavy') },
+          { value: 'dots', label: t('Dots') },
+          { value: 'gap', label: t('With a gap') },
+          { value: 'segments', label: t('Segments') },
+          { value: 'inside', label: t('Times inside') },
+        ]}
+        value={s.seekBarStyle}
+        onChange={s.setSeekBarStyle}
+      />
       <SwitchList
         options={[
           { label: t('Show album & year'), value: s.showAlbumInfo, onChange: s.setShowAlbumInfo },

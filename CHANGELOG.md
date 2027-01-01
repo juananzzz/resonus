@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Settings › Player › Elements: eight styles for the progress bar. Thin, thick, wavy, dots, with a gap, segments and with the times inside, besides the usual one.
+
 ### Changed
 
 - Settings › About › Export settings: the file also carries the equalizer and, for the same account, pins and playlist folders.

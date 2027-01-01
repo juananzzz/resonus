@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1187 of them.
+Every string the app can show, under the screen it shows up on. 1195 of them.
 The second column is only filled in where the English is ambiguous on its own.
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -1320,6 +1320,7 @@ you are actually typing into, which is easier than reading it here.
 | `Cover style` | What the cover art in the player is drawn as. Its values are the lines below it |
 | `Devices on the left` | One of the values of “Arrangement” |
 | `Disable online search` | A value of `Lyrics source`: only ever use the ones that came with the file |
+| `Dots` | One of the values of “Progress bar” |
 | `Elements` | Which player elements to show |
 | `Favorite` | One of the choices for the button next to play on the mini player: the heart. Not a verb |
 | `Fit cover art` | Show the whole cover even if it is not square, instead of cropping it to fill |
@@ -1361,10 +1362,12 @@ you are actually typing into, which is easier than reading it here.
 | `Prefer online search` | A value of `Lyrics source`: look them up on the internet first |
 | `Previous and next` | One of the values of “Buttons next to play” |
 | `Previous button` | What the previous button does when a song is already playing. Its values are the two lines below it |
+| `Progress bar` |  |
 | `Providers` | The services lyrics are looked for in, such as LRCLIB |
 | `Regular font weight` | A lyrics font weight: regular strokes (400) |
 | `Restart, then previous track` | A value of `Previous button`: the first press goes back to the start of this song, the second to the one before |
 | `Scroll long titles` | A title too long to fit slides sideways, over and over, instead of being cut off |
+| `Segments` | One of the values of “Progress bar” |
 | `Semi-bold font weight` | A lyrics font weight: semi-bold strokes (600) |
 | `Show album & year` |  |
 | `Show animated covers` | The switch for all of them: off, no cover moves anywhere in the app |
@@ -1380,8 +1383,13 @@ you are actually typing into, which is easier than reading it here.
 | `Small` | A lyrics size |
 | `Spread across the width` | One of the values of “Arrangement” |
 | `Swap favorite and menu` | Exchange the places of those two buttons in the player, for whichever hand you hold the phone in |
+| `Thick` | One of the values of “Progress bar” |
+| `Thin` | One of the values of “Progress bar” |
+| `Times inside` | One of the values of “Progress bar” |
 | `Vinyl` | A value of `Cover style`: a record coming out of its sleeve |
+| `Wavy` | One of the values of “Progress bar” |
 | `Where animated covers play` | Choice: in the cover's place, or as the player's background |
+| `With a gap` | One of the values of “Progress bar” |
 
 ## Settings › Profile
 
