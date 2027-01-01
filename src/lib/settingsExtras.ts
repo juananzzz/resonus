@@ -138,3 +138,20 @@ export function mergeFolders(here: PlaylistFolder[], saved: PlaylistFolder[]): P
   }
   return out;
 }
+
+/** The file's pins, a folder's on the one here it was joined with by name. */
+export function pinsOnMerged(
+  pins: Record<string, number>,
+  saved: PlaylistFolder[],
+  merged: PlaylistFolder[],
+): Record<string, number> {
+  const out = { ...pins };
+  for (const f of saved) {
+    const at = out[`folder:${f.id}`];
+    if (at === undefined || merged.some((x) => x.id === f.id)) continue;
+    const joined = merged.find((x) => x.name === f.name);
+    delete out[`folder:${f.id}`];
+    if (joined) out[`folder:${joined.id}`] ??= at;
+  }
+  return out;
+}

@@ -18,6 +18,7 @@ import * as Sharing from 'expo-sharing';
 
 import {
   accountMarks,
+  pinsOnMerged,
   readEqualizer,
   readLibrary,
   sameAccount,
@@ -65,8 +66,8 @@ export function applySettingsFile({ settings, equalizer, library }: SettingsFile
   useSettings.getState().importSettings(settings);
   if (equalizer) useEqualizer.getState().restore(equalizer);
   if (library && fromThisAccount(library)) {
-    usePins.getState().add(library.pins);
     usePlaylistFolders.getState().add(library.folders);
+    usePins.getState().add(pinsOnMerged(library.pins, library.folders, usePlaylistFolders.getState().folders));
   }
 }
 

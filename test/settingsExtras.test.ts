@@ -7,6 +7,7 @@ import {
   levelsFor,
   mergeFolders,
   mergePins,
+  pinsOnMerged,
   readEqualizer,
   readLibrary,
   sameAccount,
@@ -73,6 +74,12 @@ describe('pins and folders', () => {
       ['Mine', ['p4']],
       ['Jazz', ['p5']],
     ]);
+  });
+  it('the pin of a folder joined by name goes to the one here', () => {
+    const saved = [folder('1', 'Rock', []), folder('2', 'Jazz', [])];
+    const merged = mergeFolders([folder('9', 'Rock', [])], saved);
+    const pins = { 'folder:1': 5, 'folder:2': 6, 'album:a': 7 };
+    assert.deepEqual(pinsOnMerged(pins, saved, merged), { 'folder:9': 5, 'folder:2': 6, 'album:a': 7 });
   });
   it('importing twice changes nothing', () => {
     const saved = [folder('1', 'Rock', ['p1'])];
