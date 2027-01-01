@@ -12,6 +12,7 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { create } from 'zustand';
 
+import { levelsFor, type SavedEqualizer } from '@/lib/settingsExtras';
 import { getItem, setItem } from '@/lib/storage';
 
 const KEY = 'resonus.equalizer';
@@ -73,6 +74,8 @@ interface EqState {
   applyPreset: (preset: number) => void;
   /** Resets all bands to 0 dB. */
   reset: () => void;
+  /** From an exported file, fitted to this phone's bands. */
+  restore: (saved: SavedEqualizer) => void;
 }
 
 function persist(s: Pick<EqState, 'enabled' | 'levels'>) {
@@ -169,5 +172,15 @@ export const useEqualizer = create<EqState>((set, get) => ({
     native.setBandLevels(levels);
     set({ levels });
     persist({ enabled: get().enabled, levels });
+  },
+
+  restore: (saved) => {
+    const { supported, bands, minLevel, maxLevel } = get();
+    if (!native || !supported) return;
+    const levels = levelsFor(saved.bands, bands.map((b) => b.centerFreq), minLevel, maxLevel);
+    native.setBandLevels(levels);
+    native.setEnabled(saved.enabled);
+    set({ enabled: saved.enabled, levels });
+    persist({ enabled: saved.enabled, levels });
   },
 }));

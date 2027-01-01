@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Settings › About › Export settings: the file also carries the equalizer and, for the same account, pins and playlist folders.
+
 ### Fixed
 
 - iPhone: local music comes from a folder you choose in the Files app, and exporting to a folder works.

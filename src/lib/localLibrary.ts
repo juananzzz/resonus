@@ -33,6 +33,7 @@ import { Platform } from 'react-native';
 import * as MediaLibrary from 'expo-media-library/legacy';
 
 import { type Song } from '@/api/subsonic';
+import { hashKey } from '@/lib/hashKey';
 import { bump } from '@/lib/perfLog';
 import { folderSetKey } from '@/lib/profileIdentity';
 import { useScanProgress } from '@/store/scanProgress';
@@ -394,15 +395,7 @@ export function normKey(s: string): string {
   return s.toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
-/** A short stable hash (FNV-1a → base36), safe to use as an id in a path. */
-export function hashKey(s: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(36);
-}
+export { hashKey };
 
 /** The extension a URL's file names itself — an enclosure serving .m4a stays
  *  .m4a, a picture serving .png stays .png — or the caller's fallback when the

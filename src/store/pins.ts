@@ -12,6 +12,7 @@ import { hashKey } from '@/lib/localLibrary';
 import type { Remap } from '@/lib/navidromeRemap';
 import { remapPinKey } from '@/lib/navidromeRemap';
 import { profileScopeGuard } from '@/lib/profileScope';
+import { mergePins } from '@/lib/settingsExtras';
 import { getItem, setItem } from '@/lib/storage';
 import { profileScopeId } from '@/store/auth';
 
@@ -41,6 +42,8 @@ interface PinsState {
   toggle: (key: string) => boolean;
   /** For an item that is gone; nothing happens if it wasn't pinned. */
   unpin: (key: string) => void;
+  /** Adds the ones of an exported file. */
+  add: (saved: Record<string, number>) => void;
   hydrate: () => Promise<void>;
   /** Rewrites the pinned ids after the server renamed its own (#5824). */
   remapIds: (f: Remap) => void;
@@ -76,6 +79,12 @@ export const usePins = create<PinsState>((set, get) => ({
     if (!get().pins[key]) return;
     const pins = { ...get().pins };
     delete pins[key];
+    set({ pins });
+    save(pins);
+  },
+
+  add: (saved) => {
+    const pins = mergePins(get().pins, saved, MAX_PINS);
     set({ pins });
     save(pins);
   },

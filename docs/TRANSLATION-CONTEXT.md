@@ -5,7 +5,7 @@
      `src/i18n/context.jsonc`, and where a string shows up is read off the
      code, so both are fixed at the source and this page follows. -->
 
-Every string the app can show, under the screen it shows up on. 1184 of them.
+Every string the app can show, under the screen it shows up on. 1187 of them.
 The second column is only filled in where the English is ambiguous on its own.
 If one tripped you up and the column is empty, that is worth telling us, and
 the answer goes into `src/i18n/context.jsonc` where the next translator of the
@@ -858,6 +858,8 @@ you are actually typing into, which is easier than reading it here.
 | `Import` | Button that confirms replacing the settings with the ones in the file |
 | `Import settings` |  |
 | `Installing updates needs permission` | Shown when the user came back from Android's «install unknown apps» screen without granting it |
+| `Its pins and playlist folders are added to yours.` |  |
+| `Its pins and playlist folders are from another account, so they won't be imported.` |  |
 | `Measure performance` | Timing, not analytics: how long the app takes to do things on this phone, kept on the phone. Nothing is sent anywhere. It is turned on when somebody is being walked through a slowdown |
 | `New features` | Heading in the update prompt over the new things a release brings. The lines under it stay in English |
 | `Not now` | What's new screen before an update: closes it without updating. |
@@ -874,6 +876,7 @@ you are actually typing into, which is easier than reading it here.
 | `View on GitHub` | What's new screen: opens the release's page on GitHub, in the browser. |
 | `What's new` | Opens what changed in this version |
 | `What's new in {version}` | Title of the What's new screen. {version} is a number such as 0.9.0. |
+| `With your equalizer, pins and playlist folders` | The line under “Export settings”, explaining it |
 | `You're on the latest version` | Answer when that check finds nothing newer |
 | `Your preferences will be replaced by the ones in the file. Your language and accounts stay.` |  |
 | `Your preferences will go back to their defaults. Your language stays.` | The line under that dialog |

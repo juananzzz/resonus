@@ -6,6 +6,7 @@ import { hashKey } from '@/lib/localLibrary';
 import type { Remap } from '@/lib/navidromeRemap';
 import { moveTo, parseFolders, remapFolders, type PlaylistFolder } from '@/lib/playlistFolders';
 import { profileScopeGuard } from '@/lib/profileScope';
+import { mergeFolders } from '@/lib/settingsExtras';
 import { getItem, setItem } from '@/lib/storage';
 import { profileScopeId } from '@/store/auth';
 
@@ -25,6 +26,8 @@ interface FoldersState {
   remove: (id: string) => () => void;
   /** Into a folder, or out of any with null. */
   move: (playlistId: string, folderId: string | null) => void;
+  /** Adds the ones of an exported file. */
+  add: (saved: PlaylistFolder[]) => void;
   remapIds: (f: Remap) => void;
   hydrate: () => Promise<void>;
 }
@@ -62,6 +65,8 @@ export const usePlaylistFolders = create<FoldersState>((set, get) => {
     },
 
     move: (playlistId, folderId) => put(moveTo(get().folders, playlistId, folderId)),
+
+    add: (saved) => put(mergeFolders(get().folders, saved)),
 
     remapIds: (f) => put(remapFolders(get().folders, f)),
 

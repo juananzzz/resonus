@@ -21,7 +21,13 @@ import { useT } from '@/i18n';
 import { fullReport } from '@/lib/diagnosticsReport';
 import { SELF_UPDATES } from '@/lib/distribution';
 import { DISCORD_URL, KOFI_URL } from '@/lib/links';
-import { pickSettingsFile, shareSettingsFile } from '@/lib/settingsFile';
+import {
+  applySettingsFile,
+  fromThisAccount,
+  pickSettingsFile,
+  shareSettingsFile,
+  type SettingsFile,
+} from '@/lib/settingsFile';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { useUpdate } from '@/store/update';
@@ -84,9 +90,8 @@ export default function AboutSettings() {
   const resetToDefaults = useSettings((s) => s.resetToDefaults);
   const toast = useToast((s) => s.show);
   const [confirmReset, setConfirmReset] = useState(false);
-  const importSettings = useSettings((s) => s.importSettings);
   // What a picked file holds, waiting on the confirmation.
-  const [pending, setPending] = useState<Record<string, unknown> | null>(null);
+  const [pending, setPending] = useState<SettingsFile | null>(null);
 
   return (
     <SettingsPage title={t('About::app')}>
@@ -195,6 +200,7 @@ export default function AboutSettings() {
           <SettingRow
             icon="share-outline"
             label={t('Export settings')}
+            description={t('With your equalizer, pins and playlist folders')}
             onPress={() => {
               shareSettingsFile()
                 .then((ok) => {
@@ -208,8 +214,8 @@ export default function AboutSettings() {
             label={t('Import settings')}
             onPress={() => {
               pickSettingsFile()
-                .then((settings) => {
-                  if (settings) setPending(settings);
+                .then((file) => {
+                  if (file) setPending(file);
                 })
                 .catch(() => toast(t("Couldn't read this settings file")));
             }}
@@ -246,11 +252,20 @@ export default function AboutSettings() {
       <Dialog
         visible={pending !== null}
         title={t('Import settings')}
-        message={t('Your preferences will be replaced by the ones in the file. Your language and accounts stay.')}
+        message={[
+          t('Your preferences will be replaced by the ones in the file. Your language and accounts stay.'),
+          ...(pending?.library
+            ? [
+                fromThisAccount(pending.library)
+                  ? t('Its pins and playlist folders are added to yours.')
+                  : t("Its pins and playlist folders are from another account, so they won't be imported."),
+              ]
+            : []),
+        ].join('\n\n')}
         confirmLabel={t('Import')}
         onCancel={() => setPending(null)}
         onConfirm={() => {
-          if (pending) importSettings(pending);
+          if (pending) applySettingsFile(pending);
           setPending(null);
           toast(t('Settings imported'));
         }}
