@@ -117,6 +117,7 @@ export function SeekBar({
   const shown = held ?? positionSec;
   /** The song the finger went down on. */
   const heldSong = useRef<string | undefined>(undefined);
+  const touching = useRef(false);
   // Tapping the right-hand time switches it between the length and what is
   // left, and the choice is kept.
   const remaining = useSettings((s) => s.showRemainingTime);
@@ -143,11 +144,14 @@ export function SeekBar({
           // Held down without moving yet: the thumb is already the finger's, so
           // the position stops being sent to it from here on.
           onSlidingStart={() => {
+            touching.current = true;
             heldSong.current = currentSong(usePlayerStore.getState())?.id;
             setHeld(positionSec);
           }}
-          onValueChange={setHeld}
+          // TalkBack and a keyboard move it with no finger to lift afterwards.
+          onValueChange={(value) => (touching.current ? setHeld(value) : seekTo(value))}
           onSlidingComplete={(value) => {
+            touching.current = false;
             // Let go before the store is told, since `seekTo` writes the new
             // position straight away: there is no moment showing the old one.
             setHeld(null);

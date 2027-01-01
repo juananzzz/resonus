@@ -16,6 +16,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- TalkBack and keyboards: moving the progress bar or a slider in Settings now takes effect.
 - iPhone: local music comes from a folder you choose in the Files app, and exporting to a folder works.
 - iPhone: downloads and cached songs are still there after an update. Playing one could make it disappear from the list.
 - Local music: the last song played before changing profile now counts in the most played.

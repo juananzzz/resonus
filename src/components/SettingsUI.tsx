@@ -576,6 +576,7 @@ export function SliderRow({
   const accent = useAccent();
   const box = useCardBox();
   const [live, setLive] = useState<number | null>(null);
+  const touching = useRef(false);
   const [tuning, setTuning] = useState(false);
   const shown = live ?? value;
 
@@ -624,8 +625,13 @@ export function SliderRow({
         maximumValue={max}
         step={step}
         value={value}
-        onValueChange={setLive}
+        onSlidingStart={() => {
+          touching.current = true;
+        }}
+        // TalkBack and a keyboard move it with no finger to lift afterwards.
+        onValueChange={(v) => (touching.current ? setLive(v) : onChange(v))}
         onSlidingComplete={(v) => {
+          touching.current = false;
           setLive(null);
           onChange(v);
         }}
