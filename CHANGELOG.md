@@ -24,6 +24,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Local music: MP3s with several pictures show the front cover.
 - Offline: favorites and playlists changed just before losing the connection show up to date.
 - Offline: a playlist you create stays pinned and in its folder once it reaches the server.
+- Removing the profile in use from its own screen goes to the sign-in screen instead of leaving the app blank.
 - Podcasts: a downloaded or favorite episode stays when its show drops it from the feed. The download used to be deleted.
 - Wrapped: in January, songs you play again no longer drop out of last year's.
 

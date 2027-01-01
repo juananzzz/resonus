@@ -460,6 +460,8 @@ export default function RootLayout() {
                 contentStyle: { backgroundColor: colors.background },
               }}
             >
+              {/* Every screen that needs a session: one left out stays, empty,
+                  after signing out, and the login never shows. */}
               <Stack.Protected guard={ready}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="album/[id]" />
@@ -491,6 +493,19 @@ export default function RootLayout() {
                 <Stack.Screen name="settings/equalizer" />
                 <Stack.Screen name="settings/scrobbling" />
                 <Stack.Screen name="settings/about" />
+                <Stack.Screen name="settings/general" />
+                <Stack.Screen name="settings/profile" />
+                <Stack.Screen name="settings/password" />
+                <Stack.Screen name="settings/network" />
+                <Stack.Screen name="settings/services" />
+                <Stack.Screen name="settings/lyrics-providers" />
+                <Stack.Screen name="settings/car" />
+                <Stack.Screen name="settings/diagnostics" />
+                <Stack.Screen name="browse/songs" />
+                <Stack.Screen name="artist-radio/[id]" />
+                <Stack.Screen name="podcasts" />
+                <Stack.Screen name="podcast/[id]" />
+                <Stack.Screen name="animated-artwork-url" />
               </Stack.Protected>
               <Stack.Protected guard={offline && !offlineSource && !hasDownloads}>
                 <Stack.Screen name="offline" />
