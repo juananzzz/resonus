@@ -31,7 +31,9 @@ import { useLibraryMirror } from '@/store/libraryMirror';
 import { ratingsReady, songWanted } from '@/store/ratings';
 import { fillWanted } from '@/lib/unwanted';
 import { outboxFileFor, useOfflineQueue, type PlayOp } from '@/store/offlineQueue';
+import { usePins } from '@/store/pins';
 import { usePlayHistory } from '@/store/playHistory';
+import { usePlaylistFolders } from '@/store/playlistFolders';
 import { isManualOffline } from './netGate';
 import { anyOnline, getLocalLyrics, getOnlineLyrics, NO_ONLINE, type OnlineProviders } from '@/lib/localLyrics';
 import { useSettings, type LyricsSource } from '@/store/settings';
@@ -1785,6 +1787,8 @@ async function flushOutbox(auth: Subsonic.SubsonicAuth, file: string): Promise<v
           const realId = await Subsonic.createPlaylist(auth, edit.name ?? '');
           if (!ours()) return;
           q.playlistCreated(id, realId);
+          usePins.getState().move(`playlist:${id}`, `playlist:${realId}`);
+          usePlaylistFolders.getState().remapIds((x) => (x === id ? realId : x));
           const rest = data().playlists?.[realId] ?? edit;
           if (rest.songIds?.length) await Subsonic.reorderPlaylist(auth, realId, rest.songIds);
           if (rest.comment !== undefined || rest.public !== undefined) {

@@ -42,6 +42,8 @@ interface PinsState {
   toggle: (key: string) => boolean;
   /** For an item that is gone; nothing happens if it wasn't pinned. */
   unpin: (key: string) => void;
+  /** A playlist made offline got its real id. */
+  move: (from: string, to: string) => void;
   /** Adds the ones of an exported file. */
   add: (saved: Record<string, number>) => void;
   hydrate: () => Promise<void>;
@@ -79,6 +81,14 @@ export const usePins = create<PinsState>((set, get) => ({
     if (!get().pins[key]) return;
     const pins = { ...get().pins };
     delete pins[key];
+    set({ pins });
+    save(pins);
+  },
+
+  move: (from, to) => {
+    const { [from]: at, ...rest } = get().pins;
+    if (!at) return;
+    const pins = { ...rest, [to]: at };
     set({ pins });
     save(pins);
   },
