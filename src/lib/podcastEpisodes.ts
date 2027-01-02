@@ -1,5 +1,6 @@
 /** Filing what a podcast's feed lists. Pure SQL, so it is tested on Node. */
 import type { PodcastEpisode } from '@/api/subsonic';
+import { episodePlayed } from '@/lib/episodeResume';
 
 type Param = string | number | null;
 
@@ -56,4 +57,53 @@ export async function putEpisodes(db: Db, channelId: string, episodes: PodcastEp
   ]);
   await db.runAsync(`DELETE FROM podcast_downloads WHERE ${orphan}`, [channelId]);
   return rows.map((r) => r.file);
+}
+
+/** Ids per query, well under SQLite's limit. */
+const IDS_PER_READ = 400;
+
+/**
+ * One show's cards for Home's "Next episode" (the rules are in
+ * `listNextEpisodes`). Reads those rows alone: a show can list thousands,
+ * notes included, and Home asks for every favorite at once.
+ */
+export async function nextEpisodes(
+  db: Db,
+  channelId: string,
+  carryMax: number,
+): Promise<{ head: PodcastEpisode[]; carry: PodcastEpisode[] }> {
+  const progress = await db.getAllAsync<{ id: string; pos: number; dur: number; at: number }>(
+    `SELECT episode_id AS id, position_sec AS pos, duration_sec AS dur, updated_at AS at
+     FROM podcast_progress WHERE channel_id = ?`,
+    [channelId],
+  );
+  const played = new Set(progress.filter((r) => episodePlayed(r.pos, r.dur)).map((r) => r.id));
+  const newest = await db.getAllAsync<{ data: string }>(
+    `SELECT data FROM podcast_episodes WHERE channel_id = ?
+     ORDER BY COALESCE(published_at, 0) DESC, id ASC LIMIT 2`,
+    [channelId],
+  );
+  const head = newest
+    .map((r) => JSON.parse(r.data) as PodcastEpisode)
+    .filter((e) => !!e.url && !played.has(e.id));
+  const shown = new Set(head.map((e) => e.id));
+  const started = progress
+    .filter((r) => r.pos > 0 && !played.has(r.id) && !shown.has(r.id))
+    .sort((a, b) => b.at - a.at)
+    .map((r) => r.id);
+  const carry: PodcastEpisode[] = [];
+  for (let i = 0; i < started.length && carry.length < carryMax; i += IDS_PER_READ) {
+    const ids = started.slice(i, i + IDS_PER_READ);
+    const rows = await db.getAllAsync<{ id: string; data: string }>(
+      `SELECT id, data FROM podcast_episodes
+       WHERE channel_id = ? AND url <> '' AND id IN (${ids.map(() => '?').join(',')})`,
+      [channelId, ...ids],
+    );
+    const byId = new Map(rows.map((r) => [r.id, r.data]));
+    for (const id of ids) {
+      const data = byId.get(id);
+      if (data && carry.length < carryMax) carry.push(JSON.parse(data) as PodcastEpisode);
+    }
+  }
+  return { head, carry };
 }

@@ -18,7 +18,7 @@ import * as SQLite from 'expo-sqlite';
 
 import { homeColumns } from '@/lib/appHome';
 import { hashKey, urlExtension } from '@/lib/localLibrary';
-import { putEpisodes } from '@/lib/podcastEpisodes';
+import { nextEpisodes as pickNext, putEpisodes } from '@/lib/podcastEpisodes';
 
 import type { PodcastChannel, PodcastEpisode } from '@/api/subsonic';
 
@@ -299,6 +299,11 @@ export async function listAllEpisodes(scope: string, channelId: string): Promise
     all.push(...page);
     if (page.length < MAX_EPISODES) return all;
   }
+}
+
+/** One show's cards for Home's "Next episode". */
+export async function nextEpisodes(scope: string, channelId: string, carryMax: number) {
+  return pickNext(await podcastDb(scope), channelId, carryMax);
 }
 
 /** One episode together with the show it belongs to, for a row that shows both. */

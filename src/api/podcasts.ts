@@ -445,30 +445,9 @@ export async function listNextEpisodes(): Promise<{ head: RecentEpisode[]; carry
   const carry: RecentEpisode[] = [];
   for (const channel of await listFavoriteChannels()) {
     if (!channel.episodeCount) continue;
-    // Newest first, as the show's own list leads them.
-    const episodes = await listAllEpisodes(channel.id);
-    const progress = await Db.listEpisodeProgress(scope(), channel.id);
-    const playIds = new Set(
-      progress.filter((r) => episodePlayed(r.positionSec, r.durationSec)).map((r) => r.id),
-    );
-    const open = (episode: PodcastEpisode) => !!episode.url && !playIds.has(episode.id);
-    // The two newest absolute, newest first; both fully listened -> none.
-    const headPicks = episodes.slice(0, 2).filter(open);
-    for (const episode of headPicks) head.push({ episode, channel });
-    const taken = new Set(headPicks.map((episode) => episode.id));
-    // Started but not finished, most recently left first - nothing else.
-    const pool: PodcastEpisode[] = [];
-    const byId = new Map(episodes.map((e) => [e.id, e]));
-    for (const row of progress
-      .filter((r) => !playIds.has(r.id) && r.positionSec > 0)
-      .sort((a, b) => b.updatedAt - a.updatedAt)) {
-      const resumed = byId.get(row.id);
-      if (resumed?.url && !taken.has(resumed.id)) {
-        pool.push(resumed);
-        taken.add(resumed.id);
-      }
-    }
-    for (const episode of pool.slice(0, NEXT_EPISODE_CARRY)) carry.push({ episode, channel });
+    const next = await Db.nextEpisodes(scope(), channel.id, NEXT_EPISODE_CARRY);
+    for (const episode of next.head) head.push({ episode, channel });
+    for (const episode of next.carry) carry.push({ episode, channel });
   }
   return { head, carry };
 }
