@@ -1,6 +1,7 @@
 /** Recent searches, kept per profile, for the Search screen. */
 import { create } from 'zustand';
 
+import { commaArtists } from '@/lib/artistSeparators';
 import { safeKey } from '@/lib/queue';
 import { primaryUrl } from '@/lib/serverUrls';
 import { getItem, setItem } from '@/lib/storage';
@@ -33,9 +34,12 @@ export interface RecentItem {
  * rows for the same person — one of which failed to open, because its id only
  * means something in the other mode (issue #51). The newest one wins, so
  * whichever mode you last used is the one that opens.
+ *
+ * Albums and songs go by their artist too: two can share a title.
  */
 function itemKey(i: RecentItem): string {
-  return `${i.kind}:${i.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}`;
+  const by = i.kind === 'album' || i.kind === 'song' ? (commaArtists(i.artist) ?? '') : '';
+  return `${i.kind}:${i.title}:${by}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
 /**
