@@ -331,15 +331,15 @@ export async function listRecentEpisodes(scope: string, limit = 20): Promise<Rec
   }));
 }
 
-/** Every feed kept on the device, the one least recently read first. The
- * channels are the feeds — a show is only filed once its feed has been read, and
- * a read that failed keeps the address it tried — so a refresh-all has nothing
- * else to ask for. A row written before this change can have no address, and
- * there is nothing to read for it. */
+/** The feeds of the shows the user keeps, the one least recently read first. A
+ * show that was only opened is stored too, and is read again when it is opened.
+ * A row can have no address, and there is nothing to read for it. */
 export async function listFeeds(scope: string): Promise<string[]> {
   const db = await podcastDb(scope);
   const rows = await db.getAllAsync<{ feed_url: string }>(
-    'SELECT feed_url FROM podcast_channels WHERE feed_url IS NOT NULL ORDER BY COALESCE(refreshed_at, 0) ASC',
+    `SELECT feed_url FROM podcast_channels
+     WHERE feed_url IS NOT NULL AND id IN (SELECT channel_id FROM podcast_added)
+     ORDER BY COALESCE(refreshed_at, 0) ASC`,
   );
   return rows.map((r) => r.feed_url);
 }
