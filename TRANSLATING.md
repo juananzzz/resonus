@@ -240,3 +240,4 @@ missing, so it is much better said early than translated around.
 | Română | [DevMatei](https://github.com/DevMatei) |
 | Čeština | [johnnyy775](https://github.com/johnnyy775) |
 | Magyar | [ScreamingPotato911](https://github.com/ScreamingPotato911) |
+| 日本語 | [dopasum](https://github.com/dopasum) |

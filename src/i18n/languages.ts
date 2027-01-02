@@ -26,6 +26,7 @@ import ptBR from './locales/pt-BR.json';
 import tr from './locales/tr.json';
 import ro from './locales/ro.json';
 import hu from './locales/hu.json';
+import ja from './locales/ja.json';
 
 type Dict = Record<string, string>;
 /**
@@ -66,6 +67,8 @@ export const LANGUAGES = [
   { code: 'ro', name: 'Română', dict: ro },
   { code: 'cs', name: 'Čeština', dict: cs },
   { code: 'hu', name: 'Magyar', dict: hu},
+  // By eleven "ohayō gozaimasu" already sounds late, so the afternoon starts there.
+  { code: 'ja', name: '日本語', dict: ja, greeting: [5, 11, 18] },
 ] as const satisfies readonly LangDef[];
 
 export type Language = (typeof LANGUAGES)[number]['code'];

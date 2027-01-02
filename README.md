@@ -102,7 +102,7 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 </details>
 
 <details>
-<summary><b>Personalization</b>: themes, Home and player layout, tablets, 16 languages</summary>
+<summary><b>Personalization</b>: themes, Home and player layout, tablets, 17 languages</summary>
 
 - **Themes**: dark, light, the phone's own or on a schedule, with a palette of accent colors, one of your own or your wallpaper's (Material You)
 - **Make it yours**: reorder and show/hide Home sections, chips and tabs, app fonts, lyrics size, mini player buttons, swipe actions and more
@@ -110,7 +110,7 @@ Not available on iOS yet: CarPlay, casting, the equalizer and gapless playback.
 - **Settings backup**: export your settings to a file and import them on another phone
 - **Landscape and tablet layouts**
 - **Updates from the app**: it tells you when a new version is out and installs it, with what's new
-- **In 16 languages**, see [Translations](#translations)
+- **In 17 languages**, see [Translations](#translations)
 
 </details>
 
