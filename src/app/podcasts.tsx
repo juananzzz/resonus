@@ -150,7 +150,8 @@ export function PodcastsBrowser({ embedded, actionRef, searchOpen }: BrowserProp
     );
   }, [data, query, sort, addedSet]);
 
-  const showSearch = addedSet.size > SEARCH_FROM;
+  // Never away while it filters: there would be no way to clear it.
+  const showSearch = addedSet.size > SEARCH_FROM || query !== '';
   const boxOpen = useSearchBox(embedded, searchOpen, () => setQuery(''));
   // Explore lists your shows and only goes to the Store when you search.
   const discovering = !!embedded && term.length > 1;

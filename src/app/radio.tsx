@@ -125,7 +125,8 @@ export function RadioBrowser({ embedded, actionRef, viewRef, searchOpen }: Brows
 
   // A handful of stations is read at a glance, and a search box over three rows
   // is furniture. It appears once the list is long enough to be scanned.
-  const showSearch = (data?.length ?? 0) > SEARCH_FROM;
+  // Never away while it filters: there would be no way to clear it.
+  const showSearch = (data?.length ?? 0) > SEARCH_FROM || query !== '';
 
   // Embedded the tab's magnifier is what asks for the box, and then the count
   // is beside the point: it is there because it was asked for.
