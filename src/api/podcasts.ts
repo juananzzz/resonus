@@ -12,6 +12,7 @@ import { untilAborted } from './deadline';
 import { assertCanRequest, isManualOffline, OfflineError } from './netGate';
 import { profileScopeId } from '@/store/auth';
 import { useDownloads } from '@/store/downloads';
+import { noNetwork } from '@/store/networkType';
 import { episodeMarkedByHand, usePlayerStore } from '@/store/player';
 import { useSettings } from '@/store/settings';
 
@@ -146,7 +147,7 @@ async function get(url: string, accept: string, since?: FeedValidators): Promise
   } catch (e) {
     if (e instanceof OfflineError) throw new FeedError('offline');
     if (e instanceof FeedError) throw e;
-    throw new FeedError('http');
+    throw new FeedError((await noNetwork()) ? 'offline' : 'http');
   } finally {
     clearTimeout(timer);
   }
@@ -245,8 +246,10 @@ export async function refreshChannel(input: string): Promise<PodcastChannel> {
   try {
     read = await resolveFeed(await get(url, FEED_ACCEPT, since));
   } catch (e) {
+    // Offline says nothing about the feed: its clock stays, so it is tried again.
+    const offline = e instanceof FeedError && e.code === 'offline';
     // Keyed by the stored feed, or a refresh would file the show twice.
-    if (stored) await failed({ ...stored, feedUrl: url }, e);
+    if (stored && !offline) await failed({ ...stored, feedUrl: url }, e);
     throw e;
   }
 

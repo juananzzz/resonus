@@ -59,6 +59,12 @@ export async function offLocalNetwork(): Promise<boolean> {
   }
 }
 
+/** Whether the phone has no network at all. Not knowing counts as having one. */
+export async function noNetwork(): Promise<boolean> {
+  const s = await Network.getNetworkStateAsync().catch(() => null);
+  return s?.isConnected === false;
+}
+
 let started = false;
 
 /** Starts the watcher (idempotent; from the root layout). */
