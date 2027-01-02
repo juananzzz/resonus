@@ -28,6 +28,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Search: recent searches keep albums and songs that share a title but not the artist.
 - Removing the profile in use from its own screen goes to the sign-in screen instead of leaving the app blank.
 - Podcasts: a downloaded or favorite episode stays when its show drops it from the feed. The download used to be deleted.
+- Podcasts: removing a show also takes it off Home and the recent searches, where it no longer opened.
 - Podcasts: pulling to refresh no longer reads shows you opened but never added.
 - Podcasts: with no connection, favorite shows are no longer marked as unreadable and left without new episodes for a day.
 - Wrapped: in January, songs you play again no longer drop out of last year's.

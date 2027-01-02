@@ -46,7 +46,9 @@ import {
   usePodcastFavoriteIds,
 } from '@/lib/podcastFavorites';
 import { useDownloads } from '@/store/downloads';
+import { useLastPlayed } from '@/store/lastPlayed';
 import { usePlayerStore } from '@/store/player';
+import { useRecentSearches } from '@/store/recentSearches';
 import { useToast } from '@/store/toast';
 import { colors, fontSize, spacing, themed } from '@/theme';
 
@@ -290,8 +292,7 @@ export function PodcastMenuSheet() {
               : null}
 
             {/* The show itself, with its episodes, hearts and files. Without
-                it a show opened once to have a look would stay, and be read
-                again on every refresh, for good. */}
+                it a show opened once to have a look would stay for good. */}
             {row('trash-outline', t('Remove from this device'), () => {
               close();
               setRemoving(ch);
@@ -324,6 +325,10 @@ export function PodcastMenuSheet() {
             try {
               await deletePodcastChannelDownloads(ch.id);
               await removeChannel(ch.id);
+              // What still led to it: Home's tile and the recent searches.
+              const href = `/podcast/${ch.id}`;
+              useLastPlayed.getState().forget(href);
+              useRecentSearches.getState().remove({ kind: 'podcast', id: ch.id, title: ch.title, href });
               invalidatePodcastCaches();
               invalidatePodcastFavorites();
             } catch {

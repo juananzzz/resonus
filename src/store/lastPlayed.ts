@@ -69,6 +69,8 @@ interface LastPlayedState {
    * not be handed to this.
    */
   forgetMissing: (kind: string, ids: Iterable<string>) => void;
+  /** Drops the record of one source, gone for good. */
+  forget: (href: string) => void;
   hydrate: () => Promise<void>;
 }
 
@@ -140,6 +142,16 @@ export const useLastPlayed = create<LastPlayedState>((set, get) => ({
       delete times[href];
       delete names[href];
     }
+    set({ times, names });
+    scheduleSave(times, names);
+  },
+
+  forget: (href) => {
+    if (!(href in get().times)) return;
+    const times = { ...get().times };
+    const names = { ...get().names };
+    delete times[href];
+    delete names[href];
     set({ times, names });
     scheduleSave(times, names);
   },
